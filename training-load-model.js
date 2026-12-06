@@ -115,8 +115,8 @@
           const fatigueKey=JSON.stringify([A.method(ex,set),set.equipmentProfileId,set.equipmentSnapshot,set.loadUnit,set.loadType,set.techniqueId,set.setRole,set.role]);
           if(!fatigueCache.has(fatigueKey)){
             const observations=eligibleHistory.flatMap(old=>{
-              const match=(old.ex||[]).find(x=>A.loadComparable(ex,x,workoutRegistry,set,x.set?.[0]||{})&&A.method(ex,set)===A.method(x,x.set?.[0]||{}));if(!match)return [];
-              const done=(match.set||[]).filter(x=>A.complete(match,x,workoutRegistry)),target=A.effortTarget(match,done[0]||{},old),range=A.repRange(match,done[0]||{});
+              const match=(old.ex||[]).find(x=>(x.set||[]).some(s=>A.loadComparable(ex,x,workoutRegistry,set,s)&&A.method(ex,set)===A.method(x,s)));if(!match)return [];
+              const done=(match.set||[]).filter(x=>A.loadComparable(ex,match,workoutRegistry,set,x)&&A.complete(A.recordedEquipment(match,x),x,workoutRegistry)),target=A.effortTarget(match,done[0]||{},old),range=A.repRange(match,done[0]||{});
               const estimate=A.strengthEstimate(ex,A.history(ex,[old],workoutRegistry),workoutRegistry,[],set).estimate;
               return [{e1rm:estimate,actualRpe:done.length?Math.max(...done.map(x=>A.effortRpe(x)||0)):null,targetRpe:target.hi,actualReps:done.length?Math.min(...done.map(x=>A.number(x.actualReps??x.r)||0)):null,minReps:range.lo,techniqueFailed:(match.set||[]).some(x=>x.techniqueFailed),skippedSets:(match.set||[]).filter(x=>x.skipped).length,wellbeing:old.wellbeing?.status||old.wellbeing,fatigueHigh:old.wellbeing?.fatigueHigh===true}];
             });

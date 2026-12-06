@@ -19,7 +19,7 @@
     return exercises.some(x=>key(x)===k&&(profileId(x)===p.id||(x.set||[]).some(s=>s.equipmentProfileId===p.id)));
   }
   const list=e=>{const items=Object.values(profiles());if(e?.equipmentProfile&&!profiles()[e.equipmentProfile.id])items.push(e.equipmentProfile);return items.filter(p=>p&&!p.archived&&belongs(p,e)).sort((a,b)=>String(a.name||a.label||'').localeCompare(String(b.name||b.label||''),"ru"))};
-  const selected=e=>{const p=profiles()[profileId(e)||defaults()[key(e)]]||e?.equipmentProfile;if(!p||p.archived||!belongs(p,e))return null;if(!profiles()[p.id])profiles()[p.id]={...p};return p};
+  const selected=e=>{const p=profiles()[profileId(e)]||e?.equipmentProfile;if(!p||p.archived||!belongs(p,e))return null;if(!profiles()[p.id])profiles()[p.id]={...p};return p};
   const choose=(e,p)=>{e.equipmentProfileId=p.id;e.equipmentProfile={...p};if(p.loadUnit==="PER_SIDE"){e.loadedSides=p.loadedSides||2;e.implementWeight=p.implementWeight||0}else if(p.loadUnit==="PER_HAND")e.implementCount=p.implementCount||2;for(const s of e.set||[])if(!s.ok&&!s.skipped){s.equipmentProfileId=p.id;s.equipmentSnapshot={...p}}};
   function attach(cur){for(const e of cur?.ex||[]){if(!(e.set||[]).some(s=>!s.ok&&!s.skipped))continue;const p=selected(e);if(p&&(!e.equipmentProfile||JSON.stringify(e.equipmentProfile)!==JSON.stringify(p)||(p.loadUnit==="PER_SIDE"&&e.implementWeight==null)||(p.loadUnit==="PER_HAND"&&e.implementCount==null)))choose(e,p)}}
   function parseLoads(value){
@@ -63,25 +63,55 @@
   function groups(){const ex=W.st?.current?.ex||[],items=typeof groupIndexedEntries==="function"?groupIndexedEntries(ex):ex.map((e,i)=>({entries:[e],indices:[i]}));return items.map(g=>({...g,exerciseKey:key(g.entries[0]),key:`${key(g.entries[0])}@${g.indices[0]}`}))}
   const group=k=>groups().find(g=>g.key===k);
   const dec=v=>decodeURIComponent(String(v||"")),enc=v=>encodeURIComponent(String(v||""));
-  function select(k,id){const g=group(k),p=profiles()[id];if(!g||!p||!belongs(p,g.entries[0]))return;
+  // A saved profile is available for manual selection, never an implicit default.
+  // Freeze completed sets before changing the pending exercise context.
+  function freezeCompleted(e){
+    for(const s of e.set||[])if((s.ok||s.skipped)&&!s.equipmentSnapshot){
+      const id=s.equipmentProfileId??profileId(e)??e.machineId??'';
+      const p=id?(profiles()[id]||(profileId(e)===id?e.equipmentProfile:null)):null;
+      s.equipmentProfileId=id;
+      s.equipmentSnapshot={...(p||{}),id,loadType:A.loadType(p?{...e,equipmentProfile:p}:e,workoutRegistry),loadedSides:p?.loadedSides??e.loadedSides,implementWeight:p?.implementWeight??e.implementWeight,implementCount:p?.implementCount??e.implementCount};
+    }
+  }
+  function resetPending(e){
+    for(const s of e.set||[])if(!s.ok&&!s.skipped){
+      for(const field of ['recommendation','recommendedW','recommendationOriginalWeight','recommendationDecision','dismissedRecommendation','launchW','plannedW','machineRecommendedW','manualOverride','weightSource','autoWeightSource','autoInitialApplied','autoInitialWeight','peakAutoRevision','rollingAutoRevision','recoveryAutoRevision','backoffAutoKey'])delete s[field];
+      s.w='';s.selectedW='';s.programW=s.assignedW??0;
+    }
+    e.programWeightMode=(e.set||[]).some(s=>s.assignedW!=null)?'mixed':'adaptive';
+    delete e.trainingProgression292;delete e.weightDecision;
+  }
+  function select(k,id){
+    const g=group(k),p=id?profiles()[id]:null;
+    if(!g||(id&&(!p||p.archived||!belongs(p,g.entries[0]))))return;
     g.entries.forEach(e=>{
-      if(profileId(e)!==p.id){
-        for(const s of e.set||[])if(s.ok&&!s.equipmentSnapshot){s.equipmentSnapshot={...(e.equipmentProfile||{}),id:profileId(e)||''};s.equipmentProfileId=profileId(e)||'';}
-        for(const s of e.set||[])if(!s.ok&&!s.skipped){
-          for(const field of ['recommendation','recommendedW','recommendationOriginalWeight','launchW','plannedW','machineRecommendedW','manualOverride','weightSource','autoWeightSource'])delete s[field];
-          s.w='';s.selectedW='';delete s.autoInitialApplied;delete s.autoInitialWeight;
-          s.programW=s.assignedW??0;
+      const previous=profileId(e)||e.machineId||'';
+      if(previous!==(p?.id||'')){
+        freezeCompleted(e);resetPending(e);
+        // Restore the catalog loading context instead of retaining a machine's
+        // lever weight, number of sides or load unit.
+        const row=workoutRegistry.resolve(e);
+        if(e.equipmentProfile||previous){
+          for(const field of ['loadedSides','implementWeight','implementCount','stackCount','machineId'])delete e[field];
+          if(row?.loadType)e.loadType=row.loadType;
+          else if(e.equipmentProfile?.loadUnit)delete e.loadType;
+          for(const field of ['loadedSides','implementWeight','implementCount','stackCount'])if(row?.[field]!=null)e[field]=row[field];
         }
-        e.programWeightMode=(e.set||[]).some(s=>s.assignedW!=null)?'mixed':'adaptive';
       }
-      choose(e,p);
-    });defaults()[g.exerciseKey]=id;W.save?.();W.closeModal?.();W.startPage?.();W.toast?.("Оборудование сохранено");
+      if(p)choose(e,p);
+      else {
+        e.equipmentProfileId=null;e.equipmentProfile=null;delete e.machineId;
+        for(const s of e.set||[])if(!s.ok&&!s.skipped){s.equipmentProfileId='';delete s.equipmentSnapshot;}
+      }
+    });
+    if(p)defaults()[g.exerciseKey]=id;
+    W.save?.();W.closeModal?.();W.startPage?.();W.toast?.(p?"Оборудование сохранено":"Выбрана базовая история");
     const model=W.trainingLoadModel292;
     if(model?.schedule)model.schedule({exerciseIndices:g.indices});
-    else setTimeout(()=>model?.run?.(),0);
+    else if(model?.run)setTimeout(()=>model.run(),0);
   }
   const loadLabel=p=>p.loadUnit==='NONE'?'без веса':p.availableLoads?.length?`доступные веса: ${p.availableLoads.join(' / ')} кг`:`шаг ${p.weightStep} кг`;
-  function open(k){const g=group(k);if(!g)return;const p=selected(g.entries[0]);W.modal?.(`<div class="eq405"><div class="row between"><div><h2>Оборудование</h2><div class="muted small">${E(g.entries[0].n)}</div></div><button class="btn tiny" onclick="closeModal()">✕</button></div><p class="muted small">Выбери или добавь тренажёр для этого упражнения. У каждого тренажёра своя история, доступные веса и рекомендации.</p>${list(g.entries[0]).map(x=>`<div class="eq405-option"><button onclick="equipmentSelect405('${enc(k)}','${enc(x.id)}')"><b>${E(x.name)} ${p?.id===x.id?"✓":""}</b><small>${E(x.locationName||types[x.type]?.[0]||"")} · ${loadLabel(x)}</small></button><button class="btn tiny" onclick="equipmentEdit405('${enc(k)}','${enc(x.id)}')">Изм.</button></div>`).join("")||'<p class="muted">Пока ничего не добавлено</p>'}<button class="btn primary full" onclick="equipmentEdit405('${enc(k)}','')">＋ Добавить оборудование</button></div>`)}
+  function open(k){const g=group(k);if(!g)return;const p=selected(g.entries[0]);W.modal?.(`<div class="eq405"><div class="row between"><div><h2>Оборудование</h2><div class="muted small">${E(g.entries[0].n)}</div></div><button class="btn tiny" onclick="closeModal()">✕</button></div><p class="muted small">Выбери тренажёр или используй базовую историю упражнения. Веса и рекомендации разных тренажёров не смешиваются.</p><div class="eq405-option"><button type="button" onclick="equipmentSelect405(\'${enc(k)}\',\'\')"><b>Без выбранного оборудования ${!p?"✓":""}</b><small>Базовая история упражнения · без привязки к тренажёру</small></button></div>${list(g.entries[0]).map(x=>`<div class="eq405-option"><button onclick="equipmentSelect405('${enc(k)}','${enc(x.id)}')"><b>${E(x.name)} ${p?.id===x.id?"✓":""}</b><small>${E(x.locationName||types[x.type]?.[0]||"")} · ${loadLabel(x)}</small></button><button class="btn tiny" onclick="equipmentEdit405('${enc(k)}','${enc(x.id)}')">Изм.</button></div>`).join("")||'<p class="muted">Пока ничего не добавлено</p>'}<button class="btn primary full" onclick="equipmentEdit405('${enc(k)}','')">＋ Добавить оборудование</button></div>`)}
   function fields(prefix,p={},e=editorExercise){const type=p.type||"machine",unit=p.loadUnit||types[type][1];return `<div class="field"><label>Название тренажёра или снаряда</label><input id="${prefix}Name" maxlength="80" value="${E(p.name||"")}" placeholder="Например, Foreman или Technogym"></div><div class="field"><label>Зал</label><input id="${prefix}Location" value="${E(p.locationName||"")}" placeholder="Необязательно"></div><div class="field"><label>Шаг вводимого веса, кг</label><input id="${prefix}Step" inputmode="decimal" oninput="this.dataset.edited='1'" value="${p.weightStep??types[type][2]}"></div><p class="muted small">Шаг относится к числу в подходе: для штанги с общим весом два блина по 0,25 кг дают шаг 0,5 кг; для гантелей – шаг одной гантели; для веса на сторону – шаг одной стороны.</p><div class="field"><label>Доступные веса через точку с запятой</label><input id="${prefix}Available" value="${E((p.availableLoads||[]).join("; "))}" placeholder="Например: 5; 7,5; 10; 12,5"></div><p class="muted small">Если заполнен список, рекомендация выбирает только из него. Шаг применяется, когда список пуст.</p><details class="eq405-tech"><summary>Дополнительные настройки</summary><div class="field"><label>Тип</label><select id="${prefix}Type" onchange="equipmentTypeChange405('${prefix}')">${Object.entries(types).map(([k,v])=>`<option value="${k}" ${type===k?"selected":""}>${v[0]}</option>`).join("")}</select></div><div class="field"><label>Как указан вес</label><select id="${prefix}Unit">${Object.entries(units).map(([k,v])=>`<option value="${k}" ${unit===k?"selected":""}>${v}</option>`).join("")}</select></div><div class="field"><label>Собственный вес грифа или рычага, кг</label><input id="${prefix}Base" inputmode="decimal" value="${p.implementWeight??0}" placeholder="Например, 20"></div></details>${policyFields(prefix,p,e)}`}
   const read=(prefix,id)=>({...(profiles()[id]||{}),id,name:D.getElementById(prefix+"Name")?.value,locationName:D.getElementById(prefix+"Location")?.value,type:D.getElementById(prefix+"Type")?.value,loadUnit:D.getElementById(prefix+"Unit")?.value,implementWeight:D.getElementById(prefix+"Base")?.value,weightStep:D.getElementById(prefix+"Step")?.value,availableLoads:D.getElementById(prefix+"Available")?.value,...readPolicy(prefix,profiles()[id]||{})});
   function inferred(e){
@@ -97,7 +127,7 @@
   function edit(k,id){const e=group(k)?.entries?.[0],p=profiles()[id];if(!e||(p&&!belongs(p,e)))return;W.modal?.(`<div class="eq405"><div class="row between"><h2>${p?"Настроить":"Добавить"} оборудование</h2><button class="btn tiny" onclick="equipmentOpen405('${enc(k)}')">←</button></div>${fields("eq405",p||inferred(e),e)}<button class="btn primary full" onclick="equipmentSave405('${enc(k)}','${enc(id)}')">Сохранить и выбрать</button></div>`)}
   function saveActive(k,id){try{select(k,saveProfile(read("eq405",id),group(k)?.entries?.[0],{persist:false}).id)}catch(e){W.toast?.(e.message)}}
   let editorExercise=null;
-  function editorField(e){editorExercise=e;const p=selected(e);return `<section class="px-parameter-card eq405-editor"><div class="px-parameter-title">Оборудование</div><div class="px-parameter-sub">Выбери конкретный снаряд для истории и шага</div><select id="pmEquipmentProfile"><option value="">Не выбрано</option>${list(e).map(x=>`<option value="${E(x.id)}" ${x.id===p?.id?"selected":""}>${E(x.name)}${x.locationName?" · "+E(x.locationName):""}</option>`).join("")}</select><details><summary>＋ Добавить оборудование</summary>${fields("eq405Program",inferred(e),e)}<button type="button" class="btn full" onclick="equipmentProgramCreate405()">Создать и выбрать</button></details></section>`}
+  function editorField(e){editorExercise=e;const p=selected(e);return `<section class="px-parameter-card eq405-editor"><div class="px-parameter-title">Оборудование</div><div class="px-parameter-sub">Выбери конкретный снаряд или базовую историю</div><select id="pmEquipmentProfile"><option value="">Без выбранного оборудования</option>${list(e).map(x=>`<option value="${E(x.id)}" ${x.id===p?.id?"selected":""}>${E(x.name)}${x.locationName?" · "+E(x.locationName):""}</option>`).join("")}</select><details><summary>＋ Добавить оборудование</summary>${fields("eq405Program",inferred(e),e)}<button type="button" class="btn full" onclick="equipmentProgramCreate405()">Создать и выбрать</button></details></section>`}
   function createProgram(){try{const p=saveProfile(read("eq405Program"),editorExercise);D.getElementById("pmEquipmentProfile")?.add(new Option(p.name,p.id,true,true));W.toast?.("Оборудование сохранено")}catch(e){W.toast?.(e.message)}}
   function render(){attach(W.st?.current);const root=D.getElementById("start");if(!W.st?.current||!root)return;const g=groups(),cards=[...root.querySelectorAll(".exercise")];cards.forEach((card,i)=>{const item=g[i];if(!item)return;if(card.matches?.(".cardio-compact-ex,.cardio-workout")||(item.entries||[]).length>0&&(item.entries||[]).every(e=>W.isCardioMetricExercise?.(e)===true)){card.querySelector(".eq405-control")?.remove();return}let button=card.querySelector(".eq405-control");if(!button){button=D.createElement("button");button.type="button";button.className="eq405-control";const header=card.querySelector(":scope > .row");if(header)header.insertAdjacentElement("afterend",button);else card.prepend(button)}const p=selected(item.entries[0]);const label=p?`Оборудование · ${p.name} · ${loadLabel(p)}`:"＋ Оборудование";if(button.textContent!==label)button.textContent=label;button.onclick=()=>open(item.key)})}
   const css=D.createElement("style");css.textContent=".eq540-policy-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.eq540-policy-grid .field{display:flex;flex-direction:column;margin:0;gap:5px}.eq540-policy-grid .field label{min-height:2.6em}.eq540-policy-grid input{width:100%;min-width:0;margin-top:auto}.eq540-confirm{display:flex;align-items:flex-start;gap:8px;margin:12px 0}.eq540-confirm input{width:20px;min-height:20px;flex:0 0 20px}.eq405-control{width:100%;text-align:left;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:11px;margin:8px 0}.eq405-option{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}.eq405-option>button:first-child{flex:1;text-align:left;padding:14px 2px}.eq405-option b,.eq405-option small{display:block}.eq405-option small{color:var(--muted)}.eq405-editor select,.eq405 select{width:100%;padding:12px;margin-top:10px;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:12px}.eq405-editor details,.eq405-tech{margin-top:12px}.eq405-editor summary,.eq405-tech summary{cursor:pointer;color:var(--green)}.eq405-tech{padding:10px 12px;border:1px solid var(--line);border-radius:14px}";D.head.append(css);

@@ -447,7 +447,7 @@
     let changed = false;
     for (const e of session.ex || []) for (const s of e.set || []) {
       if (s.ok || s.skipped || s.manualOverride || s.weightSource === 'manual') continue;
-      const recorded = s.equipmentSnapshot ? {...e, equipmentProfile:s.equipmentSnapshot} : e;
+      const recorded = recordedEquipment(e,s);
       const p = profile(recorded, reg, overrides);
       if (!(p.step > 0) && !p.available?.length) continue;
       const generated = ['auto','recommendation'].includes(s.weightSource);
@@ -578,10 +578,7 @@
   // estimates, and must not change an otherwise identical workout's tonnage.
   function tonnageLoad(e, s, reg) {
     const snapshot = s?.equipmentSnapshot;
-    const differentEquipment = snapshot && snapshot.id &&
-      snapshot.id !== (e?.equipmentProfileId || e?.equipmentProfile?.id);
-    const recorded = snapshot ? { ...e, equipmentProfile: snapshot,
-      ...(differentEquipment ? { implementCount: undefined, stackCount: undefined, loadedSides: undefined, implementWeight: undefined } : {}) } : e;
+    const recorded = recordedEquipment(e,s);
     const type = loadType(recorded, reg), row = reg?.resolve(e);
     const w = number(s?.w ?? s?.weight) ?? 0;
     if (type === "bodyweight_added") return w;
@@ -611,14 +608,14 @@
     let volume = 0;
     for (const e of session.ex) for (const s of e.set || []) {
       const snapshot = s?.equipmentSnapshot;
-      if (!complete(snapshot ? { ...e, equipmentProfile: snapshot } : e, s, reg)) continue;
+      if (!complete(recordedEquipment(e,s), s, reg)) continue;
       const load = tonnageLoad(e, s, reg);
       if (load != null) volume += load * number(s.actualReps ?? s.r ?? s.reps);
     }
     return Math.round(volume);
   }
   function pairedLoad(e, reg, s = {}) {
-    const recorded = s?.equipmentSnapshot ? { ...e, equipmentProfile: s.equipmentSnapshot } : e;
+    const recorded = recordedEquipment(e,s);
     const type = loadType(recorded, reg);
     const cable = /кроссовер|crossover|cable/.test(norm(e?.n || reg?.resolve(e)?.n)) ||
       (e?.eq || reg?.resolve(e)?.eq) === "cable";
@@ -753,9 +750,20 @@
     const canonicalB = nameB && reg.resolve(b?.n || b?.name)?.id;
     return !!(canonicalA && canonicalA === canonicalB);
   }
+  function equipmentIdentity(e,s={}) {
+    return String(s?.equipmentSnapshot?.id??s?.equipmentProfileId??e?.equipmentProfileId??e?.equipmentProfile?.id??e?.machineId??"");
+  }
+  function recordedEquipment(e,s={}) {
+    const snapshot=s?.equipmentSnapshot,id=equipmentIdentity(e,s);
+    if(!snapshot&&id===equipmentIdentity(e))return e;
+    const context={...e,equipmentProfileId:id,equipmentProfile:snapshot||null};
+    if(snapshot?.loadType)context.loadType=snapshot.loadType;
+    for(const field of ['implementCount','stackCount','loadedSides','implementWeight'])context[field]=snapshot?.[field];
+    return context;
+  }
   function loadComparable(a, b, reg, sa = {}, sb = {}) {
-    const equipmentA=String(sa?.equipmentSnapshot?.id??(sa?.equipmentProfileId||a?.equipmentProfileId||a?.equipmentProfile?.id||a?.machineId||""));
-    const equipmentB=String(sb?.equipmentSnapshot?.id??(sb?.equipmentProfileId||b?.equipmentProfileId||b?.equipmentProfile?.id||b?.machineId||""));
+    const equipmentA=equipmentIdentity(a,sa),equipmentB=equipmentIdentity(b,sb);
+    a=recordedEquipment(a,sa);b=recordedEquipment(b,sb);
     const typeA=loadType(a,reg),typeB=loadType(b,reg);
     const matchingExercise=sameExercise(a,b,reg);
     return (
@@ -1365,7 +1373,7 @@
       for (const ex of session.ex || []) {
         if (!sameExercise(ex,e,reg)) continue;
         for (const set of ex.set || [])
-          if (complete(ex, set, reg)) out.push({ exercise: ex, set, session });
+          if (complete(recordedEquipment(ex,set), set, reg)) out.push({ exercise: recordedEquipment(ex,set), set, session });
       }
     }
     return out;
@@ -1561,7 +1569,7 @@
       .find(x=>sessionTime(x.session)>sessionTime(latest[0]?.session)&&!loadComparable(e,x.exercise,reg,set,x.set));
     const skippedRecovery=[...new Set(allHistory.filter(x=>isRecoveryForAutoweight(x.session)).map(x=>String(x.session.id||sessionDate(x.session))))];
     const excluded=excludedHistory?(()=>{
-      const x=excludedHistory,oldEquipment=x.set.equipmentProfileId||x.exercise.equipmentProfileId||x.exercise.equipmentProfile?.id||x.exercise.machineId||'',newEquipment=set.equipmentProfileId||e.equipmentProfileId||e.equipmentProfile?.id||e.machineId||'';
+      const x=excludedHistory,oldEquipment=equipmentIdentity(x.exercise,x.set),newEquipment=equipmentIdentity(e,set);
       const reason=String(oldEquipment)!==String(newEquipment)?'другое оборудование':loadType(e,reg)!==loadType(x.exercise,reg)?'другой тип нагрузки':method(e,set)!==method(x.exercise,x.set)?'другой метод':phase(e,set)!==phase(x.exercise,x.set)?'другая фаза метода':'другая настройка снаряда';
       return{id:String(x.session.id||''),date:sessionDate(x.session),reason};
     })():null;
@@ -2559,7 +2567,7 @@
     strengthEvidence,
     intensityBand,
     setRole,
-    loadComparable,
+    loadComparable,equipmentIdentity,recordedEquipment,
     weekProfiles,
     upgradePercentageWeeks,upgradeSessionVolume,allocateWeek,bandPrescription,cycleProfiles,dayRoles,validatePrescription,exerciseKind,applyWeekProfile,generateCycle,fatigueSignals,isRecoveryForAutoweight,boundedProgression,
     strengthEstimate,currentStrengthEstimate,

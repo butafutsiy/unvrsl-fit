@@ -93,3 +93,26 @@ test('equipment included in an imported program is registered for later selectio
  const r=equipmentRuntime();r.row.equipmentProfile={id:'imported-row',name:'Imported Row',exerciseKey:r.reg.identity(r.row),loadUnit:'TOTAL',weightStep:5};r.row.equipmentProfileId='imported-row';
  r.c.equipmentProfileResolve405(r.row);assert.ok(r.c.st.equipmentProfiles['imported-row']);r.c.equipmentOpen405(r.key);assert.match(r.markup(),/Imported Row/);assert.doesNotMatch(r.c.equipmentEditorField405(r.leg),/Imported Row/);
 });
+
+test('unassigned equipment restores older base history, never auto-selects last machine',()=>{
+ const r=equipmentRuntime(),base={id:'base',date:'2026-10-01',ended:1,ex:[{n:r.row.n,sourceId:r.row.sourceId,set:[{w:320,r:10,rpe:8,ok:true}]}]};
+ const id=r.create('Horizontal');
+ const machine={id:'machine',date:'2026-11-01',ended:1,ex:[{...r.row,set:[{w:160,r:10,rpe:8,ok:true,equipmentProfileId:id,equipmentSnapshot:{...r.row.equipmentProfile}}]}]};
+ r.row.set=[{w:160,r:10,ok:true},{w:160,r:10,ok:false,weightMode:'auto',recommendationDecision:{status:'applied'},recommendation:{weight:160}}];
+ r.c.equipmentOpen405(r.key);assert.match(r.markup(),/Без выбранного оборудования/);
+ r.c.equipmentSelect405(r.key,'');
+ assert.equal(r.row.equipmentProfileId,null);assert.equal(r.row.set[0].w,160);assert.equal(r.row.set[0].equipmentSnapshot.id,id);
+ assert.equal(r.row.set[1].w,'');assert.equal(r.row.set[1].recommendationDecision,undefined);
+ assert.ok(r.c.st.equipmentProfiles[id]);r.c.equipmentAttachDefaults405(r.c.st.current);assert.equal(r.row.equipmentProfile,null);
+ const rec=A.recommend(r.row,r.row.set[1],{id:'current',date:'2026-12-01',ex:[r.row]},[base,machine],r.reg);
+ assert.deepEqual(rec.sessionIds,['base']);
+ const next={n:r.row.n,sourceId:r.row.sourceId,set:[{w:'',r:10}]};r.c.equipmentAttachDefaults405({ex:[next]});assert.equal(next.equipmentProfileId,undefined);
+ r.c.equipmentSelect405(r.key,id);assert.equal(r.row.equipmentProfileId,id);assert.equal(r.row.set[0].equipmentSnapshot.id,id);
+ const again=A.recommend(r.row,r.row.set[1],{id:'current2',date:'2026-12-01',ex:[r.row]},[base,machine],r.reg);assert.deepEqual(again.sessionIds,['machine']);
+});
+test('completed unassigned sets retain explicit base identity after selecting equipment',()=>{
+ const r=equipmentRuntime();r.row.set=[{w:320,r:10,ok:true},{w:320,r:10,ok:false}];const id=r.create('Horizontal');
+ assert.equal(r.row.set[0].equipmentSnapshot.id,'');assert.equal(A.equipmentIdentity(r.row,r.row.set[0]),'');
+ assert.equal(A.equipmentIdentity(r.row,r.row.set[1]),id);
+ assert.equal(A.loadComparable(r.row,r.row,r.reg,r.row.set[0],r.row.set[1]),false);
+});

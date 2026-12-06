@@ -41,13 +41,14 @@
       if(!(session.ended||session.completedAt||session.finishedAt||session.status==='completed')||session.pendingCompletion||removed.has(String(session.id))||!Number.isFinite(+time)||time>=end)continue;
       const sid=String(session.id||`${date}:${session.started}`);if(seen.has(sid))continue;seen.add(sid);
       for(const e of session.ex||[]){
-        const resolved=reg.resolve(e)||{},type=D.loadType(e,reg),g=muscle(e,resolved);
-        if(['time','distance','repetitions_only'].includes(type)||(group!=='all'&&g!==group))continue;
+        const resolved=reg.resolve(e)||{},g=muscle(e,resolved);
+        if(group!=='all'&&g!==group)continue;
         for(const raw of e.set||[]){
           const s={...raw,w:raw.w??raw.weight,r:raw.actualReps??raw.r??raw.reps,ok:raw.ok??(raw.completed===true||raw.done===true||raw.status==='completed')};
-          if(!D.complete(e,s,reg))continue;
-          const equipment=String(s.equipmentProfileId||s.equipmentSnapshot?.id||e.equipmentProfileId||e.equipmentProfile?.id||e.machineId||'');
-          const configuration=type==='per_side'?[e.loadedSides??2,e.implementWeight??0]:type==='per_dumbbell'?(e.implementCount??2):'';
+          const recorded=D.recordedEquipment(e,s),type=D.loadType(recorded,reg);
+          if(['time','distance','repetitions_only'].includes(type)||!D.complete(recorded,s,reg))continue;
+          const equipment=D.equipmentIdentity(e,s);
+          const configuration=type==='per_side'?[recorded.loadedSides??recorded.equipmentProfile?.loadedSides??2,recorded.implementWeight??recorded.equipmentProfile?.implementWeight??0]:type==='per_dumbbell'?(recorded.implementCount??2):'';
           const familyKey=JSON.stringify([reg.identity(e),type,configuration]);
           const key=JSON.stringify([reg.identity(e),type,equipment,configuration]);
           const row=rows.get(key)||{key,familyKey,base:resolved.n||e.n,group:g,type,equipment,equipmentName:s.equipmentSnapshot?.name||(e.equipmentProfile?.id===equipment?e.equipmentProfile.name:'')||equipmentProfiles[equipment]?.name||(equipment?'Оборудование '+equipment:'Оборудование не указано'),points:[],sets:0};
