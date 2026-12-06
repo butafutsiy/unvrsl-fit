@@ -30,7 +30,7 @@ self.addEventListener("activate", (event) =>
       );
       await self.clients.claim();
       for (const c of await self.clients.matchAll({ type: "window" }))
-        c.postMessage({ type: "UNVRSL_RELEASE_READY", release: SW_RELEASE });
+        if (!new URL(c.url).pathname.startsWith(new URL('beta/', self.registration.scope).pathname)) c.postMessage({ type: "UNVRSL_RELEASE_READY", release: SW_RELEASE });
     })(),
   ),
 );
@@ -42,6 +42,9 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
   const u = new URL(req.url);
+  // Preview navigation and resources must never fall back to the stable shell.
+  const betaPath = new URL('beta/', self.registration.scope).pathname;
+  if (u.origin === self.location.origin && (u.pathname === betaPath.slice(0,-1) || u.pathname.startsWith(betaPath))) return;
   const trustedMedia =
     u.origin === "https://raw.githubusercontent.com" &&
     u.pathname.startsWith("/hasaneyldrm/exercises-dataset/") &&
