@@ -1,0 +1,29 @@
+name: Build Basecoat UI beta
+on:
+  push:
+    branches: ["beta/basecoat-ui"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate beta integration
+        run: node --test tests/basecoat-beta.test.cjs
+      - name: Build app
+        run: node scripts/build-static.cjs
+      - name: Vendor pinned Basecoat CSS
+        run: |
+          npm install --prefix "$RUNNER_TEMP/basecoat" --ignore-scripts --no-audit --no-fund --save-exact basecoat-css@1.0.2
+          cp "$RUNNER_TEMP/basecoat/node_modules/basecoat-css/dist/basecoat.cdn.min.css" dist/basecoat-vendor.css
+          test -s dist/basecoat-vendor.css
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unvrsl-basecoat-beta
+          path: dist
+          retention-days: 7

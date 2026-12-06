@@ -1,0 +1,105 @@
+/* UNVRSL FIT beta — Basecoat Vega 1.0.2 with existing app semantics.
+   The build supplies the original, pinned library locally; no CDN at runtime.
+   Keep the library in a low priority layer. No Basecoat JS or global hooks. */
+@import url("./basecoat-vendor.css") layer(unvrsl-basecoat);
+html[data-ui-beta="basecoat"]{
+  --beta-radius:16px;--beta-control-radius:11px;
+  --bg:#09090b;--panel:#151518;--panel2:#202024;--line:#303037;
+  --text:#f4f4f5;--muted:#a1a1aa;
+  --background:var(--bg);--foreground:var(--text);--card:var(--panel);
+  --card-foreground:var(--text);--popover:var(--panel);
+  --popover-foreground:var(--text);--primary:var(--action);
+  --primary-foreground:var(--action-text,#fff);--secondary:var(--panel2);
+  --secondary-foreground:var(--text);--muted-foreground:var(--muted);
+  --accent-foreground:var(--text);--border:var(--line);--input:var(--line);
+  --ring:var(--accent);--destructive:var(--error);--radius:var(--beta-radius);
+}
+html[data-ui-beta="basecoat"][data-theme="light"]{
+  --bg:#f4f5f7;--panel:#ffffff;--panel2:#eef0f3;--line:#d6d8df;
+  --text:#18181b;--muted:#52525b;
+}
+/* Existing app.js owns the user's color; preserve input height, grid layout,
+   keyboard handling and scroll geometry. */
+html[data-ui-beta="basecoat"] body,html[data-ui-beta="basecoat"] body .app{
+ background:var(--bg)!important;color:var(--text)!important;
+}
+html[data-ui-beta="basecoat"] body .topbar{background:var(--bg)!important}
+html[data-ui-beta="basecoat"] body .brand{
+ color:var(--text)!important;font-size:clamp(23px,6.6vw,29px)!important;
+ font-weight:850!important;letter-spacing:-.055em!important;line-height:1.05!important
+}
+html[data-ui-beta="basecoat"] body .brand::after{
+ content:"BETA";display:inline-block;margin-left:8px;vertical-align:middle;
+ font-size:9px;font-weight:700;letter-spacing:.08em;color:var(--muted);
+ border:1px solid var(--line);border-radius:5px;padding:3px 4px
+}
+html[data-ui-beta="basecoat"] body .app .card,
+html[data-ui-beta="basecoat"] body #modal.modal .card,
+html[data-ui-beta="basecoat"] body .program-unified-card,
+html[data-ui-beta="basecoat"] body .program-template-card{
+ background:var(--panel)!important;background-image:none!important;
+ border:1px solid var(--line)!important;border-radius:var(--beta-radius)!important;
+ box-shadow:none!important;
+}
+html[data-ui-beta="basecoat"] body .title,
+html[data-ui-beta="basecoat"] body .program-unified-card .title,
+html[data-ui-beta="basecoat"] body .program-template-card .title{
+ font-weight:720!important;letter-spacing:-.025em;line-height:1.25!important;
+}
+html[data-ui-beta="basecoat"] body .section{
+ color:var(--muted)!important;font-weight:650;letter-spacing:.07em;
+}
+html[data-ui-beta="basecoat"] body .btn,
+html[data-ui-beta="basecoat"] body .program-unified-card .btn,
+html[data-ui-beta="basecoat"] body .program-template-card .btn{
+ background:var(--panel2)!important;color:var(--text)!important;
+ border:1px solid var(--line)!important;border-radius:var(--beta-control-radius)!important;
+ box-shadow:none!important;font-weight:650;
+}
+html[data-ui-beta="basecoat"] body .btn.primary{
+ background:var(--action)!important;color:var(--action-text,#fff)!important;
+ border-color:var(--action)!important;
+}
+html[data-ui-beta="basecoat"] body .btn.danger{
+ background:color-mix(in srgb,var(--error) 10%,var(--panel))!important;
+ color:var(--error)!important;border-color:color-mix(in srgb,var(--error) 35%,var(--line))!important;
+}
+html[data-ui-beta="basecoat"] body .program-primary-badge{
+ background:color-mix(in srgb,var(--accent) 10%,var(--panel))!important;
+ color:var(--text)!important;border:1px solid color-mix(in srgb,var(--accent) 42%,var(--line))!important;
+}
+html[data-ui-beta="basecoat"] body .nav{
+ background:var(--panel)!important;background-image:none!important;
+ border-color:var(--line)!important;box-shadow:none!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+html[data-ui-beta="basecoat"] body .nav .start .ico{
+ background:var(--action)!important;color:var(--action-text,#fff)!important;
+ box-shadow:none!important;
+}
+html[data-ui-beta="basecoat"] body .nav button.active{color:var(--text)!important}
+html[data-ui-beta="basecoat"] body .nav button.active .ico{color:var(--accent)!important}
+html[data-ui-beta="basecoat"] body .nav .start.active .ico{color:var(--action-text,#fff)!important}
+html[data-ui-beta="basecoat"] body #modal.modal .modal-close-bar,
+html[data-ui-beta="basecoat"] body #modal.modal .sheet{
+ background:var(--panel)!important;background-image:none!important;box-shadow:none!important;
+}
+html[data-ui-beta="basecoat"] body .setrow input{
+ font-variant-numeric:tabular-nums;background:var(--panel2)!important;
+ border-color:var(--line)!important;border-radius:9px!important;
+}
+html[data-ui-beta="basecoat"] body .big,
+html[data-ui-beta="basecoat"] body .strength-record strong,
+html[data-ui-beta="basecoat"] body .strength-average strong{
+ font-variant-numeric:tabular-nums;letter-spacing:-.035em;
+}
+html[data-ui-beta="basecoat"] body .chip{
+ border-radius:8px!important;box-shadow:none!important;
+}
+html[data-ui-beta="basecoat"] body .settings-card,
+html[data-ui-beta="basecoat"] body .seg{background:var(--panel2)!important;border-color:var(--line)!important}
+html[data-ui-beta="basecoat"] body .seg button.on,
+html[data-ui-beta="basecoat"] body .seg button[aria-pressed="true"]{
+ background:var(--action)!important;color:var(--action-text,#fff)!important
+}
+html[data-ui-beta="basecoat"] body .card :is(input,textarea,select):focus-visible{outline-color:var(--accent)}
