@@ -1349,13 +1349,14 @@
       calibrationAttempts:JSON.parse(JSON.stringify(attempts)),
       ex:[{...JSON.parse(JSON.stringify(e)),set:sets}]};
   }
-  function history(e, sessions, reg, { userId, excludeId, before } = {}) {
-    const out = [],
-      seen = new Set();
-    for (const session of recommendationSessions(sessions).sort((a, b) => sessionTime(b) - sessionTime(a))) {
+  function prepareHistorySessions(sessions, reg, { userId, excludeId, before } = {}) {
+    const out=[],seen=new Set();
+    // Cache timestamp conversion for sorting; do not mutate saved sessions.
+    const sorted=recommendationSessions(sessions).map(session=>({session,time:sessionTime(session)})).sort((a,b)=>b.time-a.time);
+    for (const {session,time} of sorted) {
       if (
         before != null &&
-        sessionTime(session) >= before &&
+        time >= before &&
         !(session.isLoadCalibration && session.calibrationParentId === excludeId)
       )
         continue;
@@ -1371,13 +1372,30 @@
         continue;
       if (userId && session.userId && session.userId !== userId) continue;
       seen.add(session.id ? String(session.id) : session);
+      out.push(session);
+    }
+    return out;
+  }
+  function historyFromPrepared(e, prepared, reg) {
+    const out=[];
+    for(const session of prepared) {
       for (const ex of session.ex || []) {
         if (!sameExercise(ex,e,reg)) continue;
         for (const set of ex.set || [])
-          if (complete(recordedEquipment(ex,set), set, reg)) out.push({ exercise: recordedEquipment(ex,set), set, session });
+          {const recorded=recordedEquipment(ex,set);
+          if (complete(recorded, set, reg)) out.push({ exercise: recorded, set, session });}
       }
     }
     return out;
+  }
+  function history(e, sessions, reg, options = {}) {
+    return historyFromPrepared(e,prepareHistorySessions(sessions,reg,options),reg);
+  }
+  function prepareRecommendationHistory(sessions, session, reg) {
+    const time=sessionTime(session);
+    const prepared=prepareHistorySessions(sessions,reg,{userId:session.userId,excludeId:session.id,before:time>1e11?time:undefined});
+    // A calculation owns this snapshot; never retain it across edits/syncs.
+    return exercise=>historyFromPrepared(exercise,prepared,reg);
   }
   function rawRepRange(e, s = {}) {
     if(setRole(e,s)==='test_attempt') {
@@ -1537,10 +1555,10 @@
     return {weight:weight>previous?Math.max(previous,bounded):Math.min(previous,bounded),limited:true};
   }
 
-  function recommend(e, set, session, sessions, reg, overrides = {}) {
+  function recommend(e, set, session, sessions, reg, overrides = {}, preparedHistory) {
     const p = profile(e, reg, overrides),
       range = repRange(e, set),
-      allHistory = history(e, sessions, reg, {
+      allHistory = preparedHistory ?? history(e, sessions, reg, {
         userId: session.userId,
         excludeId: session.id,
         before: sessionTime(session)>1e11?sessionTime(session):undefined,
@@ -2560,7 +2578,7 @@
     setLabel,
     e1rm,
     manualOneRepMax,
-    history,
+    history,prepareHistorySessions,historyFromPrepared,prepareRecommendationHistory,
     recommendationSessions,calibrationSession,
     repRange,
     effortRpe,

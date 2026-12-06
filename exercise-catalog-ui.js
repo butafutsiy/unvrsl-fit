@@ -26,6 +26,7 @@
       ].join(" "),
     ),
   }));
+  const alphabetical=normalized.slice().sort((a,b)=>a.e.n.localeCompare(b.e.n,"ru"));
   function usage() {
     const signature = st.sessions
       .map((s) => `${s.id}:${s.updatedAt || s.ended}`)
@@ -85,8 +86,8 @@
       }),
     { rootMargin: "100px" },
   );
-  function observe() {
-    for (const image of D.querySelectorAll("img[data-exercise-media]")) {
+  function observe(root=D) {
+    for (const image of root.querySelectorAll("img[data-exercise-media]")) {
       if (image.dataset.observed) continue;
       image.dataset.observed = "1";
       image.addEventListener(
@@ -106,10 +107,9 @@
     const src = media(e), gif = exerciseGif(e), animated = src && src === gif && /\.gif(?:\?|$)/i.test(src);
     return `<article class="card exlib catalog392-row" data-id="${esc(e.id)}"><button class="catalog392-open" onclick="openExerciseDetail('${encodeURIComponent(e.id)}')"><span class="catalog392-thumb">${src ? `<img data-exercise-media ${animated ? 'data-animated="1"' : ''} data-src="${esc(url(src))}" alt="" width="72" height="72" loading="lazy" decoding="async">` : '<span aria-label="Изображение пока отсутствует">◇</span>'}</span><span><b>${esc(e.n)}</b><small>${e.bp === "cardio" ? "Кардио" : `${esc(BP_RU[e.bp] || e.bp)} · ${esc(EQ_RU[e.eq] || e.eq)}`}</small></span></button><button class="star-btn ${favorite(e) ? "on" : ""}" aria-label="Избранное: ${esc(e.n)}" onclick="toggleFavorite('${esc(e.id)}')">★</button></article>`;
   }
-  function filtered() {
-    const u = usage(),
-      q = A.norm(query);
-    return normalized
+  function filtered(u, byUsage) {
+    const q = A.norm(query);
+    const result=(byUsage?normalized:alphabetical)
       .filter(
         ({ e, search }) =>
           (!q || search.includes(q)) &&
@@ -121,33 +121,23 @@
               ((st.recentExercises || []).includes(e.id) || u.has(e.id))) ||
             e.bp === body),
       )
-      .map((x) => x.e)
-      .sort((a, b) =>
-        body === "frequent"
-          ? (u.get(b.id)?.count || 0) - (u.get(a.id)?.count || 0)
-          : body === "recent"
-            ? (u.get(b.id)?.date || 0) - (u.get(a.id)?.date || 0)
-            : a.n.localeCompare(b.n, "ru"),
-      );
+      .map((x) => x.e);
+    return byUsage?result.sort((a,b)=>body==="frequent"
+      ?(u.get(b.id)?.count||0)-(u.get(a.id)?.count||0)
+      :(u.get(b.id)?.date||0)-(u.get(a.id)?.date||0)):result;
   }
   function renderList() {
     const el = D.getElementById("exList");
     if (!el) return;
-    const f = filtered(),
-      sig = JSON.stringify([
-        query,
-        body,
-        equipment,
-        limit,
-        st.favorites,
-        usageSignature,
-      ]);
-    if (listSignature === sig && el.childElementCount) return;
-    listSignature = sig;
-    observer.disconnect();
-    D.querySelectorAll("img[data-exercise-media]").forEach(
-      (x) => delete x.dataset.observed,
-    );
+    const byUsage=body==="frequent"||body==="recent",
+      u=byUsage?usage():null,
+      sig=JSON.stringify([query,body,equipment,limit,st.favorites,byUsage?usageSignature:null,body==="recent"?st.recentExercises:null]);
+    if(listSignature===sig&&el.childElementCount)return;
+    const f=filtered(u,byUsage);
+    listSignature=sig;
+    // Only unobserve nodes actually being replaced. The open exercise detail
+    // retains its observer and does not accumulate duplicate error listeners.
+    el.querySelectorAll("img[data-exercise-media]").forEach(x=>observer.unobserve(x));
     el.innerHTML =
       f.slice(0, limit).map(card).join("") +
       (f.length > limit
@@ -156,7 +146,7 @@
       (!f.length ? '<p class="muted">Ничего не найдено.</p>' : "");
     D.getElementById("catalogCount").textContent =
       `${rows.length} упражнений · найдено ${f.length}`;
-    observe();
+    observe(el);
   }
   W.catalogRecords = catalogRecords = () => rows;
   W.UNVRSL_FINAL_EXERCISES = () => rows;

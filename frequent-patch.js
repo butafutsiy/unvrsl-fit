@@ -138,7 +138,9 @@ async function loadCloudModules(){
   cloudModulesLoaded=true;
  }catch(e){console.warn('UNVRSL cloud modules',e)}finally{cloudModulesLoading=false;window.__unvrslCloudModulesSettledV257=true;window.__unvrslCloudModulesSettledV260=true;window.dispatchEvent(new CustomEvent('unvrsl:cloud-modules-settled',{detail:{loaded:cloudModulesLoaded,release:260}}))}
 }
-try{renderBodyFilters();renderExerciseResults()}catch(e){console.warn('UNVRSL initial exercise filters',e)}
+// Do not render a hidden exercise catalog during startup. The page owner
+// initializes it when exercises is actually opened.
+if(document.getElementById('exercises')?.classList.contains('active'))try{renderBodyFilters();renderExerciseResults()}catch(e){console.warn('UNVRSL initial exercise filters',e)}
 const cloudChain=loadCloudModules();window.__unvrslCloudModulesPromiseV316=cloudChain;
 
 const criticalSources=[

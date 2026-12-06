@@ -72,6 +72,7 @@
       // for every individual set. Repeated large JSON/history scans can lock
       // the iPhone main thread before the workout becomes interactive.
       const sessionHistory = recommendationHistory();
+      const historyForExercise=A.prepareRecommendationHistory(sessionHistory,cur,workoutRegistry);
       const eligibleHistory = sessionHistory.filter(x=>
         !A.isRecoveryForAutoweight(x)&&!x.isLoadCalibration&&
         x.id!==cur.id&&!x.pendingCompletion&&
@@ -99,9 +100,11 @@
           ex.loadType = ex.loadType || row.loadType;
           ex.implementCount = ex.implementCount || row.implementCount;
         }
+        let preparedHistory;
         for (const set of ex.set || []) {
           if(st.current!==cur||cur.ended||cur.pendingCompletion)return false;
           if (set.ok || set.skipped) continue;
+          preparedHistory??=historyForExercise(ex);
           const rec = A.recommend(
             ex,
             set,
@@ -109,6 +112,7 @@
             sessionHistory,
             workoutRegistry,
             st.exerciseWeightProfiles || {},
+            preparedHistory,
           );
           // This evidence is identical for sets with the same load context.
           // Keep the cache inside this calculation, never across user edits.
