@@ -10,6 +10,10 @@ function replace(name,a,b){const s=read(name);if(!s.includes(a))throw Error('Bet
 fs.copyFileSync(vendor,path.join(beta,'basecoat-vendor.css'));
 fs.copyFileSync(path.join(root,'beta-basecoat.css'),path.join(beta,'basecoat-beta.css'));
 fs.copyFileSync(path.join(root,'scripts/beta-storage.js'),path.join(beta,'beta-storage.js'));
+// Preview starts monochrome; stable defaults and existing chosen colors stay intact.
+replace('app.js',"week:1,accent:'#bf5af2',body:","week:1,accent:'#ffffff',body:");
+// First beta launch after redesign: migrate the old unchosen default, not an explicit user choice.
+replace('app.js',"const choice=savedAppearance(ownerId);if","const choice=savedAppearance(ownerId);if(!choice?.accent&&st.accent==='#bf5af2')st.accent='#ffffff';if");
 // Do not allow any account authentication or sync in the same-origin preview.
 write('cloud-config.js',"'use strict';window.UNVRSL_CLOUD={url:'',anonKey:''};");
 replace('cloud.js',"function cloudConfig(){let local={};try{local=JSON.parse(localStorage.getItem(CLOUD_KEY)||'{}')}catch(e){}const base=window.UNVRSL_CLOUD||{};return{url:local.url||base.url||'',anonKey:local.anonKey||base.anonKey||''}}","function cloudConfig(){return {url:'',anonKey:''}}");
@@ -19,7 +23,7 @@ let html=read('index.html');
 html=html.replace(/^[\s\S]*?<head>/i,'').replace(/<\/html>\s*$/i,'');
 html=html.replace('<title>UNVRSL FIT</title>','<title>UNVRSL FIT · Beta</title>')
  .replace(/<link rel="manifest"[^>]*>/,'')
- .replace('</head>','<link rel="stylesheet" href="basecoat-beta.css?v=615"></head>')
+ .replace('</head>','<link rel="stylesheet" href="basecoat-beta.css?v=616"></head>')
  .replace(/<script>if\('serviceWorker'in navigator\)[\s\S]*?<\/script>/,'')
  .replace("window.__unvrslShellBootV316=true;","window.__unvrslShellBootV316=true;window.__unvrslDesignPreview=true;")
  .replace('<div class="brand">UNVRSL FIT</div>','<div class="brand">UNVRSL FIT</div><div style="font-size:11px;color:var(--muted)">Демо · отдельные данные</div>');

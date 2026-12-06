@@ -95,3 +95,18 @@ html[data-theme] body #home .sd2-seg button.on{background:var(--action)!importan
 html body .pp-weight-target-label{fill:var(--text,#f5f5f7);font-size:12px;font-weight:700;paint-order:stroke;stroke:var(--panel,#1c1c21);stroke-width:3px;stroke-linejoin:round}
 
 html body #mealPlannerRoot .mp-catalog-tile[aria-pressed="true"]{color:var(--text);border-color:var(--action);box-shadow:inset 0 0 0 1px var(--action);background:color-mix(in srgb,var(--action) 8%,var(--panel2))}
+
+/* White is a selectable monochrome accent, not a white-on-white control.
+   On light surfaces its semantic foreground/action automatically becomes dark. */
+html[data-accent-mode="mono"] body .btn.primary,
+html[data-accent-mode="mono"] body .nav .start .ico,
+html[data-accent-mode="mono"] body .check.done,
+html[data-accent-mode="mono"] body .weekbtn.on,
+html[data-accent-mode="mono"] body .seg button.on,
+html[data-accent-mode="mono"] body .seg button[aria-pressed="true"]{
+ background:var(--action)!important;color:var(--action-text)!important;border-color:var(--action)!important;background-image:none!important;
+}
+html[data-accent-mode="mono"] body .filterchip.on,
+html[data-accent-mode="mono"] body .chip.green{color:var(--text)!important;background:color-mix(in srgb,var(--accent) 12%,var(--panel))!important;border-color:var(--line)!important}
+html[data-accent-mode="mono"] body .color.on{outline-color:var(--text)!important}
+html body #modal .settings-card .colors{grid-template-columns:repeat(auto-fit,minmax(44px,1fr));justify-items:center;gap:12px}

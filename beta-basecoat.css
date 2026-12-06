@@ -3,9 +3,9 @@
    Keep the library in a low priority layer. No Basecoat JS or global hooks. */
 @import url("./basecoat-vendor.css") layer(unvrsl-basecoat);
 html[data-ui-beta="basecoat"]{
-  --beta-radius:16px;--beta-control-radius:11px;
-  --bg:#09090b;--panel:#151518;--panel2:#202024;--line:#303037;
-  --text:#f4f4f5;--muted:#a1a1aa;
+  --beta-radius:26px;--beta-control-radius:999px;
+  --bg:#111113;--panel:#1c1c1e;--panel2:#303032;--line:#3a3a3c;
+  --text:#f5f5f7;--muted:#adadb2;
   --background:var(--bg);--foreground:var(--text);--card:var(--panel);
   --card-foreground:var(--text);--popover:var(--panel);
   --popover-foreground:var(--text);--primary:var(--action);
@@ -103,3 +103,127 @@ html[data-ui-beta="basecoat"] body .seg button[aria-pressed="true"]{
  background:var(--action)!important;color:var(--action-text,#fff)!important
 }
 html[data-ui-beta="basecoat"] body .card :is(input,textarea,select):focus-visible{outline-color:var(--accent)}
+
+/* Mobile-first visual refresh based on the provided references. All selectors
+   remain beta-scoped. Geometry of workout rows, timer and modal safety is unchanged. */
+html[data-ui-beta="basecoat"] body .page .card,
+html[data-ui-beta="basecoat"] body .page .exercise,
+html[data-ui-beta="basecoat"] body .page .sd2-card,
+html[data-ui-beta="basecoat"] body .page .program-unified-card,
+html[data-ui-beta="basecoat"] body .page .program-template-card,
+html[data-ui-beta="basecoat"] body #modal .sheet .program-ex,
+html[data-ui-beta="basecoat"] body #modal .sheet .catalog392-row{
+ background:var(--panel)!important;background-image:none!important;
+ border:1px solid transparent!important;box-shadow:none!important;
+ border-radius:var(--beta-radius)!important;
+}
+html[data-ui-beta="basecoat"] body .page .card,
+html[data-ui-beta="basecoat"] body .page .sd2-card{margin-block:12px!important}
+html[data-ui-beta="basecoat"] body .page .exercise{padding:16px!important;margin-block:12px!important}
+html[data-ui-beta="basecoat"] body .page .title,
+html[data-ui-beta="basecoat"] body .page h2,
+html[data-ui-beta="basecoat"] body .page .exname{
+ color:var(--text)!important;font-weight:740!important;letter-spacing:-.025em;
+}
+html[data-ui-beta="basecoat"] body .page .section{font-size:15px!important;font-weight:650!important;letter-spacing:0!important;text-transform:none!important}
+html[data-ui-beta="basecoat"] body .page .muted,
+html[data-ui-beta="basecoat"] body .page .exnote,
+html[data-ui-beta="basecoat"] body .page .rest-label{color:var(--muted)!important}
+html[data-ui-beta="basecoat"] body .app .gear{
+ border:1px solid var(--line)!important;background:var(--panel2)!important;
+ color:var(--text)!important;border-radius:999px!important;box-shadow:none!important;
+}
+html[data-ui-beta="basecoat"] body .page .btn,
+html[data-ui-beta="basecoat"] body #modal.modal .sheet .btn{
+ border-radius:999px!important;box-shadow:none!important;min-height:44px;
+}
+html[data-ui-beta="basecoat"] body .page .btn.primary,
+html[data-ui-beta="basecoat"] body #modal.modal .sheet .btn.primary{
+ background:var(--action)!important;color:var(--action-text)!important;
+ border-color:var(--action)!important;background-image:none!important;
+}
+html[data-ui-beta="basecoat"] body .page .btn.primary.full{min-height:48px!important;font-weight:750!important}
+html[data-ui-beta="basecoat"] body .nav{
+ background:color-mix(in srgb,var(--panel2) 96%,var(--bg))!important;
+ border:1px solid var(--line)!important;border-radius:999px!important;
+ box-shadow:0 3px 12px rgb(0 0 0 / .15)!important;
+}
+html[data-ui-beta="basecoat"] body .nav button{
+ color:var(--muted)!important;border-radius:999px!important;
+ background:transparent!important;
+}
+html[data-ui-beta="basecoat"] body .nav button.active{
+ background:color-mix(in srgb,var(--accent) 24%,var(--panel2))!important;color:var(--text)!important
+}
+html[data-ui-beta="basecoat"] body .nav button.active .ico{color:var(--text)!important}
+html[data-ui-beta="basecoat"] body .nav .start .ico{
+ width:26px!important;height:26px!important;margin:0 auto 2px!important;
+ border:0!important;background:none!important;box-shadow:none!important;color:var(--text)!important
+}
+html[data-ui-beta="basecoat"] body .nav .start .ico svg{width:24px!important;height:24px!important;fill:none!important;stroke:currentColor!important}
+html[data-ui-beta="basecoat"] body .nav button::after{color:inherit!important}
+html[data-ui-beta="basecoat"] body .nav button.active::after{font-weight:750}
+html[data-ui-beta="basecoat"] body .sethead{color:var(--muted)!important;font-weight:550!important}
+html[data-ui-beta="basecoat"] body .setrow input{
+ background:transparent!important;border:1.5px solid var(--line)!important;
+ color:var(--text)!important;border-radius:999px!important;
+ box-shadow:none!important;font-variant-numeric:tabular-nums;
+}
+html[data-ui-beta="basecoat"] body .setrow input:focus{
+ border-color:var(--accent)!important;
+}
+html[data-ui-beta="basecoat"] body .setrow .check{
+ background:transparent!important;color:var(--muted)!important;
+ border:1.5px solid var(--line)!important;border-radius:999px!important;
+ box-shadow:none!important
+}
+html[data-ui-beta="basecoat"] body .setrow .check.done{
+ background:var(--action)!important;color:var(--action-text)!important;border-color:var(--action)!important
+}
+html[data-ui-beta="basecoat"] body .setrow .phase{
+ border-radius:999px!important;color:var(--text)!important
+}
+html[data-ui-beta="basecoat"] body .te200-rec{
+ background:var(--panel2)!important;border-color:var(--line)!important;
+ border-radius:18px!important;box-shadow:none!important
+}
+html[data-ui-beta="basecoat"] body .te200-rec .te200-rec-main b{color:var(--accent)!important}
+html[data-ui-beta="basecoat"] body .te200-rec .te200-rec-apply{
+ background:var(--action)!important;color:var(--action-text)!important;border-radius:999px!important
+}
+html[data-ui-beta="basecoat"] body #modal.modal .modal-close-bar{
+ border-radius:28px 28px 0 0!important
+}
+html[data-ui-beta="basecoat"] body #modal.modal .modal-close-global{
+ border-radius:50%!important
+}
+html[data-ui-beta="basecoat"] body .seg,
+html[data-ui-beta="basecoat"] body .sd2-seg,
+html[data-ui-beta="basecoat"] body .anatome-seg{
+ background:var(--panel2)!important;border-radius:999px!important
+}
+html[data-ui-beta="basecoat"] body .seg button,
+html[data-ui-beta="basecoat"] body .sd2-seg button,
+html[data-ui-beta="basecoat"] body .anatome-seg button{
+ border-radius:999px!important
+}
+html[data-ui-beta="basecoat"] body .chip,
+html[data-ui-beta="basecoat"] body .filterchip,
+html[data-ui-beta="basecoat"] body .program-primary-badge{border-radius:999px!important}
+html[data-ui-beta="basecoat"] body .catalog392-thumb{border-radius:50%!important}
+html[data-ui-beta="basecoat"] body #mealPlannerRoot .mp-metrics{
+ grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;
+}
+html[data-ui-beta="basecoat"] body #mealPlannerRoot .mp-metric,
+html[data-ui-beta="basecoat"] body #mealPlannerRoot .mp-summary{
+ background:var(--panel2)!important;border-color:transparent!important;
+ border-radius:22px!important;box-shadow:none!important
+}
+html[data-ui-beta="basecoat"] body #mealPlannerRoot .mp-metric b{font-size:clamp(23px,6.6vw,32px)!important;font-weight:800!important}
+html[data-ui-beta="basecoat"] body .sd2-chart polyline{stroke:var(--accent)!important}
+html[data-ui-beta="basecoat"] body .sd2-chart .bw190-point{fill:var(--accent)!important}
+html[data-ui-beta="basecoat"] body .sd2-chart polygon{fill:color-mix(in srgb,var(--accent) 10%,transparent)!important}
+html[data-ui-beta="basecoat"] body .strength-record{border-radius:18px!important}
+html[data-ui-beta="basecoat"] body #timer.show{border-radius:26px!important;background:var(--panel)!important;box-shadow:none!important}
+html[data-ui-beta="basecoat"] body #modal .settings-card .colors{grid-template-columns:repeat(auto-fit,minmax(44px,1fr))!important;justify-items:center}
+@media(prefers-reduced-motion:reduce){html[data-ui-beta="basecoat"] body .nav button{transition:none!important}}
