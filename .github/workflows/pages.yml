@@ -60,7 +60,7 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/basecoat" --ignore-scripts --no-audit --no-fund --save-exact basecoat-css@1.0.2
           node scripts/build-beta.cjs "$RUNNER_TEMP/basecoat/node_modules/basecoat-css/dist/basecoat.cdn.min.css"
-          node --test tests/beta-route.test.cjs tests/beta-mono-appearance.test.cjs
+          node --test tests/beta-route.test.cjs tests/beta-mono-appearance.test.cjs tests/beta-studio.test.cjs
       - name: Configure Pages
         uses: actions/configure-pages@v5
         with:

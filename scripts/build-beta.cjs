@@ -10,6 +10,7 @@ function replace(name,a,b){const s=read(name);if(!s.includes(a))throw Error('Bet
 fs.copyFileSync(vendor,path.join(beta,'basecoat-vendor.css'));
 fs.copyFileSync(path.join(root,'beta-basecoat.css'),path.join(beta,'basecoat-beta.css'));
 fs.copyFileSync(path.join(root,'scripts/beta-storage.js'),path.join(beta,'beta-storage.js'));
+fs.copyFileSync(path.join(root,'scripts/beta-studio.js'),path.join(beta,'beta-studio.js'));
 // Preview starts monochrome; stable defaults and existing chosen colors stay intact.
 replace('app.js',"week:1,accent:'#bf5af2',body:","week:1,accent:'#ffffff',body:");
 // First beta launch after redesign: migrate the old unchosen default, not an explicit user choice.
@@ -23,8 +24,9 @@ let html=read('index.html');
 html=html.replace(/^[\s\S]*?<head>/i,'').replace(/<\/html>\s*$/i,'');
 html=html.replace('<title>UNVRSL FIT</title>','<title>UNVRSL FIT · Beta</title>')
  .replace(/<link rel="manifest"[^>]*>/,'')
- .replace('</head>','<link rel="stylesheet" href="basecoat-beta.css?v=616"></head>')
+ .replace('</head>','<link rel="stylesheet" href="basecoat-beta.css?v=617"></head>')
  .replace(/<script>if\('serviceWorker'in navigator\)[\s\S]*?<\/script>/,'')
+ .replace('</body>','<script src="beta-studio.js?v=617"></script></body>')
  .replace("window.__unvrslShellBootV316=true;","window.__unvrslShellBootV316=true;window.__unvrslDesignPreview=true;")
  .replace('<div class="brand">UNVRSL FIT</div>','<div class="brand">UNVRSL FIT</div><div style="font-size:11px;color:var(--muted)">Демо · отдельные данные</div>');
 if(html.includes("serviceWorker.register("))throw Error('Beta service worker registration survived');
