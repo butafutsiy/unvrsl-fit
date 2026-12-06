@@ -756,9 +756,10 @@
   function recordedEquipment(e,s={}) {
     const snapshot=s?.equipmentSnapshot,id=equipmentIdentity(e,s);
     if(!snapshot&&id===equipmentIdentity(e))return e;
-    const context={...e,equipmentProfileId:id,equipmentProfile:snapshot||null};
+    const same=id===equipmentIdentity(e);
+    const context={...e,equipmentProfileId:id,equipmentProfile:snapshot||(same?e.equipmentProfile:null)};
     if(snapshot?.loadType)context.loadType=snapshot.loadType;
-    for(const field of ['implementCount','stackCount','loadedSides','implementWeight'])context[field]=snapshot?.[field];
+    for(const field of ['implementCount','stackCount','loadedSides','implementWeight'])context[field]=snapshot?.[field]??(same?e[field]:undefined);
     return context;
   }
   function loadComparable(a, b, reg, sa = {}, sb = {}) {
