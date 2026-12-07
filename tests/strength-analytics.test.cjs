@@ -36,10 +36,10 @@ test('muscle group uses canonical target before posture words and ambiguous name
  assert.equal(A.muscle({n:'Подъём ног в упоре'}),'core');
 });
 
-test('weighted pull-ups use only external load, no body mass or effort adjustment',()=>{
+test('weighted pull-ups use only external load; actual effort refines the chart estimate',()=>{
  const exercise={n:'Подтягивания с дополнительным весом',loadType:'bodyweight_added'};
  const [x]=build([session('a','2025-01-01',[set(27.5,3,{actualRpe:6})],{bodyWeight:103.1},exercise),session('b','2026-09-27',[set(27.5,3)],{},exercise)]);
- assert.equal(x.workouts,2);assert.equal(x.last.e1,30.3);assert.equal(x.first.e1,30.3);assert.equal(x.meanE1,30.3);
+ assert.equal(x.workouts,2);assert.equal(x.last.e1,30.3);assert.equal(x.first.e1,33.9);assert.ok(Math.abs(x.meanE1-32.1)<0.001);assert.equal(A.estimate(27.5,3,'bodyweight_added',6),33.9);
 });
 test('mean weights each completed set equally across all sessions and methods',()=>{
  const [x]=build([session('a','2024-01-01',[set(30,1),set(30,10,{method:'SLDR'}),set(30,20,{method:'FST-7'})]),session('b','2026-10-01',[set(30,30,{method:'DS'}),set(999,5,{ok:false}),set(888,5,{skipped:true}),set(777,5,{warmup:true})],{deload:true})]);
