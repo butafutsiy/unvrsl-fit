@@ -1040,7 +1040,9 @@
       const methodWeight=m==='STANDARD'?1:m==='UNVRSL'?({heavy:1,middle:.7,light:.3}[role]??.15):m==='DS'?(position===0?.55:.025):m==='FST-7'?(position===0?.3:.02):.12;
       const age=Math.max(0,(newest-sessionTime(x.session))/86400000);
       const confidenceWeight=methodWeight*evidence.confidenceWeight*Math.pow(.5,age/35)/(1+position*.05);
-      points.push({...x,value,confidenceWeight,strengthTier:evidence.tier});
+      const plannedBand=intensityBand(x.session,x.exercise,x.set);
+      const plannedLight=plannedBand&&plannedBand.hi<=.70;
+      points.push({...x,value,confidenceWeight:plannedLight?Math.min(.2,confidenceWeight):confidenceWeight,strengthTier:plannedLight?'auxiliary':evidence.tier});
     }
     points.sort((a,b)=>sessionTime(b.session)-sessionTime(a.session));
     // One workout is one observation, regardless of its number of mini-sets.
@@ -1511,7 +1513,9 @@
     const sameReps=explicitRepTarget(old.exercise,old.set)
       ? range.lo===previous.lo&&range.hi===previous.hi : reps>=range.lo&&reps<=range.hi;
     const a=effortTarget(e,s,session),b=effortTarget(old.exercise,old.set,old.session);
-    return sameReps&&a.lo===b.lo&&a.hi===b.hi;
+    const currentBand=intensityBand(session,e,s),previousBand=intensityBand(old.session,old.exercise,old.set);
+    const sameBand=!currentBand||!previousBand||(Math.abs(currentBand.lo-previousBand.lo)<.001&&Math.abs(currentBand.hi-previousBand.hi)<.001);
+    return sameReps&&sameBand&&a.lo===b.lo&&a.hi===b.hi;
   }
   function seriesEvidence(e,s,current,previous,reg) {
     if(!previous||previous.isLoadCalibration||method(e,s)!=='STANDARD')return null;
@@ -1601,9 +1605,12 @@
       standardStrength=standardRows.length?strengthEstimate(e,standardRows,reg,[],set,'STANDARD'):null,
       baselineFromStandard=!!(standardStrength?.estimate>0),
       strength=baselineFromStandard?standardStrength:strengthEstimate(e,strengthRows,reg,[],set),
-      rows=workingHistory.filter((x) => method(e,set)==='STANDARD'
+      candidates=workingHistory.filter((x) => method(e,set)==='STANDARD'
         ? loadComparable(e,x.exercise,reg,set,x.set)&&method(x.exercise,x.set)==='STANDARD'
-        : comparable(e, x.exercise, reg, set, x.set));
+        : comparable(e, x.exercise, reg, set, x.set)),
+      matchingTask=activeMethod==='STANDARD'&&setRole(e,set)==='standard'
+        ?candidates.filter(x=>setRole(x.exercise,x.set)==='standard'&&sameTarget(e,set,x,session)):[],
+      rows=matchingTask.length?matchingTask:candidates;
     const ids = [...new Set(rows.map((x) => x.session.id))].slice(0, 5),
       recent = rows.filter((x) => ids.includes(x.session.id));
     const latest = recent.filter((x) => x.session.id === ids[0]);
@@ -1783,8 +1790,7 @@
         ? "Верх диапазона достигнут: можно выбрать вариант с дополнительным весом"
         : "Сначала увеличивай повторы в заданном диапазоне";
     }
-    const deload =
-      session.deload === true || session.isDeload === true;
+    const deload = isRecoveryForAutoweight(session);
     if (
       prior != null &&
       deload && !anomalous &&
@@ -2000,6 +2006,18 @@
     }
     // The completed series informs strength, but cannot replace this week's target.
     const weeklyCalculated=ordinary&&eligible&&weeklyApplied&&weeklyRaw!=null&&!peakRebase;
+    // A changed task is a new prescription, not an ordinary increase/decrease.
+    // Require independently established strength before bypassing progression guards.
+    const robustRebase=ordinary&&eligible&&!strength.provisional&&strength.currentSessionCount>=2&&
+      changedRepBand&&projected!=null&&!weeklyCalculated&&!peakRebase&&!anomalous;
+    const lightPrescription=ordinary&&!!band&&band.hi<=.70&&!peakRebase;
+    const lightCap=lightPrescription&&loadOneRepMax>0?fromEstimateLoad(loadOneRepMax*band.hi,e,session,reg):null;
+    const inverseLoad=p.loadType==='bodyweight_assisted';
+    if(robustRebase){
+      raw=projected;action='range_adjust';repetitionGoal=null;
+      reasonCodes.push('TASK_REBASE');
+      reason='Новое задание: вес рассчитан по устойчивой оценке силы и целевым повторам/RPE без лимита обычной прогрессии';
+    }
     if(peakRebase){
       const stages=(e.set||[]).filter(s=>setRole(e,s)==='standard');
       const index=Math.max(0,stages.indexOf(set)),position=stages.length<=1?.5:.10+.80*index/(stages.length-1);
@@ -2023,6 +2041,10 @@
       raw=weeklyRaw;anomalous=false;reasonCodes.length=0;
       action='range_adjust';reason='Среднее недельного диапазона округлено до ближайшего доступного веса';
     }
+    if(lightPrescription&&weeklyRaw!=null&&eligible&&!anomalous){
+      raw=weeklyRaw;action='range_adjust';repetitionGoal=null;reasonCodes.push('LIGHT_PRESCRIPTION');
+      reason='Лёгкая нагрузка по заданному проценту: высокий запас повторений допустим';
+    }
     const wellbeingFactor=number(session.wellbeing?.factor)!=null?Math.max(.9,Math.min(1,number(session.wellbeing.factor))):session.trainingReadinessDone&&session.readinessAdjusted
       ?Math.min(1,Math.max(.9,number(session.readiness?.factor)??1)):1;
     const hasActual=(session.ex||[]).some(ex=>(ex.set||[]).some(s=>complete(ex,s,reg)&&loadComparable(e,ex,reg,set,s)));
@@ -2037,7 +2059,7 @@
       ? 'Процент недели расходится с повторами и целевым усилием; вес подобран по повторам и RPE/RIR' : null;
     if(conflict)reason+=`. ${conflict}`;
     let weight=(ids.length||testWeekSuggestion)&&!anomalous?roundWeight(raw,p,ids.length===1&&projected==null?"down":undefined):raw;
-    if(ordinary&&!weeklyCalculated&&!peakRebase&&!anomalous&&!deload&&prior!=null&&!reasonCodes.includes('INDIVIDUAL_SERIES_POLICY')){
+    if(ordinary&&!weeklyCalculated&&!peakRebase&&!anomalous&&!deload&&!robustRebase&&!(lightPrescription&&weeklyRaw!=null&&eligible)&&prior!=null&&!reasonCodes.includes('INDIVIDUAL_SERIES_POLICY')){
       const bounded=boundedProgression(weight,prior,p,changedRepBand);
       if(bounded.limited){weight=bounded.weight;reasonCodes.push('STEP_LIMIT');reason+='; прибавка ограничена доступным шагом и размером изменения';}
       // A rounded sub-step estimate is not itself evidence of progression.
@@ -2059,7 +2081,25 @@
       reasonCodes.push('WEEKLY_CALCULATED_WEIGHT');
       if(!nextSetSuggestion)action='range_adjust';
     }
-    if(ordinary&&!weeklyCalculated&&!peakRebase&&corridor&&weight!=null&&(weight<Math.min(...corridor)-p.step/2||weight>Math.max(...corridor)+p.step/2)){conflict='Лимит коррекции или сохранённый рабочий вес выходит за расчётный коридор: проверь цель по повторам и усилию';if(!reason.includes(conflict))reason+='. '+conflict;}
+    // Keep an explicit light percentage ceiling even for live individual
+    // policies and equipment rounding. If no suitable load exists, require
+    // manual review instead of silently exceeding the planned intensity.
+    let lightEquipmentConflict=false;
+    if(lightCap!=null&&eligible&&!anomalous){
+      const easierLimit=roundWeight(lightCap,p,inverseLoad?'up':'down');
+      const exceeds=v=>v!=null&&(inverseLoad?v<lightCap-1e-6:v>lightCap+1e-6);
+      if(exceeds(easierLimit))lightEquipmentConflict=true;
+      const clamp=v=>exceeds(v)?easierLimit:v;
+      weight=clamp(weight);
+      if(nextSetSuggestion&&nextSetSuggestion.weight!=null){
+        const adjusted=clamp(nextSetSuggestion.weight);
+        nextSetSuggestion={...nextSetSuggestion,weight:adjusted,
+          ...(adjusted!==nextSetSuggestion.weight?{action:adjusted===number(lastToday?.set.w)?'hold':inverseLoad?(adjusted<number(lastToday?.set.w)?'up':'down'):(adjusted>number(lastToday?.set.w)?'up':'down'),reason:nextSetSuggestion.reason+'; сохранён предел лёгкой нагрузки'}:{})};
+      }
+      conflict=lightEquipmentConflict?'Нет доступного веса в пределах лёгкой нагрузки: выбери оборудование или вес вручную':null;
+      if(lightEquipmentConflict)reason+='; '+conflict;
+    }
+    if(ordinary&&!lightPrescription&&!weeklyCalculated&&!peakRebase&&corridor&&weight!=null&&(weight<Math.min(...corridor)-p.step/2||weight>Math.max(...corridor)+p.step/2)){conflict='Лимит коррекции или сохранённый рабочий вес выходит за расчётный коридор: проверь цель по повторам и усилию';if(!reason.includes(conflict))reason+='. '+conflict;}
     const requiresEffort=ordinary&&!peakRebase&&ids.length>0&&effortKnown===0&&(!lastToday||effortRpe(lastToday.set)==null);
     if(requiresEffort){weight=seed;action='hold';reasonCodes.push('EFFORT_REQUIRED');reason='Укажи RPE или RIR: история сохранена, вес по усилию пока не рассчитывается';}
     if(ordinary&&ids.length>=3&&action==='hold'&&!strong&&!weak&&new Set(ids.slice(0,3).map(id=>JSON.stringify(recent.filter(x=>x.session.id===id).map(x=>[x.set.w,x.set.actualReps??x.set.r,effortRpe(x.set)])))).size===1){trend='plateau';reason+='; три сопоставимые тренировки без прироста';}
@@ -2099,7 +2139,7 @@
       calculationVersion:p.correctionPolicy?541:469,
       correctionPolicy:p.correctionPolicy,
       reliable,
-      canApply:action!=='stop'&&!backoffPending&&!(ordinary&&p.correctionPolicy?.blocked)&&!(nextSetSuggestion?.policyVersion===541&&['MANUAL_REVIEW','POLICY_REVIEW'].includes(nextSetSuggestion.reasonCode))&&(!set.weightMode||reliable)&&(!weeklyCalculated||weight!=null)&&!requiresEffort&&!['AMRAP','EMOM','AFAP','HIIT'].includes(method(e,set)),
+      canApply:action!=='stop'&&!lightEquipmentConflict&&!backoffPending&&!(ordinary&&p.correctionPolicy?.blocked)&&!(nextSetSuggestion?.policyVersion===541&&['MANUAL_REVIEW','POLICY_REVIEW'].includes(nextSetSuggestion.reasonCode))&&(!set.weightMode||reliable)&&(!weeklyCalculated||weight!=null)&&!requiresEffort&&!['AMRAP','EMOM','AFAP','HIIT'].includes(method(e,set)),
       allowedWeightRange:corridor?{min:Math.min(...corridor),max:Math.max(...corridor)}:null,
       calculatedWeight:weeklyCalculated?weight:projected,
       weeklyCalculated:!!weeklyCalculated,
