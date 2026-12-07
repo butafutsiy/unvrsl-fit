@@ -66,9 +66,16 @@
     }
     return null
   }
+  function scheduledProgram(key){
+    const list=programs().filter(x=>!x.builtin&&x.p?.cycleOptions?.flexibleSchedule===true&&x.p.cycleOptions.startDate&&x.p.cycleOptions.trainingWeekdays?.length);
+    list.sort((a,b)=>Number(b.id===String(S().primaryProgramId||''))-Number(a.id===String(S().primaryProgramId||'')));
+    for(const item of list){const p=item.p;for(let wi=0;wi<p.weeks.length;wi++){const di=p.weeks[wi].days.findIndex(d=>d.date===key);if(di<0)continue;const plan=normalized({kind:'program',programId:p.id,weekIndex:wi,dayIndex:di},key);if(plan){plan.__calendar.source='schedule';return plan}}}
+    return null;
+  }
   function planForDate(value){
     const key=dateKey(value),entry=entryFor(key);
     if(entry)return normalized(entry,key);
+    const scheduled=scheduledProgram(key);if(scheduled)return scheduled;
     if(clientMode())return null;
     const base=originalFor(dateValue(key));
     return base?{...base,__calendar:{kind:'builtin',source:'cycle',date:key,week:Number(base.w),code:String(base.c)}}:null
@@ -90,8 +97,8 @@
   W.calendarPlannerPreviewDateV234=token=>previewPlan(planForDate(decodeURIComponent(String(token||''))));
 
   W.calendarPlannerOpenDayV234=token=>{
-    const key=decodeURIComponent(String(token||'')),plan=planForDate(key),entry=entryFor(key),base=clientMode()?null:originalFor(dateValue(key)),completed=(S().sessions||[]).filter(s=>String(s?.date||'').slice(0,10)===key).length;
-    const planHtml=plan?`<div class="cp234-card"><div class="cp234-kicker">${plan.__calendar?.source==='cycle'?'По тренировочному циклу':'Добавлено вручную'}</div><div class="cp234-title">${escx(planTitle(plan))}</div><div class="cp234-meta">${plan.w?`Неделя ${plan.w}`:'Запланировано'}${completed?` · выполнено: ${completed}`:''}</div><div class="cp234-actions"><button class="btn primary" onclick="calendarPlannerPreviewDateV234('${encodeURIComponent(key)}')">Посмотреть</button><button class="btn cp234-danger" onclick="calendarPlannerDeleteV234('${encodeURIComponent(key)}')">Удалить</button></div></div>`:`<div class="cp234-card"><div class="cp234-kicker">Свободный день</div><div class="cp234-title">Тренировка не запланирована</div>${completed?`<div class="cp234-meta">Выполненных тренировок: ${completed}</div>`:''}</div>`;
+    const key=decodeURIComponent(String(token||'')),plan=planForDate(key),entry=entryFor(key),base=scheduledProgram(key)||(clientMode()?null:originalFor(dateValue(key))),completed=(S().sessions||[]).filter(s=>String(s?.date||'').slice(0,10)===key).length;
+    const planHtml=plan?`<div class="cp234-card"><div class="cp234-kicker">${plan.__calendar?.source==='schedule'?'По расписанию программы':plan.__calendar?.source==='cycle'?'По тренировочному циклу':'Добавлено вручную'}</div><div class="cp234-title">${escx(planTitle(plan))}</div><div class="cp234-meta">${plan.w?`Неделя ${plan.w}`:'Запланировано'}${completed?` · выполнено: ${completed}`:''}</div><div class="cp234-actions"><button class="btn primary" onclick="calendarPlannerPreviewDateV234('${encodeURIComponent(key)}')">Посмотреть</button><button class="btn cp234-danger" onclick="calendarPlannerDeleteV234('${encodeURIComponent(key)}')">Удалить</button></div></div>`:`<div class="cp234-card"><div class="cp234-kicker">Свободный день</div><div class="cp234-title">Тренировка не запланирована</div>${completed?`<div class="cp234-meta">Выполненных тренировок: ${completed}</div>`:''}</div>`;
     const restore=base&&entry?`<button class="btn full" style="margin-top:9px" onclick="calendarPlannerRestoreV234('${encodeURIComponent(key)}')">Вернуть по тренировочному циклу</button>`:'';
     W.modal?.(`<div class="sheet-grabber"></div><div class="cp234-head"><div><h2>${escx(dateTitle(key))}</h2><div class="muted">Планирование тренировки</div></div><button class="btn cp234-close" onclick="closeModal()">×</button></div>${planHtml}<button class="btn primary full" style="margin-top:12px" onclick="calendarPlannerAddV234('${encodeURIComponent(key)}')">${plan?'Изменить тренировку':'＋ Добавить тренировку'}</button>${restore}`)
   };
@@ -99,7 +106,7 @@
     const key=decodeURIComponent(String(token||''));
     if(!planForDate(key))return;
     if(!confirm('Удалить запланированную тренировку из календаря?'))return;
-    if(originalFor(dateValue(key)))calendar()[key]={removed:true,updatedAt:Date.now()};else delete calendar()[key];
+    if(scheduledProgram(key)||(!clientMode()&&originalFor(dateValue(key))))calendar()[key]={removed:true,updatedAt:Date.now()};else delete calendar()[key];
     refresh();W.closeModal?.();W.toast?.('Тренировка удалена из календаря')
   };
   W.calendarPlannerRestoreV234=token=>{const key=decodeURIComponent(String(token||''));delete calendar()[key];refresh();W.closeModal?.();W.toast?.('План тренировки восстановлен')};
