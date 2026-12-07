@@ -19,7 +19,7 @@
   const numeric=v=>{if(v==null||String(v).trim()==='')return null;const n=Number(String(v).replace(',','.'));return Number.isFinite(n)?n:null};
   const repsOf=x=>numeric(x?.actualReps??x?.r??x?.reps);
   const weightOf=x=>numeric(x?.w??x?.weight??x?.load??x?.kg);
-  const accent=()=>String(state()?.accent||getComputedStyle(document.documentElement).getPropertyValue('--green')||'#30d158').trim()||'#30d158';
+  const accent=()=>String(getComputedStyle(document.documentElement).getPropertyValue('--accent')||state()?.accent||'#30d158').trim()||'#30d158';
   let rendering=false,bodyCache=null,bodyLoading=null,rerender=false;
 
   function targetSlug(t){
@@ -154,7 +154,7 @@
   }
   function period(card){return Number(card?.querySelector('[data-days].on')?.dataset.days)||7}
   function topHtml(rows){const max=rows[0]?.[1]||1;return rows.map(([slug,v])=>`<div class="anatome-muscle" data-drilldown="${slug}"><div class="anatome-muscle-row"><b>${LABELS[slug]||slug}</b><span>${v.toFixed(1).replace('.0','')}</span></div><div class="anatome-bar"><i style="width:${Math.max(5,Math.round(v/max*100))}%"></i></div></div>`).join('')}
-  function color(slug,scores){const v=scores.get(slug)||0;if(!v)return'#34343a';const max=Math.max(1,...scores.values()),q=v/max;return q>=.67?'#ff375f':accent()}
+  function color(slug,scores){const v=scores.get(slug)||0;if(!v)return'#34343a';const max=Math.max(...scores.values()),q=v/max;if(q>=.67)return'#ff453a';const a=accent();return ['#ff453a','#ff375f'].includes(a.toLowerCase())?'#b0a5a8':a}
   function side(side,scores,bodyData){const sex=state()?.body==='female'?'female':'male',parts=bodyData?.[sex]?.[side]||[],paths=[];parts.forEach(part=>{const active=scores.has(part.slug),fill=color(part.slug,scores);Object.values(part.path||{}).flat().forEach(d=>{if(d)paths.push(`<path d="${String(d).replace(/"/g,'&quot;')}" fill="${fill}" opacity="${active?'.98':'.72'}" stroke="rgba(255,255,255,.16)" stroke-width="1.15" vector-effect="non-scaling-stroke"></path>`)})});const vb=side==='back'?'760 140 640 1230':'40 140 640 1230';return `<svg class="anatome-local-side" viewBox="${vb}" preserveAspectRatio="xMidYMid meet">${paths.join('')}</svg>`}
   async function render(){
     if(rendering){rerender=true;return}const card=document.getElementById('anatomeMuscleCard');if(!card)return;rendering=true;
@@ -172,7 +172,7 @@
       const bodyData=await bodyPaths();if(!bodyData){const content='<div class="anatome-error">Карта мышц временно недоступна. Тоннаж рассчитан по тренировкам.</div>';if(fig.innerHTML!==content)fig.innerHTML=content;return}
       const sig=`${state()?.body||'male'}|${accent()}|${days}|`+data.rows.map(x=>x.join(':')).join('|');if(fig.dataset.full176Sig===sig&&fig.querySelector('.anatome-full-v176'))return;
       fig.dataset.full176Sig=sig;fig.dataset.localSig=sig;
-      fig.innerHTML=`<div class="anatome-full-v176" style="width:100%"><div class="anatome-local-dual">${side('front',data.scores,bodyData)}${side('back',data.scores,bodyData)}</div><div class="anatome-local-caption">СПЕРЕДИ · СЗАДИ</div></div>`;
+      fig.innerHTML=`<div class="anatome-full-v176" style="width:100%"><div class="anatome-local-dual">${side('front',data.scores,bodyData)}${side('back',data.scores,bodyData)}</div><div class="anatome-local-caption">СПЕРЕДИ · СЗАДИ</div><div class="anatome-local-caption" style="margin-top:8px;display:flex;align-items:center;justify-content:center;gap:6px"><span aria-hidden="true" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff453a"></span>Красный · высокая относительная нагрузка</div></div>`;
     }catch(error){
       console.warn('full muscle map render',error);
       const card=document.getElementById('anatomeMuscleCard'),note=card?.querySelector('.anatome-tonnage-local small');if(note)note.textContent='Не удалось загрузить тренировочные данные';
