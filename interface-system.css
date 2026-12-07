@@ -229,3 +229,19 @@ html[data-theme] body .pp-nutrition{--green:var(--accent)}
 html[data-theme] body .mp-public-modal .btn.primary{background:var(--action)!important;color:var(--action-text)!important}
 html[data-theme] body .mp-public-modal .mp-protocol-options button[aria-pressed="true"]{background:var(--accent-soft)!important;color:var(--accent-ink)!important;border-color:var(--accent-border)!important;-webkit-text-fill-color:var(--accent-ink)!important}
 html[data-theme] body #unvrsl-startup-v258 .u-progress i{background:var(--accent)!important;box-shadow:none!important}
+
+/* Selected SVG labels must contrast with the selected pill, not the page. */
+html[data-theme] body .ofp-graph-point.on .ofp-point-value,
+html[data-theme] body .ofp-graph-point:focus .ofp-point-value{fill:var(--action-text)!important}
+html[data-theme] body .ofp-point-value{fill:var(--text)!important}
+html[data-theme] body .ofp-avatar{background:var(--action)!important;color:var(--action-text)!important;box-shadow:none!important}
+html[data-theme] body .offline-week-tabs button.on{background:var(--action)!important;color:var(--action-text)!important;-webkit-text-fill-color:var(--action-text)!important}
+html[data-theme] body .offline-day-inputs input[type="checkbox"]{accent-color:var(--action)}
+html[data-theme] body .offline-status.moved{color:var(--chart-secondary)!important}
+html[data-theme] body .ofp-goal b{color:var(--goal-ink)!important}
+html[data-theme] body .ofp-goal{background:color-mix(in srgb,var(--goal) 10%,var(--panel))!important}
+html[data-theme="light"] body #home svg [stroke="#ffd60a"]{stroke:var(--goal)!important}
+html[data-theme="light"] body #home svg [fill="#ffd60a"]{fill:var(--goal-ink)!important}
+html[data-theme="light"] body #home [style*="color:#ffd60a"],
+html[data-theme="light"] body #home [style*="color: #ffd60a"]{color:var(--goal-ink)!important}
+html[data-theme="light"] body #home :is(.sd2-sub,.bw190-chip small,.bw190-point-info small){color:var(--muted)!important}
