@@ -159,3 +159,8 @@ html body #sheet .np-load-pair input{min-width:0!important;width:100%!important;
 html body #sheet .np-load-pair input::-webkit-inner-spin-button,html body #sheet .np-load-pair input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 html body #sheet .np-load-pair input:disabled{opacity:.55}
 html body #sheet .np-load-note{display:block;margin-top:6px}
+
+/* Three independent program modes. */
+html body #sheet .np-mode{grid-template-columns:repeat(3,minmax(0,1fr))}
+html body #sheet .np-mode button{min-width:0;min-height:44px;padding:5px 3px;font-size:12px;line-height:1.25;white-space:normal;overflow-wrap:normal}
+html body #sheet #pxInheritedCard[hidden],html body #sheet #pmRestHelp[hidden]{display:none!important}
