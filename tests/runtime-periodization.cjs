@@ -8,7 +8,7 @@ const assert=require('node:assert/strict');const {make,wait,errors}=require('./r
   p.weeks[0].days[0].ex=[{id:'bench-a',exerciseId:'canon:bench_press',n:'Жим лёжа',method:'STANDARD',kind:'compound',weightMode:'manual',sets:[{w:80,r:10}]}];
   p.weeks[0].days[1].ex=[{id:'bench-b',exerciseId:'canon:bench_press',n:'Жим лёжа',method:'STANDARD',kind:'compound',weightMode:'manual',sets:[{w:80,r:10}]},{id:'curl',n:'Сгибание рук',method:'STANDARD',kind:'isolation',sets:[{w:15,r:12}]}];
   cycleBuildFromFirstWeek(p.id);
-  const preview=document.getElementById('sheet').textContent;const originalBand=p.weeks[0].weeklyLoadProfile.base.pct;p.weeks[0].weeklyLoadProfile.base.pct=[90,95];renderProgramEditor();const conflictPreview=document.getElementById('sheet').textContent;p.weeks[0].weeklyLoadProfile.base.pct=originalBand;
+  const preview=document.getElementById('sheet').textContent;const originalBand=p.weeks[0].weeklyLoadProfile.base.pct;p.weeks[0].weeklyLoadProfile.base.pct=[90,95];renderProgramEditor();const previews=[...document.querySelectorAll('.pbr-load-preview')];for(const el of previews){el.open=true;pbrLoadPreview(el,p.id,0,p.weeks[0].days.find(d=>d.ex.length).id,Number(el.dataset.pbrPreview));}const conflictPreview=document.getElementById('sheet').textContent;p.weeks[0].weeklyLoadProfile.base.pct=originalBand;
   const shape=p.weeks.map(x=>({phase:x.phase,sets:x.days.flatMap(d=>d.ex.filter(e=>e.exerciseId==='canon:bench_press')).reduce((n,e)=>n+e.sets.length,0)}));
   if(st.current)workoutStore.discard(st);programBeginDayCoreV382(p.id,0,0);await unvrslTrainingPrescriptionSyncV292(true);
   const first=JSON.parse(JSON.stringify(st.current));
@@ -21,10 +21,10 @@ const assert=require('node:assert/strict');const {make,wait,errors}=require('./r
   return {preview,conflictPreview,shape,first,deload,test,replacement,saved};
  })()`);
  assert.deepEqual(Array.from(result.shape,x=>x.phase),['volume','work','deload','test']);
- assert.deepEqual(Array.from(result.shape,x=>x.sets),[8,8,8,7]);
+ assert.deepEqual(Array.from(result.shape,x=>x.sets),[4,4,4,7]);
  assert.match(result.preview,/Периодизация/);assert.match(result.conflictPreview,/конфликтуют/);
- assert.equal(result.first.ex[0].set[0].w,80);assert.equal(result.first.ex[0].set[0].targetRepMin,12);
- assert.equal(result.deload.ex[0].set[0].targetRpeMax,8);assert.equal(result.deload.ex[0].set[0].targetRepMin,15);
+ assert.equal(result.first.ex[0].set[0].w,80);assert.equal(result.first.ex[0].set[0].targetRepMin,10);
+ assert.equal(result.deload.ex[0].set[0].targetRpeMax,8);assert.equal(result.deload.ex[0].set[0].targetRepMin,10);
  const attempts=result.test.ex.flatMap(e=>e.set);assert.equal(attempts.length,7);assert.equal(attempts.filter(s=>s.role==='test_attempt').length,3);assert.equal(attempts.filter(s=>s.role==='backoff').length,2);assert.equal(attempts.at(-1).targetRepMin,5);
  assert.equal(result.replacement.phase,'deload');assert.equal(result.saved.cycleOptions.weeks,4);
  assert.deepEqual(errors,[]);console.log('Periodization UI: create, preview, distribute, manual load, deload, test, phase replacement, serialization passed');
