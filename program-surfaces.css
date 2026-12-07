@@ -93,3 +93,17 @@ html body #sheet .wp-reset .wr264-actions{grid-template-columns:1fr!important;ga
 html body #sheet .wp-reset .btn{min-height:44px!important;font-size:13px!important;word-break:normal!important;overflow-wrap:normal!important;white-space:normal}
 html body #sheet .wp-edit-content>button.btn.primary{box-shadow:none!important;min-height:46px;font-size:14px!important}
 @media(max-width:350px){html body #sheet .wp-overview{font-size:11px}html body #sheet .pi261-week{padding:10px!important}html body #sheet .wp-section{padding-inline:7px!important}}
+
+html body #sheet .wp-week-actions{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:9px 0}
+html body #sheet .wp-week-actions>.btn{min-width:0;min-height:44px;font-size:12px!important;padding:7px 4px!important;white-space:normal;word-break:normal;overflow-wrap:normal}
+html body #sheet .wp-cycle{padding:12px!important;border:1px solid var(--line)!important;box-shadow:none!important}
+html body #sheet .wp-cycle-details>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;min-height:44px}
+html body #sheet .wp-cycle-details>summary::-webkit-details-marker{display:none}
+html body #sheet .wp-cycle-details>summary>span{display:grid;gap:4px}
+html body #sheet .wp-cycle-details>summary b{font-size:15px}
+html body #sheet .wp-cycle-details>summary small{font-size:12px;color:var(--muted)}
+html body #sheet .wp-cycle-details>summary i{font-style:normal}
+html body #sheet .wp-cycle-details[open]>summary i{transform:rotate(180deg)}
+html body #sheet .wp-cycle-content{padding-top:8px}
+html body #sheet .wp-cycle-content .btn{min-height:44px;font-size:13px!important;overflow-wrap:normal;word-break:normal}
+@media(max-width:350px){html body #sheet .wp-week-actions{grid-template-columns:repeat(2,minmax(0,1fr))}html body #sheet .wp-week-actions>.btn:last-child{grid-column:1/-1}}
