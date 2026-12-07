@@ -245,3 +245,11 @@ html[data-theme="light"] body #home svg [fill="#ffd60a"]{fill:var(--goal-ink)!im
 html[data-theme="light"] body #home [style*="color:#ffd60a"],
 html[data-theme="light"] body #home [style*="color: #ffd60a"]{color:var(--goal-ink)!important}
 html[data-theme="light"] body #home :is(.sd2-sub,.bw190-chip small,.bw190-point-info small){color:var(--muted)!important}
+
+/* White remains visible even when another accent is selected. */
+html body #modal .settings-card .colors .color[aria-label="Акцент: белый"]{
+ border:1.5px solid #161618!important;
+}
+html[data-theme="light"] body #modal .settings-card .colors .color.on{
+ outline:2px solid #161618!important;outline-offset:3px;
+}
