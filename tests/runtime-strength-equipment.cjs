@@ -83,7 +83,7 @@ W.document.querySelector('main').innerHTML=W.profileStrengthOverviewHtml();
 assert.equal(W.document.querySelector('[data-strength-current]').textContent,'—');
 assert.equal(W.document.querySelector('[data-strength-program-max]').textContent,'—','missing RPE leaves program estimate absent');
 assert.equal(W.document.querySelector('[data-strength-session-max]').textContent,'80 кг','graph preserves observational estimate without RPE');
-assert.match(W.document.querySelector('[data-strength-summary]').textContent,/нужны рабочие подходы с RPE 7–10/i);
+assert.match(W.document.querySelector('[data-strength-summary]').textContent,/нужны (?:качественные )?рабочие подходы с RPE 7–10/i);
 
 console.log('PASS: one equipment family, personal rolling 1RM/TM/eligible mean, verified singles, recovery markers and protection.');
 
