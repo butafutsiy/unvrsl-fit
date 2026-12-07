@@ -11,6 +11,7 @@ for(const name of ['workout-domain.js','strength-analytics.js'])W.eval(fs.readFi
 W.workoutRegistry=W.WorkoutDomain.registry([{id:'leg',n:'Жим ногами',tg:'quads',loadType:'external_total'}]);
 W.eval(fs.readFileSync(path.join(__dirname,'..','profile-strength-core.js'),'utf8'));
 W.document.querySelector('main').innerHTML=W.profileStrengthOverviewHtml();
+{const button=W.document.querySelector('.strength-accordion-head');assert.ok(button);if(button.getAttribute('aria-expanded')!=='true')W.strengthToggle(encodeURIComponent(button.closest('[data-strength-row]').dataset.strengthRow),button); }
 const query=s=>W.document.querySelector(s),familyKey=query('[data-strength-key]').dataset.strengthKey;
 assert.equal(W.document.querySelectorAll('.strength-exercise').length,1);
 assert.equal(W.document.querySelectorAll('.strength-record').length,5);
@@ -52,6 +53,7 @@ W.st.sessions=sample.map(([w,r,deload],i)=>({
 }));
 W.workoutRegistry=W.WorkoutDomain.registry([{id:'squat',n:'Присед со штангой',tg:'quads',loadType:'external_total'}]);
 W.document.querySelector('main').innerHTML=W.profileStrengthOverviewHtml();
+{const button=W.document.querySelector('.strength-accordion-head');assert.ok(button);if(button.getAttribute('aria-expanded')!=='true')W.strengthToggle(encodeURIComponent(button.closest('[data-strength-row]').dataset.strengthRow),button); }
 const personal=W.document.querySelector('[data-strength-summary]');
 assert.ok(personal,'personal strength card shows unified rolling 1RM summary');
 assert.equal(personal.querySelector('[data-strength-current]').textContent,'100 кг');
@@ -77,6 +79,7 @@ assert.equal(W.document.querySelector('[data-strength-historical]').textContent,
 // A non-deload session with no RPE stays in the chart but does not fabricate a strength baseline.
 W.st.sessions=[session('no-effort',0,80)];
 W.document.querySelector('main').innerHTML=W.profileStrengthOverviewHtml();
+{const button=W.document.querySelector('.strength-accordion-head');assert.ok(button);if(button.getAttribute('aria-expanded')!=='true')W.strengthToggle(encodeURIComponent(button.closest('[data-strength-row]').dataset.strengthRow),button); }
 assert.equal(W.document.querySelector('[data-strength-current]').textContent,'—');
 assert.equal(W.document.querySelector('[data-strength-program-max]').textContent,'—','missing RPE leaves program estimate absent');
 assert.equal(W.document.querySelector('[data-strength-session-max]').textContent,'80 кг','graph preserves observational estimate without RPE');
