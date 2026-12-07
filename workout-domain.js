@@ -859,7 +859,7 @@
       // Only a verified single from a comparable, non-deload session
       // can establish a lower bound. It is not an inferred 1RM.
       const single=n(o.confirmedSingle);
-      if(single>0)grouped.get(key).confirmedSingles.push(single);
+      if(single>0&&o.tier!=='auxiliary')grouped.get(key).confirmedSingles.push(single);
     }
     const history=[...grouped.values()].sort((a,b)=>b.stamp-a.stamp);
     const hasFullStrengthEvidence=history.some(x=>x.points.some(p=>p.tier!=='auxiliary'));
@@ -1609,8 +1609,10 @@
         ? loadComparable(e,x.exercise,reg,set,x.set)&&method(x.exercise,x.set)==='STANDARD'
         : comparable(e, x.exercise, reg, set, x.set)),
       matchingTask=activeMethod==='STANDARD'&&setRole(e,set)==='standard'
-        ?candidates.filter(x=>setRole(x.exercise,x.set)==='standard'&&sameTarget(e,set,x,session)):[],
-      rows=matchingTask.length?matchingTask:candidates;
+        ?new Set(candidates.filter(x=>setRole(x.exercise,x.set)==='standard'&&sameTarget(e,set,x,session)).map(x=>x.session.id??x.session)):new Set(),
+      // Keep every recorded set from a selected session: a missed repetition
+      // or unfinished series must not disappear just because one set matched.
+      rows=matchingTask.size?candidates.filter(x=>matchingTask.has(x.session.id??x.session)):candidates;
     const ids = [...new Set(rows.map((x) => x.session.id))].slice(0, 5),
       recent = rows.filter((x) => ids.includes(x.session.id));
     const latest = recent.filter((x) => x.session.id === ids[0]);
@@ -2008,7 +2010,13 @@
     const weeklyCalculated=ordinary&&eligible&&weeklyApplied&&weeklyRaw!=null&&!peakRebase;
     // A changed task is a new prescription, not an ordinary increase/decrease.
     // Require independently established strength before bypassing progression guards.
-    const robustRebase=ordinary&&eligible&&!strength.provisional&&strength.currentSessionCount>=2&&
+    const ageOfStrength=sessionTime(session)-sessionTime(strength.source?.session);
+    const freshStrength=!(sessionTime(session)>1e11&&ageOfStrength>60*86400000);
+    const oldBand=top?intensityBand(top.session,top.exercise,top.set):null;
+    const knownTaskChange=!!top&&(explicitRepTarget(top.exercise,top.set)||
+      !!(session.dayRole&&top.session.dayRole&&session.dayRole!==top.session.dayRole)||
+      !!(band&&oldBand&&(Math.abs(band.lo-oldBand.lo)>.001||Math.abs(band.hi-oldBand.hi)>.001)));
+    const robustRebase=ordinary&&eligible&&!strength.provisional&&strength.currentSessionCount>=2&&freshStrength&&knownTaskChange&&
       changedRepBand&&projected!=null&&!weeklyCalculated&&!peakRebase&&!anomalous;
     const lightPrescription=ordinary&&!!band&&band.hi<=.70&&!peakRebase;
     const lightCap=lightPrescription&&loadOneRepMax>0?fromEstimateLoad(loadOneRepMax*band.hi,e,session,reg):null;
@@ -2077,7 +2085,10 @@
       weight=roundWeight(nextSetSuggestion?.policyVersion===541?raw:nextSetSuggestion?.weight??raw,p,'nearest');
       if(weight!==prior)repetitionGoal=null;
       if(nextSetSuggestion&&nextSetSuggestion.policyVersion!==541)nextSetSuggestion={...nextSetSuggestion,weight};
-      conflict=null;
+      const roundedOutsideBand=weeklyCorridor&&
+        (weight<Math.min(weeklyCorridor.min,weeklyCorridor.max)-1e-6||weight>Math.max(weeklyCorridor.min,weeklyCorridor.max)+1e-6);
+      conflict=roundedOutsideBand?'Доступный шаг оборудования выводит вес за недельный диапазон: проверь подход и фактическое усилие':null;
+      if(conflict)reason+='; '+conflict;
       reasonCodes.push('WEEKLY_CALCULATED_WEIGHT');
       if(!nextSetSuggestion)action='range_adjust';
     }

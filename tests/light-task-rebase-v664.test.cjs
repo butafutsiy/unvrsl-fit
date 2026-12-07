@@ -1,0 +1,17 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),A=require('../workout-domain');
+const reg=A.registry([{id:'bench',n:'Жим штанги лёжа',type:'compound',loadType:'external_total'}]);
+const exercise=(w,r,rpe,range,effort,done=true,equipment={})=>({exerciseId:'bench',n:'Жим штанги лёжа',type:'compound',loadType:'external_total',equipmentProfile:equipment,set:Array.from({length:3},()=>({w,r,rpe,ok:done,targetRepMin:range[0],targetRepMax:range[1],targetRpeMin:effort[0],targetRpeMax:effort[1],weightMode:'auto'}))});
+const past=(id,date,ex,extra={})=>({id,date,ended:Date.parse(date+'T12:00:00Z'),ex:[ex],...extra});
+const heavy=()=>['2026-11-20','2026-11-25'].map((date,i)=>past('h'+i,date,exercise(125,5,9,[4,6],[8,9])));
+const light=()=>past('light','2026-11-30',exercise(90,10,6,[10,12],[6,8]),{dayRole:'Light',programWeekIntensityMin:60,programWeekIntensityMax:65});
+const current=(range,effort,band,equipment={},extra={})=>({id:'now',date:'2026-12-07',dayRole:band&&band[1]<=70?'Light':'Heavy',...(band?{programWeekIntensityMin:band[0],programWeekIntensityMax:band[1]}:{}),ex:[exercise(0,'','',range,effort,false,equipment)],...extra});
+const rec=(c,h,i=0)=>A.recommend(c.ex[0],c.ex[0].set[i],c,h,reg);
+test('explicit 60–65 percent light day stays light after a hard workout',()=>{const r=rec(current([10,12],[6,8],[60,65]),heavy());assert.equal(r.currentOneRepMax,150);assert.equal(r.weight,95);assert.ok(r.canApply);assert.ok(r.reasonCodes.includes('LIGHT_PRESCRIPTION'));});
+test('a later light day cannot become the reference for an established heavy task',()=>{const c=current([4,6],[8,9],null);const r=rec(c,[...heavy(),light()]);assert.equal(r.currentOneRepMax,150);assert.equal(r.previous,125);assert.equal(r.weight,125);});
+test('a genuinely new easier task is recalculated, not capped near last heavy load',()=>{const r=rec(current([10,12],[6,8],null),heavy());assert.equal(r.weight,105);assert.ok(r.reasonCodes.includes('TASK_REBASE'));});
+test('a genuinely new harder task after a light day is recalculated from established strength',()=>{const r=rec(current([3,5],[8,9],null),[...heavy(),light()]);assert.ok(r.weight>=125&&r.weight<=135);assert.equal(r.currentOneRepMax,150);});
+test('explicit light band cannot reset the established full-strength estimate',()=>{const low=past('light-heavy-reps','2026-11-30',exercise(90,5,9,[4,6],[8,9]),{programWeekIntensityMin:60,programWeekIntensityMax:65});const r=rec(current([4,6],[8,9],null),[...heavy(),low]);assert.equal(r.currentOneRepMax,150);});
+test('light-day correction and rounding stay below the intensity ceiling',()=>{const c=current([10,12],[6,8],[60,65]);Object.assign(c.ex[0].set[0],{w:97.5,r:12,rpe:4,ok:true});const r=rec(c,heavy(),1);assert.ok(A.recommendationWeight(r)<=97.5);});
+test('no safe equipment increment means manual review, not a heavier auto load',()=>{const r=rec(current([10,12],[6,8],[60,65],{availableLoads:[100,120,125]}),heavy().map(h=>{h.ex[0].equipmentProfile={availableLoads:[100,120,125]};return h;}));assert.equal(r.canApply,false);assert.match(r.conflict,/Нет доступного веса/);});
+test('manual and already completed weights remain protected',()=>{const c=current([10,12],[6,8],[60,65]);const r=rec(c,heavy());const set=c.ex[0].set[0];set.w=110;set.manualOverride=true;assert.equal(A.applyAuto(set,r),false);assert.equal(set.w,110);set.manualOverride=false;set.ok=true;assert.equal(A.applyAuto(set,r),false);});
