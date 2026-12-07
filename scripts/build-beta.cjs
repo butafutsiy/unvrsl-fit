@@ -11,10 +11,7 @@ fs.copyFileSync(vendor,path.join(beta,'basecoat-vendor.css'));
 // Shared stylesheet is already included in the stable build.
 fs.copyFileSync(path.join(root,'scripts/beta-storage.js'),path.join(beta,'beta-storage.js'));
 // Shared Studio scripts are already copied from the stable build.
-// Preview starts monochrome; stable defaults and existing chosen colors stay intact.
-replace('app.js',"week:1,accent:'#bf5af2',body:","week:1,accent:'#ffffff',body:");
-// First beta launch after redesign: migrate the old unchosen default, not an explicit user choice.
-replace('app.js',"const choice=savedAppearance(ownerId);if","const choice=savedAppearance(ownerId);if(!choice?.accent&&st.accent==='#bf5af2')st.accent='#ffffff';if");
+// Stable and beta share light theme / white accent defaults; saved choices remain local to each.
 // Do not allow any account authentication or sync in the same-origin preview.
 write('cloud-config.js',"'use strict';window.UNVRSL_CLOUD={url:'',anonKey:''};");
 replace('cloud.js',"function cloudConfig(){let local={};try{local=JSON.parse(localStorage.getItem(CLOUD_KEY)||'{}')}catch(e){}const base=window.UNVRSL_CLOUD||{};return{url:local.url||base.url||'',anonKey:local.anonKey||base.anonKey||''}}","function cloudConfig(){return {url:'',anonKey:''}}");

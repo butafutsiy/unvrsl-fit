@@ -262,6 +262,7 @@
   openDetail.__offlineProgressV328=true;openDetail.__offlineProgressV324=true;openDetail.__offlineProgressV323=true;openDetail.__offlineProgressV322=true;openDetail.__offlineProgressV321=true;
 
   W.offlineProgressCurrentIdV321=()=>state.id||'';
+  W.offlineProgressStrengthRowsV660=id=>{const c=state.data?.client,owner=W.cloud?.user?.id;return owner&&c&&String(c.id)===String(id)&&String(c.trainer_id)===String(owner)?A(state.data.strengths):null};
   W.offlineProgressSelectMetricV321=function(key){state.measureKey=String(key||'');const el=D.getElementById('ofpMeasurePanel');if(el&&state.data)el.outerHTML=measurePanel(state.data)};
   W.offlineProgressChartPointV328=function(id,index){
     const graph=D.getElementById(String(id||'')),i=Number(index);if(!graph||!Number.isInteger(i))return;

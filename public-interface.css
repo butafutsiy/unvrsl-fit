@@ -33,3 +33,11 @@ html[data-theme="light"] body .pp-chart-dot{stroke:var(--panel)}
 
 html body .pp-point-chip.on b{color:var(--text)}
 html body .pp-point-chip.on :is(span,small){color:var(--muted)}
+
+/* Studio monochrome client page. Semantic success/error colors remain available. */
+html[data-theme="light"][data-accent-mode="mono"]{--bg:#f1f1f3;--panel:#fff;--panel2:#eeeef0;--line:#dcdce1;--text:#18181b;--muted:#62626b;--purple:#27272a;--green:#27272a;--accent:#27272a;--action:#27272a;--action-text:#fff}
+html[data-theme="light"][data-accent-mode="mono"] body :is(.pp-nutrition,.pp-entry,.pp-profile-edit,.pp-strength,.pp-panel,.pp-fact){background:var(--panel)!important;border-color:var(--line)!important;box-shadow:none!important;border-radius:20px!important}
+html[data-theme="light"][data-accent-mode="mono"] body :is(.pp-goal-picker,.pp-weight-goal,.pp-chart-focus,.pp-point-chip.on){background:var(--panel2)!important;border-color:var(--line)!important}
+html[data-theme="light"][data-accent-mode="mono"] body :is(.pp-goal-picker select,.pp-goal-picker b,.pp-brand i,.pp-eyebrow,.pp-change,.pp-strength-label b){color:var(--text)!important}
+html[data-theme="light"][data-accent-mode="mono"] body :is(.pp-nutrition-note,.pp-footer,.pp-axis,.pp-meta,.pp-strength-label,.pp-entry-hint){font-size:12px!important;color:var(--muted)!important;line-height:1.45}
+html[data-theme="light"][data-accent-mode="mono"] body :is(.pp-primary,.pp-action-primary,.pp-avatar){background:var(--action)!important;color:var(--action-text)!important}

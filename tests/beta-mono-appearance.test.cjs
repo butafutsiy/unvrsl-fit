@@ -20,6 +20,6 @@ test('shared Studio design preserves preview white default',()=>{
  const css=fs.readFileSync('beta-basecoat.css','utf8'),builder=fs.readFileSync('scripts/build-beta.cjs','utf8');
  assert.match(css,/data-ui-studio="v646"/);
  assert.match(css,/--beta-radius:26px/);
- assert.match(builder,/week:1,accent:'#ffffff',body:/);
+ assert.match(app,/week:1,accent:'#ffffff',body:'male',theme:'light'/);assert.doesNotMatch(builder,/replace\('app\.js'/);
  assert.match(fs.readFileSync('index.html','utf8'),/<html lang="ru" data-ui-studio="v646">/);
 });

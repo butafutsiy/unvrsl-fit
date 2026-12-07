@@ -121,6 +121,7 @@
   }
   function strengthCards(){const list=groups();if(!list.length)return'<div class="pp-panel pp-empty">Силовых показателей пока нет</div>';return `<div class="pp-strength-grid">${list.map(group=>{const rows=sorted(group.rows,'date'),latest=rows[rows.length-1],series=strengthSeries(rows),delta=change(series.points),history=rows.slice().reverse();return `<article class="pp-strength"><div class="pp-strength-head"><h3>${E(group.name)}</h3>${sourceBadge(latest?.source)}</div><div class="pp-meta">${E(strengthSummary(latest))} · ${E(day(latest?.date))}</div><div class="pp-strength-label"><span>${E(series.label)}</span>${delta==null?'':`<b>${E(signed(delta,series.unit))}</b>`}</div>${chart(series.points,{color:'#30d158',unit:series.unit,label:`${group.name}: ${series.label}`})}<details class="pp-journal"><summary><span>Все записи</span><small>${history.length}</small></summary><div class="pp-journal-list">${history.map(row=>`<article><div class="pp-journal-head"><b>${E(day(row.date))}</b>${sourceBadge(row.source)}</div><p>${E(strengthSummary(row))}</p>${row.note?`<blockquote>${E(row.note)}</blockquote>`:''}</article>`).join('')}</div></details></article>`}).join('')}</div>`}
 
+  W.publicProgressStrengthRowsV660=()=>data?A(data.strengths):null;
   function render(updatedAt){
     const client=data?.client||{},name=client.name||'Клиент',weights=weightPoints(),lastWeight=weights[weights.length-1]?.value,clientAge=age(client.birthDate),initial=String(name).trim().charAt(0).toUpperCase()||'К';
     mealContext();
