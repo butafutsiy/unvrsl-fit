@@ -24,7 +24,7 @@ let html=read('index.html');
 html=html.replace(/^[\s\S]*?<head>/i,'').replace(/<\/html>\s*$/i,'');
 html=html.replace('<title>UNVRSL FIT</title>','<title>UNVRSL FIT · Beta</title>')
  .replace(/<link rel="manifest"[^>]*>/,'')
- .replace('</head>','<link rel="stylesheet" href="basecoat-beta.css?v=617"></head>')
+ .replace('</head>','<link rel="stylesheet" href="basecoat-beta.css?v=618"></head>')
  .replace(/<script>if\('serviceWorker'in navigator\)[\s\S]*?<\/script>/,'')
  .replace('</body>','<script src="beta-studio.js?v=617"></script></body>')
  .replace("window.__unvrslShellBootV316=true;","window.__unvrslShellBootV316=true;window.__unvrslDesignPreview=true;")
