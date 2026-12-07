@@ -11,7 +11,7 @@ test('tonnage renders even when the optional anatomy body asset is unavailable',
   const tonnage={querySelector:q=>q==='b'?value:q==='small'?note:q==='span'?label:null};
   const figure={dataset:{},innerHTML:'',querySelector:()=>null};
   const top={innerHTML:''},sub={textContent:''};
-  const card={isConnected:true,dataset:{},querySelector:q=>q==='.anatome-figure'?figure:q==='.anatome-top'?top:q==='.anatome-sub'?sub:q==='.anatome-tonnage-local'?tonnage:q==='[data-days].on'?{dataset:{days:'7'}}:null};
+  const card={closest:()=>null,isConnected:true,dataset:{},querySelector:q=>q==='.anatome-figure'?figure:q==='.anatome-top'?top:q==='.anatome-sub'?sub:q==='.anatome-tonnage-local'?tonnage:q==='[data-days].on'?{dataset:{days:'7'}}:null};
   const session={id:'finished-1',date:today,ended:Date.now(),ex:[{n:'Приседания со штангой',set:[{ok:true,reps:10,w:60}]}]};
   const window={addEventListener(){},__unvrslMuscleMapFullV176:false};
   const document={getElementById:id=>id==='anatomeMuscleCard'?card:null,querySelector(){return null},addEventListener(){}};
@@ -30,7 +30,7 @@ test('a stalled history hydration cannot block saved tonnage or leave the map lo
   const value={textContent:'—'},note={textContent:'Считаю…'};
   const tonnage={querySelector:q=>q==='b'?value:q==='small'?note:null};
   const figure={dataset:{},innerHTML:'Строю карту…',querySelector:()=>null};
-  const card={querySelector:q=>q==='.anatome-figure'?figure:q==='.anatome-top'?{innerHTML:''}:q==='.anatome-sub'?{textContent:''}:q==='.anatome-tonnage-local'?tonnage:q==='[data-days].on'?{dataset:{days:'7'}}:null};
+  const card={closest:()=>null,querySelector:q=>q==='.anatome-figure'?figure:q==='.anatome-top'?{innerHTML:''}:q==='.anatome-sub'?{textContent:''}:q==='.anatome-tonnage-local'?tonnage:q==='[data-days].on'?{dataset:{days:'7'}}:null};
   const session={id:'one',date,ex:[{n:'Приседания со штангой',set:[{ok:true,reps:10,w:60}]}]};
   const window={addEventListener(){},unvrslStatsSessions254:()=>[session],unvrslStatsHistoryState254:()=>({status:'loading'})};
   const document={getElementById:id=>id==='anatomeMuscleCard'?card:null,querySelector(){return null},addEventListener(){}};
