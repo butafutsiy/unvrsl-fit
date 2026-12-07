@@ -17,12 +17,12 @@ test('studio runtime is shared between stable and isolated beta output',()=>{
  assert.match(fs.readFileSync('dist/beta/beta-basecoat.css','utf8'),/\.ub-ring-layout/);
 });
 
-test('home Studio removes duplicate shortcuts and uses a padded dumbbell SVG',()=>{
+test('home Studio removes duplicate shortcuts and uses a horizontal dumbbell SVG',()=>{
  const source=fs.readFileSync('studio-ui.js','utf8'),css=fs.readFileSync('beta-basecoat.css','utf8');
  assert.ok(!source.includes('data-bt-go="free"'));
  assert.ok(source.includes("home.querySelector('[data-bt-quick]')?.remove()"));
- assert.ok(source.includes('viewBox="0 0 220 160"'));
- assert.ok(source.includes('rotate(-25 110 80)'));
+ assert.ok(source.includes('viewBox="0 0 24 24"'));
+ assert.ok(!source.includes('rotate(-25 110 80)'));
  assert.match(css,/\.ub-hero-art\{right:12px!important;top:50%!important/);
 });
 
@@ -35,4 +35,4 @@ test('completion owns distribution, picker renders weeks and days and timer foll
 
 test('home workout card replaces duplicate draft without hiding pending completion',()=>{const ui=fs.readFileSync('studio-ui.js','utf8'),wc=fs.readFileSync('workout-completion.js','utf8'),css=fs.readFileSync('beta-basecoat.css','utf8');assert.ok(ui.includes("if(active)home.querySelectorAll('[data-workout-draft]').forEach(x=>x.remove())"));assert.ok(wc.includes('root?.id==="home"&&W.UNVRSLStudio&&!st.current.ended&&!st.current.pendingCompletion'));assert.ok(ui.includes('active&&typeof W.resumeWorkoutDraft'));assert.ok(ui.includes('W.inspectWorkoutDraft?.()'));assert.ok(ui.includes('W.cancelWorkout?.()'));assert.match(css,/\.ub-hero-art\{position:static!important/);assert.match(css,/\.ub-hero h2\{max-width:100%!important/);assert.ok(ui.includes('const biceps='))});
 
-test('hero artwork grows without absolute positioning and activity uses standard biceps',()=>{const ui=fs.readFileSync('studio-ui.js','utf8'),css=fs.readFileSync('beta-basecoat.css','utf8');assert.ok(ui.includes('M12.409 13.017'));assert.ok(ui.includes('Lucide biceps-flexed, ISC license'));assert.match(css,/\.ub-hero-art\{position:static!important[^}]*width:clamp\(80px,26vw,112px\)!important/);assert.match(css,/\.ub-hero-art\{max-width:38%/)});
+test('hero and activity use matching 36px outlined icons without overlap',()=>{const ui=fs.readFileSync('studio-ui.js','utf8'),css=fs.readFileSync('beta-basecoat.css','utf8');assert.ok(ui.includes('M12.409 13.017'));assert.ok(ui.includes('Lucide biceps-flexed, ISC license'));assert.ok(ui.includes('M8 10h8M8 14h8'));assert.match(css,/\.ub-hero-art\{position:static!important[^}]*width:36px!important;height:36px!important;opacity:\.50!important/);assert.match(css,/\.ub-activity-art\{width:36px!important;height:36px!important;opacity:\.50!important/)});

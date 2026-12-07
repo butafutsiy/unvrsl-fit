@@ -31,7 +31,7 @@
   const rows=groups.map(([id,label])=>'<div class="ub-ring-row"><span>'+label+'</span><b>'+model.counts[id]+'</b></div>').join('');
   return '<div class="ub-ring-layout">'+chart(model)+'<div class="ub-ring-legend">'+rows+'</div></div><p class="ub-caption">Рабочие подходы по основной группе мышц, без разминки и пропущенных сетов. '+(model.unknown?'Без категории: '+model.unknown+'.':'')+'</p>';
  }
- const dumbbell='<svg viewBox="0 0 220 160" aria-hidden="true" focusable="false"><g transform="rotate(-25 110 80)" fill="currentColor"><rect x="54" y="73" width="112" height="14" rx="7"/><rect x="40" y="44" width="28" height="72" rx="8"/><rect x="152" y="44" width="28" height="72" rx="8"/><rect x="24" y="55" width="13" height="50" rx="5"/><rect x="183" y="55" width="13" height="50" rx="5"/><rect x="15" y="74" width="7" height="12" rx="3"/><rect x="198" y="74" width="7" height="12" rx="3"/></g></svg>';
+ const dumbbell='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="4" height="14" rx="1.5"/><rect x="16" y="5" width="4" height="14" rx="1.5"/><path d="M8 10h8M8 14h8M4 8H2v8h2M20 8h2v8h-2"/></svg>';
  /* Lucide biceps-flexed, ISC license:
 ISC License
 
