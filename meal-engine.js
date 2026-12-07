@@ -171,7 +171,8 @@
       }
       beam=beam.flatMap(b=>choices.map(m=>{
         const repeated=m.recipeId&&b.meals.some(x=>x.recipeId===m.recipeId);
-        const penalty=b.penalty+(lock?0:loss(m.nutrition,t)*.08)+(repeated?.1:0)+(randomize&&!lock?rng()*.002:0);
+        const goalMatch=options.goal&&catalog.recipes.find(r=>r.id===m.recipeId)?.goalTags?.includes(options.goal);
+        const penalty=b.penalty+(lock?0:loss(m.nutrition,t)*.08+(goalMatch?-.012:0))+(repeated?.1:0)+(randomize&&!lock?rng()*.002:0);
         return {meals:[...b.meals,{...m,...slot,locked:!!lock}],nutrition:sum([b.nutrition,m.nutrition]),penalty};
       })).sort((a,b)=>loss(a.nutrition,scaledTarget(target,meals.slice(0,a.meals.length).reduce((s,m)=>s+m.share,0)))+a.penalty-loss(b.nutrition,scaledTarget(target,meals.slice(0,b.meals.length).reduce((s,m)=>s+m.share,0)))-b.penalty).slice(0,36);
     }
