@@ -373,3 +373,18 @@ html body #workout-focus .wf-rest-screen .wf-primary{margin:0}
 @media(prefers-reduced-motion:reduce){html body #workout-focus .wf-rest-track i{transition:none}}
 
 html body #workout-focus .wf-panel[hidden]{display:none!important}
+
+/* v643: compact free-workout controls, shared block types */
+html body #sheet .cfw-format-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 0;align-items:start}
+html body #sheet .cfw-format-grid>.btn,html body #sheet .cfw-timed-menu>summary{display:block;text-align:left;min-height:54px;width:100%;padding:10px 12px!important;font-size:13px!important;font-weight:700;background:var(--panel2)!important;color:var(--text)!important;border:1px solid var(--line);border-radius:12px;box-shadow:none!important;cursor:pointer;list-style:none}
+html body #sheet .cfw-timed-menu>summary::-webkit-details-marker{display:none}
+html body #sheet .cfw-format-grid small{display:block;color:var(--muted);font-size:11px;font-weight:500;margin-top:3px}
+html body #sheet .cfw-timed-menu>div{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding-top:5px}
+html body #sheet .cfw-timed-menu>div .btn{min-height:44px;font-size:11px!important;padding:4px!important;white-space:normal}
+html body #sheet .cfw-row{grid-template-columns:24px minmax(0,1fr) 44px;gap:8px;align-items:center;padding:8px 10px}
+html body #sheet .cfw-row-tools{grid-template-columns:44px;gap:0;align-items:center}
+html body #sheet .cfw-row-tools button,html body #sheet .cfw-row-tools button:nth-child(2),html body #sheet .cfw-row-tools .cfw-remove{grid-column:1;grid-row:auto;min-height:44px;min-width:44px}
+html body #sheet .cfw-row-tools button:disabled{display:none}
+html body #sheet .cfw-block-lines{display:grid;gap:3px;margin-top:8px;font-size:12px;line-height:1.35;border-top:1px solid var(--line);padding-top:7px}
+html body #sheet .cfw-block-lines small{margin:0;color:var(--muted);font-size:11px}
+html body #sheet .cfw-transition{padding:3px 0 3px 12px;border-left:1px solid var(--line)}

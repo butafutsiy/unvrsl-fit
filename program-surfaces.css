@@ -243,3 +243,14 @@ html body #sheet .pbr-group-add{min-height:44px;background:var(--accent-soft)!im
 html body #sheet .pbr-group-hint{margin:6px 0;color:var(--muted);font-size:12px}
 html body #sheet .pbr-group-note{margin:10px 0 0}
 html body #sheet .pbr-super .pbr-badge{line-height:1.35;overflow-wrap:normal}
+
+/* v643: one visual hierarchy for group editors */
+html body #sheet .pbr-group-intro{font-size:12px;color:var(--muted);margin:0 0 12px;line-height:1.4}
+html body #sheet .pbr-group-settings{border:0;padding:0;margin:12px 0 0}
+html body #sheet .pbr-note-details{margin-top:12px;color:var(--muted);font-size:12px}
+html body #sheet .pbr-note-details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+html body #sheet .pbr-note-details .field{margin:0}
+html body #sheet .pbr-round-rest{background:var(--panel2);border-color:var(--line);margin-top:12px}
+html body #sheet .pbr-group-hint{margin-bottom:14px}
+html body #sheet .cond-station{margin:8px 0;padding:12px;border-radius:12px}
+html body #sheet .cond-station .field{margin:5px 0 8px}

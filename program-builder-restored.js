@@ -49,6 +49,7 @@
   picker(d.pid,d.wi,d.di,mode,mode==='groupReplace'?'Заменить упражнение':'Добавить упражнение');
  }
  window.createProgramSuperset=function(pid,wi,di){groupDraft=makeDraft(pid,wi,di);renderGroup()};
+ window.openFreeExerciseGroup=function(old,onSave,onCancel){groupDraft=makeDraft('free',0,0);if(old){const items=JSON.parse(JSON.stringify(old.items||[]));Object.assign(groupDraft,{old,items,settings:items.map((_,i)=>({r:old.itemSettings?.[i]?.r??10,w:old.itemSettings?.[i]?.w??0,transitionSec:old.itemSettings?.[i]?.transitionSec??old.betweenRest??15})),rounds:old.rounds??3,rpe:old.rpe??8,rest:old.rest??120,note:old.note||''})}groupDraft.onSave=onSave;groupDraft.onCancel=onCancel;renderGroup()};
  window.createProgramDropset=function(pid,wi,di){picker(pid,wi,di,'drop','Дропсет')};
  function superForm(pid,wi,di,ei=null){groupDraft=makeDraft(pid,wi,di,ei);renderGroup()}
  window.pbrGroupBack=function(){if(groupDraft)renderGroup(groupScroll)};
@@ -56,7 +57,7 @@
  window.pbrGroupReplace=function(i){if(!groupDraft?.items[i])return;collectGroup();groupDraft.replaceIndex=i;groupPicker('groupReplace')};
  window.pbrGroupRemove=function(i){if(!groupDraft?.items[i])return;collectGroup();groupDraft.items.splice(i,1);groupDraft.settings.splice(i,1);renderGroup(document.getElementById('sheet')?.scrollTop)};
  window.pbrGroupMove=function(i,delta){const j=i+delta;if(!groupDraft?.items[i]||!groupDraft.items[j])return;collectGroup();for(const a of [groupDraft.items,groupDraft.settings])[a[i],a[j]]=[a[j],a[i]];renderGroup(document.getElementById('sheet')?.scrollTop)};
- window.pbrGroupCancel=function(){const d=groupDraft;groupDraft=null;if(d)openProgramEditor(d.pid,d.wi,d.di)};
+ window.pbrGroupCancel=function(){const d=groupDraft;groupDraft=null;if(d?.onCancel)d.onCancel();else if(d)openProgramEditor(d.pid,d.wi,d.di)};
  function renderGroup(scrollTop=0){
   const d=groupDraft;if(!d)return;
   const input=(id,value,min,max,step=1,description='')=>`<input id="${id}" type="number" inputmode="${step===1?'numeric':'decimal'}" min="${min}" max="${max}" step="${step}" value="${esc(String(value))}" ${description?`aria-describedby="${description}"`:''}>`;
@@ -82,15 +83,16 @@
   }).join('');
   const canSave=d.items.length>=2;
   modal(`<h2>${groupTitle(d.items.length)}</h2>
-    <div class="pbr-pair pbr-group-settings">${field('ssRounds','Круги',d.rounds,1,20)}${field('ssRpe','RPE',d.rpe,1,10,.5)}</div>
-    <div class="pbr-group-count"><b>Порядок упражнений</b><span>${d.items.length} / 5</span></div>
+    <div class="pbr-group-intro">2–5 упражнений подряд · отдых между кругами</div>
+    <div class="pbr-group-count"><b>Упражнения</b><span>${d.items.length} / 5</span></div>
     <div class="pbr-sequence">${steps}</div>
     ${d.items.length<5?'<button type="button" class="btn full pbr-group-add" onclick="pbrGroupAdd()">＋ Добавить упражнение</button>':''}
-    ${canSave?'':'<p class="pbr-group-hint">Для связки нужны минимум два упражнения.</p>'}
+    ${canSave?'':'<p class="pbr-group-hint">Добавь минимум два упражнения.</p>'}
+    <div class="pbr-pair pbr-group-settings">${field('ssRounds','Круги',d.rounds,1,20)}${field('ssRpe','RPE',d.rpe,1,10,.5)}</div>
     ${restField('ssRest','Отдых после круга',d.rest,true)}
-    <div class="field pbr-group-note"><label for="ssNote">Комментарий</label><input id="ssNote" value="${esc(d.note)}"></div>`,
+    <details class="pbr-note-details" ${d.note?'open':''}><summary>Комментарий (необязательно)</summary><div class="field pbr-group-note"><input id="ssNote" aria-label="Комментарий" value="${esc(d.note)}"></div></details>`,
     `<div class="pbr-group-actions"><button type="button" class="btn" onclick="pbrGroupCancel()">Отмена</button>
-    <button type="button" class="btn primary" onclick="pbrSaveGroup()" ${canSave?'':'disabled'}>Сохранить связку</button></div>`);
+    <button type="button" class="btn primary" onclick="pbrSaveGroup()" ${canSave?'':'disabled'}>${d.old?'Сохранить':'Добавить связку'}</button></div>`);
   const sheet=document.getElementById('sheet');
   if(sheet&&scrollTop)sheet.scrollTop=scrollTop;
  }
@@ -100,7 +102,7 @@
   const itemSettings=d.settings.map((x,i)=>({...x,r:num(x.r,1,100,letter(i)+' · повторы',true),w:num(x.w,0,2000,letter(i)+' · вес'),transitionSec:num(x.transitionSec??d.betweenRest,0,600,letter(i)+' · переход',true)}));
   return {...d.old,id:d.old?.id||uid('pex'),n:d.items.map(x=>x.n).join(' + '),method:'SUPERSET',items:JSON.parse(JSON.stringify(d.items)),rounds:num(d.rounds,1,20,'круги',true),itemSettings,rpe:num(d.rpe,1,10,'RPE'),betweenRest:itemSettings[0].transitionSec,rest:num(d.rest,0,600,'отдых после круга',true),note:String(d.note||'').trim()};
  }
- window.pbrSaveGroup=function(){const draft=groupDraft;if(!draft)return;collectGroup();const p=programById(draft.pid),d=day(draft.pid,draft.wi,draft.di);if(!d||!p)return;let obj;try{obj=validatedGroup(draft)}catch(e){toast(e.message);return}if(draft.ei==null)d.ex.push(obj);else d.ex[draft.ei]=obj;p.updated=Date.now();save();groupDraft=null;openProgramEditor(draft.pid,draft.wi,draft.di)};
+ window.pbrSaveGroup=function(){const draft=groupDraft;if(!draft)return;collectGroup();let obj;try{obj=validatedGroup(draft)}catch(e){toast(e.message);return}if(draft.onSave){groupDraft=null;return draft.onSave(obj)}const p=programById(draft.pid),d=day(draft.pid,draft.wi,draft.di);if(!d||!p)return;if(draft.ei==null)d.ex.push(obj);else d.ex[draft.ei]=obj;p.updated=Date.now();save();groupDraft=null;openProgramEditor(draft.pid,draft.wi,draft.di)};
  const oldEdit=window.editProgramExercise;window.editProgramExercise=function(pid,wi,dayId,ei){const p=programById(pid),w=p?.weeks?.[wi],d=w?.days?.find(x=>x.id===dayId),e=d?.ex?.[ei];if(e?.method==='SUPERSET'){programUi.day=w.days.indexOf(d);return superForm(pid,wi,programUi.day,ei)}return oldEdit.apply(this,arguments)};
  const oldRow=window.programExerciseRow;window.programExerciseRow=function(p,d,e,ei){
  if(e?.method==='SUPERSET'){
