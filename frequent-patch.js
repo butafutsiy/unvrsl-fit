@@ -100,10 +100,22 @@ function markStartupAsset(src){const key=String(src||'').replace(/[?#].*$/,'');i
 const scriptLoads=new Map();
 document.addEventListener('load',event=>{if(event.target?.tagName==='SCRIPT')event.target.dataset.unvrslLoaded='1'},true);
 function scriptIdentity(src){const url=new URL(src,location.href);return url.origin===location.origin?url.origin+url.pathname:url.href}
-function loadExternalScript(src){
+function versionedScript(src){
  if(!/^https?:/.test(src)&&/\.js(?:\?|$)/.test(src)){
-  const url=new URL(src,location.href);url.searchParams.set('v',String(window.__unvrslRelease||'v561').replace(/^v/,''));src=url.pathname+url.search;
+  const url=new URL(src,location.href);url.searchParams.set('v',String(window.__unvrslRelease||'v561').replace(/^v/,''));return url.pathname+url.search;
  }
+ return src;
+}
+const preloadedScripts=new Set([...document.querySelectorAll('link[rel="preload"][as="script"]')].map(n=>n.href));
+function preloadScript(src){
+ const href=new URL(versionedScript(src),location.href).href;
+ if(new URL(href).origin!==location.origin||preloadedScripts.has(href)||scriptLoads.has(scriptIdentity(href)))return;
+ if([...document.querySelectorAll('script[src]')].some(n=>scriptIdentity(n.src)===scriptIdentity(href)))return;
+ preloadedScripts.add(href);
+ const link=document.createElement('link');link.rel='preload';link.as='script';link.href=href;link.fetchPriority='low';document.head.appendChild(link);
+}
+function loadExternalScript(src){
+ src=versionedScript(src);
  const identity=scriptIdentity(src);
  if(scriptLoads.has(identity))return scriptLoads.get(identity);
  // Classic scripts already parsed by the shell have executed. Reuse them
@@ -130,12 +142,15 @@ async function loadCriticalScript(src){
   try{return await loadExternalScript(retry)}catch(second){console.warn('UNVRSL critical module',src,second);return{failed:true,src}}
  }
 }
-function loadSequence(sources,loader=loadExternalScript){return sources.reduce((chain,src)=>chain.then(()=>loader(src)),Promise.resolve())}
+async function loadSequence(sources,loader=loadExternalScript){
+ // Download the next two scripts early, but execute strictly in dependency order.
+ for(let i=0;i<sources.length;i++){for(let j=i+1;j<Math.min(i+3,sources.length);j++)preloadScript(sources[j]);await loader(sources[i])}
+}
 async function loadCloudModules(){
  if(cloudModulesLoaded||cloudModulesLoading)return;cloudModulesLoading=true;
  try{
   if(!window.supabase)await loadExternalScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');
-  for(const src of ['cloud-config.js','cloud.js?v=561','auth-ux.js','auth-handoff.js','trainer-style.js','trainer.js?v=561','trainer-nav-patch.js','progression.js','cloud-patch.js','cloud-programs.js','app-mode.js?v=561','client-link.js?v=561','auth-password.js','checkin.js?v=561','checkin-singleton-fix.js','online-progress.js','client-ui-fix.js?v=561','trainer-plan-controls.js','trainer-direct-ui.js','offline-progress.js?v=621','offline-schedule.js?v=621','trainer-clients-canonical.js?v=561'])await loadExternalScript(src);
+  await loadSequence(['cloud-config.js','cloud.js?v=561','auth-ux.js','auth-handoff.js','trainer-style.js','trainer.js?v=561','trainer-nav-patch.js','progression.js','cloud-patch.js','cloud-programs.js','app-mode.js?v=561','client-link.js?v=561','auth-password.js','checkin.js?v=561','checkin-singleton-fix.js','online-progress.js','client-ui-fix.js?v=561','trainer-plan-controls.js','trainer-direct-ui.js','offline-progress.js?v=621','offline-schedule.js?v=621','trainer-clients-canonical.js?v=561']);
   cloudModulesLoaded=true;
  }catch(e){console.warn('UNVRSL cloud modules',e)}finally{cloudModulesLoading=false;window.__unvrslCloudModulesSettledV257=true;window.__unvrslCloudModulesSettledV260=true;window.dispatchEvent(new CustomEvent('unvrsl:cloud-modules-settled',{detail:{loaded:cloudModulesLoaded,release:260}}))}
 }
