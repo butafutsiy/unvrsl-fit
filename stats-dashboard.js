@@ -12,7 +12,7 @@
     #stats .sd2-sub{color:#8e8e93;font-size:17px}
     #stats .sd2-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:16px}
     #stats .sd2-metric{position:relative;display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center;gap:12px;background:linear-gradient(145deg,#202026,#18181c);border:1px solid #2d2e35;border-radius:22px;padding:15px;min-height:108px;overflow:hidden}
-    #stats .sd2-metric-icon{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;color:#bf5af2;background:linear-gradient(145deg,rgba(191,90,242,.17),rgba(191,90,242,.06));border:1px solid rgba(191,90,242,.16)}
+    #stats .sd2-metric-icon{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;color:var(--accent-ink);background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 17%,transparent),color-mix(in srgb,var(--accent) 6%,transparent));border:1px solid color-mix(in srgb,var(--accent) 16%,transparent)}
     #stats .sd2-metric-icon.streak{color:#ff453a;background:linear-gradient(145deg,rgba(255,69,58,.18),rgba(255,69,58,.05));border-color:rgba(255,69,58,.17)}
     #stats .sd2-metric-icon svg{width:28px;height:28px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
     #stats .sd2-metric-icon.streak svg{fill:currentColor;stroke:none}
