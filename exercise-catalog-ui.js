@@ -12,7 +12,7 @@
     searchTimer,
     usageCache = null,
     usageSignature = "",
-    listSignature = "";
+    listSignature = "", renderedFilterSignature = "", renderedCount = 0, renderedList = null;
   const normalized = rows.map((e) => ({
     e,
     search: A.norm(
@@ -77,10 +77,11 @@
   const observer = new IntersectionObserver(
     (entries) =>
       entries.forEach(({ target, isIntersecting }) => {
-        if (target.dataset.failed) return;
+        if (!target.isConnected || target.dataset.failed) {observer.unobserve(target);return}
         if (isIntersecting) {
           if (target.dataset.src && !target.getAttribute("src"))
             target.src = target.dataset.src;
+          if(target.dataset.animated!=="1")observer.unobserve(target);
         } else if (target.dataset.animated === "1")
           target.removeAttribute("src");
       }),
@@ -131,19 +132,21 @@
     if (!el) return;
     const byUsage=body==="frequent"||body==="recent",
       u=byUsage?usage():null,
-      sig=JSON.stringify([query,body,equipment,limit,st.favorites,byUsage?usageSignature:null,body==="recent"?st.recentExercises:null]);
-    if(listSignature===sig&&el.childElementCount)return;
-    const f=filtered(u,byUsage);
+      filterSig=JSON.stringify([query,body,equipment,st.favorites,byUsage?usageSignature:null,body==="recent"?st.recentExercises:null]),
+      sig=JSON.stringify([filterSig,limit]);
+    if(listSignature===sig&&renderedList===el&&el.childElementCount)return;
+    const f=filtered(u,byUsage), count=Math.min(limit,f.length);
     listSignature=sig;
-    // Only unobserve nodes actually being replaced. The open exercise detail
-    // retains its observer and does not accumulate duplicate error listeners.
-    el.querySelectorAll("img[data-exercise-media]").forEach(x=>observer.unobserve(x));
-    el.innerHTML =
-      f.slice(0, limit).map(card).join("") +
-      (f.length > limit
-        ? '<button class="btn full" onclick="showMoreExercises()">Показать ещё</button>'
-        : "") +
-      (!f.length ? '<p class="muted">Ничего не найдено.</p>' : "");
+    const more=f.length>limit?'<button class="btn full" data-catalog-more onclick="showMoreExercises()">Показать ещё</button>':"";
+    // Pagination preserves existing cards, image downloads and scroll anchors.
+    if(renderedList===el&&renderedFilterSignature===filterSig&&renderedCount>0&&count>renderedCount&&el.querySelector('[data-catalog-more]')){
+      el.querySelector('[data-catalog-more]').remove();
+      el.insertAdjacentHTML('beforeend',f.slice(renderedCount,count).map(card).join('')+more);
+    }else{
+      el.querySelectorAll("img[data-exercise-media]").forEach(x=>observer.unobserve(x));
+      el.innerHTML=f.slice(0,count).map(card).join("")+more+(!f.length?'<p class="muted">Ничего не найдено.</p>':"");
+    }
+    renderedList=el;renderedFilterSignature=filterSig;renderedCount=count;
     D.getElementById("catalogCount").textContent =
       `${rows.length} упражнений · найдено ${f.length}`;
     observe(el);
