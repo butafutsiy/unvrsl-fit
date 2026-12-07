@@ -144,6 +144,14 @@
     for(const box of D.querySelectorAll('.mp-record-options')){const input=box.querySelector('[id^="mp-catalog-portion-"]');if(input)catalogDrafts.set(activeDate+'|'+input.id,{portion:input.value,slot:box.querySelector('select').value,open:box.open});}
   }
   function restoreCatalogDrafts(){for(const box of D.querySelectorAll('.mp-record-options')){const input=box.querySelector('[id^="mp-catalog-portion-"]'),draft=catalogDrafts.get(activeDate+'|'+input.id);if(draft){input.value=draft.portion;box.querySelector('select').value=draft.slot;box.open=draft.open;input.dispatchEvent(new W.Event('input',{bubbles:true}));}}}
+  function restoreFoodContext(){const previous=foodDrafts.get(foodDraftKey());selectedProduct=previous?.selectedProduct||null;foodDraft=previous?.draft||null;foodUnit=previous?.foodUnit||'g';productQuery=previous?.productQuery||'';productFilter=previous?.productFilter??(Object.values(db().days).some(d=>(d.extra||[]).some(e=>e.raw))?'recent':'');productLimit=30;}
+  function changeDiaryDate(next){
+    if(next===activeDate)return;
+    captureDrafts();resetOnline();activeDate=next;editingExtraId=null;
+    if(ingredientSlot){ingredientSlot=null;productView=false;menuView=true;}
+    if(productView)restoreFoodContext();
+    render(false);
+  }
   function captureDrafts(){
     if(openedOwner!==owner()||D.getElementById('mealPlannerRoot')?.dataset.date!==activeDate)return;
     captureCatalogDrafts();
@@ -342,7 +350,7 @@
   D.addEventListener('keydown',e=>{if(e.target.id==='mp-product-search'&&e.key==='Enter'){e.preventDefault();searchOnline();}});
   D.addEventListener('change',e=>{if(e.target.id==='mp-show-world'){catalogFilters.world=e.target.checked;browseLimit=24;browse();return;}if(e.target.id==='mp-food-unit'){const previous=foodUnit,next=e.target.value,changedBasis=(previous==='ml')!==(next==='ml');setFoodUnit(next);if(changedBasis){selectedProduct=null;for(const k of ['k','p','f','c'])D.getElementById('mp-food-'+k).value='';D.querySelector('.mp-raw-values').open=true;D.getElementById('mp-food-source').innerHTML='';W.toast?.('Укажи КБЖУ на 100 '+foodBasisText()+': миллилитры не переводятся в граммы без плотности.');}foodPreview();}});
   D.addEventListener('change',e=>{if(e.target.id==='mp-kind-filter'||e.target.id==='mp-cook-time-filter'){catalogFilters[e.target.id==='mp-kind-filter'?'kind':'maxTime']=e.target.value;browseLimit=24;browse();return;}if(e.target.id==='mp-country'){catalogFilters.country=e.target.value;if(e.target.value&&e.target.value!=='Повседневная кухня'){catalogFilters.world=true;const toggle=D.getElementById('mp-show-world');if(toggle)toggle.checked=true;}browseLimit=24;browse();}});
-  D.addEventListener('change',e=>{if(!e.target.matches?.('[data-mp-date]'))return;if(/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)){captureDrafts();activeDate=e.target.value;render();}});
+  D.addEventListener('change',e=>{if(!e.target.matches?.('[data-mp-date]'))return;if(/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)){changeDiaryDate(e.target.value);}});
   D.addEventListener('click',e=>{
     const b=e.target.closest?.('[data-mp]');if(!b)return;
     if(b.dataset.mp==='open'){open();return;}
@@ -352,7 +360,7 @@
       const action=b.dataset.mp,d=day();
       if(action==='nutrition-view'){resetOnline();captureDrafts();captureViewPosition();catalogView=b.dataset.value==='recipes';productView=b.dataset.value==='products';menuView=b.dataset.value==='menu';ingredientSlot=null;replacementSlot=null;render(false);restoreViewPosition(b.dataset.value);return;}
       if(action==='diary-toggle'){const label=b.dataset.value;if(diaryCollapsed.has(label))diaryCollapsed.delete(label);else diaryCollapsed.add(label);const box=b.closest('.mp-diary-meal'),body=box?.querySelector('.mp-diary-meal-body');if(body)body.hidden=diaryCollapsed.has(label);b.setAttribute('aria-expanded',String(!diaryCollapsed.has(label)));b.lastElementChild.textContent=diaryCollapsed.has(label)?'⌄':'⌃';return;}
-      if(action==='diary-add'){resetOnline();captureDrafts();captureViewPosition();diarySlot=b.dataset.value;diaryCollapsed.delete(diarySlot);productView=true;menuView=false;catalogView=false;ingredientSlot=null;const previous=foodDrafts.get(foodDraftKey());selectedProduct=previous?.selectedProduct||null;foodDraft=previous?.draft||null;foodUnit=previous?.foodUnit||'g';productQuery=previous?.productQuery||'';productFilter=previous?.productFilter??(Object.values(db().days).some(d=>(d.extra||[]).some(e=>e.raw))?'recent':'');productLimit=30;render(false);D.getElementById('sheet')?.scrollTo?.({top:0});return;}
+      if(action==='diary-add'){resetOnline();captureDrafts();captureViewPosition();diarySlot=b.dataset.value;diaryCollapsed.delete(diarySlot);productView=true;menuView=false;catalogView=false;ingredientSlot=null;restoreFoodContext();render(false);D.getElementById('sheet')?.scrollTo?.({top:0});return;}
       if(action==='diary-copy'){if(diaryEntries(d).length)return;const prior=diaryEntries(db().days[previousDay(activeDate)]||{});if(!prior.length)return;const copies=prior.map(({x,planned},i)=>{const copy={...JSON.parse(JSON.stringify(x)),id:'copy-'+Date.now()+'-'+i+'-'+Math.random().toString(36).slice(2,7),slot:diaryGroup(x),planned:undefined};if(planned){const weight=E.servingWeight(x);copy.grams=weight?.grams||null;copy.servings=1;copy.yieldEstimated=weight?.estimated??true;}return copy;});mutate(data=>{data.days[activeDate]={...d,extra:[...d.extra,...copies]}});render(false);mount();W.toast?.('Вчерашний рацион скопирован');return;}
       if(action==='goal-combinations'){captureDrafts();captureViewPosition();catalogView=true;menuView=false;productView=false;browseQuery='';browseType='';browseLimit=24;const goal=d.protocol||db().protocol;catalogFilters={diet:'',collection:['cut','maintain','gain'].includes(goal)?'goal-'+goal:'combinations',calories:'',country:'',favorite:false,world:false};render(false);D.getElementById('sheet')?.scrollTo?.({top:0});return;}
       if(action==='meal-category'){
@@ -383,7 +391,7 @@
         mutate(data=>{data.days[activeDate]={...d,extra:[...d.extra,{id:'recipe-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),recipeId:recipe.id,name:recipe.name,slot,nutrition:meal.nutrition,ingredients:W.UNVRSLRecipeBuilder?W.UNVRSLRecipeBuilder.snapshotIngredients(meal.ingredients):JSON.parse(JSON.stringify(meal.ingredients)),readyGrams:meal.readyGrams||null,yieldEstimated:weight?.estimated??true,grams:weight?.grams||null,servings:factor}]};});
         catalogView=false;menuView=false;diaryCollapsed.delete(slot);render();mount();W.toast?.('Порция записана в дневник');return;
       }
-      if(action==='date-prev'||action==='date-next'){captureDrafts();const date=new Date(activeDate+'T12:00:00');date.setDate(date.getDate()+(action==='date-prev'?-1:1));activeDate=[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');render();return;}
+      if(action==='date-prev'||action==='date-next'){const date=new Date(activeDate+'T12:00:00');date.setDate(date.getDate()+(action==='date-prev'?-1:1));changeDiaryDate([date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-'));return;}
       if(action==='online-search'){searchOnline();return;}
       if(action==='online-more'){searchOnline(true);return;}
       if(action==='online-pick'){pickOnline(b.dataset.id);return;}
