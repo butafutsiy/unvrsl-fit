@@ -166,7 +166,7 @@
         const previous=prior.find(m=>m.id===slot.id);
         // A fresh press changes unfinished meals whenever the allowed pool has alternatives.
         const fresh=randomize&&pool.length>1?pool.filter(r=>r.id!==previous?.recipeId):pool;
-        choices=fresh.map(r=>({meal:fit(r,t),noise:randomize?rng()*.15:0})).sort((a,b)=>loss(a.meal.nutrition,t)+a.noise-loss(b.meal.nutrition,t)-b.noise).slice(0,6).map(x=>x.meal);
+        choices=fresh.map(r=>({meal:fit(r,t),noise:randomize?rng()*.15:0,preference:options.goal&&r.goalTags?.includes(options.goal)?-.025:0})).sort((a,b)=>loss(a.meal.nutrition,t)+a.noise+a.preference-loss(b.meal.nutrition,t)-b.noise-b.preference).slice(0,6).map(x=>x.meal);
         if(!randomize&&previous&&pool.some(r=>r.id===previous.recipeId)&&!choices.some(m=>m.recipeId===previous.recipeId))choices.push({...previous,ingredients:previous.ingredients.map(i=>({...i})),nutrition:{...previous.nutrition}});
       }
       beam=beam.flatMap(b=>choices.map(m=>{
@@ -198,6 +198,8 @@
     const pescatarian=vegetarian||(recipe.source?(recipe.diets||[]).includes('pescatarian'):recipe.ingredients.every(i=>{const f=catalog.foods[i.id]||{};return (i.vegetarian??f.vegetarian)===true||f.category==='fish'||['fish','salmon','tuna','shrimp'].includes(i.id);}));
     const collections=[];
     if(recipe.custom)collections.push('mine');
+    if(recipe.combination)collections.push('combinations');
+    for(const goal of recipe.goalTags||[])collections.push('goal-'+goal);
     if(!recipe.source&&recipe.slots.includes('breakfast'))collections.push('breakfast');
     if(recipe.time<=20&&recipe.slots.includes('dinner'))collections.push('quick');
     if(n.p>=25&&n.p*4/Math.max(1,n.k)>=.2)collections.push('protein');
