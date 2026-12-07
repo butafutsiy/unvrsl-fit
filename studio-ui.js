@@ -1,17 +1,17 @@
 'use strict';
 (function(root,factory){
  const api=factory();if(typeof module==='object'&&module.exports){module.exports=api;return}
- if(root&&!root.__unvrslStudioMounted){root.__unvrslStudioMounted=true;api.mount(root);}
+ if(root){root.UNVRSLStudio=api;if(!root.__unvrslStudioMounted){root.__unvrslStudioMounted=true;api.mount(root);}}
 })(typeof window==='object'?window:null,()=>{
  const groups=[['back','Спина'],['chest','Грудь'],['arms','Руки'],['shoulders','Плечи'],['legs','Ноги'],['waist','Корпус']];
  const groupFor=bp=>['upper arms','lower arms'].includes(bp)?'arms':['upper legs','lower legs'].includes(bp)?'legs':bp;
- function summary(session,resolve,warmup){
+ function summary(session,resolve,warmup,completedOnly=false,completed=(ex,s)=>!!s.ok){
   const counts=Object.fromEntries(groups.map(([id])=>[id,0]));let total=0,done=0,exercises=0,unknown=0;
   for(const ex of session?.ex||[]){
    const catalog=resolve(ex)||{},bp=groupFor(catalog.bp||ex.bp);
-   if(bp==='cardio'||ex.kind==='cardio'||ex.workMode==='timer'||['time','distance'].includes(ex.loadType||catalog.loadType))continue;
-   const sets=(ex.set||[]).filter(s=>!s.skipped&&!s.testOmitted&&!warmup(s)&&!['test_preparation'].includes(s.setRole||s.role));
-   if(!sets.length)continue;exercises++;total+=sets.length;done+=sets.filter(s=>s.ok).length;
+   if(bp==='cardio'||ex.kind==='cardio'||ex.mode==='cardio'||ex.workMode==='timer'||['time','distance'].includes(ex.loadType||catalog.loadType))continue;
+   const sets=(ex.set||[]).filter(s=>!s.skipped&&!s.testOmitted&&!warmup(s)&&!['test_preparation'].includes(s.setRole||s.role)&&(!completedOnly||completed(ex,s)));
+   if(!sets.length)continue;exercises++;total+=sets.length;done+=sets.filter(s=>completed(ex,s)).length;
    if(Object.hasOwn(counts,bp))counts[bp]+=sets.length;else unknown+=sets.length;
   }
   return {counts,total,done,exercises,unknown};
@@ -71,12 +71,7 @@
     home.querySelector('[data-bt-quick]')?.remove();
    }
    if(start?.classList.contains('active')){
-    const head=start.querySelector('.workout-head');let box=start.querySelector('[data-ub-volume]');
-    if(active&&head){
-     const m=modelFor(s),sig=JSON.stringify(m);
-     if(!box){box=D.createElement('details');box.className='ub-volume';box.dataset.ubVolume='1';head.after(box)}
-     if(box.dataset.signature!==sig){box.dataset.signature=sig;box.innerHTML='<summary><span>Распределение объёма<small>'+m.done+' из '+m.total+' рабочих подходов</small></span><span class="ub-chevron" aria-hidden="true">⌄</span></summary>'+distributionHtml(m)}
-    }else box?.remove();
+    start.querySelector('[data-ub-volume]')?.remove();
     if(active)for(const card of start.querySelectorAll('.exercise')){const rows=[...card.querySelectorAll('.setrow')],checks=rows.map(r=>r.querySelector('.check'));if(!checks.length||checks.some(x=>!x?.classList.contains('done'))){card.classList.remove('bt-folded');card.querySelector('.bt-fold')?.remove();continue}const k=s.id+':'+(checks[0].getAttribute('onclick')||card.querySelector('.exname')?.textContent||'');let b=card.querySelector('.bt-fold');if(!b){b=D.createElement('button');b.type='button';b.className='bt-fold';const before=card.querySelector('.sethead')||rows[0];before.before(b);b.onclick=()=>{folds.set(k,!card.classList.contains('bt-folded'));apply()}}const apply=()=>{const folded=folds.get(k)??true;card.classList.toggle('bt-folded',folded);b.textContent=(folded?'Показать':'Свернуть')+' · '+checks.length+' выполнено '+(folded?'⌄':'⌃');b.setAttribute('aria-expanded',String(!folded))};apply()}
    }
   }

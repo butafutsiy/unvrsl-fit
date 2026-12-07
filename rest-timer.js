@@ -14,8 +14,8 @@
     #timer.timer.show{display:flex!important}
     #timer .rest-v2-main{display:flex;align-items:center;gap:11px;min-width:0}
     #timer .rest-v2-icon{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:rgba(10,132,255,.16);color:#2997ff;font-size:18px;flex:0 0 auto}
-    #timer #tt{font-size:24px!important;line-height:1;font-variant-numeric:tabular-nums;color:#fff}
-    #timer .rest-v2-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+    #timer #tt{display:block;font-size:24px!important;line-height:1.15;font-variant-numeric:tabular-nums;color:var(--text,#fff)}
+    #timer .rest-v2-label{position:static;font-size:10px;line-height:1.2;color:var(--muted);white-space:normal}
     #timer .rest-v2-actions{display:flex;align-items:center;gap:7px}
     #timer .rest-v2-actions .btn{padding:8px 10px!important;border-radius:11px!important;white-space:nowrap}
     #timer .rest-v2-actions .rest-v2-minus{display:none}
@@ -59,7 +59,7 @@
     const el=timerEl();if(!el)return null;
     if(!el.dataset.restV2){
       el.dataset.restV2='1';
-      el.innerHTML='<div class="rest-v2-main"><div class="rest-v2-icon">⏱</div><div><div class="rest-v2-label">Отдых между подходами</div><b id="tt">00:00</b></div></div><div class="rest-v2-actions"><button class="btn tiny rest-v2-minus" type="button">−30</button><button class="btn tiny" type="button" data-rest-plus>+30</button><button class="btn tiny danger" type="button" data-rest-stop>Стоп</button></div>';
+      el.innerHTML='<div class="rest-v2-main"><div class="rest-v2-icon">⏱</div><div><div class="rest-v2-label">Отдых между подходами</div><b id="tt" role="timer" aria-label="Оставшееся время">00:00</b></div></div><div class="rest-v2-actions"><button class="btn tiny rest-v2-minus" type="button">−30</button><button class="btn tiny" type="button" data-rest-plus>+30</button><button class="btn tiny danger" type="button" data-rest-stop>Стоп</button></div>';
       el.querySelector('[data-rest-plus]')?.addEventListener('click',()=>add(30));
       el.querySelector('[data-rest-stop]')?.addEventListener('click',stop);
     }

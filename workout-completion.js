@@ -124,10 +124,10 @@
     const metrics=[
       ['Время',duration(r.durationMs)],
       ['Упражнения',r.exerciseCount],
-      ['Рабочие подходы',r.setCount],
+      ['Подходы',r.setCount],
       ['Тоннаж',volume],
-      ['Средний RPE',effort==null?'–':String(Math.round(effort*10)/10).replace('.',',')],
-      ['Новые рекорды',recordCount]
+      ['Ср. RPE',effort==null?'–':String(Math.round(effort*10)/10).replace('.',',')],
+      ['Рекорды',recordCount]
     ];
     try{
       const cardio=W.UNVRSLCardio?.sessionCalories(s);
@@ -136,16 +136,18 @@
     let conditioning='';
     try{conditioning=W.conditioningSummaryHtml?.(s)||''}
     catch(error){console.warn('Conditioning summary unavailable',error)}
+    let distribution='';
+    try{const api=W.UNVRSLStudio;if(api){const model=api.summary(s,e=>workoutRegistry.resolve(e),x=>A.warmup(x),true,completed);if(model.total)distribution=`<section class="wc392-volume ub-volume"><h3>Распределение объёма</h3>${api.distributionHtml(model)}</section>`}}catch(error){console.warn('Muscle distribution unavailable',error)}
     const exerciseHtml=r.exercises.map(e=>{
       const suggestion=nextWeight(s,e);
       const details=(e.sets||[]).map(x=>`<p class="small">${esc(x.label||'Подход выполнен')}</p>`).join('');
       const best=e.best?.label?`<p class="muted small">Лучший подход: ${esc(e.best.label)}</p>`:'';
-      return `<div class="listline"><b>${esc(e.name||'Упражнение')}</b>${details}${best}${suggestion?`<p class="small green">${esc(suggestion)}</p>`:''}${e.records?.length?'<span class="chip">Новый рекорд</span>':''}</div>`;
+      return `<details class="wc392-exercise listline"><summary><span><b>${esc(e.name||'Упражнение')}</b><small>${(e.sets||[]).length} подх.${e.best?.label?' · '+esc(e.best.label):''}</small></span><span class="wc392-chevron" aria-hidden="true">⌄</span></summary>${details}${best}${suggestion?`<p class="small green">${esc(suggestion)}</p>`:''}${e.records?.length?'<span class="chip">Новый рекорд</span>':''}</details>`;
     }).join('');
     const compare=r.comparison
       ?`<p class="muted small">По сравнению с ${esc(r.comparison.date)}: подходы ${r.comparison.setDelta>0?'+':''}${r.comparison.setDelta}${r.comparison.volumeDelta==null?'':`, тоннаж ${r.comparison.volumeDelta>0?'+':''}${r.comparison.volumeDelta} кг`}</p>`
       :'';
-    const html=`<div class="wc392"><div class="row between"><h2>Тренировка завершена</h2><button class="btn" onclick="closeModal()" aria-label="Закрыть">✕</button></div><p class="muted">${esc(r.name)} · ${esc(r.date||'')}</p><div class="wc392-grid">${metrics.map(([label,v])=>`<div><small>${esc(label)}</small><b>${esc(v)}</b></div>`).join('')}</div>${r.unknownVolumeSets?'<p class="muted small">Тоннаж рассчитан только для подходов с известной нагрузкой.</p>':''}${compare}<div class="wc392-exercises">${exerciseHtml||'<p class="muted">Выполненные подходы не найдены.</p>'}</div>${conditioning}${shareButton}<button type="button" class="btn full" onclick="closeModal();nav('stats')">К статистике</button></div>`;
+    const html=`<div class="wc392"><div class="row between"><h2>Тренировка завершена</h2><button class="btn" onclick="closeModal()" aria-label="Закрыть">✕</button></div><p class="muted">${esc(r.name)} · ${esc(r.date||'')}</p><div class="wc392-grid">${metrics.map(([label,v])=>`<div><small>${esc(label)}</small><b>${esc(v)}</b></div>`).join('')}</div>${r.unknownVolumeSets?'<p class="muted small">Тоннаж рассчитан только для подходов с известной нагрузкой.</p>':''}${compare}${distribution}<div class="wc392-exercises"><h3>Упражнения</h3>${exerciseHtml||'<p class="muted">Выполненные подходы не найдены.</p>'}</div>${conditioning}<div class="wc392-actions">${shareButton}<button type="button" class="btn full" onclick="closeModal();nav('stats')">К статистике</button></div></div>`;
     return showSummaryModal(html);
   };
   W.openWorkoutSummaryV596=id=>{

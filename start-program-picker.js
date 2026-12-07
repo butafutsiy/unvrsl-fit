@@ -74,7 +74,7 @@
   function weekFor(p){
     const saved=Number(st.startProgramWeeks?.[p.id]);
     const fallback=p.builtin?Number(st.week||1):1;
-    return Math.min(p.weeks,Math.max(1,ui.week||saved||fallback));
+    const n=Number(ui.week||saved||fallback);return Math.min(p.weeks,Math.max(1,Number.isFinite(n)?Math.trunc(n):1));
   }
   function escId(v){return encodeURIComponent(String(v))}
   function renderPicker(){
@@ -95,9 +95,8 @@
       const week=p.p?.weeks?.[w-1],rows=week?.days||[];
       days=rows.map((d,di)=>{const effort=window.unvrslDayEffortV545?.summary(week,d)||'RPE по упражнениям';return `<div class="start-picker-day row between"><div class="grow"><b>${esc(d.name||`День ${di+1}`)}</b><div class="muted small">${esc(effort)} · ${d.ex?.length||0} упражнений</div></div><button class="btn tiny primary" onclick="startPickedProgram('${escId(p.id)}',${w-1},${di})">Старт</button></div>`}).join('');
     }
-    const html=`<div class="row between"><h2>Выбрать тренировку</h2><button class="btn tiny" onclick="closeModal()">✕</button></div><div class="section" style="margin-top:16px">ПРОГРАММА</div><div class="start-program-strip">${programHtml}</div><div class="start-picker-current">Выбрано: <b style="color:var(--text)">${esc(p.name)}</b></div><div id="startPickerWeeks" class="weekbar">${weeks}</div><div id="startPickerDays">${days||'<div class="card muted">В этой неделе тренировок нет.</div>'}</div>`;
-    const sh=document.getElementById('sheet');
-    if(document.getElementById('modal')?.classList.contains('show')&&sh)sh.innerHTML=html;else modal(html);
+    const html=`<h2>Выбрать тренировку</h2><div class="start-picker-body"><div class="start-picker-label">Программа</div><div class="start-program-strip" data-horizontal-scroll>${programHtml}</div><div class="start-picker-label">Неделя ${w} из ${p.weeks}</div><div id="startPickerWeeks" class="weekbar" data-horizontal-scroll>${weeks}</div><div class="start-picker-label">Тренировки</div><div id="startPickerDays">${days||'<div class="card muted">В этой неделе тренировок нет. Выбери другую неделю.</div>'}</div></div>`;
+    modal(html);
   }
 
   window.selectStartProgram=function(token){
@@ -119,7 +118,7 @@
     if(typeof window.previewPrimaryProgramDay==='function')return window.previewPrimaryProgramDay(pid,wi,di);
     beginProgramDay(pid,wi,di)
   };
-  window.openStartProgramPicker=function(){ui.pid=clientMode()?(programs()[0]?.id||null):defaultProgram();ui.week=null;renderPicker()};
+  window.openStartProgramPicker=function(){ui.pid=st.startProgramId||defaultProgram();ui.week=null;renderPicker()};
 
   const replacement=function(){return window.openStartProgramPicker()};
   window.quick=replacement;try{quick=replacement}catch(e){}
