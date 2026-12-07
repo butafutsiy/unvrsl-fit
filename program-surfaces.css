@@ -164,3 +164,49 @@ html body #sheet .np-load-note{display:block;margin-top:6px}
 html body #sheet .np-mode{grid-template-columns:repeat(3,minmax(0,1fr))}
 html body #sheet .np-mode button{min-width:0;min-height:44px;padding:5px 3px;font-size:12px;line-height:1.25;white-space:normal;overflow-wrap:normal}
 html body #sheet #pxInheritedCard[hidden],html body #sheet #pmRestHelp[hidden]{display:none!important}
+
+/* Optional schedule and compact workout cards. */
+html body #sheet .np-schedule{margin-top:5px;border-top:1px solid var(--line);padding-top:5px}
+html body #sheet .np-weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:6px 0}
+html body #sheet .np-weekdays button{min-width:0;min-height:44px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);font:inherit;font-size:12px;font-weight:650}
+html body #sheet .np-weekdays button[aria-pressed=true]{background:var(--action)!important;color:var(--action-text)!important;-webkit-text-fill-color:var(--action-text)!important;border-color:var(--action)!important}
+html body #sheet .np-date-grid{margin-top:10px;gap:7px}
+html body #sheet .np-date-grid input{font-size:14px!important;padding-inline:6px!important}
+html body #sheet .np-schedule .np-help{display:block}
+html body #sheet .program-day.pbr-day{padding:12px!important;box-shadow:none!important;border-radius:16px}
+html body #sheet .pbr-day-head{display:flex;align-items:center;gap:8px;min-width:0}
+html body #sheet .pbr-day-head>.grow{min-width:0;overflow-wrap:anywhere}
+html body #sheet .pbr-day-head b{font-size:16px}
+html body #sheet .pbr-day-head .small{font-size:11px;margin-top:3px}
+html body #sheet .pbr-start{min-height:40px;padding:7px 12px!important;box-shadow:none!important;font-size:13px!important}
+html body #sheet .pbr-start:disabled{opacity:.42;cursor:default}
+html body #sheet .pbr-day-menu{position:relative;flex:none;margin:0}
+html body #sheet .pbr-day-menu>summary{list-style:none;display:grid;place-items:center;min-height:40px;min-width:40px;cursor:pointer;background:var(--panel2);border:1px solid var(--line);border-radius:11px;font-size:15px;letter-spacing:1px}
+html body #sheet .pbr-day-menu>summary::-webkit-details-marker{display:none}
+html body #sheet .pbr-day-menu>div{position:absolute;right:0;top:calc(100% + 5px);z-index:5;display:grid;gap:5px;width:175px;padding:7px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 18px #0002}
+html body #sheet .pbr-day-menu .btn{min-height:40px;font-size:12px!important;white-space:normal}
+html body #sheet .pbr-day-actions{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:5px;margin-top:10px}
+html body #sheet .pbr-day-actions .btn{min-width:0;min-height:44px;font-size:12px!important;padding:7px 4px!important;white-space:normal;word-break:normal;overflow-wrap:normal;box-shadow:none!important}
+html body #sheet .pbr-day-actions .pbr-add-main{background:var(--accent-soft)!important;color:var(--accent-ink)!important;border-color:var(--accent-border)!important}
+html body #sheet .pbr-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+html body #sheet .pbr-pair .field{min-width:0;margin:6px 0!important}
+html body #sheet .pbr-pair input,html body #sheet .pbr-rest-step input{width:100%;min-width:0;box-sizing:border-box;min-height:44px;font-size:16px!important}
+html body #sheet .pbr-sequence{display:grid;gap:6px;margin:8px 0}
+html body #sheet .pbr-step{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:10px}
+html body #sheet .pbr-step-name,html body #sheet .pbr-ss-line{display:flex;align-items:center;gap:9px;min-width:0}
+html body #sheet .pbr-step-name>span,html body #sheet .pbr-ss-line>span{display:grid;place-items:center;width:30px;height:30px;flex:none;border-radius:9px;background:var(--action);color:var(--action-text);font-size:13px;font-weight:750}
+html body #sheet .pbr-step-name b,html body #sheet .pbr-ss-line b{font-size:13px;overflow-wrap:anywhere}
+html body #sheet .pbr-rest-step{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 10px 4px 20px;color:var(--muted);font-size:12px;border-left:2px solid var(--line);margin-left:14px}
+html body #sheet .pbr-rest-step .field{width:90px;flex:none;margin:0!important}
+html body #sheet .pbr-rest-step label{font-size:11px}
+html body #sheet .pbr-round-rest{border-color:var(--accent-border);color:var(--text)}
+html body #sheet .pbr-ss-line>div{display:grid;gap:3px;min-width:0}
+html body #sheet .pbr-ss-line small,html body #sheet .pbr-ss-rest{font-size:11px;color:var(--muted)}
+html body #sheet .pbr-ss-rest{margin-left:14px;padding:3px 0 3px 22px;border-left:1px solid var(--line)}
+html body #sheet .pbr-ss-after{color:var(--accent-ink)}
+html body #sheet .pbr-super{border-color:var(--accent-border)!important}
+html body #sheet .pbr-super .pbr-badge{color:var(--accent-ink)!important;margin:0}
+html body #sheet .pbr-first-choice{font-size:13px;padding:9px;border-radius:10px;background:var(--panel2);margin:7px 0}
+html body #sheet .pbr-first-choice small{font-size:11px;color:var(--muted)}
+html body #sheet .pbr-load-preview{font-size:12px;color:var(--muted);margin:6px 0}
+@media(max-width:350px){html body #sheet .pbr-day-actions{grid-template-columns:1fr 1fr}html body #sheet .pbr-day-actions>.pbr-add-main{grid-column:1/-1}html body #sheet .np-date-grid{grid-template-columns:1fr}}
