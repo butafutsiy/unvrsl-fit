@@ -7,6 +7,7 @@ const plain=x=>JSON.parse(JSON.stringify(x));
 const load=(w,file)=>w.eval(fs.readFileSync(path.join(root,file),'utf8'));
 const tick=w=>new Promise(r=>w.setTimeout(r,35));
 const click=(w,action,id)=>w.document.querySelector(`[data-mp="${action}"]${id?`[data-id="${id}"]`:''}`).click();
+const view=(w,name)=>{const el=w.document.querySelector(`[data-mp="nutrition-view"][data-value="${name}"]`);assert.ok(el,name);el.click()};
 const set=(w,id,value)=>{w.document.getElementById(id).value=value};
 const input={sex:'male',age:25,height:183,weight:95,overweight:false,steps:8000,strengthSessions:3,dailyActivity:'moderate',activityFactor:''};
 (async()=>{
@@ -22,8 +23,8 @@ const input={sex:'male',age:25,height:183,weight:95,overweight:false,steps:8000,
  w.chooseNutritionProtocolV480('maintain');assert.equal(w.st.mealNutritionV1.protocol,'maintain');
  await tick(w);assert.match(w.document.querySelector('.np311-plan-card').textContent,/Текущий протокол: Поддержание/);
  const target=E.fromGoal(plain(result.goals.maintain));assert.deepEqual(plain(w.st.mealNutritionV1.target),target);
- assert.match(w.document.getElementById('np311Result').textContent,/Текущий протокол: Поддержание/);
- w.openMealPlanner();assert.equal(w.document.querySelectorAll('.mp-meal').length,4);assert.match(w.document.querySelector('.mp-protocol').textContent,/Поддержание/);
+ assert.match(w.document.getElementById('np311Result').textContent,/Сейчас в дневнике: Поддержание/);assert.equal(w.document.querySelector('.np600-tab[aria-pressed="true"]').textContent,'Поддержание');
+ w.openMealPlanner();view(w,'menu');assert.equal(w.document.querySelectorAll('.mp-meal').length,0);click(w,'generate');assert.equal(w.document.querySelectorAll('.mp-meal').length,4);assert.match(w.document.querySelector('.mp-protocol').textContent,/Поддержание/);
  const date=w.document.getElementById('mp-date').value;
  assert.ok(w.document.querySelector('.mp-protocol .mp-tag').textContent.includes('–'));
  assert.ok([...w.document.querySelectorAll('.mp-metrics span')].every(el=>el.textContent.includes('–')));
@@ -38,12 +39,12 @@ const input={sex:'male',age:25,height:183,weight:95,overweight:false,steps:8000,
  assert.equal(w.st.mealNutritionV1.protocol,'gain');assert.match(w.document.querySelector('.mp-protocol').textContent,/Набор/);
  assert.deepEqual(plain(w.st.mealNutritionV1.days[date].eaten['meal-0']),eaten);
  assert.deepEqual(plain(w.st.mealNutritionV1.days['2020-01-01']),oldDay);
- assert.deepEqual(plain(w.st.mealNutritionV1.days[date].plan.target),E.fromGoal(plain(result.goals.gain)));
+ assert.equal(w.st.mealNutritionV1.days[date].menuStale,true);click(w,'generate');assert.deepEqual(plain(w.st.mealNutritionV1.days[date].plan.target),E.fromGoal(plain(result.goals.gain)));assert.deepEqual(plain(w.st.mealNutritionV1.days[date].eaten['meal-0']),eaten);
  const restored=JSON.parse(saved);w.st=restored;w.openMealPlanner();assert.equal(w.st.mealNutritionV1.protocol,'gain');assert.deepEqual(plain(w.st.mealNutritionV1.days[date].eaten['meal-0']),eaten);
  delete w.st.mealNutritionV1.target.ranges;delete w.st.mealNutritionV1.days[date].target.ranges;delete w.st.mealNutritionV1.days[date].plan.target.ranges;
  w.openMealPlanner();assert.deepEqual(plain(w.st.mealNutritionV1.target.ranges),plain(result.goals.gain)&&E.fromGoal(plain(result.goals.gain)).ranges,'legacy protocol upgrades to ranges');
  assert.deepEqual(plain(w.st.mealNutritionV1.days[date].eaten['meal-0']),eaten,'upgrade preserves consumed snapshot');
- const previous=plain(w.st.mealNutritionV1);w.save=()=>false;w.document.querySelector('[data-mp="goal"][data-value="cut"]').click();assert.deepEqual(plain(w.st.mealNutritionV1),previous);assert.match(w.document.getElementById('mp-error').textContent,/Не удалось сохранить/);dom.window.close();
+ view(w,'menu');const previous=plain(w.st.mealNutritionV1);w.save=()=>false;w.document.querySelector('[data-mp="goal"][data-value="cut"]').click();assert.deepEqual(plain(w.st.mealNutritionV1),previous);assert.match(w.document.getElementById('mp-error').textContent,/Не удалось сохранить/);dom.window.close();
 
  async function publicPage(token,weight,storage={}){
   const d=new JSDOM('<html><head></head><body><div id="progressRoot"></div></body></html>',{url:'https://app.test/progress.html#t='+token,runScripts:'dangerously',pretendToBeVisual:true}),w=d.window;
@@ -54,11 +55,11 @@ const input={sex:'male',age:25,height:183,weight:95,overweight:false,steps:8000,
  }
  let pd=await publicPage('a'.repeat(44),95),p=pd.window;
  assert.ok(p.document.querySelector('.pp-meal-entry'));p.publicProgressNutritionGoalV325('gain');assert.match(p.document.querySelector('.pp-meal-entry').textContent,/Набор/);
- p.publicProgressMealMenuV480();assert.equal(p.document.querySelectorAll('.mp-meal').length,4);assert.match(p.document.querySelector('.mp-protocol').textContent,/Набор/);
+ p.publicProgressMealMenuV480();view(p,'menu');assert.equal(p.document.querySelectorAll('.mp-meal').length,0);click(p,'generate');assert.equal(p.document.querySelectorAll('.mp-meal').length,4);assert.match(p.document.querySelector('.mp-protocol').textContent,/Набор/);
  click(p,'eat','meal-0');const sharedState=plain(p.UNVRSLMealContext.getState().mealNutritionV1),hash=crypto.createHash('sha256').update('a'.repeat(44)).digest('hex'),key='unvrsl-meals-share-v1:'+hash;
  assert.equal(JSON.parse(p.localStorage.getItem(key)).protocol,'gain');const storage={[key]:p.localStorage.getItem(key)};pd.window.close();
  pd=await publicPage('a'.repeat(44),95,storage);p=pd.window;assert.match(p.document.querySelector('.pp-meal-entry').textContent,/Набор/);p.publicProgressMealMenuV480();assert.deepEqual(plain(p.UNVRSLMealContext.getState().mealNutritionV1.days),sharedState.days);
- set(p,'mp-k',p.UNVRSLMealContext.getState().mealNutritionV1.target.k-100);click(p,'save');assert.equal(p.UNVRSLMealContext.getState().mealNutritionV1.protocol,'manual');assert.match(p.document.querySelector('.pp-meal-entry').textContent,/Свои КБЖУ/);const manualTarget=plain(p.UNVRSLMealContext.getState().mealNutritionV1.target);p.closeModal();p.publicProgressMealMenuV480();assert.deepEqual(plain(p.UNVRSLMealContext.getState().mealNutritionV1.target),manualTarget);pd.window.close();
+ view(p,'menu');set(p,'mp-k',p.UNVRSLMealContext.getState().mealNutritionV1.target.k-100);click(p,'save');assert.equal(p.UNVRSLMealContext.getState().mealNutritionV1.protocol,'manual');assert.match(p.document.querySelector('.pp-meal-entry').textContent,/Свои КБЖУ/);const manualTarget=plain(p.UNVRSLMealContext.getState().mealNutritionV1.target);p.closeModal();p.publicProgressMealMenuV480();assert.deepEqual(plain(p.UNVRSLMealContext.getState().mealNutritionV1.target),manualTarget);pd.window.close();
  pd=await publicPage('b'.repeat(44),65,storage);p=pd.window;assert.equal(p.UNVRSLMealContext.getState().mealNutritionV1,null);p.publicProgressMealMenuV480();assert.equal(p.UNVRSLMealContext.getState().mealNutritionV1.protocol,'maintain');assert.ok(p.UNVRSLMealContext.getState().mealNutritionV1.target.k<sharedState.target.k);assert.equal(Object.keys(Object.values(p.UNVRSLMealContext.getState().mealNutritionV1.days)[0].eaten).length,0);
  const beforeFailure=plain(p.UNVRSLMealContext.getState().mealNutritionV1);Object.defineProperty(p.Storage.prototype,'setItem',{value:()=>{throw Error('quota')}});p.publicProgressNutritionGoalV325('cut');assert.deepEqual(plain(p.UNVRSLMealContext.getState().mealNutritionV1),beforeFailure);pd.window.close();
  console.log('Protocols: calculator selection, immediate menus, client mount order, consumed/history preservation, reload, rollback, shared-client UI and private-link isolation passed');
