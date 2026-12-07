@@ -98,8 +98,8 @@ function builder(){
   };
   chooseCurrent=choose;
   results.addEventListener('click',event=>{const button=event.target.closest('[data-cfw-index]');if(button)choose(visible[Number(button.dataset.cfwIndex)])});
-  let frame=0;input.addEventListener('input',()=>{selectedExercise=null;chosen.hidden=true;if(frame)cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{frame=0;if(input.isConnected)render()})});
-  input.addEventListener('keydown',event=>{if(event.key==='Enter'&&visible.length){event.preventDefault();choose(visible[0]);input.blur()}});
+  let frame=0;const flushSearch=()=>{if(frame)W.cancelAnimationFrame?.(frame);frame=0;if(input.isConnected!==false)render()};input.addEventListener('input',()=>{selectedExercise=null;chosen.hidden=true;D.getElementById('cfwAdd').disabled=true;if(frame)W.cancelAnimationFrame?.(frame);if(typeof W.requestAnimationFrame==='function')frame=W.requestAnimationFrame(flushSearch);else flushSearch()});
+  input.addEventListener('keydown',event=>{if(event.key==='Enter'){if(frame)flushSearch();if(visible.length){event.preventDefault();choose(visible[0]);input.blur()}}});
   D.getElementById('cfwChange')?.addEventListener('click',()=>{selectedExercise=null;chosen.hidden=true;D.getElementById('cfwSearchBox').hidden=false;D.getElementById('cfwStrengthBox').hidden=true;D.getElementById('cfwCardioBox').hidden=true;D.getElementById('cfwAdd').disabled=true;input.value='';render();input.focus({preventScroll:true})});
   D.getElementById('cfwCardioMode')?.addEventListener('change',()=>{
     const interval=D.getElementById('cfwCardioMode').value==='interval';
