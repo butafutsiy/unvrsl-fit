@@ -23,12 +23,12 @@ const _planPageCoach=planPage;
 planPage=function(){_planPageCoach();appendProgramStudio()}
 function appendProgramStudio(){const root=$('#plan');if(!root)return;const list=st.programs.map(p=>`<div class="card coach-program"><div class="row between"><div class="grow"><div class="title">${esc(p.name)}</div><div class="muted small">${p.weeks.length} нед. · ${p.weeks.reduce((a,w)=>a+w.days.length,0)} тренировок</div></div><button class="btn tiny" onclick="openProgramEditor('${p.id}')">Открыть</button></div><div class="coach-actions"><button class="btn tiny" onclick="shareProgram('${p.id}')">Поделиться</button><button class="btn tiny" onclick="saveProgramAsTemplate('${p.id}')">В шаблоны</button><button class="btn tiny danger" onclick="deleteProgram('${p.id}')">Удалить</button></div></div>`).join('');root.insertAdjacentHTML('beforeend',`${window.intakeToolbarHtml?.()||''}<div class="section">МОИ ПРОГРАММЫ</div><div class="card"><div class="row between"><div><div class="title">Конструктор программ</div><div class="muted small">Недели, дни, упражнения, RPE, темп, отдых и методы сетов</div></div><button class="btn primary" onclick="newProgramSheet()">＋</button></div><div class="coach-actions"><button class="btn" onclick="templatesSheet()">Шаблоны</button><button class="btn" onclick="cloneBuiltInCycle()">Копия моего 8-недельного цикла</button></div></div>${list||'<div class="card muted">Пока нет своих программ.</div>'}`)}
 function cycleOptionsFields(options={}){
- const weeks=options.weeks||8,days=options.daysPerWeek||3,manualWeeks=![4,6,8,10,12].includes(weeks),manual=options.periodizationMode==='manual';
+ const weeks=options.weeks||8,days=options.daysPerWeek||3,manualWeeks=![4,6,8,10,12].includes(weeks),manual=options.periodizationMode==='manual',none=options.periodizationMode==='none';
  return `<div class="np-setup"><section class="np-section"><h3>Срок и расписание</h3><div class="np-grid"><div class="field"><label for="npWeeks">Недели</label><select id="npWeeks" onchange="cycleOptionsChanged(true)">${[4,6,8,10,12].map(n=>`<option value="${n}" ${n===weeks?'selected':''}>${n}</option>`).join('')}<option value="manual" ${manualWeeks?'selected':''}>Свой срок</option></select></div><div class="field"><label for="npDays">Тренировок / нед.</label><select id="npDays" onchange="cycleOptionsChanged()">${[1,2,3,4,5,6,7].map(n=>`<option value="${n}" ${n===days?'selected':''}>${n}</option>`).join('')}</select></div><div class="field np-wide" id="npManualWeeksField" ${manualWeeks?'':'hidden'}><label for="npManualWeeks">Недели · 1–52</label><input id="npManualWeeks" type="number" inputmode="numeric" min="1" max="52" value="${weeks}" onchange="cycleOptionsChanged(true)"></div><div class="field np-wide"><label for="npStart">Дата начала</label><input id="npStart" type="date" value="${esc(options.startDate||iso())}" onchange="cycleOptionsChanged()"></div></div><p class="np-duration" id="npDuration" aria-live="polite"></p></section>
- <section class="np-section"><h3>Периодизация</h3><select id="npPeriodization" hidden onchange="cycleOptionsChanged()" aria-label="Режим периодизации"><option value="auto" ${!manual?'selected':''}>Автоматически</option><option value="manual" ${manual?'selected':''}>Вручную</option></select><div class="np-mode" role="group" aria-label="Режим периодизации"><button type="button" data-np-mode="auto" aria-pressed="${!manual}" onclick="cycleSetMode('auto')">Авто</button><button type="button" data-np-mode="manual" aria-pressed="${manual}" onclick="cycleSetMode('manual')">Вручную</button></div><p id="npModeHelp" class="np-help"></p><label id="npTestLabel" class="np-test"><span><b>Тест в конце цикла</b><small>Контроль силовых результатов</small></span><input id="npTest" type="checkbox" ${options.testWeek!==false?'checked':''} onchange="cycleOptionsChanged()"></label><div id="npPhases" data-np-stored-profiles="${esc(JSON.stringify(options.weekProfiles||[]))}"></div></section>
+ <section class="np-section"><h3>Периодизация</h3><select id="npPeriodization" hidden onchange="cycleOptionsChanged()" aria-label="Режим периодизации"><option value="auto" ${!manual&&!none?'selected':''}>Автоматически</option><option value="manual" ${manual?'selected':''}>Вручную</option><option value="none" ${none?'selected':''}>Без периодизации</option></select><div class="np-mode" role="group" aria-label="Режим периодизации"><button type="button" data-np-mode="auto" aria-pressed="${!manual&&!none}" onclick="cycleSetMode('auto')">Авто</button><button type="button" data-np-mode="manual" aria-pressed="${manual}" onclick="cycleSetMode('manual')">Вручную</button><button type="button" data-np-mode="none" aria-pressed="${none}" onclick="cycleSetMode('none')">Без периодизации</button></div><p id="npModeHelp" class="np-help"></p><label id="npTestLabel" class="np-test"><span><b>Тест в конце цикла</b><small>Контроль силовых результатов</small></span><input id="npTest" type="checkbox" ${options.testWeek!==false?'checked':''} onchange="cycleOptionsChanged()"></label><div id="npPhases" data-np-stored-profiles="${esc(JSON.stringify(options.weekProfiles||[]))}"></div></section>
  <details class="np-section np-optional"${options.goal||options.targetDate?' open':''}><summary>Дополнительные настройки <span aria-hidden="true">⌄</span></summary><div class="field"><label for="npTarget">Целевая дата (необязательно)</label><input id="npTarget" type="date" value="${esc(options.targetDate||'')}" onchange="cycleOptionsChanged()"><small id="npTargetHint" class="np-help"></small></div><div class="field"><label for="npGoal">Заметка к циклу</label><input id="npGoal" value="${esc(options.goal||'')}" placeholder="Необязательно"></div></details></div>`;
 }
-window.cycleSetMode=function(mode){const el=$('#npPeriodization');if(!el||!['auto','manual'].includes(mode))return;el.value=mode;cycleOptionsChanged();};
+window.cycleSetMode=function(mode){const el=$('#npPeriodization');if(!el||!['auto','manual','none'].includes(mode))return;el.value=mode;cycleOptionsChanged();};
 function cycleDateRange(start,weeks,days){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(start||'')||!Number.isInteger(weeks)||weeks<1||weeks>52||!Number.isInteger(days)||days<1||days>7)return null;
  const date=Date.parse(start+'T12:00:00Z');if(!Number.isFinite(date))return null;
@@ -87,10 +87,10 @@ window.cycleManualLoadChanged=function(el){
 };
 window.cycleOptionsChanged=function(resize=false,saved){
  const select=$('#npWeeks');if(!select)return;
- const total=select.value==='manual'?Number($('#npManualWeeks')?.value):Number(select.value),days=Number($('#npDays')?.value),manual=$('#npPeriodization')?.value==='manual',host=$('#npPhases');
- $('#npManualWeeksField').hidden=select.value!=='manual';$('#npTestLabel').hidden=manual;
- document.querySelectorAll('#sheet [data-np-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.npMode===(manual?'manual':'auto'))));
- $('#npModeHelp').textContent=manual?'Выбери фазу и проценты 1ПМ для каждой недели. RPE, повторы и подходы подбираются по таблице нагрузки; их можно уточнить в профиле недели.':'Фазы и нагрузка подбираются по длительности цикла.';
+ const total=select.value==='manual'?Number($('#npManualWeeks')?.value):Number(select.value),days=Number($('#npDays')?.value),mode=$('#npPeriodization')?.value||'auto',manual=mode==='manual',none=mode==='none',host=$('#npPhases');
+ $('#npManualWeeksField').hidden=select.value!=='manual';$('#npTestLabel').hidden=manual||none;
+ document.querySelectorAll('#sheet [data-np-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.npMode===mode)));
+ $('#npModeHelp').textContent=none?'Только недели и тренировочные дни. Упражнения, веса, подходы, повторы, RPE, темп и отдых задаются самостоятельно.':manual?'Выбери фазу и проценты 1ПМ для каждой недели. RPE, повторы и подходы подбираются по таблице нагрузки; их можно уточнить в профиле недели.':'Фазы и нагрузка подбираются по длительности цикла.';
  const dates=cycleDateRange($('#npStart')?.value,total,days),target=$('#npTarget');
  if(dates){target.min=dates.min;target.max=dates.max;let invalid=target.value&&(target.value<dates.min||target.value>dates.max);const cleared=!!(resize&&invalid);if(cleared){target.value='';invalid=false;}$('#npTargetHint').textContent=cleared?'Прежняя целевая дата сброшена после изменения срока.':invalid?'Дата вне последней недели. Измени дату или оставь поле пустым.':'Допустимая дата: '+dates.min.split('-').reverse().join('.')+' – '+dates.max.split('-').reverse().join('.');$('#npDuration').textContent=total+' нед. · '+total*days+' тренировок · до '+(target.value&&!invalid?target.value:dates.max).split('-').reverse().join('.');}else{$('#npDuration').textContent='Укажи срок от 1 до 52 недель';target.removeAttribute('min');target.removeAttribute('max');$('#npTargetHint').textContent='';}
  const drafts=cycleCaptureLoads(host);
@@ -98,6 +98,7 @@ window.cycleOptionsChanged=function(resize=false,saved){
  let prior=[];try{prior=JSON.parse(host.dataset.manualPhases||'[]')}catch(_){}
  if(saved)prior=saved;else if(current.length)prior=[...current,...prior.slice(current.length)];
  host.dataset.manualPhases=JSON.stringify(prior);
+ if(none){host.innerHTML='';return;}
  try{
   const auto=WorkoutDomain.cycleProfiles(total,{testWeek:$('#npTest')?.checked!==false}),phases=Object.values(WorkoutDomain.weekProfiles);
   const schedule=auto.map((pr,i)=>phases.some(x=>x.phase===prior[i])?prior[i]:pr.phase);
@@ -119,9 +120,9 @@ window.cyclePhaseChanged=function(el){
 };
 window.cycleResetManualPhases=function(){const host=$('#npPhases');if(host){host.innerHTML='';host.dataset.manualLoads='{}';host.dataset.npStoredProfiles='[]';}cycleOptionsChanged(false,[]);};
 window.readCycleOptions=function(){
- const manual=$('#npPeriodization')?.value==='manual',host=$('#npPhases'),rows=manual?[...host.querySelectorAll('.np-manual-row')]:[],phaseSchedule=manual?rows.map(row=>row.querySelector('[data-cycle-phase]').value):null;
+ const mode=$('#npPeriodization')?.value||'auto',manual=mode==='manual',host=$('#npPhases'),rows=manual?[...host.querySelectorAll('.np-manual-row')]:[],phaseSchedule=manual?rows.map(row=>row.querySelector('[data-cycle-phase]').value):null;
  const weekProfiles=manual?rows.map((row,i)=>cycleCustomProfile(cycleProfileSeed(host,phaseSchedule[i],i),cycleReadLoadRow(row),i)):null;
- return {weeks:$('#npWeeks')?.value==='manual'?Number($('#npManualWeeks')?.value):Number($('#npWeeks')?.value),daysPerWeek:Number($('#npDays')?.value),startDate:$('#npStart')?.value||iso(),targetDate:$('#npTarget')?.value||null,goal:$('#npGoal')?.value||'',testWeek:manual?phaseSchedule.some(id=>Object.values(WorkoutDomain.weekProfiles).some(p=>p.phase===id&&p.test)):$('#npTest')?.checked!==false,periodizationMode:manual?'manual':'auto',...(manual?{phaseSchedule,weekProfiles}:{})};
+ return {weeks:$('#npWeeks')?.value==='manual'?Number($('#npManualWeeks')?.value):Number($('#npWeeks')?.value),daysPerWeek:Number($('#npDays')?.value),startDate:$('#npStart')?.value||iso(),targetDate:$('#npTarget')?.value||null,goal:$('#npGoal')?.value||'',testWeek:mode==='none'?false:manual?phaseSchedule.some(id=>Object.values(WorkoutDomain.weekProfiles).some(p=>p.phase===id&&p.test)):$('#npTest')?.checked!==false,periodizationMode:mode,...(manual?{phaseSchedule,weekProfiles}:{})};
 };
 function newProgramSheet(){modal(`<div class="sheet-grabber"></div><h2>Новая программа</h2><div class="field np-name"><label for="npName">Название</label><input id="npName" value="Новая программа"></div>${cycleOptionsFields()}<button class="btn primary full np-submit" onclick="createProgram()">Создать программу</button>`);cycleOptionsChanged();}
 function createProgram(){
@@ -416,13 +417,14 @@ save();setTimeout(()=>{planPage();if(window.__unvrslStartupComplete)handleShared
 // Cycle UI delegates all training arithmetic to WorkoutDomain.
 window.cycleEditorHtml=function(p,wi){
  const w=p.weeks[wi],profile=w?.weeklyLoadProfile;
+ if(p.cycleOptions?.periodizationMode==='none')return `<div class="card wp-cycle"><details class="wp-cycle-details"><summary><span><b>Без периодизации</b><small>Параметры задаются в каждом упражнении</small></span><i aria-hidden="true">⌄</i></summary><div class="wp-cycle-content"><button class="btn full" onclick="cycleSettingsSheet('${p.id}')">Срок и режим программы</button>${p.previousCycle?`<button class="btn full" onclick="cycleUndo('${p.id}')">Отменить последнее изменение цикла</button>`:''}</div></details></div>`;
  const phases=Object.values(WorkoutDomain.weekProfiles);
  const labels=(spec,test=false)=>test?'90–100%+ · 2×2–3 + 1×1 · RPE 9–10':spec.sets?`${spec.pct.join('–')}% · ${spec.sets}×${spec.reps.join('–')} · RPE ${spec.rpe.join('–')} · RIR ${spec.rir.join('–')}`:'не назначается';
  const warnings=profile?['base','isolation'].flatMap(k=>WorkoutDomain.validatePrescription(profile[k]).warnings.map(x=>`${k==='base'?'База':'Изоляция'}: ${x}`)):[];
  return `<div class="card wp-cycle"><details class="wp-cycle-details"><summary><span><b>Периодизация</b><small>${p.weeks.length} нед. · ${w.days.length} трен. в неделю</small></span><i aria-hidden="true">⌄</i></summary><div class="wp-cycle-content"><p class="small muted">${esc(p.cycleOptions?.goal||'Цель не задана')} · ${esc(p.cycleOptions?.startDate||'')} → ${esc(p.cycleOptions?.targetDate||'')}</p>${p.weeks.map((x,i)=>`<div class="listline small">W${i+1} · ${esc(x.weeklyLoadProfile?.focus||x.focus||'Ручная неделя')}${x.deload?' · разгрузка':''}${x.testWeek?' · тест':''}${x.weeklyLoadProfile?`<br>База: ${labels(x.weeklyLoadProfile.base,x.testWeek)}<br>Изоляция: ${labels(x.weeklyLoadProfile.isolation)}`:''}<br>${(x.days||[]).map(d=>esc(d.role||'Middle')).join(' / ')}</div>`).join('')}<button class="btn full" onclick="cycleSettingsSheet('${p.id}')">Настроить срок и периодизацию</button><div class="field"><label>Фаза выбранной недели</label><select onchange="cycleReplacePhase('${p.id}',${wi},this.value)">${phases.map(x=>`<option value="${x.phase}" ${profile?.phase===x.phase?'selected':''}>${esc(x.focus)}</option>`).join('')}</select></div>${warnings.map(x=>`<p class="small" style="color:var(--orange)">${esc(x)}</p>`).join('')}<p class="small muted">Добавь упражнения в первую неделю и сформируй цикл. Повторения одного упражнения в разные дни делят его недельные подходы. Во всех нетестовых фазах подходы, повторы и RPE задаёт общая таблица процентов; спецметоды сохраняют свои схемы. Ручные веса сохраняются.</p>${p.previousCycle?`<button class="btn full" onclick="cycleUndo('${p.id}')">Отменить формирование цикла</button>`:''}<button class="btn full" onclick="cycleBuildFromFirstWeek('${p.id}')">Сформировать цикл из первой недели</button></div></details></div>`;
 };
 window.cycleBuildFromFirstWeek=function(pid){
- const p=programById(pid);if(!p)return;
+ const p=programById(pid);if(!p||p.cycleOptions?.periodizationMode==='none')return;
  const first=p.weeks[0],source=new Map();
  first.days.forEach((d,di)=>(d.ex||[]).forEach(e=>{
   const key=[e.exerciseId||e.sourceId||e.n,e.equipmentProfileId||'',e.techniqueId||'',e.loadType||'',e.method||'STANDARD'].join('|');
@@ -442,7 +444,7 @@ window.cycleBuildFromFirstWeek=function(pid){
  }catch(error){toast(error.message)}
 };
 window.cycleReplacePhase=function(pid,wi,phase){
- const p=programById(pid),w=p?.weeks[wi],profile=Object.values(WorkoutDomain.weekProfiles).find(x=>x.phase===phase);if(!w||!profile)return;
+ const p=programById(pid),w=p?.weeks[wi],profile=Object.values(WorkoutDomain.weekProfiles).find(x=>x.phase===phase);if(!w||!profile||p.cycleOptions?.periodizationMode==='none')return;
  const prior=clone(w);WorkoutDomain.applyWeekProfile(w,profile);w.loadProfileManual=false;w.repGuidanceManual=false;
  const sources=new Map();prior.days.forEach((d,di)=>(d.ex||[]).forEach(e=>{const key=[e.exerciseId||e.sourceId||e.n,e.equipmentProfileId||'',e.techniqueId||'',e.loadType||'',e.method||'STANDARD'].join('|');const old=sources.get(key);if(old)old.dayIndices.push(di);else sources.set(key,{...clone(e),dayIndices:[di]});}));
  if(prior.testWeek&&!profile.test)for(const e of p.cycleSources||[]){const key=[e.exerciseId||e.sourceId||e.n,e.equipmentProfileId||'',e.techniqueId||'',e.loadType||'',e.method||'STANDARD'].join('|');if(!sources.has(key))sources.set(key,clone(e));}
@@ -467,7 +469,7 @@ window.cycleExercisePreview=function(p,d,e){
 // A week edit becomes part of the saved manual schedule, including independent
 // isolation intensity. Rebuilding a cycle must never silently reset that edit.
 window.cycleRememberManualProfiles=function(p){
- if(!p?.weeks?.every(w=>w.weeklyLoadProfile))return;
+ if(p?.cycleOptions?.periodizationMode==='none'||!p?.weeks?.every(w=>w.weeklyLoadProfile))return;
  p.cycleOptions={...p.cycleOptions,weeks:p.weeks.length,periodizationMode:'manual',weekProfiles:p.weeks.map(w=>clone(w.weeklyLoadProfile)),phaseSchedule:p.weeks.map(w=>w.weeklyLoadProfile.phase),testWeek:p.weeks.some(w=>w.testWeek)};
  delete p.cycleOptions.priority;
 };
@@ -481,6 +483,16 @@ window.cycleSaveSettings=function(pid){
  try{
   const options=readCycleOptions(),before=clone(p),profiles=WorkoutDomain.cycleProfiles(options.weeks,options);
   if(options.periodizationMode==='manual')options.weekProfiles=profiles;
+  if(options.periodizationMode==='none'){
+    const cycle=WorkoutDomain.generateCycle(options);
+    if(before.weeks.some((w,i)=>w.days.some((d,j)=>(d.ex||[]).length&&(i>=options.weeks||j>=options.daysPerWeek)))&&!confirm('При уменьшении срока или числа дней часть тренировок будет удалена из программы. Продолжить?'))return;
+    cycle.weeks.forEach((w,wi)=>w.days.forEach((d,di)=>{
+      const old=before.weeks[wi]?.days[di];if(!old){d.id=uid('day');return}
+      d.id=old.id;d.name=old.name;if(old.conditioning)d.conditioning=clone(old.conditioning);
+      d.ex=clone(old.ex||[]).map(e=>{e.cycleManaged=false;delete e.targetIntensityMin;delete e.targetIntensityMax;delete e.weeklySets;return e;});
+    }));
+    p.previousCycle={weeks:before.weeks,cycleOptions:before.cycleOptions||{},cycleSources:before.cycleSources||[],cycleWeekSources:before.cycleWeekSources||[]};Object.assign(p,cycle);p.cycleWeekSources=[];p.updated=Date.now();save();openProgramEditor(p.id,Math.min(programUi.week,p.weeks.length-1));toast('Программа без периодизации сохранена');return;
+  }
   const identity=e=>[e.exerciseId||e.sourceId||e.n,e.equipmentProfileId||'',e.techniqueId||'',e.loadType||'',e.method||'STANDARD'].join('|');
   const collect=week=>{const sources=new Map();(week?.days||[]).forEach((d,di)=>(d.ex||[]).forEach((e,order)=>{const k=identity(e),old=sources.get(k);if(old){old.dayIndices.push(di);old.builtinOrderByDay[di]=order;}else sources.set(k,{...clone(e),dayIndices:[di],builtinOrderByDay:{[di]:order}});}));return [...sources.values()];};
   const first=collect(before.weeks[0]),recipes=profiles.map((pr,i)=>{const old=before.weeks[i];return old&&!old.testWeek?collect(old):clone(first);});
@@ -495,6 +507,7 @@ window.cycleSaveSettings=function(pid){
 };
 
 window.cycleReapplyWeek=function(p,wi){
+ if(p.cycleOptions?.periodizationMode==='none')return;
  const w=p.weeks[wi],before=clone(w.days),sources=new Map(),identity=e=>[e.exerciseId||e.sourceId||e.n,e.equipmentProfileId||'',e.techniqueId||'',e.loadType||'',e.method||'STANDARD'].join('|');
  before.forEach((d,di)=>(d.ex||[]).forEach(e=>{const key=identity(e),old=sources.get(key);if(old)old.dayIndices.push(di);else sources.set(key,{...clone(e),dayIndices:[di]});}));
  if(!w.testWeek)for(const e of p.cycleSources||[])if(!sources.has(identity(e)))sources.set(identity(e),clone(e));
