@@ -80,6 +80,7 @@
   }
   function weeklyDefaults(pid,wi,kind){
     const p=programById(pid),w=p?.weeks?.[Number(wi)]||{},profile=typeof window.unvrslWeekLoadProfileV263==='function'?window.unvrslWeekLoadProfileV263(p,Number(wi),true):null;
+    if(p?.cycleOptions?.periodizationMode==='none')return {week:Number(w.n)||Number(wi)+1,reps:[10,12],rpe:[7,8],rir:[2,3],tempo:recommendedTempo(kind),rest:[autoRest(kind,'STANDARD'),autoRest(kind,'STANDARD')],intensity:null};
     const canonical=w.weeklyLoadProfile?.[kind==='isolation'?'isolation':'base'];
     // The stored week profile is authoritative for BOTH exercise kinds,
     // including a deliberately manually configured isolation profile.
@@ -181,8 +182,8 @@
     const values={pmReps:[d.reps[0],d.reps[1]],pmRpe:[d.rpe[0],d.rpe[1]],pmRir:[d.rir[0],d.rir[1]],pmRest:[d.rest[0],d.rest[1]]};
     Object.entries(values).forEach(([prefix,pair])=>['Min','Max'].forEach((suffix,i)=>{const el=document.getElementById(prefix+suffix);if(el){const value=prefix==='pmReps'&&WorkoutDomain.legReps(editingLoadExercise)?WorkoutDomain.repsText(editingLoadExercise,pair[i],true):pair[i];el.dataset.autoValue=value;el.placeholder=value}}));
     const tempo=document.getElementById('pmTempo');if(tempo&&modeInput('tempo')?.value==='auto'){tempo.value=d.tempo;document.querySelectorAll('[data-tempo-section="pmTempo"] .px-tempo').forEach(b=>b.classList.toggle('on',b.dataset.tempoValue===(TEMPOS.includes(d.tempo)?d.tempo:'CUSTOM')))}
-    const card=document.getElementById('pxInheritedCard');if(card)card.innerHTML=`<div class="px-inherited-top"><b>Настройки недели</b><span>W${d.week} · применяются автоматически</span></div><div class="px-inherited-values"><span>${kindLabel(kind)}</span><span>Повторы ${rangeLabel(...d.reps)}</span><span>RPE ${rangeLabel(...d.rpe)}</span><span>RIR ${rangeLabel(...d.rir)}</span><span>Темп ${esc(d.tempo)}</span><span>Отдых ${rangeLabel(...d.rest)} сек</span></div>`;
-    const restCaption=document.getElementById('pmRestHelp');if(restCaption)restCaption.innerHTML=`Авто из W${d.week}: <b>${rangeLabel(...d.rest)} сек</b> для ${kindLabel(kind).toLowerCase()}. В таймер передаётся среднее значение.`
+    const card=document.getElementById('pxInheritedCard');if(card)card.hidden=programById(x.pid)?.cycleOptions?.periodizationMode==='none';if(card&&!card.hidden)card.innerHTML=`<div class="px-inherited-top"><b>Настройки недели</b><span>W${d.week} · применяются автоматически</span></div><div class="px-inherited-values"><span>${kindLabel(kind)}</span><span>Повторы ${rangeLabel(...d.reps)}</span><span>RPE ${rangeLabel(...d.rpe)}</span><span>RIR ${rangeLabel(...d.rir)}</span><span>Темп ${esc(d.tempo)}</span><span>Отдых ${rangeLabel(...d.rest)} сек</span></div>`;
+    const restCaption=document.getElementById('pmRestHelp');if(restCaption)restCaption.hidden=programById(x.pid)?.cycleOptions?.periodizationMode==='none';if(restCaption&&!restCaption.hidden)restCaption.innerHTML=`Авто из W${d.week}: <b>${rangeLabel(...d.rest)} сек</b> для ${kindLabel(kind).toLowerCase()}. В таймер передаётся среднее значение.`
   };
 
   window.programExerciseForm=function(x){editingLoadExercise=x;
@@ -190,7 +191,8 @@
     editingLoadExercise=e||x;
     const paired=WorkoutDomain.pairedLoad(editingLoadExercise,workoutRegistry,e?.sets?.[0]||{});
     const method=e?.method||'STANDARD',kind=e?.kind||inferKind(x.n),defaults=weeklyDefaults(x.pid,x.wi,kind),first=e?.sets?.[0]||{},second=e?.sets?.[1]||{},isNew=!e;
-    const repsMode=method==='UNVRSL'||method==='SLDR'?'method':legacyMode(e,'reps',isNew),effortMode=legacyMode(e,'effort',isNew),tempoMode=legacyMode(e,'tempo',isNew),restMode=legacyMode(e,'rest',isNew),weightMode=legacyMode(e,'weight',isNew);
+    const free=programById(x.pid)?.cycleOptions?.periodizationMode==='none',mode=key=>free&&isNew?'manual':legacyMode(e,key,isNew);
+    const repsMode=method==='UNVRSL'||method==='SLDR'?'method':mode('reps'),effortMode=mode('effort'),tempoMode=mode('tempo'),restMode=mode('rest'),weightMode=mode('weight');
     const repsManual=orderedPair(e?.reps?.min,e?.reps?.max,defaults.reps),rpeManual=orderedPair(manualValue(e,'effort','rpeMin',e?.rpeMin??e?.rpe),manualValue(e,'effort','rpeMax',e?.rpeMax??e?.rpe),defaults.rpe),rirManual=orderedPair(manualValue(e,'effort','rirMin',e?.rirMin),manualValue(e,'effort','rirMax',e?.rirMax),defaults.rir),restManual=orderedPair(manualValue(e,'rest','min',e?.restMin??e?.rest),manualValue(e,'rest','max',e?.restMax??e?.rest),defaults.rest);
     const effortType=String(e?.parameterOverrides?.effort?.type||e?.effortType||'rpe').toLowerCase()==='rir'?'rir':'rpe',tempo=String(manualValue(e,'tempo','value',e?.tempo)||defaults.tempo),tempoLight=e?.tempoLight||second.tempo||'3-1-2',weight=Math.max(0,nullableNumber(manualValue(e,'weight','value',first.w))||0);
     const heavyReps=e?.heavyReps||first.r||3,lightReps=e?.lightReps||second.r||9,lightWeight=e?.lightWeight??second.w??roundProgramLoad((first.w||0)*.85);
