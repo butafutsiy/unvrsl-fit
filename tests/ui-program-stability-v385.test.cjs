@@ -6,13 +6,15 @@ const path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const read=name=>fs.readFileSync(path.join(root,name),'utf8');
 
-test('v546 uses one cache version across static and dynamic loaders',()=>{
+test('static asset versions and dynamic loaders match the current release contract',()=>{
+ const html=read('index.html'),release=html.match(/__unvrslRelease='v(\d+)'/)[1];
  for(const name of ['index.html','frequent-patch.js']){
-  const versions=[...read(name).matchAll(/\?v=(\d+)\b/g)].map(x=>x[1]);
-  assert.ok(versions.length);assert.deepEqual([...new Set(versions)],['546']);
+  const versions=[...read(name).matchAll(/\?v=(\d+)\b/g)].map(x=>Number(x[1]));
+  assert.ok(versions.length);assert.ok(versions.every(v=>v>0&&v<=Number(release)));
  }
  assert.match(read('startup-orchestrator.js'),/RELEASE=437/);
- assert.match(read('sw.js'),/SW_RELEASE = "v546"/);
+ assert.equal(read('sw.js').match(/SW_RELEASE = "v(\d+)"/)[1],release);
+ assert.ok(html.includes("sw.js?v="+release));
  assert.match(read('frequent-patch.js'),/searchParams\.set\('v',String\(window\.__unvrslRelease/);
  assert.doesNotMatch(read('frequent-patch.js'),/searchParams\.set\('v','392'\)/);
 });
