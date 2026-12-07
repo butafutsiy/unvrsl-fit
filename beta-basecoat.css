@@ -405,7 +405,7 @@ html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body>.nav button.active
 /* Studio 650: active tab has bold type and glyph, no filled circle. */
 html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body>.nav button.active .ico{color:var(--text)!important;font-weight:850!important}
 html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body>.nav button.active .ico svg{stroke-width:2.6!important}
-html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body>.nav button.active::after{display:block!important;position:relative!important;left:50%!important;transform:translateX(-50%)!important;width:max-content!important;max-width:none!important;overflow:visible!important;text-overflow:clip!important;font-size:10px!important;letter-spacing:-.02em!important;line-height:12px!important;font-weight:800!important}
+html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body>.nav button.active::after{display:block!important;position:static!important;left:auto!important;right:auto!important;transform:none!important;translate:none!important;align-self:center!important;flex:0 0 12px!important;width:max-content!important;max-width:none!important;overflow:visible!important;text-overflow:clip!important;text-align:center!important;margin-inline:0!important;font-size:10px!important;letter-spacing:-.02em!important;line-height:12px!important;height:12px!important;font-weight:800!important}
 @media(max-width:440px){html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body>.nav button.active::after{font-size:9px!important}html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body>.nav button.active[data-p="programs"]::after{font-size:9px!important;letter-spacing:-.025em!important}}
 @media(max-width:350px){html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body>.nav button.active::after{font-size:8px!important}}
 
@@ -431,3 +431,7 @@ html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #home .ub-hero-art
 html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #home .ub-hero-art svg{display:block;width:100%;height:auto;overflow:visible}
 html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #home [data-bt-quick]{display:none!important}
 @media(min-width:700px){html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #home .ub-hero-art{right:24px!important;width:180px!important}}
+
+/* Studio 652: center the label in the same flex column as its icon, without a second offset. */
+html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body>.nav button{flex-direction:column!important;align-items:center!important;justify-content:center!important;text-align:center!important}
+html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body>.nav button::after{flex:0 0 12px!important;height:12px!important;line-height:12px!important;align-self:center!important;margin-inline:0!important}
