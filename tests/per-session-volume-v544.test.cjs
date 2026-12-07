@@ -11,19 +11,19 @@ function plan(){
   return A.generateCycle({weeks:8,daysPerWeek:3,startDate:'2026-10-11',
     exercises:[source('base',[0,1,2]),source('isolation',[0,2])]});
 }
-test('W1 prescriptions match the agreed percentages and mirrored set volume',()=>{
-  assert.deepEqual(A.bandPrescription([70,75]),{pct:[70,75],sets:4,reps:[12,15],rpe:[7,8],rir:[2,3]});
-  assert.deepEqual(A.bandPrescription([70,75],true),{pct:[70,75],sets:4,reps:[10,12],rpe:[8,9],rir:[1,2]});
-  for(const [pct,sets,reps] of [[[60,65],4,[15,20]],[[75,80],4,[10,12]],[[80,85],3,[8,10]],[[85,88],3,[6,8]],[[88,90],3,[4,6]],[[90,95],2,[2,3]],[[95,100],2,[1,2]]]){
+test('W1 prescriptions match the independent weekly base and isolation table',()=>{
+  assert.deepEqual(A.bandPrescription([70,75]),{pct:[70,75],sets:4,reps:[10,12],rpe:[7,8],rir:[2,3]});
+  assert.deepEqual(A.bandPrescription([70,75],true),{pct:[70,75],sets:3,reps:[10,12],rpe:[8,9],rir:[1,2]});
+  for(const [pct,sets,reps,isoSets] of [[[60,65],4,[10,12],3],[[75,80],4,[8,10],3],[[80,85],3,[6,8],4],[[85,88],3,[4,6],4],[[88,90],3,[3,5],4],[[90,95],2,[2,3],5],[[95,100],2,[1,2],5]]){
     assert.equal(A.bandPrescription(pct).sets,sets);assert.deepEqual(A.bandPrescription(pct).reps,reps);
-    assert.equal(A.bandPrescription(pct,true).sets,sets);
+    assert.equal(A.bandPrescription(pct,true).sets,isoSets);
   }
 });
-test('ordinary exercises receive all sets on each day, not a shared weekly pool',()=>{
+test('ordinary exercises split the weekly volume across selected days',()=>{
   const p=plan(),w=p.weeks[0];
-  assert.deepEqual(w.days.map(d=>d.ex.filter(e=>e.kind==='base').map(e=>e.sets.length)),[[4],[4],[4]]);
-  assert.deepEqual(w.days.map(d=>d.ex.filter(e=>e.kind==='isolation').map(e=>e.sets.length)),[[4],[],[4]]);
-  assert.equal(w.days[0].ex[0].weeklySets,12);
+  assert.deepEqual(w.days.map(d=>d.ex.filter(e=>e.kind==='base').map(e=>e.sets.length)),[[2],[1],[1]]);
+  assert.deepEqual(w.days.map(d=>d.ex.filter(e=>e.kind==='isolation').map(e=>e.sets.length)),[[2],[],[1]]);
+  assert.equal(w.days[0].ex[0].weeklySets,4);
 });
 test('explicit weekly volume override still splits the specified weekly total',()=>{
   const p=A.generateCycle({weeks:4,daysPerWeek:3,startDate:'2026-10-11',
@@ -32,7 +32,7 @@ test('explicit weekly volume override still splits the specified weekly total',(
 });
 test('saved automatic split templates migrate once without affecting history or manual weights',()=>{
   const p=plan(),w=p.weeks[0],history={id:'saved',ex:[{n:'Жим штанги',set:[{w:80,r:8,ok:true}]}]};
-  w.weeklyLoadProfile.base={...w.weeklyLoadProfile.base,reps:[10,12]};
+  w.weeklyLoadProfile.base={...w.weeklyLoadProfile.base,reps:[12,15]};
   w.weeklyLoadProfile.isolation={...w.weeklyLoadProfile.isolation,sets:3};
   const base=w.days.flatMap(d=>d.ex.filter(e=>e.kind==='base'));
   const iso=w.days.flatMap(d=>d.ex.filter(e=>e.kind==='isolation'));
@@ -41,10 +41,10 @@ test('saved automatic split templates migrate once without affecting history or 
   base[0].sets[0].w=97.5;
   p.sessions=[structuredClone(history)];
   assert.equal(A.upgradeSessionVolume(p),true);
-  assert.deepEqual(base.map(e=>e.sets.length),[4,4,4]);
-  assert.deepEqual(iso.map(e=>e.sets.length),[4,4]);
+  assert.deepEqual(base.map(e=>e.sets.length),[2,1,1]);
+  assert.deepEqual(iso.map(e=>e.sets.length),[2,1]);
   assert.equal(base[0].sets[0].w,97.5);
-  assert.deepEqual(base[0].sets[0].targetRepMin,12);
+  assert.deepEqual(base[0].sets[0].targetRepMin,10);
   assert.deepEqual(p.sessions,[history]);
   const snapshot=structuredClone(p);
   assert.equal(A.upgradeSessionVolume(p),false);
