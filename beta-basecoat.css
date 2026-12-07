@@ -225,7 +225,11 @@ html[data-ui-beta="basecoat"] body .sd2-chart .bw190-point{fill:var(--accent)!im
 html[data-ui-beta="basecoat"] body .sd2-chart polygon{fill:color-mix(in srgb,var(--accent) 10%,transparent)!important}
 html[data-ui-beta="basecoat"] body .strength-record{border-radius:18px!important}
 html[data-ui-beta="basecoat"] body #timer.show{border-radius:26px!important;background:var(--panel)!important;box-shadow:none!important}
-html[data-ui-beta="basecoat"] body #modal .settings-card .colors{grid-template-columns:repeat(auto-fit,minmax(44px,1fr))!important;justify-items:center}
+html[data-ui-beta="basecoat"] body #modal .settings-card .colors{
+ display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ gap:16px 12px!important;justify-items:center;align-items:center;
+ max-width:280px;margin:16px auto 4px!important;padding:5px 0;
+}
 @media(prefers-reduced-motion:reduce){html[data-ui-beta="basecoat"] body .nav button{transition:none!important}}
 
 /* Studio / 617: stronger hierarchy, quieter surfaces, an original vector motif
