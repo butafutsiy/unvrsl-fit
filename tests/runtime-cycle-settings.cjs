@@ -9,7 +9,7 @@ const plain=x=>JSON.parse(JSON.stringify(x));
   const initial=w.eval(`(()=>{
    newProgramSheet();const choices=[...document.getElementById('npWeeks').options].map(x=>x.value),hasPriority=!!document.getElementById('npPriority');
    document.getElementById('npName').value='Manual periodization';document.getElementById('npWeeks').value='manual';document.getElementById('npManualWeeks').value='7';document.getElementById('npDays').value='6';document.getElementById('npPeriodization').value='manual';cycleOptionsChanged();
-   const phases=['volume','work','test','recovery','heavy','deload','strength'];document.querySelectorAll('[data-cycle-phase]').forEach((x,i)=>x.value=phases[i]);createProgram();
+   const phases=['volume','work','test','recovery','heavy','deload','strength'];document.querySelectorAll('[data-cycle-phase]').forEach((x,i)=>{x.value=phases[i];x.dispatchEvent(new Event('change',{bubbles:true}))});createProgram();
    const p=st.programs.find(x=>x.name==='Manual periodization');if(!p)throw Error('Manual creation failed');
    p.weeks[0].days[0].ex=[{id:'manual-bench',exerciseId:'canon:bench_press',n:'Жим лёжа',kind:'compound',method:'STANDARD',sets:[{w:80,r:10}],reps:{mode:'auto'}},{id:'manual-curl',n:'Сгибание рук',kind:'isolation',method:'STANDARD',sets:[{w:15,r:12}],reps:{mode:'auto'}}];
    cycleBuildFromFirstWeek(p.id);openProgramEditor(p.id,0);return {id:p.id,choices,hasPriority,phases:p.weeks.map(w=>w.phase),days:p.weeks.map(w=>w.days.length)};
