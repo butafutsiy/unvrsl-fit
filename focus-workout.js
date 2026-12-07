@@ -389,7 +389,7 @@
     const unknown=F.needsCalibration(e,set,A,reg);
     if(C?.cardio(e,type)&&U)return U.render({session:s,row,e,set,d,all,done});
     return `<div class="wf-heading"><h3>Режим «Фокус»</h3><span class="wf-pill">W${s.programWeekNumber||s.w||1}</span></div><div class="wf-sub">UNVRSL FIT · Персональная нагрузка · ${done} / ${all.length}</div>
-      <div class="wf-badge">${row.group?`${row.size===3?'Трисет':'Суперсет'} · круг ${row.round} из ${row.rounds} · ${row.pos+1}/${row.size}`:'Фокус'}</div>
+      <div class="wf-badge">${row.group?`${row.size===3?'Трисет':row.size>=4?'Гигантский сет':'Суперсет'} · круг ${row.round} из ${row.rounds} · ${row.pos+1}/${row.size}`:'Фокус'}</div>
       <h2 id="focus-title">${esc(W.displayExerciseName?.(e.n)||e.n)}</h2>
       <div class="wf-meta"><span>Подход ${row.si+1} из ${e.set.length}</span><span class="wf-pill">${['time','distance'].includes(type)?esc(e.repLabel||'По программе'):`${A.repRangeText(e,range)} повт. · RIR ${fmt(10-effort.hi)}–${fmt(10-effort.lo)}`}</span></div>
       <div class="wf-progress">${e.set.map(x=>`<i class="${x.ok||x.skipped?'done':''}"></i>`).join('')}</div>
