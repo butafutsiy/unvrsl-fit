@@ -254,3 +254,7 @@ html body #sheet .pbr-round-rest{background:var(--panel2);border-color:var(--lin
 html body #sheet .pbr-group-hint{margin-bottom:14px}
 html body #sheet .cond-station{margin:8px 0;padding:12px;border-radius:12px}
 html body #sheet .cond-station .field{margin:5px 0 8px}
+
+/* v644: rounds and linked effort targets in one row. */
+html body #sheet .pbr-group-settings{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+html body #sheet .pbr-group-settings input{text-align:center;padding-inline:5px!important}

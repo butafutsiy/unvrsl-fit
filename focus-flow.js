@@ -18,7 +18,7 @@
           superGroup:`super:${block.id||bi}`,superPos:pos,superSize:items.length,
           transitionSec:transition,afterGroupRestSec:seconds(block.rest,0),
           weightMode:block.weightMode==='auto'?'auto':weight>0?'manual':'auto',
-          reps:{mode:'manual',min:reps,max:reps},rpe:block.rpe||8,
+          reps:{mode:'manual',min:reps,max:reps},rpe:block.rpe??(block.rir!=null?10-Number(block.rir):8),rir:Number((10-Number(block.rpe??(block.rir!=null?10-Number(block.rir):8))).toFixed(1)),
           effortSourceMode:'manual',restMode:'manual',restMin:rest,restMax:rest,rest,
           note:block.note||'',sets:Array.from({length:rounds},()=>({w:block.weightMode==='auto'?0:weight,r:reps}))};
       });

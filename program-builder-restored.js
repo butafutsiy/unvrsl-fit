@@ -35,7 +35,7 @@
  function makeDraft(pid,wi,di,ei=null){
   const old=ei==null?null:day(pid,wi,di)?.ex?.[ei];
   const items=JSON.parse(JSON.stringify(old?.items||[]));
-  return {pid,wi,di,ei,old,items,settings:items.map((_,i)=>({...old?.itemSettings?.[i],r:old?.itemSettings?.[i]?.r??10,w:old?.itemSettings?.[i]?.w??0,transitionSec:old?.itemSettings?.[i]?.transitionSec??old?.betweenRest??15})),rounds:old?.rounds??3,rpe:old?.rpe??8,betweenRest:old?.betweenRest??15,rest:old?.rest??120,note:old?.note||''};
+  return {pid,wi,di,ei,old,items,settings:items.map((_,i)=>({...old?.itemSettings?.[i],r:old?.itemSettings?.[i]?.r??10,w:old?.itemSettings?.[i]?.w??0,transitionSec:old?.itemSettings?.[i]?.transitionSec??old?.betweenRest??15})),rounds:old?.rounds??3,rpe:old?.rpe??(old?.rir!=null?10-Number(old.rir):8),betweenRest:old?.betweenRest??15,rest:old?.rest??120,note:old?.note||''};
  }
  function collectGroup(){
   if(!groupDraft||!document.getElementById('ssRounds'))return;
@@ -49,7 +49,7 @@
   picker(d.pid,d.wi,d.di,mode,mode==='groupReplace'?'Заменить упражнение':'Добавить упражнение');
  }
  window.createProgramSuperset=function(pid,wi,di){groupDraft=makeDraft(pid,wi,di);renderGroup()};
- window.openFreeExerciseGroup=function(old,onSave,onCancel){groupDraft=makeDraft('free',0,0);if(old){const items=JSON.parse(JSON.stringify(old.items||[]));Object.assign(groupDraft,{old,items,settings:items.map((_,i)=>({r:old.itemSettings?.[i]?.r??10,w:old.itemSettings?.[i]?.w??0,transitionSec:old.itemSettings?.[i]?.transitionSec??old.betweenRest??15})),rounds:old.rounds??3,rpe:old.rpe??8,rest:old.rest??120,note:old.note||''})}groupDraft.onSave=onSave;groupDraft.onCancel=onCancel;renderGroup()};
+ window.openFreeExerciseGroup=function(old,onSave,onCancel){groupDraft=makeDraft('free',0,0);if(old){const items=JSON.parse(JSON.stringify(old.items||[]));Object.assign(groupDraft,{old,items,settings:items.map((_,i)=>({r:old.itemSettings?.[i]?.r??10,w:old.itemSettings?.[i]?.w??0,transitionSec:old.itemSettings?.[i]?.transitionSec??old.betweenRest??15})),rounds:old.rounds??3,rpe:old.rpe??(old.rir!=null?10-Number(old.rir):8),rest:old.rest??120,note:old.note||''})}groupDraft.onSave=onSave;groupDraft.onCancel=onCancel;renderGroup()};
  window.createProgramDropset=function(pid,wi,di){picker(pid,wi,di,'drop','Дропсет')};
  function superForm(pid,wi,di,ei=null){groupDraft=makeDraft(pid,wi,di,ei);renderGroup()}
  window.pbrGroupBack=function(){if(groupDraft)renderGroup(groupScroll)};
@@ -88,11 +88,14 @@
     <div class="pbr-sequence">${steps}</div>
     ${d.items.length<5?'<button type="button" class="btn full pbr-group-add" onclick="pbrGroupAdd()">＋ Добавить упражнение</button>':''}
     ${canSave?'':'<p class="pbr-group-hint">Добавь минимум два упражнения.</p>'}
-    <div class="pbr-pair pbr-group-settings">${field('ssRounds','Круги',d.rounds,1,20)}${field('ssRpe','RPE',d.rpe,1,10,.5)}</div>
+    <div class="pbr-pair pbr-group-settings">${field('ssRounds','Круги',d.rounds,1,20)}${field('ssRpe','RPE',d.rpe,1,10,.5)}${field('ssRir','RIR',Number((10-Number(d.rpe)).toFixed(1)),0,9,.5)}</div>
     ${restField('ssRest','Отдых после круга',d.rest,true)}
     <details class="pbr-note-details" ${d.note?'open':''}><summary>Комментарий (необязательно)</summary><div class="field pbr-group-note"><input id="ssNote" aria-label="Комментарий" value="${esc(d.note)}"></div></details>`,
     `<div class="pbr-group-actions"><button type="button" class="btn" onclick="pbrGroupCancel()">Отмена</button>
     <button type="button" class="btn primary" onclick="pbrSaveGroup()" ${canSave?'':'disabled'}>${d.old?'Сохранить':'Добавить связку'}</button></div>`);
+  const rpeInput=document.getElementById('ssRpe'),rirInput=document.getElementById('ssRir');
+  const sync=(from,to,min,max,commit=false)=>{const raw=String(from.value).trim().replace(',','.');if(!raw||!Number.isFinite(Number(raw)))return;const n=Number(raw);if(!commit&&(n<min||n>max||n*2%1!==0))return;const bounded=Math.max(min,Math.min(max,Math.round(n*2)/2));if(commit)from.value=String(bounded);to.value=String(Number((10-bounded).toFixed(1)))};
+  if(rpeInput&&rirInput){for(const [from,to,min,max] of [[rpeInput,rirInput,1,10],[rirInput,rpeInput,0,9]]){from.addEventListener('input',()=>sync(from,to,min,max));from.addEventListener('change',()=>sync(from,to,min,max,true))}}
   const sheet=document.getElementById('sheet');
   if(sheet&&scrollTop)sheet.scrollTop=scrollTop;
  }
@@ -100,14 +103,15 @@
   if(d.items.length<2||d.items.length>5)throw Error('Выбери от 2 до 5 упражнений');
   const num=(v,min,max,label,integer=false)=>{const s=String(v??'').trim().replace(',','.'),n=Number(s);if(!s||!Number.isFinite(n)||n<min||n>max||integer&&!Number.isInteger(n))throw Error('Проверь: '+label);return n};
   const itemSettings=d.settings.map((x,i)=>({...x,r:num(x.r,1,100,letter(i)+' · повторы',true),w:num(x.w,0,2000,letter(i)+' · вес'),transitionSec:num(x.transitionSec??d.betweenRest,0,600,letter(i)+' · переход',true)}));
-  return {...d.old,id:d.old?.id||uid('pex'),n:d.items.map(x=>x.n).join(' + '),method:'SUPERSET',items:JSON.parse(JSON.stringify(d.items)),rounds:num(d.rounds,1,20,'круги',true),itemSettings,rpe:num(d.rpe,1,10,'RPE'),betweenRest:itemSettings[0].transitionSec,rest:num(d.rest,0,600,'отдых после круга',true),note:String(d.note||'').trim()};
+  const rpe=num(d.rpe,1,10,'RPE');if(rpe*2%1!==0)throw Error('RPE должен быть с шагом 0,5');
+  return {...d.old,id:d.old?.id||uid('pex'),n:d.items.map(x=>x.n).join(' + '),method:'SUPERSET',items:JSON.parse(JSON.stringify(d.items)),rounds:num(d.rounds,1,20,'круги',true),itemSettings,rpe,rir:Number((10-rpe).toFixed(1)),betweenRest:itemSettings[0].transitionSec,rest:num(d.rest,0,600,'отдых после круга',true),note:String(d.note||'').trim()};
  }
  window.pbrSaveGroup=function(){const draft=groupDraft;if(!draft)return;collectGroup();let obj;try{obj=validatedGroup(draft)}catch(e){toast(e.message);return}if(draft.onSave){groupDraft=null;return draft.onSave(obj)}const p=programById(draft.pid),d=day(draft.pid,draft.wi,draft.di);if(!d||!p)return;if(draft.ei==null)d.ex.push(obj);else d.ex[draft.ei]=obj;p.updated=Date.now();save();groupDraft=null;openProgramEditor(draft.pid,draft.wi,draft.di)};
  const oldEdit=window.editProgramExercise;window.editProgramExercise=function(pid,wi,dayId,ei){const p=programById(pid),w=p?.weeks?.[wi],d=w?.days?.find(x=>x.id===dayId),e=d?.ex?.[ei];if(e?.method==='SUPERSET'){programUi.day=w.days.indexOf(d);return superForm(pid,wi,programUi.day,ei)}return oldEdit.apply(this,arguments)};
  const oldRow=window.programExerciseRow;window.programExerciseRow=function(p,d,e,ei){
  if(e?.method==='SUPERSET'){
  const items=e.items||[],wi=programUi.week,steps=items.map((item,i)=>{const x=e.itemSettings?.[i]||{};return `<div class="pbr-ss-line"><span>${letter(i)}</span><div><b>${esc(item.n)}</b><small>${x.r??10} повт. · ${x.w??0} кг</small></div></div>${i===items.length-1?'':`<div class="pbr-ss-rest">↓ ${x.transitionSec??e.betweenRest??0} сек · переход</div>`}`}).join('');
- return `<div class="program-ex pbr-super"><div class="row between"><div class="pbr-badge">${groupTitle(items.length)} · ${items.length} упр. · ${e.rounds||3} кр.</div><button class="btn tiny" onclick="editProgramExercise('${p.id}',${wi},'${d.id}',${ei})">Изменить</button></div><div class="pbr-sequence">${steps}<div class="pbr-ss-rest pbr-ss-after">↻ ${e.rest??90} сек · отдых после круга</div></div><div class="mini-actions"><button onclick="moveProgramExercise('${p.id}',${wi},'${d.id}',${ei},-1)">↑</button><button onclick="moveProgramExercise('${p.id}',${wi},'${d.id}',${ei},1)">↓</button><button class="danger-text" onclick="removeProgramExercise('${p.id}',${wi},'${d.id}',${ei})">Удалить</button></div></div>`;
+ return `<div class="program-ex pbr-super"><div class="row between"><div class="pbr-badge">${groupTitle(items.length)} · ${items.length} упр. · ${e.rounds||3} кр. · RPE ${e.rpe??8} / RIR ${Number((10-Number(e.rpe??8)).toFixed(1))}</div><button class="btn tiny" onclick="editProgramExercise('${p.id}',${wi},'${d.id}',${ei})">Изменить</button></div><div class="pbr-sequence">${steps}<div class="pbr-ss-rest pbr-ss-after">↻ ${e.rest??90} сек · отдых после круга</div></div><div class="mini-actions"><button onclick="moveProgramExercise('${p.id}',${wi},'${d.id}',${ei},-1)">↑</button><button onclick="moveProgramExercise('${p.id}',${wi},'${d.id}',${ei},1)">↓</button><button class="danger-text" onclick="removeProgramExercise('${p.id}',${wi},'${d.id}',${ei})">Удалить</button></div></div>`;
  }
  const h=oldRow(p,d,e,ei);return e?.method==='DS'?h.replace('class="program-ex"','class="program-ex pbr-drop-row"').replace('<div class="row between">','<div class="pbr-badge pbr-drop">↘ Дропсет</div><div class="row between">'):h;
  };
