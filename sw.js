@@ -3,15 +3,41 @@
 const SW_RELEASE = "v635",
   CACHE_PREFIX = "unvrsl-",
   SHELL = `${CACHE_PREFIX}shell-${SW_RELEASE}`,
-  MEDIA = `${CACHE_PREFIX}media-${SW_RELEASE}`;
-// Exact versioned URLs only: never return an asset from another release.
-// Publish the new shell immediately. Optional assets are cached as the page uses them.
-self.addEventListener("install", event => {
-  event.waitUntil((async () => {
-    const cache = await caches.open(SHELL);
-    const response = await fetch("./index.html", {cache:"reload"});
-    if(!response.ok) throw new Error("New app shell could not be downloaded");
-    await cache.put("./index.html",response);
+  MEDIA = `${CACHE_PREFIX}media-stable-v1`;
+// Install the complete local shell before activating the next release.
+// Keep exercise media independent of the release; exact URL cache keys remain mandatory.
+const scope = self.registration.scope;
+const localURL = value => new URL(value,scope);
+const betaPath = localURL('beta/').pathname;
+const isBeta = u => u.origin===self.location.origin&&(u.pathname===betaPath.slice(0,-1)||u.pathname.startsWith(betaPath));
+async function fetchAsset(cache,url){
+  const key=localURL(url).href;
+  if(await cache.match(key))return;
+  const response=await fetch(key,{cache:'reload'});
+  if(!response.ok)throw Error('Missing app asset: '+url);
+  await cache.put(key,response);
+}
+self.addEventListener("install",event=>{
+  event.waitUntil((async()=>{
+    const cache=await caches.open(SHELL),url=localURL('index.html').href;
+    const response=await fetch(url,{cache:'reload'});
+    if(!response.ok)throw Error('New app shell could not be downloaded');
+    const html=await response.clone().text();
+    const version=html.match(/__unvrslRelease\s*=\s*['"](v\d+)['"]/)?.[1];
+    if(version!==SW_RELEASE)throw Error('App shell release mismatch');
+    const files=new Set([...html.matchAll(/(?:src|href)="([^"#]+)"/g)].map(m=>m[1]).filter(x=>{const u=localURL(x);return u.origin===self.location.origin&&!isBeta(u)&&/\.(?:js|css|json|png|svg|ico|webmanifest)$/.test(u.pathname)}));
+    const loader=[...files].find(x=>/^frequent-patch\.js\?/.test(x));
+    if(loader){
+      await fetchAsset(cache,loader);
+      const source=await (await cache.match(localURL(loader).href)).text();
+      for(const m of source.matchAll(/['"]([a-z0-9][a-z0-9-]*\.js)(?:\?v=\d+)?['"]/gi)){
+        if(![...files].some(x=>localURL(x).pathname===localURL(m[1]).pathname))files.add(m[1]+'?v='+SW_RELEASE.slice(1));
+      }
+    }
+    const queue=[...files];
+    // Bounded parallel fetches avoid a burst of over 100 simultaneous requests.
+    await Promise.all(Array.from({length:6},async()=>{while(queue.length)await fetchAsset(cache,queue.shift())}));
+    await cache.put(url,response);
     await self.skipWaiting();
   })());
 });
@@ -30,7 +56,7 @@ self.addEventListener("activate", (event) =>
       );
       await self.clients.claim();
       for (const c of await self.clients.matchAll({ type: "window" }))
-        if (!new URL(c.url).pathname.startsWith(new URL('beta/', self.registration.scope).pathname)) c.postMessage({ type: "UNVRSL_RELEASE_READY", release: SW_RELEASE });
+        if (!isBeta(new URL(c.url))) c.postMessage({ type: "UNVRSL_RELEASE_READY", release: SW_RELEASE });
     })(),
   ),
 );
@@ -43,8 +69,7 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const u = new URL(req.url);
   // Preview navigation and resources must never fall back to the stable shell.
-  const betaPath = new URL('beta/', self.registration.scope).pathname;
-  if (u.origin === self.location.origin && (u.pathname === betaPath.slice(0,-1) || u.pathname.startsWith(betaPath))) return;
+  if (isBeta(u)) return;
   const trustedMedia =
     u.origin === "https://raw.githubusercontent.com" &&
     u.pathname.startsWith("/hasaneyldrm/exercises-dataset/") &&
@@ -67,14 +92,14 @@ self.addEventListener("fetch", (event) => {
           if (r.ok) return r;
           throw new Error("Navigation unavailable");
         } catch {
-          return (await cache.match(u.pathname.endsWith("/intake.html") ? "intake.html" : "./index.html")) || Response.error();
+          return (await cache.match(localURL(u.pathname.endsWith("/intake.html") ? "intake.html" : "index.html").href)) || Response.error();
         }
       }
       const cached = await cache.match(req);
       if (cached) return cached;
       const response = await fetch(req);
       if (response.ok) {
-        await cache.put(req, response.clone());
+        try { await cache.put(req, response.clone()); } catch (_) { return response; }
         if (isMedia) {
           const keys = await cache.keys();
           if (keys.length > 220) await cache.delete(keys[0]);
