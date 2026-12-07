@@ -49,10 +49,13 @@
      const plus=today.querySelector('.plus');
      if(plus){
       if(!plus.hasAttribute('aria-label'))plus.setAttribute('aria-label','Тренировка на сегодня');
-      if(!today.querySelector('[data-ub-today-art]')){
-       const art=D.createElement('span');art.className='ub-today-art';art.dataset.ubTodayArt='1';art.setAttribute('aria-hidden','true');art.innerHTML=dumbbell;plus.before(art);
-      }
+
      }
+    }
+    today?.querySelector('[data-ub-today-art]')?.remove();
+    const activityHead=home.querySelector('.sd2-activity-card .sd2-activity-head');
+    if(activityHead&&!activityHead.querySelector('[data-ub-activity-art]')){
+     const art=D.createElement('span');art.className='ub-activity-art';art.dataset.ubActivityArt='1';art.setAttribute('aria-hidden','true');art.innerHTML=dumbbell;activityHead.appendChild(art);
     }
     if(existing)existing.classList.add('ub-today');
     if(active||(!today&&!existing)){
