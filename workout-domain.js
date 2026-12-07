@@ -50,6 +50,7 @@
     const templates={3:[1,3,8],4:[1,2,4,8],6:[1,2,3,4,7,8],8:[1,2,3,4,5,6,7,8],10:[1,2,3,4,2,3,5,6,7,8],11:[1,2,3,4,1,2,3,5,6,7,8],12:[1,2,3,4,1,2,3,4,5,6,7,8]};
     const short={1:[8],2:[1,8],5:[1,2,4,7,8],7:[1,2,3,4,5,7,8]};
     const sequence=templates[total]||short[total]||Array.from({length:total-8},(_,i)=>[1,2,3,4][i%4]).concat(templates[8]);
+    if(periodizationMode==='none')return Array.from({length:total},()=>null);
     if(!['auto','manual'].includes(periodizationMode))throw new Error('Выбери автоматическую или ручную периодизацию');
     if(periodizationMode==='manual'&&phaseSchedule&&(!Array.isArray(phaseSchedule)||phaseSchedule.length!==total))throw new Error('Задай фазу для каждой недели');
     if(periodizationMode==='manual'&&manualProfiles&&(!Array.isArray(manualProfiles)||manualProfiles.length!==total))throw new Error('Задай профиль для каждой недели');
@@ -105,9 +106,13 @@
     const parse=d=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(d||''))throw new Error('Укажи дату в формате ГГГГ-ММ-ДД');const x=Date.parse(d+'T12:00:00Z');if(!Number.isFinite(x)||new Date(x).toISOString().slice(0,10)!==d)throw new Error('Некорректная дата');return x;};
     const start=parse(startDate),end=targetDate?parse(targetDate):start+(weeks*7-1)*86400000;
     if(end<start+((weeks-1)*7+daysPerWeek-1)*86400000||end>start+(weeks*7-1)*86400000)throw new Error('Целевая дата должна попадать в последнюю неделю цикла');
-    const result={cycleSources:cloneProfile(exercises),cycleOptions:{weeks,daysPerWeek,startDate,targetDate:new Date(end).toISOString().slice(0,10),testWeek:profiles.some(p=>p.test),periodizationMode,goal,...(periodizationMode==='manual'?{weekProfiles:cloneProfile(profiles),phaseSchedule:profiles.map(p=>p.phase)}:{})},weeks:profiles.map((p,i)=>applyWeekProfile({n:i+1,days:roles.map((role,di)=>({id:`cycle-${i}-${di}`,name:`День ${di+1}`,role,date:new Date(start+i*7*86400000+(daysPerWeek===1?(i===weeks-1?(end-start-i*7*86400000)/86400000:0):Math.floor(di*(i===weeks-1?(end-start-i*7*86400000)/86400000:6)/(daysPerWeek-1)))*86400000).toISOString().slice(0,10),ex:[]}))},p))};
+    const result={cycleSources:cloneProfile(exercises),cycleOptions:{weeks,daysPerWeek,startDate,targetDate:new Date(end).toISOString().slice(0,10),testWeek:profiles.some(p=>p?.test),periodizationMode,goal,...(periodizationMode==='manual'?{weekProfiles:cloneProfile(profiles),phaseSchedule:profiles.map(p=>p.phase)}:{})},weeks:profiles.map((p,i)=>{const week={n:i+1,days:roles.map((role,di)=>({id:`cycle-${i}-${di}`,name:`День ${di+1}`,role,date:new Date(start+i*7*86400000+(daysPerWeek===1?(i===weeks-1?(end-start-i*7*86400000)/86400000:0):Math.floor(di*(i===weeks-1?(end-start-i*7*86400000)/86400000:6)/(daysPerWeek-1)))*86400000).toISOString().slice(0,10),ex:[]}))};return p?applyWeekProfile(week,p):{...week,useIntensity:false,loadProfileManual:true,repGuidanceManual:true,testWeek:false,deload:false};})};
     if(weekExercises)result.cycleWeekSources=cloneProfile(weekExercises);
-    for(const [i,week] of result.weeks.entries())week.days=allocateWeek(week.weeklyLoadProfile,week.days,weekExercises?.[i]||exercises);
+    for(const [i,week] of result.weeks.entries()){
+      const sources=weekExercises?.[i]||exercises;
+      if(periodizationMode==='none'){sources.forEach((source,index)=>{const indices=(source.dayIndices||[index%daysPerWeek]).filter((x,j,a)=>Number.isInteger(x)&&x>=0&&x<daysPerWeek&&a.indexOf(x)===j);for(const di of indices.length?indices:[index%daysPerWeek])week.days[di].ex.push({...cloneProfile(source),cycleManaged:false});});}
+      else week.days=allocateWeek(week.weeklyLoadProfile,week.days,sources);
+    }
     return result;
   }
   function allocateWeek(p,days,exercises) {
@@ -158,7 +163,7 @@
   // Repairs auto-generated PROGRAM TEMPLATES only; never completed or active sessions.
   // Explicit weekly budgets, manually edited weeks, manual set counts and methods stay intact.
   function upgradeSessionVolume(program) {
-    if(!program?.cycleOptions||!Array.isArray(program.weeks)||program.cycleOptions.periodizationMode==='manual')return false;
+    if(!program?.cycleOptions||!Array.isArray(program.weeks)||['manual','none'].includes(program.cycleOptions.periodizationMode))return false;
     let changed=false;
     for(const week of program.weeks){
       const p=week?.weeklyLoadProfile;
@@ -218,7 +223,7 @@
   // Upgrade saved automatic low-percentage weeks without touching workout snapshots.
   // Manual week profiles and explicit per-exercise rep/effort overrides remain authored.
   function upgradePercentageWeeks(program) {
-    if(!program?.weeks||program.cycleOptions?.periodizationMode==='manual')return false;
+    if(!program?.weeks||['manual','none'].includes(program.cycleOptions?.periodizationMode))return false;
     let changed=false;
     for(const [wi,w] of program.weeks.entries()) {
       const old=w.weeklyLoadProfile;
