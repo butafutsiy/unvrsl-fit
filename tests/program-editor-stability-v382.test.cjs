@@ -36,7 +36,7 @@ test('intensity card is inserted only once for the same program week',()=>{
   const sheet={querySelector:selector=>selector==='.weekbar'?bar:selector==='.pi261-week'?mounted:null};
   const document={
     head:{appendChild:()=>{}},hidden:false,
-    createElement:()=>({dataset:{},className:'',innerHTML:''}),
+    createElement:()=>({dataset:{},className:'',innerHTML:'',addEventListener(){}}),
     getElementById:id=>id==='sheet'?sheet:null,
     addEventListener:()=>{},querySelector:()=>null
   };
