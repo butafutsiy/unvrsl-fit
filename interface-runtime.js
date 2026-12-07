@@ -1,6 +1,6 @@
 'use strict';
 (function(W){
-  const D=W.document;let previousFocus=null,open=false,historyEntry=false,handlingPop=false;
+  const D=W.document;let previousFocus=null,open=false,historyEntry=false,handlingPop=false,fieldSerial=0;
   function syncStatus(){const el=D.getElementById('mp-save-status');if(!el)return;const state=W.__unvrslSyncState,user=W.cloud?.user;
     const message=!user?'Записи сохранены на этом устройстве.':state?.owner!==user.id?'Сохранено на устройстве · ожидает синхронизации.':state.status==='pending'?'Сохранено на устройстве · ожидает синхронизации.':state.status==='loading'?'Сохранено на устройстве · синхронизация…':state.status==='synced'?'Облачная копия подтверждена · '+new Date(state.at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'Сохранено на устройстве · облако не ответило.';if(el.dataset.statusMessage!==message){el.textContent=message;el.dataset.statusMessage=message;}
     if(user&&state?.status==='error'&&!el.querySelector('button')){const retry=D.createElement('button');retry.className='btn tiny';retry.textContent='Повторить';retry.addEventListener('click',()=>W.accountSyncNow?.({quiet:false}));el.append(' ',retry);}
@@ -12,9 +12,9 @@
       // exercise input would immediately open it again behind the closed sheet.
       if(modal?.contains(D.activeElement))D.activeElement.blur();
       if(previousFocus?.isConnected&&!previousFocus.matches('input,textarea,select,[contenteditable="true"]'))previousFocus.focus({preventScroll:true});if(historyEntry&&!handlingPop){historyEntry=false;W.history.back();}}open=isOpen;
-    D.querySelectorAll('.field label:not([for])').forEach((label,index)=>{const control=label.parentElement.querySelector('input,select,textarea');if(control){if(!control.id)control.id='ui-field-'+index;label.htmlFor=control.id;}});
-    D.querySelectorAll('.nav .ico').forEach(icon=>icon.setAttribute('aria-hidden','true'));
-    D.querySelectorAll('.setrow input').forEach((input,index)=>{if(!input.hasAttribute('aria-label'))input.setAttribute('aria-label',input.inputMode==='numeric'?'Количество повторений':'Рабочий вес, кг');});
+    D.querySelectorAll('.field label:not([for])').forEach((label,index)=>{const control=label.parentElement.querySelector('input,select,textarea');if(control){if(!control.id){let id;do{id='ui-field-'+(++fieldSerial)}while(D.getElementById(id));control.id=id;}label.htmlFor=control.id;}});
+    D.querySelectorAll('.nav .ico:not([aria-hidden="true"])').forEach(icon=>icon.setAttribute('aria-hidden','true'));
+    D.querySelectorAll('.setrow input:not([aria-label])').forEach(input=>{input.setAttribute('aria-label',input.inputMode==='numeric'?'Количество повторений':'Рабочий вес, кг');});
     syncStatus();
   }
   D.addEventListener('keydown',e=>{
