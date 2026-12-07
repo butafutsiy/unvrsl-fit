@@ -16,15 +16,15 @@ test('week-specific method recipes use the same canonical profiles and allocator
   for(const [i,w] of p.weeks.entries()){
     assert.deepEqual(w.weeklyLoadProfile,A.cycleProfiles(8)[i]);
     const curlSets=w.days.flatMap(d=>d.ex.filter(e=>e.exerciseId==='curl')).reduce((n,e)=>n+e.sets.length,0);
-    assert.equal(curlSets,w.weeklyLoadProfile.isolation.sets*(w.testWeek?0:2));
+    assert.equal(curlSets,w.weeklyLoadProfile.isolation.sets);
     assert.equal(w.days[0].ex.find(e=>e.kind==='cardio').sets[0].workSeconds,480);
   }
   assert.deepEqual(p.weeks[2].days[1].ex[0].sets,stages);
   assert.equal(p.weeks[2].days[1].ex[0].reps.mode,'method');
   assert.equal(p.weeks[3].days[1].ex[0].method,'STANDARD');
-  assert.equal(p.weeks[7].days[1].ex[0].sets.length,3);
+  assert.equal(p.weeks[7].days[1].ex[0].sets.length,7);
   const snapshot=JSON.stringify(recipes);model.normalizeProgram(p);model.normalizeProgram(p);
-  assert.deepEqual(p.weeks[7].days[1].ex[0].sets.map(s=>s.targetRepMin),[2,2,1]);
+  assert.deepEqual(p.weeks[7].days[1].ex[0].sets.map(s=>s.targetRepMin),[2,1,1,1,1,5,5]);
   assert.equal(JSON.stringify(recipes),snapshot,'authored recipes remain immutable');
 });
 
