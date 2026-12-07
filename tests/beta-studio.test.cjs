@@ -9,8 +9,10 @@ test('volume uses actual exercise primary groups, excludes warmups, skips and ca
 });
 test('studio runtime is shared between stable and isolated beta output',()=>{
  const html=fs.readFileSync('dist/beta/index.html','utf8');
- assert.match(html,/studio-ui\.js\?v=646/);
- assert.match(fs.readFileSync('dist/index.html','utf8'),/studio-ui\.js\?v=646/);
+ const stable=fs.readFileSync('dist/index.html','utf8');
+ const studioAsset=stable.match(/studio-ui\.js\?v=\d+/)?.[0];
+ assert.ok(studioAsset,'stable Studio script must be versioned');
+ assert.ok(html.includes(studioAsset),'beta and stable must load the same Studio version');
  assert.ok(fs.existsSync('dist/beta/studio-ui.js'));
  assert.match(fs.readFileSync('dist/beta/beta-basecoat.css','utf8'),/\.ub-ring-layout/);
 });
