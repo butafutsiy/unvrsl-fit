@@ -10,11 +10,11 @@ function fixture(id,w=100,equipment={weightStep:2.5},actual={r:10,rpe:9}){
  const session={id:'now',started:Date.UTC(2026,9,24),ex:[e],bodyWeight:95};
  return {e,done,pending,session,rec:()=>A.recommend(e,pending,session,[],reg)};
 }
-test('all 189 real IDs have an explicit, independent audited record',()=>{
- assert.equal(Object.keys(P.definitions).length,189);const counts={};
+test('all 200 real IDs have an explicit, independent audited record',()=>{
+ assert.equal(Object.keys(P.definitions).length,200);const counts={};
  for(const row of catalog){const p=P.definitions[row.id];assert.ok(p,row.id);assert.equal(p.name,row.n);counts[p.status]=(counts[p.status]||0)+1;
   if(p.response){assert.ok(P.validate(p),row.id);const a=P.resolve(row,row),b=P.resolve(row,row);a.response.H1=99;assert.notEqual(b.response.H1,99,row.id);}}
- assert.deepEqual(counts,{nonweighted:16,needs_equipment:165,special_handler:5,review_metadata:3});
+ assert.deepEqual(counts,{nonweighted:16,needs_equipment:165,special_handler:16,review_metadata:3});
 });
 test('every weight-bearing canonical ID uses its own valid policy on actual equipment',()=>{
  for(const row of catalog.filter(r=>P.definitions[r.id].response)){
