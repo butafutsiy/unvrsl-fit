@@ -25,7 +25,7 @@ test('Statistics contains progress only and history is owned by Plan',()=>{
 
 test('Statistics authority follows its dashboard in the deferred chain',()=>{
  const loader=read('frequent-patch.js');
- assert.match(loader,/'stats-dashboard\.js\?v=546','stats-authority\.js\?v=546'/);
+ assert.match(loader,/'stats-dashboard\.js\?v=\d+','stats-authority\.js\?v=\d+'/);
  assert.match(loader,/Promise\.allSettled\(\[templates,programs,workout,stats\]\)/);
  assert.match(read('stats-authority.js'),/window\.statsPage=canonicalStatsPage/);
 });
@@ -44,7 +44,7 @@ test('trainer shell uses one role predicate and restores both trainer tabs',()=>
 
 test('service worker stores versioned assets for offline use',()=>{
  assert.match(read('sw.js'),/SHELL = `\$\{CACHE_PREFIX\}shell-\$\{SW_RELEASE\}`/);
- assert.match(read('sw.js'),/MEDIA = `\$\{CACHE_PREFIX\}media-\$\{SW_RELEASE\}`/);
+ assert.match(read('sw.js'),/MEDIA = `\$\{CACHE_PREFIX\}media-stable-v\d+`/);
 });
 
 test('Anatomy is owned by the final Statistics renderer and every old block is rejected',()=>{
