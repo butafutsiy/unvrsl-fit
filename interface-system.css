@@ -388,3 +388,7 @@ html body #sheet .cfw-row-tools button:disabled{display:none}
 html body #sheet .cfw-block-lines{display:grid;gap:3px;margin-top:8px;font-size:12px;line-height:1.35;border-top:1px solid var(--line);padding-top:7px}
 html body #sheet .cfw-block-lines small{margin:0;color:var(--muted);font-size:11px}
 html body #sheet .cfw-transition{padding:3px 0 3px 12px;border-left:1px solid var(--line)}
+
+/* Compact row controls: preserve 44px touch targets without squeezing labels. */
+html body #sheet .cfw-row:not(:has(.cfw-row-tools button:nth-child(1):disabled):has(.cfw-row-tools button:nth-child(2):disabled)){grid-template-columns:24px minmax(0,1fr);align-items:start}
+html body #sheet .cfw-row:not(:has(.cfw-row-tools button:nth-child(1):disabled):has(.cfw-row-tools button:nth-child(2):disabled)) .cfw-row-tools{grid-column:2;display:flex;justify-content:flex-end;gap:0;margin-top:-4px}
