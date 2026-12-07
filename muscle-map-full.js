@@ -169,7 +169,7 @@
     }catch(error){/* The expanded fallback viewport remains usable when hidden. */}
   }
   async function render(){
-    if(rendering){rerender=true;return}const card=document.getElementById('anatomeMuscleCard');if(!card)return;rendering=true;
+    if(rendering){rerender=true;return}const card=document.getElementById('anatomeMuscleCard');if(!card||card.closest('#stats:not(.active)'))return;rendering=true;
     try{
       const days=period(card),list=sessions(),data=calculate(list,days),fig=card.querySelector('.anatome-figure'),top=card.querySelector('.anatome-top'),sub=card.querySelector('.anatome-sub');
       // The numeric result does not depend on the optional anatomy illustration.
@@ -178,7 +178,7 @@
       const waiting=remoteStatus==='loading'&&!list.length,failed=remoteStatus==='error'&&!list.length;
       const tonnage=card.querySelector('.anatome-tonnage-local'),tonnageValue=tonnage?.querySelector('b'),tonnageNote=tonnage?.querySelector('small');if(tonnage){const label=tonnage.querySelector('span');if(label)label.textContent=`Тоннаж за ${days} дней`;if(tonnageValue)tonnageValue.textContent=waiting||failed||data.unknownVolumeSets&&data.volume===0?'— кг':`${data.volume.toLocaleString('ru-RU')} кг`;if(tonnageNote)tonnageNote.textContent=failed?'История пока недоступна. Открой статистику повторно при подключении.':remoteStatus==='loading'?'Синхронизирую историю тренировок…':data.unknownVolumeSets?`Не включено подходов без известной нагрузки: ${data.unknownVolumeSets}`:'Только завершённые подходы'}
       const subtitle=`Последние ${days} дн. · ${data.sets} выполн. подходов`;if(sub&&sub.textContent!==subtitle)sub.textContent=subtitle;
-      const topContent=topHtml(data.rows);if(top&&top.innerHTML!==topContent)top.innerHTML=topContent;
+      const topContent=topHtml(data.rows);if(top&&top.__unvrslRenderedContent!==topContent){top.innerHTML=topContent;top.__unvrslRenderedContent=topContent}
       if(!fig)return;
       if(!data.rows.length){const message=waiting?'Синхронизирую историю тренировок…':failed?'История временно недоступна. Попробуй открыть статистику позже.':'Нет распознанных выполненных упражнений за этот период.';const content=`<div class="anatome-empty">${message}</div>`;if(fig.innerHTML!==content)fig.innerHTML=content;return}
       const bodyData=await bodyPaths();if(!bodyData){const content='<div class="anatome-error">Карта мышц временно недоступна. Тоннаж рассчитан по тренировкам.</div>';if(fig.innerHTML!==content)fig.innerHTML=content;return}
@@ -194,7 +194,7 @@
   }
   let scheduled=null;function schedule(){if(scheduled!=null)return;scheduled=setTimeout(()=>{scheduled=null;return render()},80)}
   window.unvrslMuscleMapCalculate211=calculate;window.unvrslRefreshMuscleMap211=schedule;
-  const root=document.getElementById('stats');if(root)new MutationObserver(()=>{const fig=document.querySelector('#anatomeMuscleCard .anatome-figure');if(fig&&!fig.querySelector('.anatome-full-v176,.anatome-empty,.anatome-error'))schedule()}).observe(root,{childList:true,subtree:true});
+  const root=document.getElementById('stats');if(root){new MutationObserver(()=>{if(!root.classList.contains('active'))return;const fig=root.querySelector('#anatomeMuscleCard .anatome-figure');if(fig&&!fig.querySelector('.anatome-full-v176,.anatome-empty,.anatome-error'))schedule()}).observe(root,{childList:true,subtree:true});new MutationObserver(()=>{if(root.classList.contains('active'))schedule()}).observe(root,{attributes:true,attributeFilter:['class']})}
   document.addEventListener('click',e=>{if(e.target?.closest?.('#anatomeMuscleCard [data-days]'))setTimeout(render,120)},true);
   window.addEventListener('focus',schedule);
   window.addEventListener('unvrsl:stats-history-ready',schedule);
