@@ -28,28 +28,6 @@ jobs:
         run: node --test tests/*.test.cjs
       - name: Install isolated DOM test dependencies
         run: npm install --prefix "$RUNNER_TEMP/unvrsl-tests" --no-audit --no-fund jsdom@26.1.0 @napi-rs/canvas@0.1.80
-      - name: Verify meal recommendations and nutrition diary
-        run: |
-          UNVRSL_JSDOM="$RUNNER_TEMP/unvrsl-tests/node_modules/jsdom" \
-          node tests/runtime-meal-planner.cjs
-          UNVRSL_JSDOM="$RUNNER_TEMP/unvrsl-tests/node_modules/jsdom" \
-          node tests/runtime-meal-protocol.cjs
-          UNVRSL_JSDOM="$RUNNER_TEMP/unvrsl-tests/node_modules/jsdom" \
-          node tests/runtime-meal-catalog.cjs
-          UNVRSL_JSDOM="$RUNNER_TEMP/unvrsl-tests/node_modules/jsdom" \
-          node tests/runtime-meal-products.cjs
-          UNVRSL_JSDOM="$RUNNER_TEMP/unvrsl-tests/node_modules/jsdom" \
-          node tests/runtime-meal-search.cjs
-          UNVRSL_JSDOM="$RUNNER_TEMP/unvrsl-tests/node_modules/jsdom" \
-          node tests/runtime-meal-online.cjs
-          UNVRSL_JSDOM="$RUNNER_TEMP/unvrsl-tests/node_modules/jsdom" \
-          node tests/runtime-recipe-builder.cjs
-          UNVRSL_JSDOM="$RUNNER_TEMP/unvrsl-tests/node_modules/jsdom" \
-          node tests/runtime-nutrition-units.cjs
-          UNVRSL_JSDOM="$RUNNER_TEMP/unvrsl-tests/node_modules/jsdom" \
-          node tests/runtime-client-save.cjs
-          UNVRSL_JSDOM="$RUNNER_TEMP/unvrsl-tests/node_modules/jsdom" \
-          node tests/runtime-public-weight-goal.cjs
       - name: Verify weight history after late sign-in
         run: |
           UNVRSL_JSDOM="$RUNNER_TEMP/unvrsl-tests/node_modules/jsdom" \
@@ -262,3 +240,32 @@ jobs:
           node tests/runtime-ios-entry.cjs
           node tests/runtime-equipment-performance.cjs
           node tests/runtime-workout-stability.cjs
+
+  nutrition-regressions:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario:
+          - tests/runtime-meal-planner.cjs
+          - tests/runtime-meal-protocol.cjs
+          - tests/runtime-meal-catalog.cjs
+          - tests/runtime-meal-products.cjs
+          - tests/runtime-meal-search.cjs
+          - tests/runtime-meal-online.cjs
+          - tests/runtime-recipe-builder.cjs
+          - tests/runtime-nutrition-units.cjs
+          - tests/runtime-client-save.cjs
+          - tests/runtime-public-weight-goal.cjs
+          - tests/runtime-food-draft-context.cjs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated DOM dependencies
+        run: npm install --prefix "$RUNNER_TEMP/unvrsl-nutrition" --no-audit --no-fund jsdom@26.1.0
+      - name: Run nutrition scenario
+        env:
+          UNVRSL_JSDOM: ${{ runner.temp }}/unvrsl-nutrition/node_modules/jsdom
+        run: node "${{ matrix.scenario }}"
