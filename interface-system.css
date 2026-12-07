@@ -392,3 +392,9 @@ html body #sheet .cfw-transition{padding:3px 0 3px 12px;border-left:1px solid va
 /* Compact row controls: preserve 44px touch targets without squeezing labels. */
 html body #sheet .cfw-row:not(:has(.cfw-row-tools button:nth-child(1):disabled):has(.cfw-row-tools button:nth-child(2):disabled)){grid-template-columns:24px minmax(0,1fr);align-items:start}
 html body #sheet .cfw-row:not(:has(.cfw-row-tools button:nth-child(1):disabled):has(.cfw-row-tools button:nth-child(2):disabled)) .cfw-row-tools{grid-column:2;display:flex;justify-content:flex-end;gap:0;margin-top:-4px}
+
+/* 662: WebKit date controls have intrinsic minimum widths; constrain the field and the native value. */
+html body #sheet :is(.field,.ofp-edit-field):has(input[type="date"]),html body .pp-form-grid label:has(input[type="date"]){min-width:0!important;max-width:100%!important;box-sizing:border-box!important}
+html body #sheet input[type="date"],html body .pp-form-grid input[type="date"]{display:block!important;width:100%!important;inline-size:100%!important;min-width:0!important;min-inline-size:0!important;max-width:100%!important;max-inline-size:100%!important;box-sizing:border-box!important;height:50px!important;min-height:44px!important;padding:10px 12px!important;font-size:16px!important;text-align:left!important;-webkit-appearance:none;appearance:none}
+html body #sheet input[type="date"]::-webkit-date-and-time-value,html body .pp-form-grid input[type="date"]::-webkit-date-and-time-value{min-width:0;max-width:100%;margin:0;text-align:left;overflow:hidden}
+html body #sheet input[type="date"]::-webkit-datetime-edit,html body .pp-form-grid input[type="date"]::-webkit-datetime-edit{min-width:0;padding:0;overflow:hidden}
