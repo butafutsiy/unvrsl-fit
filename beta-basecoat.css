@@ -495,7 +495,7 @@ html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #timer.timer.show 
 /* Studio 657: one active workout card, art in its own header row. */
 html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #home .ub-hero .ub-hero-top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:36px}
 html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #home .ub-hero .ub-hero-kicker{flex:1;min-width:0;line-height:1.35}
-html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #home .ub-hero .ub-hero-art{position:static!important;z-index:auto!important;inset:auto!important;transform:none!important;flex:0 0 64px!important;width:64px!important;height:auto!important;opacity:.28!important;align-self:center;line-height:0}
+html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #home .ub-hero .ub-hero-art{position:static!important;z-index:auto!important;inset:auto!important;transform:none!important;flex:0 0 clamp(80px,26vw,112px)!important;width:clamp(80px,26vw,112px)!important;height:auto!important;opacity:.28!important;align-self:center;line-height:0}
 html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #home .ub-hero h2{max-width:100%!important;font-size:clamp(21px,5.8vw,28px)!important;margin:8px 0!important;overflow-wrap:anywhere}
 html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #home .ub-hero p{max-width:100%!important;margin:0 0 12px!important}
 html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #home .ub-hero .ub-hero-program{font-size:12px!important;margin:0 0 6px!important}
@@ -509,3 +509,10 @@ html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #home .ub-hero .ub
 html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #home .ub-hero .ub-hero-menu-items button{min-height:44px;text-align:left;background:transparent;color:var(--text);font-size:13px;padding:8px 6px}
 html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #home .ub-hero .ub-hero-menu-items [data-ub-cancel]{color:var(--error,#e05252)}
 html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #home .home-stats-v254 .sd2-activity-head .ub-activity-art{opacity:.42!important;width:36px!important;height:36px!important}
+
+/* Studio 658: larger dumbbell with a dedicated column and a standard Lucide biceps icon. */
+html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #home .ub-hero .ub-hero-top{gap:10px;min-height:44px}
+html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #home .ub-hero .ub-hero-art{max-width:38%;margin:0!important;flex-shrink:0!important}
+html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #home .ub-hero .ub-hero-kicker{overflow-wrap:normal;min-width:0}
+html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #home .home-stats-v254 .sd2-activity-head .ub-activity-art{width:36px!important;height:36px!important;opacity:.50!important}
+@media(max-width:350px){html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #home .ub-hero .ub-hero-art{flex-basis:76px!important;width:76px!important}}

@@ -32,7 +32,24 @@
   return '<div class="ub-ring-layout">'+chart(model)+'<div class="ub-ring-legend">'+rows+'</div></div><p class="ub-caption">Рабочие подходы по основной группе мышц, без разминки и пропущенных сетов. '+(model.unknown?'Без категории: '+model.unknown+'.':'')+'</p>';
  }
  const dumbbell='<svg viewBox="0 0 220 160" aria-hidden="true" focusable="false"><g transform="rotate(-25 110 80)" fill="currentColor"><rect x="54" y="73" width="112" height="14" rx="7"/><rect x="40" y="44" width="28" height="72" rx="8"/><rect x="152" y="44" width="28" height="72" rx="8"/><rect x="24" y="55" width="13" height="50" rx="5"/><rect x="183" y="55" width="13" height="50" rx="5"/><rect x="15" y="74" width="7" height="12" rx="3"/><rect x="198" y="74" width="7" height="12" rx="3"/></g></svg>';
- const biceps='<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 18.5c-1-3.5-.3-7.7 1.5-11.2l2-3.1c.7-1 1.8-1.6 3-1.5l4.2.6c1.2.2 1.8 1.5 1.2 2.5l-1.6 2.6c-.5.8-1.4 1.1-2.3.8l-2.8-.9-1 4.7 1.9 5.2c2.8-3.1 6.2-4.1 9.3-2.3 2.9 1.6 4.6 5.2 3.9 8.3-.8 3.5-4.2 5.5-8.5 5.5-4.7 0-9.2-1.3-12.5-4.7-1.8-1.8-1.3-4.5 1.7-6.5Z"/><path d="M13.6 18.2c-1.5 1.4-2.2 3-2.3 4.4M18.5 19.3c2.5-.7 4.6.1 5.3 2.2"/></g></svg>';
+ /* Lucide biceps-flexed, ISC license:
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+ */
+ const biceps='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path d="M12.409 13.017A5 5 0 0 1 22 15c0 3.866-4 7-9 7-4.077 0-8.153-.82-10.371-2.462-.426-.316-.631-.832-.62-1.362C2.118 12.723 2.627 2 10 2a3 3 0 0 1 3 3 2 2 0 0 1-2 2c-1.105 0-1.64-.444-2-1" /> <path d="M15 14a5 5 0 0 0-7.584 2" /> <path d="M9.964 6.825C8.019 7.977 9.5 13 8 15" /> </svg>';
  function mount(W){
   const D=W.document,home=D.getElementById('home'),start=D.getElementById('start');let queued=false;const folds=new Map();
   const go=()=>D.querySelector('.nav button[data-p="start"]')?.click();
