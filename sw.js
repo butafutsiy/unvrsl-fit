@@ -1,6 +1,6 @@
 "use strict";
 // Refresh shell for per-session working sets and compact rest timer.
-const SW_RELEASE = "v665",
+const SW_RELEASE = "v666",
   CACHE_PREFIX = "unvrsl-",
   SHELL = `${CACHE_PREFIX}shell-${SW_RELEASE}`,
   MEDIA = `${CACHE_PREFIX}media-stable-v1`;
@@ -34,6 +34,7 @@ self.addEventListener("install",event=>{
         if(![...files].some(x=>localURL(x).pathname===localURL(m[1]).pathname))files.add(m[1]+'?v='+SW_RELEASE.slice(1));
       }
     }
+    files.add('legal.html');
     const queue=[...files];
     // Bounded parallel fetches avoid a burst of over 100 simultaneous requests.
     await Promise.all(Array.from({length:6},async()=>{while(queue.length)await fetchAsset(cache,queue.shift())}));
@@ -92,7 +93,7 @@ self.addEventListener("fetch", (event) => {
           if (r.ok) return r;
           throw new Error("Navigation unavailable");
         } catch {
-          return (await cache.match(localURL(u.pathname.endsWith("/intake.html") ? "intake.html" : "index.html").href)) || Response.error();
+          return (await cache.match(localURL(u.pathname.endsWith("/legal.html") ? "legal.html" : u.pathname.endsWith("/intake.html") ? "intake.html" : "index.html").href)) || Response.error();
         }
       }
       const cached = await cache.match(req);
