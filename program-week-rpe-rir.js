@@ -13,7 +13,7 @@
   const ui=()=>{try{return typeof programUi!=='undefined'?programUi:null}catch(_){return null}};
   const program=id=>{const s=state();try{return typeof programById==='function'?programById(id):(s?.programs||[]).find(p=>String(p?.id)===String(id))||null}catch(_){return null}};
   const saveState=()=>{try{if(typeof save==='function')save();else W.save?.()}catch(_){}};
-  const cycleFor=(w,wi,p)=>{if(w?.weeklyLoadProfile)return w.weeklyLoadProfile;if(p?.weeks)try{return W.WorkoutDomain.cycleProfiles(p.weeks.length,{testWeek:p.cycleOptions?.testWeek!==false})[wi]}catch(_){}return CYCLE[Number(w?.n)||Number(wi)+1]||null;};
+  const cycleFor=(w,wi,p)=>{if(p?.cycleOptions?.periodizationMode==='none')return null;if(w?.weeklyLoadProfile)return w.weeklyLoadProfile;if(p?.weeks)try{return W.WorkoutDomain.cycleProfiles(p.weeks.length,{testWeek:p.cycleOptions?.testWeek!==false})[wi]}catch(_){}return CYCLE[Number(w?.n)||Number(wi)+1]||null;};
   const mid=r=>Array.isArray(r)?Math.round(((Number(r[0])+Number(r[1]))/2)*2)/2:null;
   const escHtml=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -45,7 +45,7 @@
   }
 
   function weekProfile(p,wi,useDefaults=true){
-    const w=p?.weeks?.[Number(wi)];if(!w)return null;
+    const w=p?.weeks?.[Number(wi)];if(!w||p?.cycleOptions?.periodizationMode==='none')return null;
     const d=useDefaults?cycleFor(w,wi,p):null,wn=Number(w.n)||Number(wi)+1;
     let [intensityMin,intensityMax]=normalizePair(w.intensityMin??w.weekIntensityMin??w.intensity?.min,w.intensityMax??w.weekIntensityMax??w.intensity?.max,w.useIntensity===false?null:d?.pct);
     if(intensityMin!=null&&intensityMin<=1)intensityMin*=100;if(intensityMax!=null&&intensityMax<=1)intensityMax*=100;
@@ -154,7 +154,7 @@
   }
 
   function injectEditor(){
-    ensureStyle();const {p,wi,w}=currentEditorContext(),card=D.querySelector('#sheet .pi261-week');if(!p||!w||!card)return;
+    ensureStyle();const {p,wi,w}=currentEditorContext(),card=D.querySelector('#sheet .pi261-week');if(!p||!w||!card||p.cycleOptions?.periodizationMode==='none')return;
     ensureProgramDefaults(p,false);const pr=weekProfile(p,wi,true);if(!pr)return;
     const editorKey=`${String(p.id)}|${wi}`;
     const existing=card.querySelector('.wr264-box');
@@ -181,7 +181,7 @@
   function patchCopyWeek(){
     let cur=null;try{cur=typeof copyProgramWeek==='function'?copyProgramWeek:W.copyProgramWeek}catch(_){cur=W.copyProgramWeek}
     if(typeof cur!=='function'||cur.__wr264)return false;
-    const wrapped=function(id,wi){const r=cur.apply(this,arguments),p=program(id),nw=p?.weeks?.[Number(wi)+1];if(nw){nw.loadProfileManual=false;ensureWeekDefaults(p,Number(wi)+1,true);saveState()}setTimeout(injectEditor,0);return r};wrapped.__wr264=true;W.copyProgramWeek=wrapped;try{copyProgramWeek=wrapped}catch(_){ }return true
+    const wrapped=function(id,wi){const r=cur.apply(this,arguments),p=program(id),nw=p?.weeks?.[Number(wi)+1];if(nw&&p.cycleOptions?.periodizationMode!=='none'){nw.loadProfileManual=false;ensureWeekDefaults(p,Number(wi)+1,true);saveState()}setTimeout(injectEditor,0);return r};wrapped.__wr264=true;W.copyProgramWeek=wrapped;try{copyProgramWeek=wrapped}catch(_){ }return true
   }
 
   function clientCard(pr){
