@@ -3,6 +3,10 @@ const test = require("node:test"),
   assert = require("node:assert/strict"),
   fs = require("node:fs"),
   vm = require("node:vm");
+const shellHtml=fs.readFileSync("index.html","utf8");
+const release=shellHtml.match(/__unvrslRelease\s*=\s*['"](v\d+)['"]/)?.[1];
+const shellCache="unvrsl-shell-"+release;
+const asset=name=>[...shellHtml.matchAll(/(?:src|href)="([^"]+)"/g)].map(m=>m[1]).find(x=>x.startsWith(name+"?"));
 function runtime() {
   const handlers = {},
     buckets = new Map(),
@@ -53,6 +57,7 @@ function runtime() {
   };
   const self = {
     location: { origin: "https://app.test" },
+    registration: {scope:base},
     addEventListener: (k, v) => (handlers[k] = v),
     skipWaiting: async () => {},
     clients: { claim: async () => {}, matchAll: async () => [] },
@@ -83,7 +88,7 @@ test("23: activate removes old app caches while preserving unrelated caches", as
   await r.event("activate");
   assert.equal(r.buckets.has("unvrsl-shell-v391"), false);
   assert.ok(r.buckets.has("other-app"));
-  assert.ok(r.buckets.has("unvrsl-shell-v546"));
+  assert.ok(r.buckets.has(shellCache));
 });
 test("offline launch uses the fully installed current HTML and versioned scripts", async () => {
   const r = runtime();
@@ -96,20 +101,20 @@ test("offline launch uses the fully installed current HTML and versioned scripts
       mode: "navigate",
     },
   });
-  assert.match(await html.text(), /workout-store.js\?v=546/);
+  assert.ok((await html.text()).includes(asset("workout-store.js")));
   const script = await r.event("fetch", {
-    request: { url: "https://app.test/unvrsl-fit/app.js?v=546", method: "GET" },
+    request: { url: "https://app.test/unvrsl-fit/"+asset("app.js"), method: "GET" },
   });
-  assert.match(await script.text(), /app.js\?v=546/);
-  const owner = await r.event('fetch',{request:{url:'https://app.test/unvrsl-fit/trainer-shell.js?v=546',method:'GET'}});
-  assert.match(await owner.text(),/trainer-shell.js\?v=546/);
+  assert.ok((await script.text()).includes(asset("app.js")));
+  const owner = await r.event('fetch',{request:{url:'https://app.test/unvrsl-fit/trainer-shell.js?v='+release.slice(1),method:'GET'}});
+  assert.ok((await owner.text()).includes('trainer-shell.js?v='+release.slice(1)));
 });
-test("a v391 URL can never satisfy a v546 script request", async () => {
+test("an old version URL can never satisfy a current script request", async () => {
   const r = runtime(),
-    cache = await r.caches.open("unvrsl-shell-v546");
+    cache = await r.caches.open(shellCache);
   await cache.put("./app.js?v=391", new Response("OLD"));
   const res = await r.event("fetch", {
-    request: { url: "https://app.test/unvrsl-fit/app.js?v=546", method: "GET" },
+    request: { url: "https://app.test/unvrsl-fit/"+asset("app.js"), method: "GET" },
   });
   assert.notEqual(await res.text(), "OLD");
   assert.equal(r.requests.length, 1);
@@ -134,3 +139,5 @@ test("API responses and user data are never put in the service worker asset cach
   );
   assert.equal(r.buckets.size, 0);
 });
+
+test("media stays cached through shell activation",async()=>{const r=runtime();const request={url:"https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/exercise.gif",method:"GET"};await r.event("fetch",{request});await r.event("install");await r.event("activate");const before=r.requests.length;await r.event("fetch",{request});assert.equal(r.requests.length,before);});
