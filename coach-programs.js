@@ -42,10 +42,10 @@ window.cycleOptionsChanged=function(resize=false,saved){
  document.querySelectorAll('#sheet [data-np-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.npMode===(manual?'manual':'auto'))));
  $('#npModeHelp').textContent=manual?'Выбери фазу для каждой недели. Точные проценты, RPE, повторы и подходы можно изменить в профиле недели.':'Фазы и нагрузка подбираются по длительности цикла.';
  const dates=cycleDateRange($('#npStart')?.value,total,days),target=$('#npTarget');
- if(dates){target.min=dates.min;target.max=dates.max;const invalid=target.value&&(target.value<dates.min||target.value>dates.max);$('#npTargetHint').textContent=invalid?'Дата вне последней недели. Измени дату или оставь поле пустым.':'Допустимая дата: '+dates.min.split('-').reverse().join('.')+' – '+dates.max.split('-').reverse().join('.');$('#npDuration').textContent=total+' нед. · '+total*days+' тренировок · до '+(target.value&&!invalid?target.value:dates.max).split('-').reverse().join('.');}else{$('#npDuration').textContent='Укажи срок от 1 до 52 недель';target.removeAttribute('min');target.removeAttribute('max');$('#npTargetHint').textContent='';}
+ if(dates){target.min=dates.min;target.max=dates.max;let invalid=target.value&&(target.value<dates.min||target.value>dates.max);const cleared=!!(resize&&invalid);if(cleared){target.value='';invalid=false;}$('#npTargetHint').textContent=cleared?'Прежняя целевая дата сброшена после изменения срока.':invalid?'Дата вне последней недели. Измени дату или оставь поле пустым.':'Допустимая дата: '+dates.min.split('-').reverse().join('.')+' – '+dates.max.split('-').reverse().join('.');$('#npDuration').textContent=total+' нед. · '+total*days+' тренировок · до '+(target.value&&!invalid?target.value:dates.max).split('-').reverse().join('.');}else{$('#npDuration').textContent='Укажи срок от 1 до 52 недель';target.removeAttribute('min');target.removeAttribute('max');$('#npTargetHint').textContent='';}
  const current=[...host.querySelectorAll('[data-cycle-phase]')].map(x=>x.value);
  let prior=[];try{prior=JSON.parse(host.dataset.manualPhases||'[]')}catch(_){}
- if(saved)prior=saved;else if(current.length)prior=current;
+ if(saved)prior=saved;else if(current.length)prior=[...current,...prior.slice(current.length)];
  host.dataset.manualPhases=JSON.stringify(prior);
  try{
   const auto=WorkoutDomain.cycleProfiles(total,{testWeek:$('#npTest')?.checked!==false}),phases=Object.values(WorkoutDomain.weekProfiles);
