@@ -87,7 +87,7 @@
   function tickV2(){
     const sec=secondsLeft(),el=build();if(!el)return;
     document.documentElement.classList.toggle('unvrsl-rest-open',el.classList.contains('show'));
-    updateLabel(el);const out=el.querySelector('#tt');if(out)out.textContent=text(sec);headTotal();if(sec<=0&&end>0)done();
+    updateLabel(el);const out=el.querySelector('#tt');const value=text(sec);if(out&&out.textContent!==value)out.textContent=value;headTotal();if(sec<=0&&end>0)done();
   }
   function start(sec,label){
     sec=Math.round(Number(sec)||0);if(sec<=0)return;
