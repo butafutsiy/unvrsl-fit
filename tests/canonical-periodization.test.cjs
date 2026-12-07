@@ -468,7 +468,9 @@ test('adaptive 1RM accelerates on two credible independent gains, not a single s
  assert.equal(up.smoothingAlpha,.6);
  assert.equal(up.maxChangePct,8);
  assert.ok(up.estimate>106&&up.estimate<108,'strong repeated results should be reflected promptly');
- assert.equal(up.confidence,'высокая');
+ assert.equal(up.confidence,'средняя','three sessions cannot yet meet the independent high-confidence evidence requirement');assert.equal(up.qualitySessionCount,3);assert.equal(up.qualitySetCount,3);
+ const extra=[...observations,{sessionId:'gain3',date:'2026-10-16',estimate:110,confidenceWeight:1}];extra.push({...extra[2]},{...extra[3]});
+ const mature=A.currentStrengthEstimate(extra,{nowMs:Date.parse('2026-10-17')});assert.equal(mature.qualitySessionCount,4);assert.equal(mature.qualitySetCount,6);assert.equal(mature.confidence,'высокая');
  const spike=A.currentStrengthEstimate([
    {...observations[0]}, {...observations[1],estimate:145},
    {...observations[2],estimate:101}
