@@ -53,7 +53,7 @@ const output=process.env.UNVRSL_AUDIT_OUTPUT||'/workspace/unvrsl-floating-audit'
    assert.ok(dock.at(-1).scrollTop>0);
    // Check actual hit targets while the recommendation passes the old overlap position.
    for(const selector of ['.te200-rec-main b','.te406-plan-comparison','.te200-rec summary','.te200-rec-apply']){
-    await page.locator(selector).first().scrollIntoViewIfNeeded({timeout:5000});
+    // The target may be refreshed during asynchronous recommendations; resolve it live each frame.
     // Measure the live DOM in one evaluation, never a detached locator handle.
     const target=await page.evaluate(async sel=>{
      const inspect=()=>{const el=document.querySelector(sel),nav=document.querySelector('.nav .start .ico');if(!el?.isConnected||!nav)return {hit:false,missing:true};
@@ -61,7 +61,7 @@ const output=process.env.UNVRSL_AUDIT_OUTPUT||'/workspace/unvrsl-floating-audit'
       return {top:r.top,bottom:r.bottom,width:r.width,height:r.height,controlTop:dock.top,hit:!!hit&&(hit===el||el.contains(hit)),active:document.querySelector('.page.active')?.id};};
      const deadline=performance.now()+2500;let previous=null,result;
      do{
-      const el=document.querySelector(sel);if(el?.isConnected){const r=el.getBoundingClientRect(),dock=document.querySelector('.nav .start .ico').getBoundingClientRect();if(r.top<0||r.bottom>dock.top)el.scrollIntoView({block:'center',behavior:'instant'});}
+      const el=document.querySelector(sel);if(el?.isConnected){const r=el.getBoundingClientRect(),dock=document.querySelector('.nav .start .ico').getBoundingClientRect();if(r.height>0&&(r.top<0||r.bottom>dock.top))el.scrollIntoView({block:'center',behavior:'instant'});}
       await new Promise(requestAnimationFrame);result=inspect();
       if(result.hit&&result.height>0&&result.top>=0&&result.bottom<=result.controlTop&&previous?.hit&&Math.abs(previous.top-result.top)<=1)return {...result,stable:true};
       previous=result;
