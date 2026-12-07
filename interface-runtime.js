@@ -25,9 +25,6 @@
   W.addEventListener('unvrsl:sync-state',syncStatus);
   const close=W.closeModal;if(typeof close==='function')W.closeModal=function(){if(D.querySelector('.mp-composition[data-dirty="true"]')&&!W.confirm('Состав блюда изменён, но ещё не сохранён. Закрыть без сохранения?'))return;return close.apply(this,arguments);};
   W.addEventListener('popstate',()=>{if(!open)return;historyEntry=false;handlingPop=true;const back=D.querySelector('#cook-name')?D.querySelector('[data-cook="back"]'):D.querySelector('[data-mp="ingredient-back"],[data-mp="replace-back"]');if(back)back.click();else W.closeModal?.();handlingPop=false;if(D.getElementById('modal')?.classList.contains('show')){W.history.pushState({...W.history.state,unvrslModal:true},'');historyEntry=true;}});
-  if(W.visualViewport){const update=()=>{
-    D.documentElement.style.setProperty('--visible-height',W.visualViewport.height+'px');
-    D.documentElement.style.setProperty('--visible-top',W.visualViewport.offsetTop+'px');
-  };W.visualViewport.addEventListener('resize',update);W.visualViewport.addEventListener('scroll',update);update();}
-  const sheet=D.getElementById('sheet'),modal=D.getElementById('modal');if(sheet)new MutationObserver(sync).observe(sheet,{childList:true,subtree:true});if(modal)new MutationObserver(sync).observe(modal,{attributes:true,attributeFilter:['class']});sync();
+  if(W.visualViewport){let frame=0,lastHeight=-1,lastTop=NaN;const update=()=>{frame=0;const {height,offsetTop}=W.visualViewport;if(height!==lastHeight){lastHeight=height;D.documentElement.style.setProperty('--visible-height',height+'px')}if(offsetTop!==lastTop){lastTop=offsetTop;D.documentElement.style.setProperty('--visible-top',offsetTop+'px')}};const queue=()=>{if(!frame)frame=W.requestAnimationFrame(update)};W.visualViewport.addEventListener('resize',queue,{passive:true});W.visualViewport.addEventListener('scroll',queue,{passive:true});update();}
+  const sheet=D.getElementById('sheet'),modal=D.getElementById('modal');if(sheet){let queued=false;new MutationObserver(()=>{if(queued)return;queued=true;W.requestAnimationFrame(()=>{queued=false;sync()})}).observe(sheet,{childList:true,subtree:true});}if(modal)new MutationObserver(sync).observe(modal,{attributes:true,attributeFilter:['class']});sync();
 })(window);
