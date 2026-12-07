@@ -189,17 +189,32 @@ html body #sheet .pbr-day-actions{display:grid;grid-template-columns:1.35fr 1fr 
 html body #sheet .pbr-day-actions .btn{min-width:0;min-height:44px;font-size:12px!important;padding:7px 4px!important;white-space:normal;word-break:normal;overflow-wrap:normal;box-shadow:none!important}
 html body #sheet .pbr-day-actions .pbr-add-main{background:var(--accent-soft)!important;color:var(--accent-ink)!important;border-color:var(--accent-border)!important}
 html body #sheet .pbr-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-html body #sheet .pbr-pair .field{min-width:0;margin:6px 0!important}
-html body #sheet .pbr-pair input,html body #sheet .pbr-rest-step input{width:100%;min-width:0;box-sizing:border-box;min-height:44px;font-size:16px!important}
+html body #sheet .pbr-pair .field{min-width:0;margin:0!important}
+html body #sheet :is(.pbr-pair,.pbr-rest-value) input{
+  width:100%;min-height:44px;padding:7px 10px!important;
+  font-size:16px!important;font-variant-numeric:tabular-nums;
+}
 html body #sheet .pbr-sequence{display:grid;gap:6px;margin:8px 0}
+html body #sheet .pbr-sequence:empty{display:none}
 html body #sheet .pbr-step{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:10px}
 html body #sheet .pbr-step-name,html body #sheet .pbr-ss-line{display:flex;align-items:center;gap:9px;min-width:0}
 html body #sheet .pbr-step-name>span,html body #sheet .pbr-ss-line>span{display:grid;place-items:center;width:30px;height:30px;flex:none;border-radius:9px;background:var(--action);color:var(--action-text);font-size:13px;font-weight:750}
 html body #sheet .pbr-step-name b,html body #sheet .pbr-ss-line b{font-size:13px;overflow-wrap:anywhere}
-html body #sheet .pbr-rest-step{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 10px 4px 20px;color:var(--muted);font-size:12px;border-left:2px solid var(--line);margin-left:14px}
-html body #sheet .pbr-rest-step .field{width:90px;flex:none;margin:0!important}
-html body #sheet .pbr-rest-step label{font-size:11px}
-html body #sheet .pbr-round-rest{border-color:var(--accent-border);color:var(--text)}
+html body #sheet .pbr-rest-step{
+  display:grid;grid-template-columns:minmax(0,1fr) 92px;align-items:center;
+  gap:8px;margin-left:12px;padding-left:12px;border-left:1px solid var(--line);
+  color:var(--muted);font-size:13px;
+}
+html body #sheet .pbr-rest-step label{line-height:1.3}
+html body #sheet .pbr-rest-step label span{margin-right:3px}
+html body #sheet .pbr-rest-value{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px}
+html body #sheet .pbr-rest-value input{padding-inline:6px!important;text-align:center;appearance:textfield}
+html body #sheet .pbr-rest-value input::-webkit-inner-spin-button{appearance:none}
+html body #sheet .pbr-rest-value span{font-size:11px}
+html body #sheet .pbr-round-rest{
+  margin:10px 0 0;padding:6px 10px;border:1px solid var(--accent-border);
+  border-radius:12px;background:var(--accent-soft);color:var(--text);font-weight:650;
+}
 html body #sheet .pbr-ss-line>div{display:grid;gap:3px;min-width:0}
 html body #sheet .pbr-ss-line small,html body #sheet .pbr-ss-rest{font-size:11px;color:var(--muted)}
 html body #sheet .pbr-ss-rest{margin-left:14px;padding:3px 0 3px 22px;border-left:1px solid var(--line)}
@@ -212,16 +227,19 @@ html body #sheet .pbr-load-preview{font-size:12px;color:var(--muted);margin:6px 
 @media(max-width:350px){html body #sheet .pbr-day-actions{grid-template-columns:1fr 1fr}html body #sheet .pbr-day-actions>.pbr-add-main{grid-column:1/-1}html body #sheet .np-date-grid{grid-template-columns:1fr}}
 
 /* Editable exercise groups with individually timed transitions. */
-html body #sheet .pbr-group-count{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 8px;font-size:13px;color:var(--text)}
-html body #sheet .pbr-group-count span{font-size:11px;color:var(--muted)}
+html body #sheet .pbr-group-settings{padding-bottom:10px;border-bottom:1px solid var(--line)}
+html body #sheet .pbr-group-count{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 8px;font-size:14px;color:var(--text)}
+html body #sheet .pbr-group-count span{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 html body #sheet .pbr-step-name b{flex:1;min-width:0}
-html body #sheet .pbr-item-remove{display:grid;place-items:center;flex:none;width:36px;height:36px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--muted);font:inherit;font-size:22px;line-height:1;cursor:pointer}
-html body #sheet .pbr-item-tools{display:flex;align-items:center;gap:5px;margin-top:3px}
-html body #sheet .pbr-item-tools .btn{min-height:36px;min-width:36px;padding:5px 9px!important;font-size:12px!important;box-shadow:none!important}
+html body #sheet .pbr-item-remove{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;color:var(--error);font-size:23px;line-height:1}
+html body #sheet .pbr-item-tools{display:flex;align-items:center;gap:4px;margin-top:4px}
+html body #sheet .pbr-item-tools .btn{
+  min-height:44px;min-width:44px;padding:5px 8px!important;
+  font-size:13px!important;border-color:transparent!important;background:transparent!important;
+}
 html body #sheet .pbr-item-tools .btn:first-child{margin-right:auto}
 html body #sheet .pbr-item-tools .btn:disabled{opacity:.35}
-html body #sheet .pbr-group-add{min-height:46px;background:var(--accent-soft)!important;color:var(--accent-ink)!important;border-color:var(--accent-border)!important;box-shadow:none!important;margin:6px 0 9px}
-html body #sheet .pbr-round-rest{margin-top:8px}
-html body #sheet .pbr-step .pbr-pair .field{margin:5px 0!important}
-html body #sheet .pbr-step .pbr-pair input{height:44px!important;padding:7px 10px!important}
+html body #sheet .pbr-group-add{min-height:44px;background:var(--accent-soft)!important;color:var(--accent-ink)!important;border-color:var(--accent-border)!important;margin:2px 0}
+html body #sheet .pbr-group-hint{margin:6px 0;color:var(--muted);font-size:12px}
+html body #sheet .pbr-group-note{margin:10px 0 0}
 html body #sheet .pbr-super .pbr-badge{line-height:1.35;overflow-wrap:normal}

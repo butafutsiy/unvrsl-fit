@@ -8,14 +8,14 @@
   style.id='unvrsl-sheet-swipe-style';
   style.textContent=`
     .sheet{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;transform:translate3d(0,0,0)}
-    .sheet.sheet-dragging,.modal-close-bar.sheet-dragging{transition:none!important;will-change:transform;user-select:none;-webkit-user-select:none}
-    .sheet.sheet-snapping,.modal-close-bar.sheet-snapping{transition:transform .24s cubic-bezier(.2,.8,.2,1)!important;will-change:transform}
+    :is(.sheet,.modal-close-bar,.modal-sheet-footer).sheet-dragging{transition:none!important;will-change:transform;user-select:none;-webkit-user-select:none}
+    :is(.sheet,.modal-close-bar,.modal-sheet-footer).sheet-snapping{transition:transform .24s cubic-bezier(.2,.8,.2,1)!important;will-change:transform}
     .sheet-grabber{touch-action:none;cursor:grab;position:relative;z-index:2}
     .sheet-grabber:before{content:'';position:absolute;left:-28px;right:-28px;top:-22px;bottom:-22px}
   `;
   document.head.appendChild(style);
 
-  const surfaces=()=>[sheet,modal.querySelector('.modal-close-bar')].filter(Boolean);
+  const surfaces=()=>[sheet,...modal.querySelectorAll('.modal-close-bar,.modal-sheet-footer')];
   const transform=value=>surfaces().forEach(el=>el.style.transform=value);
   const classes=(add,remove)=>surfaces().forEach(el=>{if(remove)el.classList.remove(remove);if(add)el.classList.add(add)});
   let fromHeader=false,closeTimer=0;

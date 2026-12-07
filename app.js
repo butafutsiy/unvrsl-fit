@@ -148,7 +148,9 @@ function refreshModalHeader(){
  $('#modal').setAttribute('role','dialog');$('#modal').setAttribute('aria-modal','true');
  if(text){$('#modal').setAttribute('aria-labelledby','modalHeading');$('#modal').removeAttribute('aria-label')}else{$('#modal').removeAttribute('aria-labelledby');$('#modal').setAttribute('aria-label','Диалог')}
 }
-function modal(html){
+function modal(html,footerHtml=''){
+ const footer=$('#modalSheetFooter');
+ if(footer){footer.innerHTML=footerHtml;footer.hidden=!footerHtml}
  const sheet=$('#sheet');sheet.innerHTML=html;sheet.scrollTop=0;refreshModalHeader();
  $('#modal').classList.remove('px-program-modal','px-exercise-modal');$('#modal').classList.add('show');sheet.scrollTop=0
 }

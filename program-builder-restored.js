@@ -16,7 +16,7 @@
  }
  function row(e,pid,wi,di,mode){const t=label(e),m=e.image||e.gif||'',thumb=m?`<img class="ex-thumb" src="${mediaUrl(m)}" loading="lazy" decoding="async">`:'<div class="ex-thumb placeholder">🏋︎</div>';return `<button class="card exlib exlib-btn" onclick="pbrPick('${pid}',${wi},${di},'${encodeURIComponent(e.id)}','${mode}')"><div class="exercise-list-row">${thumb}<div class="grow"><b>${esc(t)}</b><div class="catalog-meta">${esc(BP_RU[e.bp]||'—')} · ${esc(EQ_RU[e.eq]||'—')}</div></div><span class="chev">›</span></div></button>`}
  function renderResults(pid,wi,di,mode,q){const h=document.getElementById('pbrResults');if(!h)return;const a=records(q),name=String(q).trim();h.innerHTML=a.map(e=>row(e,pid,wi,di,mode)).join('')+(name?`<button class="card exlib exlib-btn" onclick="pbrCustom('${pid}',${wi},${di},'${encodeURIComponent(name)}','${mode}')"><b>＋ Добавить «${esc(name)}» как своё упражнение</b></button>`:'')}
- let groupDraft=null;
+ let groupDraft=null,groupScroll=0;
  const groupTitle=n=>n===2?'Суперсет':n===3?'Трисет':n>=4?'Гигантский сет':'Связка упражнений';
  const letter=i=>String.fromCharCode(65+i);
  function picker(pid,wi,di,mode,titleText){modal(`<div class="sheet-grabber"></div><div class="row between"><div><h2>${titleText}</h2></div><button class="btn tiny" onclick="${mode==='groupAdd'||mode==='groupReplace'?'pbrGroupBack()':`openProgramEditor('${pid}',${wi},${di})`}">←</button></div>${mode==='groupAdd'||mode==='groupReplace'?`<p class="pbr-first-choice">${(groupDraft?.items||[]).map((x,i)=>letter(i)+' · '+esc(x.n)).join('<br>')||'Выбери первое упражнение'}<br><small>${mode==='groupReplace'?'Замена упражнения':'Добавление в связку'}</small></p>`:''}<input id="pbrSearch" class="search" autocomplete="off" placeholder="Поиск упражнения" oninput="pbrFilter('${pid}',${wi},${di},'${mode}',this.value)"><div id="pbrResults" class="pbr-search"></div>`);renderResults(pid,wi,di,mode,'');setTimeout(()=>document.getElementById('pbrSearch')?.focus(),30)}
@@ -30,7 +30,7 @@
   if(!groupDraft||groupDraft.pid!==pid||groupDraft.wi!==wi||groupDraft.di!==di)return;
   if(mode==='groupReplace'){const i=groupDraft.replaceIndex;if(!Number.isInteger(i)||!groupDraft.items[i])return;groupDraft.items[i]=item(e);delete groupDraft.replaceIndex}
   else if(mode==='groupAdd'&&groupDraft.items.length<5){groupDraft.items.push(item(e));groupDraft.settings.push({r:10,w:0,transitionSec:groupDraft.betweenRest??15})}
-  renderGroup();
+  renderGroup(groupScroll);
  }
  function makeDraft(pid,wi,di,ei=null){
   const old=ei==null?null:day(pid,wi,di)?.ex?.[ei];
@@ -45,25 +45,54 @@
  }
  function groupPicker(mode){
   const d=groupDraft;if(!d)return;
+  groupScroll=document.getElementById('sheet')?.scrollTop||0;
   picker(d.pid,d.wi,d.di,mode,mode==='groupReplace'?'Заменить упражнение':'Добавить упражнение');
  }
  window.createProgramSuperset=function(pid,wi,di){groupDraft=makeDraft(pid,wi,di);renderGroup()};
  window.createProgramDropset=function(pid,wi,di){picker(pid,wi,di,'drop','Дропсет')};
  function superForm(pid,wi,di,ei=null){groupDraft=makeDraft(pid,wi,di,ei);renderGroup()}
- window.pbrGroupBack=function(){if(groupDraft)renderGroup()};
+ window.pbrGroupBack=function(){if(groupDraft)renderGroup(groupScroll)};
  window.pbrGroupAdd=function(){if(!groupDraft||groupDraft.items.length>=5)return;collectGroup();groupPicker('groupAdd')};
  window.pbrGroupReplace=function(i){if(!groupDraft?.items[i])return;collectGroup();groupDraft.replaceIndex=i;groupPicker('groupReplace')};
- window.pbrGroupRemove=function(i){if(!groupDraft?.items[i])return;collectGroup();groupDraft.items.splice(i,1);groupDraft.settings.splice(i,1);renderGroup()};
- window.pbrGroupMove=function(i,delta){const j=i+delta;if(!groupDraft?.items[i]||!groupDraft.items[j])return;collectGroup();for(const a of [groupDraft.items,groupDraft.settings])[a[i],a[j]]=[a[j],a[i]];renderGroup()};
+ window.pbrGroupRemove=function(i){if(!groupDraft?.items[i])return;collectGroup();groupDraft.items.splice(i,1);groupDraft.settings.splice(i,1);renderGroup(document.getElementById('sheet')?.scrollTop)};
+ window.pbrGroupMove=function(i,delta){const j=i+delta;if(!groupDraft?.items[i]||!groupDraft.items[j])return;collectGroup();for(const a of [groupDraft.items,groupDraft.settings])[a[i],a[j]]=[a[j],a[i]];renderGroup(document.getElementById('sheet')?.scrollTop)};
  window.pbrGroupCancel=function(){const d=groupDraft;groupDraft=null;if(d)openProgramEditor(d.pid,d.wi,d.di)};
- function renderGroup(){
+ function renderGroup(scrollTop=0){
   const d=groupDraft;if(!d)return;
-  const field=(id,label,value,min=0,max=600,step=1)=>`<div class="field"><label for="${id}">${label}</label><input id="${id}" type="number" inputmode="decimal" min="${min}" max="${max}" step="${step}" value="${esc(String(value))}"></div>`;
+  const input=(id,value,min,max,step=1,description='')=>`<input id="${id}" type="number" inputmode="${step===1?'numeric':'decimal'}" min="${min}" max="${max}" step="${step}" value="${esc(String(value))}" ${description?`aria-describedby="${description}"`:''}>`;
+  const field=(id,label,value,min,max,step)=>`<div class="field"><label for="${id}">${label}</label>${input(id,value,min,max,step)}</div>`;
+  const restField=(id,label,value,afterRound=false)=>`
+    <div class="pbr-rest-step${afterRound?' pbr-round-rest':''}">
+      <label for="${id}"><span aria-hidden="true">${afterRound?'↻':'↓'}</span> ${label}</label>
+      <div class="pbr-rest-value">${input(id,value,0,600,1,id+'Unit')}<span id="${id}Unit">сек</span></div>
+    </div>`;
   const steps=d.items.map((x,i)=>{
-   const a=d.settings[i],last=i===d.items.length-1;
-   return `<div class="pbr-step"><div class="pbr-step-name"><span>${letter(i)}</span><b>${esc(x.n)}</b><button type="button" class="pbr-item-remove" aria-label="Удалить упражнение ${letter(i)}" onclick="pbrGroupRemove(${i})">×</button></div><div class="pbr-pair">${field('ssRep'+i,'Повторы',a.r,1,100)}${field('ssWeight'+i,'Вес, кг',a.w,0,2000,'any')}</div><div class="pbr-item-tools"><button class="btn tiny" onclick="pbrGroupReplace(${i})">Заменить</button><button class="btn tiny" aria-label="Выше" ${i===0?'disabled':''} onclick="pbrGroupMove(${i},-1)">↑</button><button class="btn tiny" aria-label="Ниже" ${last?'disabled':''} onclick="pbrGroupMove(${i},1)">↓</button></div></div>${last?'':`<div class="pbr-rest-step"><span>↓ Переход ${letter(i)} → ${letter(i+1)}</span>${field('ssTransition'+i,'Секунды',a.transitionSec,0,600)}</div>`}`;
+   const a=d.settings[i],key=letter(i),last=i===d.items.length-1;
+   return `<div class="pbr-step">
+      <div class="pbr-step-name"><span>${key}</span><b>${esc(x.n)}</b>
+        <button type="button" class="pbr-item-remove" aria-label="Удалить упражнение ${key}" onclick="pbrGroupRemove(${i})">×</button>
+      </div>
+      <div class="pbr-pair">${field('ssRep'+i,'Повторы',a.r,1,100)}${field('ssWeight'+i,'Вес, кг',a.w,0,2000,'any')}</div>
+      <div class="pbr-item-tools">
+        <button type="button" class="btn tiny" aria-label="Заменить упражнение ${key}" onclick="pbrGroupReplace(${i})">Заменить</button>
+        <button type="button" class="btn tiny" aria-label="Переместить ${key} выше" ${i===0?'disabled':''} onclick="pbrGroupMove(${i},-1)">↑</button>
+        <button type="button" class="btn tiny" aria-label="Переместить ${key} ниже" ${last?'disabled':''} onclick="pbrGroupMove(${i},1)">↓</button>
+      </div>
+    </div>${last?'':restField('ssTransition'+i,`Переход ${key} → ${letter(i+1)}`,a.transitionSec)}`;
   }).join('');
-  modal(`<div class="sheet-grabber"></div><div class="row between"><h2>${groupTitle(d.items.length)}</h2><button class="btn tiny" onclick="pbrGroupCancel()">←</button></div><div class="pbr-group-count"><b>${d.items.length} из 5 упражнений</b><span>Минимум 2</span></div><div class="pbr-pair">${field('ssRounds','Круги',d.rounds,1,20)}${field('ssRpe','RPE',d.rpe,1,10,.5)}</div><div class="pbr-sequence">${steps}</div>${d.items.length<5?'<button type="button" class="btn full pbr-group-add" onclick="pbrGroupAdd()">＋ Добавить упражнение</button>':''}<div class="pbr-rest-step pbr-round-rest"><span>↻ Отдых после круга</span>${field('ssRest','Секунды',d.rest,0,600)}</div><p class="muted small">Выполни все упражнения по порядку, затем отдохни и повтори круг.</p><div class="field"><label for="ssNote">Комментарий</label><input id="ssNote" value="${esc(d.note)}"></div><button class="btn primary full" ${d.items.length<2?'disabled':''} onclick="pbrSaveGroup()">Сохранить связку</button>`);
+  const canSave=d.items.length>=2;
+  modal(`<h2>${groupTitle(d.items.length)}</h2>
+    <div class="pbr-pair pbr-group-settings">${field('ssRounds','Круги',d.rounds,1,20)}${field('ssRpe','RPE',d.rpe,1,10,.5)}</div>
+    <div class="pbr-group-count"><b>Порядок упражнений</b><span>${d.items.length} / 5</span></div>
+    <div class="pbr-sequence">${steps}</div>
+    ${d.items.length<5?'<button type="button" class="btn full pbr-group-add" onclick="pbrGroupAdd()">＋ Добавить упражнение</button>':''}
+    ${canSave?'':'<p class="pbr-group-hint">Для связки нужны минимум два упражнения.</p>'}
+    ${restField('ssRest','Отдых после круга',d.rest,true)}
+    <div class="field pbr-group-note"><label for="ssNote">Комментарий</label><input id="ssNote" value="${esc(d.note)}"></div>`,
+    `<div class="pbr-group-actions"><button type="button" class="btn" onclick="pbrGroupCancel()">Отмена</button>
+    <button type="button" class="btn primary" onclick="pbrSaveGroup()" ${canSave?'':'disabled'}>Сохранить связку</button></div>`);
+  const sheet=document.getElementById('sheet');
+  if(sheet&&scrollTop)sheet.scrollTop=scrollTop;
  }
  function validatedGroup(d){
   if(d.items.length<2||d.items.length>5)throw Error('Выбери от 2 до 5 упражнений');
