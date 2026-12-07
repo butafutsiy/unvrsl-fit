@@ -86,6 +86,7 @@
   // Upgrade only copies explicitly created by this adapter. Persisted IDs and
   // performed sessions remain stable; repeated source weeks receive fresh IDs.
   W.upgradeBuiltinEngineCycleV502=function(program,idFactory=uid){
+    if(program?.cycleOptions?.periodizationMode==='none')return false;
     if(!program?.builtinEngineTemplate||program.engineCycleRevision>=502||![8,10].includes(program.weeks?.length)||program.assignedUserId||program.clientId)return false;
     const candidates=(st.programs||[]).filter(p=>p.builtinEngineTemplate&&!p.assignedUserId&&!p.clientId);
     const latest=candidates.reduce((a,p)=>!a||Number(p.created||0)>=Number(a.created||0)?p:a,null);
