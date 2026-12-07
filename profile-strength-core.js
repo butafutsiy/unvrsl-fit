@@ -102,11 +102,11 @@
   W.strengthSearch=function(value){
     searchQuery=String(value||'');expandedKey=null;
     const host=document.querySelector('.strength-overview');if(!host)return;
-    if(searchFrame)W.cancelAnimationFrame(searchFrame);
-    searchFrame=W.requestAnimationFrame(()=>{searchFrame=0;if(!host.isConnected)return;
+    if(searchFrame)W.cancelAnimationFrame?.(searchFrame);
+    const update=()=>{searchFrame=0;if(!host.isConnected)return;
       const rows=overviewRows||families(),list=host.querySelector('[data-strength-list]'),count=host.querySelector('[data-strength-count]');
       if(list)list.innerHTML=listHtml(rows);if(count)count.textContent=visibleRows(rows).length+' из '+rows.length;
-    });
+    };if(typeof W.requestAnimationFrame==='function')searchFrame=W.requestAnimationFrame(update);else update();
   };
   W.strengthToggle=function(encoded,button){
     const key=decodeURIComponent(encoded),host=button?.closest('.strength-overview'),row=button?.closest('[data-strength-row]');if(!host||!row)return;
