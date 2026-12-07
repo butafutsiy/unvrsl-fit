@@ -379,7 +379,7 @@
     if(e.programWeightMode==='adaptive'&&rec&&(rec.sessionIds?.length||rec.nextSetSuggestion)&&rec.action!=='stop'&&A.applyAuto(set,rec))save();
   }
   function focusMarkup(){const s=session(),f=s.focusState;
-    if(f.rest){const snap=W.workoutTimerSnapshot?.();if(snap?.end>Date.now()&&snap.workoutId===String(s.id))return `<div class="wf-badge">${esc(f.rest.label)}</div><h2 id="focus-title">Подход сохранён</h2><div class="wf-timer" data-wf-countdown></div><p class="wf-sub">${esc(f.rest.nextLabel||'Работа по этому блоку завершена')}</p><button class="wf-primary" data-wf-action="continue">Закончить отдых и продолжить</button>`;delete f.rest;}
+    if(f.rest){const snap=W.workoutTimerSnapshot?.();if(snap?.end>Date.now()&&snap.workoutId===String(s.id))return `<main class="wf-rest-screen"><div class="wf-rest-status">✓ Подход сохранён</div><h2 id="focus-title">${esc(f.rest.label)}</h2><section class="wf-rest-card"><div class="wf-timer" data-wf-countdown role="timer">${clock(Math.max(0,Math.ceil((snap.end-Date.now())/1000)))}</div><div class="wf-rest-track"><i data-wf-rest-fill></i></div><p class="wf-sub">До следующего подхода</p></section><div class="wf-rest-next"><small>Следующее действие</small><b>${esc(f.rest.nextLabel||'Завершить тренировку')}</b></div><button class="wf-primary" data-wf-action="continue">Продолжить сейчас →</button></main>`;delete f.rest;}
     const row=activeRow();if(!row)return `<h2 id="focus-title">Все подходы отмечены</h2><p class="wf-sub">Результаты уже в текущей тренировке. Проверь итог и заверши её.</p><button class="wf-primary" data-wf-action="finish-workout">К завершению тренировки</button><button class="wf-secondary" data-wf-close>Вернуться к списку</button>`;
     f.token=F.token(row);auto(row);
     const e=s.ex[row.ei],set=e.set[row.si],d=inputDraft(row),range=A.repRange(e,set),effort=A.effortTarget(e,set,s),type=A.loadType(e,reg),rec=set.recommendation;
@@ -398,10 +398,10 @@
       ${unknownMember&&!unknown?`<div class="wf-banner">Перед первым кругом подбери вес для ${esc(s.ex[unknownMember.ei].n)}.<button class="wf-secondary" data-wf-calibrate-index="${unknownMember.ei}">Подобрать вес до начала связки</button></div>`:''}
       ${f.notice?`<div class="wf-banner">${esc(f.notice)}</div>`:''}
       <form class="wf-entry" data-wf-form="work" data-token="${F.token(row)}"><div class="wf-section-heading">Запиши результат</div>${fields(d,e,{type,set})}
-      <div class="wf-sub">${row.group&&rest.kind==='transition'?'После записи – следующее упражнение связки.':`После записи – отдых ${rest.seconds} сек.`}${next?` Далее: ${esc(s.ex[next.ei].n)}.`:''}</div>
+      <div class="wf-sub">${row.group&&rest.kind==='transition'?`После записи – переход ${rest.seconds} сек.`:`После записи – отдых ${rest.seconds} сек.`}${next?` Далее: ${esc(s.ex[next.ei].n)}.`:''}</div>
       <button type="submit" class="wf-primary wf-save" ${rec?.action==='stop'?'disabled':''}>${`Записать подход ${row.si+1} ✓`}</button></form>
       ${type==='time'&&workSeconds(e,set)>0?`<button class="wf-secondary" data-wf-work-seconds="${workSeconds(e,set)}">Запустить рабочий таймер · ${fmt(workSeconds(e,set))} сек</button>`:''}
-      <button class="wf-secondary" data-wf-action="rest">Отдых ${rest.seconds||Number(e.rest)||90} сек</button>
+      <button class="wf-secondary" data-wf-action="rest">Отдых ${rest.seconds} сек</button>
       <details><summary>Навигация и выполненные подходы</summary><label><span>Открыть упражнение</span><select data-wf-select>${pendingByExercise.map(r=>`<option value="${F.token(r)}" ${r.ei===row.ei?'selected':''}>${esc(s.ex[r.ei].n)}</option>`).join('')}</select></label>
       ${e.set.map((x,i)=>x.ok?`<div class="wf-row"><span>✓ ${i+1}</span><span>${esc(A.setLabel(e,x,reg))}</span></div>`:'').join('')}
       <button class="wf-secondary" data-wf-action="skip">Пропустить этот подход</button>${F.calibrationAllowed(e,set,A,reg)?'<button class="wf-secondary" data-wf-action="calibrate">Повторить подбор веса</button>':''}</details>`;
@@ -444,6 +444,7 @@
     if(badge)(row.group?shell.querySelector('.wf-brand'):help).appendChild(badge);
     for(const el of [shell.querySelector('#focus-title'),shell.querySelector(':scope>.wf-meta'),shell.querySelector('.wf-progress')])if(el)current.appendChild(el);
     stage.appendChild(current);
+    const following=F.next(s,row),upcomingRest=F.restAfter(s,row,following),sequence=D.createElement('div');sequence.className='wf-up-next';sequence.innerHTML=`<small>${following?(upcomingRest.seconds>0?'После '+upcomingRest.seconds+' с':'Далее без отдыха'):'Финальный подход'}</small><b>${following?esc(s.ex[following.ei].n)+' · '+(following.si+1)+'/'+s.ex[following.ei].set.length:'Завершение тренировки'}</b>`;stage.appendChild(sequence);
     const load=shell.querySelector('.wf-load'),loadMain=D.createElement('div');loadMain.className='wf-load-main';
     const title=load.querySelector('.wf-sub'),number=load.querySelector('.wf-number'),calibrate=load.querySelector('[data-wf-action="calibrate"]');
     for(const el of [...load.children])if(el!==title&&el!==number&&el!==calibrate)help.appendChild(el);
@@ -479,14 +480,15 @@
     for(const el of [stage,shell.querySelector('.wf-head')]){el.inert=!!panel;if(panel)el.setAttribute('inert','');else el.removeAttribute('inert');}
     if(panel)shell.querySelector(`[data-wf-panel="${panel}"] [data-wf-close-panel]`)?.focus({preventScroll:true});
   }
-  function openPanel(name){panel=name;render();}
-  function closePanel(){const previous=panel;panel=null;render();root.querySelector(`[data-wf-open-panel="${previous}"]`)?.focus({preventScroll:true});}
+  function syncPanel(){const shell=root.querySelector('.wf-shell');if(!shell)return;for(const el of shell.querySelectorAll('[data-wf-panel]'))el.hidden=el.dataset.wfPanel!==panel;for(const el of shell.querySelectorAll('.wf-stage,.wf-head')){el.inert=!!panel;if(panel)el.setAttribute('inert','');else el.removeAttribute('inert')}if(panel){const target=shell.querySelector(`[data-wf-panel="${panel}"]`);if(panel==='warmup'){const details=target?.querySelector('[data-wf-warmup]');if(details)details.open=true;}target?.querySelector('[data-wf-close-panel]')?.focus({preventScroll:true});}}
+  function openPanel(name){panel=name;syncPanel();}
+  function closePanel(){const previous=panel;panel=null;syncPanel();root.querySelector(`[data-wf-open-panel="${previous}"]`)?.focus({preventScroll:true});}
   function render(){if(!session()){view=null;root.hidden=true;D.body.classList.remove('workout-focus-open');D.documentElement.classList.remove('workout-focus-open');background(false);return}if(!view)return;
     if(view==='calibration'&&!cur().loadCalibrationDraft)view='focus';
     root.dataset.view=view;
     root.innerHTML=`<div class="wf-shell"><div class="wf-head"><div class="wf-brand">UNVRSL <span>FIT</span></div><div class="wf-live" hidden><span data-wf-countdown></span><button type="button" data-wf-action="stop-timer" aria-label="Остановить таймер">×</button></div><button class="wf-close" data-wf-close aria-label="Закрыть режим фокуса">×</button></div>${view==='calibration'?calibrationMarkup():focusMarkup()}<p class="wf-error" data-wf-status role="status" aria-live="polite"></p></div>`;
     const row=activeRow(),ex=row?session()?.ex?.[row.ei]:null;
-    root.dataset.cardio=view==='focus'&&ex&&C?.cardio(ex,A.loadType(ex,reg))?'true':'false';
+    root.dataset.rest=String(!!root.querySelector('.wf-rest-screen'));root.dataset.cardio=view==='focus'&&root.dataset.rest!=='true'&&ex&&C?.cardio(ex,A.loadType(ex,reg))?'true':'false';
     if(root.dataset.cardio==='true'){const brand=root.querySelector('.wf-brand');if(brand)brand.innerHTML=`<span class="wf-focus-mark" aria-hidden="true">◎</span> Фокус <span class="wf-head-progress">${F.queue(session()).filter(r=>session().ex[r.ei].set[r.si].ok||session().ex[r.ei].set[r.si].skipped).length} / ${F.queue(session()).length}</span>`;}
     if(view==='focus'&&root.dataset.cardio!=='true')compactLayout();else root.dataset.compact='false';
     root.scrollTop=0;tickTimer();
@@ -517,7 +519,7 @@
     try{W.toggleSet(row.ei,row.si,{timer:false});if(!set.ok){revert();return message('Подход не записан. Проверь фактические значения.');}
       delete s.focusState.inputs;delete s.focusState.notice;
       const following=F.next(s,row),rest=F.restAfter(s,row,following);if(d.cardio){rest.seconds=0;if(s.focusState.cardioTimers)delete s.focusState.cardioTimers[C.key(row)];}if(calibrationAttempt)rest.seconds=Math.max(0,rest.seconds-Math.floor((Date.now()-calibrationAttempt.at)/1000));s.focusState.token=following?F.token(following):null;
-      if(rest.seconds>0){s.focusState.rest={...rest,nextLabel:following?`Далее: ${s.ex[following.ei].n}`:'Все подходы отмечены'};W.timer?.(rest.seconds,rest.label);}
+      if(following&&rest.seconds>0){s.focusState.rest={...rest,nextLabel:following?`Далее: ${s.ex[following.ei].n}`:'Все подходы отмечены'};W.timer?.(rest.seconds,rest.label);}
       save();W.trainingLoadModel292?.schedule?.({exerciseIndices:[row.ei]});render();return true;
     }catch(error){if(!set.ok)revert();message(error.message||'Не удалось записать подход');}finally{writing=false;}
   }
@@ -625,14 +627,14 @@
       case 'back-focus':if(!s.focusState)s.focusState={enabled:true,workoutId:s.id};view='focus';return render();
       case 'skip-cal-rest':W.stopTimer?.();return render();
       case 'continue':delete s.focusState.rest;W.stopTimer?.();save();return render();
-      case 'rest':{const r=F.restAfter(s,row);W.timer?.(r.seconds||Number(s.ex[row.ei].rest)||90,r.label);return;}
+      case 'rest':{const r=F.restAfter(s,row);W.timer?.(r.seconds,r.label);return;}
       case 'skip':s.ex[row.ei].set[row.si].skipped=true;s.ex[row.ei].set[row.si].skipReason='user';delete s.focusState.inputs;save();W.startPage?.();return render();
       case 'finish-workout':close();return W.finish?.();
     }
   });
   root.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();if(panel)closePanel();else close();return;}if(event.key!=='Tab')return;const items=[...root.querySelectorAll('button:not(:disabled),input,select,summary')].filter(e=>!e.disabled&&!e.closest('[hidden],[inert]')&&(!e.closest('details:not([open])')||e.tagName==='SUMMARY'));const first=items[0],last=items.at(-1);if(event.shiftKey&&D.activeElement===first){event.preventDefault();last?.focus();}else if(!event.shiftKey&&D.activeElement===last){event.preventDefault();first?.focus();}});
   function tickTimer(){if(root.hidden)return;const timer=W.workoutTimerSnapshot?.(),sec=timer?.workoutId===String(cur()?.id)?Math.max(0,Math.ceil((timer.end-Date.now())/1000)):0;
-    root.querySelectorAll('[data-wf-countdown]').forEach(out=>out.textContent=clock(sec));const live=root.querySelector('.wf-live');if(live)live.hidden=sec<=0;
+    const label=clock(sec);root.querySelectorAll('[data-wf-countdown]').forEach(out=>{if(out.textContent!==label)out.textContent=label});const live=root.querySelector('.wf-live');if(live)live.hidden=sec<=0||root.dataset.rest==='true';const fill=root.querySelector('[data-wf-rest-fill]');if(fill){const total=Number(session()?.focusState?.rest?.seconds)||1,value=Math.max(0,Math.min(100,(1-sec/total)*100))+'%';if(fill.style.width!==value)fill.style.width=value;}
     if(root.dataset.cardio==='true'&&U){const row=activeRow(),s=session();if(row&&s)U.tick({root,session:s,row,save,render});}
     const note=root.querySelector('[data-wf-cal-rest]'),button=root.querySelector('[data-wf-cal-save]');if(note)note.textContent=sec?`Отдых ${clock(sec)}`:'';if(button)button.disabled=sec>0;
   }
