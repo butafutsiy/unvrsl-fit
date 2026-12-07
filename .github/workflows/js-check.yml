@@ -19,6 +19,11 @@ jobs:
             echo "Checking $file"
             node --check "$file"
           done
+      - name: Build production and isolated preview for integration tests
+        run: |
+          node scripts/build-static.cjs
+          npm install --prefix "$RUNNER_TEMP/basecoat" --ignore-scripts --no-audit --no-fund --save-exact basecoat-css@1.0.2
+          node scripts/build-beta.cjs "$RUNNER_TEMP/basecoat/node_modules/basecoat-css/dist/basecoat.cdn.min.css"
       - name: Test all current contracts
         run: node --test tests/*.test.cjs
       - name: Install isolated DOM test dependencies
