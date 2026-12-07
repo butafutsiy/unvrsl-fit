@@ -33,8 +33,9 @@ test('existing calorie goals produce coherent macro targets and invalid inputs f
 });
 test('world recipe dataset preserves 501 complete recipes and coherent serving scaling',()=>{
  const world=E.catalog.recipes.filter(r=>r.source);
- assert.equal(world.length,501);assert.equal(E.catalog.recipes.length,811);
+ assert.equal(world.length,501);assert.equal(E.catalog.recipes.length,829);
  assert.equal(new Set(world.map(r=>r.id)).size,501);
+ assert.equal(new Set(E.catalog.recipes.map(r=>r.id)).size,829);
  for(const r of world){
   assert.ok(r.name&&r.steps&&r.details.length&&r.baseServings>0);
   assert.ok(r.time>=0&&Object.values(r.portionNutrition).every(v=>Number.isFinite(v)&&v>=0));
