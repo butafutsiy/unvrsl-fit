@@ -105,9 +105,23 @@
     const roles=dayRoles(daysPerWeek),profiles=cycleProfiles(weeks,{testWeek,periodizationMode,phaseSchedule,weekProfiles:manualProfiles});
     if(periodizationMode==='none')roles.fill('Middle');
     const parse=d=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(d||''))throw new Error('Укажи дату в формате ГГГГ-ММ-ДД');const x=Date.parse(d+'T12:00:00Z');if(!Number.isFinite(x)||new Date(x).toISOString().slice(0,10)!==d)throw new Error('Некорректная дата');return x;};
-    const start=parse(startDate),end=targetDate?parse(targetDate):start+(weeks*7-1)*86400000;
-    if(end<start+((weeks-1)*7+daysPerWeek-1)*86400000||end>start+(weeks*7-1)*86400000)throw new Error('Целевая дата должна попадать в последнюю неделю цикла');
-    const result={cycleSources:cloneProfile(exercises),cycleOptions:{weeks,daysPerWeek,startDate,targetDate:new Date(end).toISOString().slice(0,10),testWeek:profiles.some(p=>p?.test),periodizationMode,goal,...(periodizationMode==='manual'?{weekProfiles:cloneProfile(profiles),phaseSchedule:profiles.map(p=>p.phase)}:{})},weeks:profiles.map((p,i)=>{const week={n:i+1,days:roles.map((role,di)=>({id:`cycle-${i}-${di}`,name:`День ${di+1}`,role,date:new Date(start+i*7*86400000+(daysPerWeek===1?(i===weeks-1?(end-start-i*7*86400000)/86400000:0):Math.floor(di*(i===weeks-1?(end-start-i*7*86400000)/86400000:6)/(daysPerWeek-1)))*86400000).toISOString().slice(0,10),ex:[]}))};return p?applyWeekProfile(week,p):{...week,useIntensity:false,loadProfileManual:true,repGuidanceManual:true,testWeek:false,deload:false};})};
+    const flexible=options.flexibleSchedule===true||!startDate, weekdays=Array.isArray(options.trainingWeekdays)?[...new Set(options.trainingWeekdays)].sort((a,b)=>a-b):[];
+    if(weekdays.some(d=>!Number.isInteger(d)||d<0||d>6)||weekdays.length&&weekdays.length!==daysPerWeek)throw Error('Выбери '+daysPerWeek+' тренировочных дней или оставь все дни свободными');
+    const start=startDate?parse(startDate):null,end=targetDate?parse(targetDate):(!flexible&&start!==null?start+(weeks*7-1)*86400000:null);
+    if(start!==null&&end!==null&&end<start)throw Error('Дата окончания не может быть раньше начала');
+    if(!flexible&&(end<start+((weeks-1)*7+daysPerWeek-1)*86400000||end>start+(weeks*7-1)*86400000))throw Error('Целевая дата должна попадать в последнюю неделю цикла');
+    const dayMs=86400000, dateText=x=>new Date(x).toISOString().slice(0,10);
+    // Weekday choices are ordered from the chosen start date, without assigning dates when none were requested.
+    const offsets=weekdays.map(d=>start===null?d:(d-(new Date(start).getUTCDay()+6)%7+7)%7).sort((a,b)=>a-b);
+    const chosenWeekday=(di)=>start===null?weekdays[di]:(new Date(start+offsets[di]*dayMs).getUTCDay()+6)%7;
+    if(flexible&&start!==null&&end!==null&&offsets.length&&start+((weeks-1)*7+offsets.at(-1))*dayMs>end)throw Error('Дата окончания раньше последней выбранной тренировки');
+    const makeDay=(role,di,i)=>{
+      const day={id:`cycle-${i}-${di}`,name:`День ${di+1}`,role,ex:[]};
+      if(flexible){if(offsets.length){day.weekday=chosenWeekday(di);if(start!==null)day.date=dateText(start+(i*7+offsets[di])*dayMs);}}
+      else day.date=dateText(start+i*7*dayMs+(daysPerWeek===1?(i===weeks-1?(end-start-i*7*dayMs)/dayMs:0):Math.floor(di*(i===weeks-1?(end-start-i*7*dayMs)/dayMs:6)/(daysPerWeek-1)))*dayMs);
+      return day;
+    };
+    const result={cycleSources:cloneProfile(exercises),cycleOptions:{weeks,daysPerWeek,startDate:start===null?null:dateText(start),targetDate:end===null?null:dateText(end),...(flexible?{flexibleSchedule:true,trainingWeekdays:weekdays}:{}),testWeek:profiles.some(p=>p?.test),periodizationMode,goal,...(periodizationMode==='manual'?{weekProfiles:cloneProfile(profiles),phaseSchedule:profiles.map(p=>p.phase)}:{})},weeks:profiles.map((p,i)=>{const week={n:i+1,days:roles.map((role,di)=>makeDay(role,di,i))};return p?applyWeekProfile(week,p):{...week,useIntensity:false,loadProfileManual:true,repGuidanceManual:true,testWeek:false,deload:false};})};
     if(weekExercises)result.cycleWeekSources=cloneProfile(weekExercises);
     for(const [i,week] of result.weeks.entries()){
       const sources=weekExercises?.[i]||exercises;
