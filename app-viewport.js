@@ -8,7 +8,7 @@
  W.unvrslScrollTop=()=>W.scrollY||scrollRoot().scrollTop||0;
  W.unvrslScrollTo=(...args)=>W.scrollTo(...args);
  W.unvrslScrollBy=(...args)=>W.scrollBy(...args);
- let queued=false,focusSettling=false,focusTimer=0;
+ let queued=false,focusSettling=false,focusTimer=0,lastClearance=null;
  function visible(element){
   if(!element)return false;
   const css=W.getComputedStyle(element),r=element.getBoundingClientRect();
@@ -22,10 +22,11 @@
   // Hiding navigation for the keyboard must not shrink the page's scroll
   // range and clamp its position while Safari is revealing a focused field.
   if(focusSettling||D.activeElement?.matches?.('input,textarea,select,[contenteditable="true"]'))return;
-  const controls=[nav,timer].filter(visible);
-  if(visible(nav))controls.push(...[...nav.querySelectorAll('.ico')].filter(visible));
+  const navVisible=visible(nav),controls=[...(navVisible?[nav]:[]),...(visible(timer)?[timer]:[])];
+  if(navVisible)controls.push(...[...nav.querySelectorAll('.ico')].filter(visible));
   const edge=controls.reduce((top,el)=>Math.min(top,el.getBoundingClientRect().top),height);
-  root.style.setProperty('--app-controls-clearance',Math.max(0,Math.ceil(height-edge)+(controls.length?12:0))+'px');
+  const clearance=Math.max(0,Math.ceil(height-edge)+(controls.length?12:0))+'px';
+  if(clearance!==lastClearance){lastClearance=clearance;root.style.setProperty('--app-controls-clearance',clearance)}
  }
  function refresh(){if(!queued){queued=true;W.requestAnimationFrame(measure)}}
  W.UNVRSLViewport={scrollRoot,refresh};
