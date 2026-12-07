@@ -133,3 +133,37 @@ html body #anatomeMuscleCard .anatome-muscle:active{border-color:var(--accent)}
 html body #anatomeMuscleCard .anatome-local-side path[fill="#ff375f"]{fill:#ff453a}
 html[data-theme="light"][data-accent-mode="mono"] body #anatomeMuscleCard .anatome-local-side path[fill="#ffffff"]{fill:var(--accent)}
 html body #anatomeMuscleCard .anatome-local-caption{margin-top:0}
+
+/* Statistics appearance: honor the selected accent in both color schemes. */
+html[data-theme] body #stats .anatome-seg button[data-days]{
+ color:var(--muted)!important;white-space:nowrap;min-height:36px;
+}
+html[data-theme] body #stats #anatomeMuscleCard .anatome-seg button[data-days].on{
+ background:var(--action)!important;color:var(--action-text)!important;
+ -webkit-text-fill-color:var(--action-text)!important;
+}
+html[data-theme] body #stats .sd2-metric-icon:not(.streak){
+ color:var(--accent)!important;
+ background:color-mix(in srgb,var(--accent) 10%,var(--panel))!important;
+ border-color:color-mix(in srgb,var(--accent) 19%,var(--panel))!important;
+}
+html[data-theme] body #stats .sd2-sub{color:var(--muted)}
+html body #stats #anatomeMuscleCard .anatome-head{flex-wrap:wrap;align-items:flex-start;gap:8px 12px}
+html body #stats #anatomeMuscleCard .anatome-head>div:first-child{flex:1 1 155px;min-width:0}
+html body #stats #anatomeMuscleCard .anatome-seg{margin-left:auto}
+html body #stats #anatomeMuscleCard .anatome-title{line-height:1.2}
+html body #stats #anatomeMuscleCard .anatome-sub{line-height:1.4;color:var(--muted)}
+html body #stats #anatomeMuscleCard .anatome-tonnage-local b{white-space:nowrap;font-size:clamp(17px,5.6vw,22px)}
+html body #stats #anatomeMuscleCard .anatome-figure{min-height:0!important;padding:8px 0!important}
+html body #stats #anatomeMuscleCard .anatome-local-dual{
+ height:auto;width:100%;max-width:440px;margin-inline:auto;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;
+}
+html body #stats #anatomeMuscleCard .anatome-local-side{
+ height:auto;aspect-ratio:640/1230;width:100%;max-height:430px;overflow:hidden;
+}
+html body #stats #anatomeMuscleCard .anatome-local-caption{color:var(--muted);margin-top:8px}
+html[data-theme="light"] body #stats #anatomeMuscleCard .anatome-local-side path{stroke:rgba(28,30,35,.18)}
+@media(max-width:350px){
+ html body #stats #anatomeMuscleCard .anatome-head>div:first-child{flex-basis:100%}
+ html body #stats #anatomeMuscleCard .anatome-seg{margin-left:0}
+}
