@@ -31,7 +31,7 @@
   const rows=groups.map(([id,label])=>'<div class="ub-ring-row"><span>'+label+'</span><b>'+model.counts[id]+'</b></div>').join('');
   return '<div class="ub-ring-layout">'+chart(model)+'<div class="ub-ring-legend">'+rows+'</div></div><p class="ub-caption">Рабочие подходы по основной группе мышц, без разминки и пропущенных сетов. '+(model.unknown?'Без категории: '+model.unknown+'.':'')+'</p>';
  }
- const barbell='<svg viewBox="0 0 160 112" aria-hidden="true" fill="none"><g transform="rotate(-18 80 56)" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M22 56h116" stroke-width="6"/><rect x="34" y="25" width="17" height="62" rx="8" fill="currentColor" stroke-width="2"/><rect x="18" y="35" width="12" height="42" rx="6" stroke-width="4"/><rect x="109" y="25" width="17" height="62" rx="8" fill="currentColor" stroke-width="2"/><rect x="130" y="35" width="12" height="42" rx="6" stroke-width="4"/></g><circle cx="119" cy="12" r="3" fill="currentColor" opacity=".5"/><path d="M14 92h15m-7.5-7.5v15" stroke="currentColor" stroke-width="2" opacity=".4"/></svg>';
+ const dumbbell='<svg viewBox="0 0 220 160" aria-hidden="true" focusable="false"><g transform="rotate(-25 110 80)" fill="currentColor"><rect x="54" y="73" width="112" height="14" rx="7"/><rect x="40" y="44" width="28" height="72" rx="8"/><rect x="152" y="44" width="28" height="72" rx="8"/><rect x="24" y="55" width="13" height="50" rx="5"/><rect x="183" y="55" width="13" height="50" rx="5"/><rect x="15" y="74" width="7" height="12" rx="3"/><rect x="198" y="74" width="7" height="12" rx="3"/></g></svg>';
  function mount(W){
   const D=W.document,home=D.getElementById('home'),start=D.getElementById('start');let queued=false;const folds=new Map();
   const go=()=>D.querySelector('.nav button[data-p="start"]')?.click();
@@ -52,11 +52,11 @@
      const name=active?[s.c,s.name].filter(Boolean).join(' · ')||'Текущая тренировка':'Твоя тренировка';
      const sig=JSON.stringify([active,name,m?.total,m?.done,m?.exercises]);
      if(hero.dataset.signature!==sig){hero.dataset.signature=sig;
-      hero.innerHTML='<div class="ub-hero-art">'+barbell+'</div><div class="ub-hero-kicker"><span class="ub-status-dot"></span>'+(active?'ТРЕНИРОВКА В ПРОЦЕССЕ':'ТРЕНИРОВОЧНЫЙ ДЕНЬ')+'</div><h2>'+esc(name)+'</h2><p>'+(active?m.done+' / '+m.total+' рабочих подходов · '+m.exercises+' упр.':'Выбери программу или начни свободную тренировку')+'</p>'+(active?'<div class="ub-hero-progress"><i style="width:'+pct+'%"></i></div>':'')+'<button type="button" class="btn primary ub-hero-action">'+(active?'Продолжить':'К тренировке')+' <span aria-hidden="true">→</span></button>';
+      hero.innerHTML='<div class="ub-hero-art">'+dumbbell+'</div><div class="ub-hero-kicker"><span class="ub-status-dot"></span>'+(active?'ТРЕНИРОВКА В ПРОЦЕССЕ':'ТРЕНИРОВОЧНЫЙ ДЕНЬ')+'</div><h2>'+esc(name)+'</h2><p>'+(active?m.done+' / '+m.total+' рабочих подходов · '+m.exercises+' упр.':'Выбери программу или начни свободную тренировку')+'</p>'+(active?'<div class="ub-hero-progress"><i style="width:'+pct+'%"></i></div>':'')+'<button type="button" class="btn primary ub-hero-action">'+(active?'Продолжить':'К тренировке')+' <span aria-hidden="true">→</span></button>';
       hero.querySelector('button').addEventListener('click',go);
      }
     }else hero?.remove();
-    let quick=home.querySelector('[data-bt-quick]');if(!quick){quick=D.createElement('div');quick.dataset.btQuick='1';quick.className='bt-home-quick';quick.innerHTML='<button type="button" data-bt-go="free"><span>＋</span><b>Свободная</b><small>Собрать тренировку</small></button><button type="button" data-bt-go="stats"><span>↗</span><b>Прогресс</b><small>Твои результаты</small></button>';quick.onclick=e=>{const b=e.target.closest('[data-bt-go]');if(!b)return;if(b.dataset.btGo==='free'){if(W.clientFreeWorkoutOpenV334)W.clientFreeWorkoutOpenV334();else W.toast?.('Конструктор загружается')}else D.querySelector('.nav button[data-p="stats"]')?.click()};const anchor=hero||today?.closest('.calendar-card')||existing;anchor?anchor.after(quick):home.prepend(quick)}
+    home.querySelector('[data-bt-quick]')?.remove();
    }
    if(start?.classList.contains('active')){
     const head=start.querySelector('.workout-head');let box=start.querySelector('[data-ub-volume]');

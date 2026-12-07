@@ -425,3 +425,9 @@ html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #home .home-stats-
 html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #home .home-stats-v254 .sd2-activity-card .sd2-legend i.l2{background:color-mix(in srgb,var(--accent) 46%,var(--panel2))!important}
 html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #home .home-stats-v254 .sd2-activity-card .sd2-legend i.l3{background:color-mix(in srgb,var(--accent) 68%,var(--panel2))!important}
 html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #home .home-stats-v254 .sd2-activity-card .sd2-legend i.l4{background:var(--accent)!important}
+
+/* Studio 651: unclipped decorative dumbbell; no redundant home shortcuts. */
+html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #home .ub-hero-art{right:12px!important;top:50%!important;bottom:auto!important;width:clamp(92px,34%,180px)!important;transform:translateY(-50%)!important;color:var(--text)!important;opacity:.14!important;pointer-events:none!important}
+html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #home .ub-hero-art svg{display:block;width:100%;height:auto;overflow:visible}
+html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #home [data-bt-quick]{display:none!important}
+@media(min-width:700px){html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #home .ub-hero-art{right:24px!important;width:180px!important}}

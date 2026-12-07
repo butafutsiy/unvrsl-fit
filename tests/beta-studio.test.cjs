@@ -16,3 +16,12 @@ test('studio runtime is shared between stable and isolated beta output',()=>{
  assert.ok(fs.existsSync('dist/beta/studio-ui.js'));
  assert.match(fs.readFileSync('dist/beta/beta-basecoat.css','utf8'),/\.ub-ring-layout/);
 });
+
+test('home Studio removes duplicate shortcuts and uses a padded dumbbell SVG',()=>{
+ const source=fs.readFileSync('studio-ui.js','utf8'),css=fs.readFileSync('beta-basecoat.css','utf8');
+ assert.ok(!source.includes('data-bt-go="free"'));
+ assert.ok(source.includes("home.querySelector('[data-bt-quick]')?.remove()"));
+ assert.ok(source.includes('viewBox="0 0 220 160"'));
+ assert.ok(source.includes('rotate(-25 110 80)'));
+ assert.match(css,/\.ub-hero-art\{right:12px!important;top:50%!important/);
+});
