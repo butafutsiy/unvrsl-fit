@@ -489,7 +489,19 @@ window.cycleSaveSettings=function(pid){
     cycle.weeks.forEach((w,wi)=>w.days.forEach((d,di)=>{
       const old=before.weeks[wi]?.days[di];if(!old){d.id=uid('day');return}
       d.id=old.id;d.name=old.name;if(old.conditioning)d.conditioning=clone(old.conditioning);
-      d.ex=clone(old.ex||[]).map(e=>{e.cycleManaged=false;delete e.targetIntensityMin;delete e.targetIntensityMax;delete e.weeklySets;return e;});
+      d.ex=clone(old.ex||[]).map((e,j)=>{
+        if(before.cycleOptions?.periodizationMode!=='none'){
+          const q=window.programResolveExerciseParametersV381?.(p.id,wi,old.ex[j]);
+          if(q){
+            const div=WorkoutDomain.planRepDivisor(e);
+            if(q.reps.mode!=='method')e.reps={mode:'manual',min:q.reps.min*div,max:q.reps.max*div};
+            e.parameterOverrides={...e.parameterOverrides,reps:{mode:e.reps?.mode||'manual'},effort:{mode:'manual',type:'rpe',rpeMin:q.effort.rpeMin,rpeMax:q.effort.rpeMax},tempo:{mode:'manual',value:q.tempo.value},rest:{mode:'manual',min:q.rest.min,max:q.rest.max}};
+            e.effortSourceMode='manual';e.effortType='rpe';e.rpeMin=q.effort.rpeMin;e.rpeMax=q.effort.rpeMax;e.tempoMode='manual';e.tempo=q.tempo.value;e.restMode='manual';e.rest=q.rest.value;
+          }
+          for(const set of e.sets||[])if(set.testGenerated){if(set.r===''||set.r==null)set.r=set.plannedReps||1;for(const k of ['role','setRole','testGenerated','attemptNumber','preparationNumber','backoffPercent','warmup','allowFailure'])delete set[k];}
+        }
+        e.cycleManaged=false;delete e.targetIntensityMin;delete e.targetIntensityMax;delete e.weeklySets;return e;
+      });
     }));
     p.previousCycle={weeks:before.weeks,cycleOptions:before.cycleOptions||{},cycleSources:before.cycleSources||[],cycleWeekSources:before.cycleWeekSources||[]};Object.assign(p,cycle);p.cycleWeekSources=[];p.updated=Date.now();save();openProgramEditor(p.id,Math.min(programUi.week,p.weeks.length-1));toast('Программа без периодизации сохранена');return;
   }
