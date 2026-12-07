@@ -102,7 +102,7 @@
        program.weeks?.length!==8||program.assignedUserId||program.clientId||
        program.cloudPlanId||program.trainerId)return false;
     // Automatically generated cycles can have cycleOptions too.
-    if(program.cycleOptions?.periodizationMode==='manual')return false;
+    if(['manual','none'].includes(program.cycleOptions?.periodizationMode))return false;
     const titles=(program.weeks[0]?.days||[]).map(d=>String(d?.name||''));
     const builtinDayCodes=titles.map(name=>name.match(/^(A1|A2|B|C|D)\s*[·.]/i)?.[1]).filter(Boolean);
     if(builtinDayCodes.length<3||(!program.independentCopy&&builtinDayCodes.length<5))return false;
@@ -183,7 +183,7 @@
   function repairOwnerRopePushdown(program){
     if(!domain||!program||!Array.isArray(program.weeks)||
        program.weeks.length!==8||program.ropePushdownVolumeRevision>=551||
-       program.cycleOptions?.periodizationMode==='manual'||
+       ['manual','none'].includes(program.cycleOptions?.periodizationMode)||
        program.assignedUserId||program.clientId||program.cloudPlanId||
        program.trainerId||program.femaleTemplate||program.internetTemplate)return false;
     let changed=false;
