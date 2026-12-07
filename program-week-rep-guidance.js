@@ -58,7 +58,7 @@
   }
   function defaultsFor(p,wi,useLive=true){const w=p?.weeks?.[wi],pr=w?.weeklyLoadProfile;if(pr&&(!useLive||bandFor(p,wi,true).every((n,i)=>approx(n,pr.pct[i]))))return {base:pr.base.reps,iso:pr.isolation.reps};return defaultsForBand(bandFor(p,wi,useLive))}
   function repProfile(p,wi,useLive=true){
-    const w=p?.weeks?.[Number(wi)];if(!w)return null;
+    const w=p?.weeks?.[Number(wi)];if(!w||p?.cycleOptions?.periodizationMode==='none')return null;
     const band=bandFor(p,wi,useLive),canonical=w.weeklyLoadProfile,
       d=canonical?{base:canonical.base.reps,iso:canonical.isolation.reps}:defaultsForBand(band),manual=w.repGuidanceManual===true;
     const base=manual?pair(w.baseRepMin,w.baseRepMax,d.base):d.base;
@@ -66,7 +66,7 @@
     return {week:weekNo(w,wi),band,baseRepMin:base[0],baseRepMax:base[1],isolationRepMin:iso[0],isolationRepMax:iso[1],manual}
   }
   function ensureWeek(p,wi,force=false){
-    const w=p?.weeks?.[Number(wi)];if(!w)return false;
+    const w=p?.weeks?.[Number(wi)];if(!w||p?.cycleOptions?.periodizationMode==='none')return false;
     if(w.repGuidanceManual===true&&!force)return false;
     const d=defaultsFor(p,wi,false);let changed=false;
     const set=(k,v)=>{if(w[k]!==v){w[k]=v;changed=true}};
@@ -157,7 +157,7 @@
     }
   }
   function injectWeekEditor(){
-    ensureStyle();const {p,wi,w}=currentContext(),card=D.querySelector('#sheet .pi261-week'),host=card?.querySelector('.wr264-box');if(!p||!w||!card||!host)return false;
+    ensureStyle();const {p,wi,w}=currentContext(),card=D.querySelector('#sheet .pi261-week'),host=card?.querySelector('.wr264-box');if(!p||!w||!card||!host||p.cycleOptions?.periodizationMode==='none')return false;
     ensureProgram(p);const rp=repProfile(p,wi,true),key=`${p.id}|${wi}`;let box=host.querySelector('.wrg268-box');
     if(box&&box.dataset.key===key){updateBoxLabel(box,rp);if(box.dataset.manual!=='1'&&box.dataset.manualTouched!=='1')fillFields(rp);markRepInputs(box);bindWeekActions(card,p,wi);return true}
     box?.remove();box=D.createElement('details');box.className='wrg268-box wp-section wp-reps';box.dataset.key=key;box.dataset.manual=rp.manual?'1':'0';box.dataset.manualTouched='0';box.innerHTML=`
