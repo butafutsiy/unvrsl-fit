@@ -7,7 +7,12 @@
   const DEVICE_KEY='unvrsl-device-id-v1';
   let suppress=false,timerId=null,inflight=null,lastUserId=null,conflictRetries=0;
   let localRevision=0,uploadedRevision=-1;
-  const structuredCache=new Map(),uploadedSessions=new Map();
+  const structuredCache=new Map(),uploadedSessions=new Map(),attempts=new Map(),weightSignatures=new Map();
+  const owner=()=>String(window.cloud?.user?.id||window.st?.accountOwnerId||'local');
+  const localSignatures=new Map();
+  function signature(value){return JSON.stringify(value,(k,v)=>{if(v&&typeof v==='object'&&!Array.isArray(v)){const out={};for(const key of Object.keys(v).sort())if(key!=='__proto__')Object.defineProperty(out,key,{value:v[key],enumerable:true});return out}return v})}
+  function stateSignature(value){const x={...(value||{})};delete x.storageRevision;if(x.current){x.current={...x.current};delete x.current.scrollY}return signature(x)}
+  const BACKGROUND_MS=180000, DIRTY_MS=15000, MAX_BACKOFF=600000;
 
   const clone=x=>{try{return JSON.parse(JSON.stringify(x))}catch(e){return null}};
   const parse=x=>{try{return x?JSON.parse(x):null}catch(e){return null}};
@@ -147,17 +152,21 @@
   renderSyncStatus();
   async function fetchAll(client,table,columns,userId,order){const out=[];for(let from=0;;from+=500){const r=await client.from(table).select(columns).eq('user_id',userId).order(order,{ascending:true}).range(from,from+499);if(r.error)throw r.error;out.push(...arr(r.data));if(arr(r.data).length<500)return out}}
   async function fetchStructuredCloud(c,user,force=false){
-    const cached=structuredCache.get(user.id);if(!force&&cached&&Date.now()-cached.at<60000)return cached.value;
+    const cached=structuredCache.get(user.id);if(!force&&cached&&Date.now()-cached.at<BACKGROUND_MS)return cached.value;
     const [workouts,weights]=await Promise.all([fetchAll(c.client,'workouts','payload,updated_at',user.id,'id'),fetchAll(c.client,'bodyweights','measure_date,weight_kg,created_at',user.id,'measure_date')]);
     const out={sessions:workouts.map(x=>x.payload).filter(x=>x&&typeof x==='object'),bw:weights.filter(x=>x.measure_date&&x.weight_kg!=null).map(x=>({d:x.measure_date,w:Number(x.weight_kg),t:Date.parse(x.created_at)||0})),stamp:Math.max(0,...workouts.map(x=>Date.parse(x.updated_at)||0),...weights.map(x=>Date.parse(x.created_at)||0))};
     for(const session of out.sessions)uploadedSessions.set(user.id+':'+session.id,JSON.stringify(session));
     structuredCache.set(user.id,{at:Date.now(),value:out});return out;
   }
-  async function reconcile({quiet=false}={}){
+  async function reconcile({quiet=false,force=false}={}){
     const c=await waitCloud();
     const user=c?.user;
     if(!c?.client||!user||window.__workoutFinishing)return false;
     if(inflight)return inflight;
+    const now=Date.now(),previous=attempts.get(user.id)||{at:0,failures:0};
+    const delay=previous.failures?Math.min(MAX_BACKOFF,30000*2**Math.min(previous.failures-1,5)):localRevision>uploadedRevision?DIRTY_MS:BACKGROUND_MS;
+    if(!force&&(document.visibilityState==='hidden'||now-previous.at<delay)){if(localRevision>uploadedRevision&&document.visibilityState!=='hidden')schedule(Math.max(1000,delay-(now-previous.at)));return false}
+    attempts.set(user.id,{at:now,failures:previous.failures});
     // Background account reconciliation may update local history but must
     // not destroy/rebuild the mounted exercise inputs mid-workout.
     const visibleWorkoutId=document.querySelector('#start.active')?.id&&st.current?.id?String(st.current.id):null;
@@ -168,7 +177,7 @@
         st=workoutStore.activateAccount(st,user.id,meta().lastUserId,{persist:false});workoutStore.restore(st,user.id);
         const [stateRes,structured]=await Promise.all([
           c.client.from('user_app_state').select('state,client_updated_at,updated_at,device_id').eq('user_id',user.id).maybeSingle(),
-          fetchStructuredCloud(c,user,!quiet)
+          fetchStructuredCloud(c,user,force)
         ]);
         if(stateRes.error)throw stateRes.error;if(window.__workoutFinishing||c.user?.id!==user.id)return false;
         const appState=stateRes.data?.state&&typeof stateRes.data.state==='object'?clone(stateRes.data.state):{};
@@ -180,55 +189,60 @@
         if(remoteExists)merged=mergeStates(st,appState,remoteStamp);merged.accountOwnerId=user.id;workoutStore.restore(merged,user.id);
         suppress=true;
         try{st=merged;restoreAppearance(user.id);if(typeof save==='function')save()}finally{suppress=false}
+        const mergedSignature=stateSignature(st),remoteSignature=stateSignature(stateRes.data?.state);
+        localSignatures.set(user.id,mergedSignature);
         const stamp=Math.max(Date.now(),Number(meta().localModifiedAt||0),remoteStamp||0);
-        setMeta({localModifiedAt:stamp});
         const payload={user_id:user.id,state:clone(st),client_updated_at:new Date(stamp).toISOString(),device_id:deviceId()};
         const sentRevision=localRevision;
         let up;
         if(c.user?.id!==user.id)return false;
-        if(stateRes.data?.updated_at){
+        if(stateRes.data&&mergedSignature===remoteSignature){up={error:null};}
+        else if(stateRes.data?.updated_at){
           up=await c.client.from('user_app_state').update(payload).eq('user_id',user.id).eq('updated_at',stateRes.data.updated_at).select('user_id');
           if(!up.error&&Array.isArray(up.data)&&!up.data.length)throw new Error('Другой прибор обновил данные. Повтори синхронизацию.');
         }else up=await c.client.from('user_app_state').insert(payload);
         if(up.error)throw up.error;conflictRetries=0;
+        if(!stateRes.data||mergedSignature!==remoteSignature)setMeta({localModifiedAt:stamp});
         if(c.user?.id!==user.id)return false;
         if(typeof cloudSyncSession==='function')for(const s of arr(st.sessions)){if(s.userId&&s.userId!==user.id||s.pendingCompletion)continue;const key=user.id+':'+s.id,value=JSON.stringify(s);if(uploadedSessions.get(key)===value)continue;if(await cloudSyncSession(s)!==true)throw new Error('Не удалось синхронизировать тренировку');uploadedSessions.set(key,value);}
-        if(typeof cloudSyncBodyweights==='function')await cloudSyncBodyweights();
-        uploadedRevision=sentRevision;completed=true;
+        const weightSignature=signature([arr(st.bw),arr(st.deletedBodyweights)]);
+        if(typeof cloudSyncBodyweights==='function'&&(force||weightSignatures.get(user.id)!==weightSignature)){const ok=await cloudSyncBodyweights();if(ok===false)throw Error('Не удалось синхронизировать вес');weightSignatures.set(user.id,weightSignature)}
+        uploadedRevision=sentRevision;completed=true;attempts.set(user.id,{at:Date.now(),failures:0});
         setMeta({lastSyncedAt:Date.now(),lastUserId:user.id});window.__unvrslSyncState={status:localRevision>sentRevision?'pending':'synced',owner:user.id,at:Date.now()};window.dispatchEvent(new CustomEvent('unvrsl:sync-state'));
         if(!quiet)try{toast(remoteExists?'Данные аккаунта синхронизированы':'Облачная копия создана')}catch(e){}
         window.dispatchEvent?.(new CustomEvent('unvrsl:history-updated',{detail:{sessions:arr(st.sessions).length}}));
         try{
           const sameVisibleWorkout=!!visibleWorkoutId&&
             document.querySelector('#start.active')&&String(st.current?.id||'')===visibleWorkoutId;
-          if(!sameVisibleWorkout)render();
+          if(!sameVisibleWorkout&&(!stateRes.data||mergedSignature!==remoteSignature||localRevision>sentRevision))render();
           if(document.querySelector('#programs.active'))window.trainerProgramsPage?.();
         }catch(e){console.warn('Account UI refresh',e)}
         return true;
-      }catch(e){if((e.code==='23505'||/Другой прибор обновил/.test(e.message))&&conflictRetries<2){conflictRetries++;setTimeout(()=>{if(window.cloud?.user?.id===user.id)reconcile({quiet:true})},350)}window.__unvrslSyncState={status:'error',owner:user.id,message:e.message};window.dispatchEvent(new CustomEvent('unvrsl:sync-state'));console.warn('UNVRSL account sync',e);if(!quiet)try{toast('Не удалось синхронизировать аккаунт')}catch(_){}return false}
+      }catch(e){attempts.set(user.id,{at:Date.now(),failures:Math.min(10,previous.failures+1)});if((e.code==='23505'||/Другой прибор обновил/.test(e.message))&&conflictRetries<2){conflictRetries++;setTimeout(()=>{if(window.cloud?.user?.id===user.id)reconcile({quiet:true})},30000)}window.__unvrslSyncState={status:'error',owner:user.id,message:e.message};window.dispatchEvent(new CustomEvent('unvrsl:sync-state'));console.warn('UNVRSL account sync',e);if(!quiet)try{toast('Не удалось синхронизировать аккаунт')}catch(_){}return false}
       finally{inflight=null;if(completed&&c.user?.id===user.id&&localRevision>uploadedRevision)schedule()}
     })();
     return inflight;
   }
-  function schedule(delay=1200){
+  function schedule(delay=15000){
     if(suppress||timerId!=null)return;
     timerId=setTimeout(()=>{timerId=null;reconcile({quiet:true})},delay);
   }
 
   const baseSave=typeof window.save==='function'?window.save:null;
   if(baseSave){
-    window.save=function(){const result=baseSave.apply(this,arguments);if(result!==false){markLocal();schedule(arguments[0]?.draftOnly?5000:1200)}return result};
+    localSignatures.set(owner(),stateSignature(window.st));
+    window.save=function(){const result=baseSave.apply(this,arguments);if(result!==false&&!suppress){const id=owner(),next=stateSignature(window.st);if(localSignatures.get(id)!==next){localSignatures.set(id,next);markLocal();schedule(15000)}}return result};
     try{save=window.save}catch(e){}
   }
 
   window.accountSyncNow=async options=>{
     const quiet=options?.quiet===true;
     const failed=()=>{if(!quiet)try{toast('Не удалось синхронизировать аккаунт')}catch(_){}return false};
-    const ok=await reconcile({quiet:true});
+    const ok=await reconcile({quiet:true,force:true});
     if(!ok)return failed();
     // A save can arrive while another tab/device snapshot is being uploaded.
     // Confirm the latest local revision before reporting explicit save success.
-    if(localRevision>uploadedRevision){if(!await reconcile({quiet:true}))return failed()}
+    if(localRevision>uploadedRevision){if(!await reconcile({quiet:true,force:true}))return failed()}
     if(localRevision>uploadedRevision)return failed();
     if(!quiet)try{toast('Данные аккаунта синхронизированы')}catch(_){}
     return true;
@@ -246,10 +260,10 @@
     });
   })();
 
-  document.addEventListener('visibilitychange',()=>reconcile({quiet:true}));
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='hidden')reconcile({quiet:true})});
   window.addEventListener('pageshow',()=>reconcile({quiet:true}));
   window.addEventListener('online',()=>reconcile({quiet:true}));
   if(typeof setInterval==='function')setInterval(()=>{
     if(document.visibilityState!=='hidden'&&window.cloud?.user)reconcile({quiet:true});
-  },30000);
+  },180000);
 })();

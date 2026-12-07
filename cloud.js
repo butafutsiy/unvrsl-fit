@@ -2,7 +2,7 @@
 const CLOUD_KEY='unvrsl-fit-cloud-config-v1';
 const cloud={client:null,user:null,profile:null,ready:false,invite:null,initSettled:false,degraded:false,lastError:null};
 window.cloud=cloud;
-let cloudProfilePromise=null,cloudProfileUserId=null;
+let cloudProfilePromise=null,cloudProfileUserId=null,cloudProfileFetchedAt=0;
 function cloudInitSettledV257(){cloud.initSettled=true;window.__unvrslCloudInitSettledV257=true;window.dispatchEvent(new CustomEvent('unvrsl:cloud-ready',{detail:{user:!!cloud.user,role:cloud.profile?.role||null,degraded:!!cloud.degraded}}))}
 function cloudConfig(){let local={};try{local=JSON.parse(localStorage.getItem(CLOUD_KEY)||'{}')}catch(e){}const base=window.UNVRSL_CLOUD||{};return{url:local.url||base.url||'',anonKey:local.anonKey||base.anonKey||''}}
 function cloudConfigured(){const c=cloudConfig();return /^https:\/\//.test(c.url)&&c.anonKey.length>20}
@@ -26,7 +26,7 @@ async function cloudInit(){
       if(event==='SIGNED_OUT'){
         cloud.user=null;cloud.profile=null;cloudMarkHealthy();
       }else if(session?.user){
-        const changedUser=String(cloud.user?.id||'')!==String(session.user.id);cloud.user=session.user;if(changedUser)cloud.profile=null;cloudMarkHealthy();cloudDeferProfile(event||'auth-change');
+        const changedUser=String(cloud.user?.id||'')!==String(session.user.id);cloud.user=session.user;if(changedUser){cloud.profile=null;cloudProfileFetchedAt=0}cloudMarkHealthy();if(changedUser||!cloud.profile)cloudDeferProfile(event||'auth-change');
       }else if(event==='INITIAL_SESSION'&&!cloud.user){
         cloud.profile=null;
       }
@@ -46,6 +46,7 @@ async function cloudEnsureProfile(){
  if(!cloud.client||!cloud.user)return null;
  const uid=String(cloud.user.id||'');if(!uid)return null;
  if(cloudProfilePromise&&cloudProfileUserId===uid)return cloudProfilePromise;
+ if(cloud.profile&&String(cloud.profile.id)===uid&&Date.now()-cloudProfileFetchedAt<180000)return cloud.profile;
  cloudProfileUserId=uid;
  cloudProfilePromise=(async()=>{
   const selected=await cloud.client.from('profiles').select('*').eq('id',uid).maybeSingle();
@@ -57,7 +58,7 @@ async function cloudEnsureProfile(){
    if(ins.error){cloudMarkDegraded(ins.error);throw ins.error}
    data=ins.data
   }
-  if(String(cloud.user?.id||'')===uid)cloud.profile=data||null;
+  if(String(cloud.user?.id||'')===uid){cloud.profile=data||null;cloudProfileFetchedAt=Date.now()}
   cloudMarkHealthy();return cloud.profile
  })();
  try{return await cloudProfilePromise}finally{if(cloudProfileUserId===uid){cloudProfilePromise=null;cloudProfileUserId=null}}
@@ -81,7 +82,7 @@ function renderCloudAffordances(){
 }
 function cloudAvgRpe(s){const vals=[];(s?.ex||[]).forEach(e=>(e.set||[]).forEach(x=>{if(x.ok&&x.rpe!==''&&Number.isFinite(+x.rpe))vals.push(+x.rpe)}));return vals.length?Math.round(vals.reduce((a,b)=>a+b,0)/vals.length*10)/10:null}
 async function cloudSyncSession(s){if(!cloud.ready||!cloud.user||!s)return false;if(s.userId&&s.userId!==cloud.user.id)return false;try{const r=await cloud.client.from('workouts').upsert({user_id:cloud.user.id,trainer_id:s.trainerId||null,plan_id:s.planId||null,external_id:String(s.id),workout_date:s.date||iso(),payload:s,avg_rpe:cloudAvgRpe(s),completed_sets:done(s),total_sets:total(s),updated_at:new Date().toISOString()},{onConflict:'user_id,external_id'});if(r.error){cloudMarkDegraded(r.error);return false}cloudMarkHealthy();return true}catch(e){cloudMarkDegraded(e);return false}}
-async function cloudSyncBodyweights(){if(!cloud.ready||!cloud.user)return;const deleted=[...new Set((st.deletedBodyweights||[]).map(x=>String(x?.d||x||'').slice(0,10)).filter(Boolean))];if(deleted.length){const del=await cloud.client.from('bodyweights').delete().eq('user_id',cloud.user.id).in('measure_date',deleted);if(del.error){cloudMarkDegraded(del.error);console.warn('sync deleted bodyweights',del.error)}}const blocked=new Set(deleted),rows=(st.bw||[]).filter(x=>x.d&&x.w&&!blocked.has(String(x.d).slice(0,10))).map(x=>({user_id:cloud.user.id,measure_date:String(x.d).slice(0,10),weight_kg:Number(x.w)}));if(rows.length){const up=await cloud.client.from('bodyweights').upsert(rows,{onConflict:'user_id,measure_date'});if(up.error){cloudMarkDegraded(up.error);console.warn('sync bodyweights',up.error)}else cloudMarkHealthy()}}
+async function cloudSyncBodyweights(){if(!cloud.ready||!cloud.user)return false;const owner=cloud.user.id;const deleted=[...new Set((st.deletedBodyweights||[]).map(x=>String(x?.d||x||'').slice(0,10)).filter(Boolean))];if(deleted.length){const del=await cloud.client.from('bodyweights').delete().eq('user_id',cloud.user.id).in('measure_date',deleted);if(del.error){cloudMarkDegraded(del.error);console.warn('sync deleted bodyweights',del.error);return false}}const blocked=new Set(deleted),rows=(st.bw||[]).filter(x=>x.d&&x.w&&!blocked.has(String(x.d).slice(0,10))).map(x=>({user_id:cloud.user.id,measure_date:String(x.d).slice(0,10),weight_kg:Number(x.w)}));if(cloud.user?.id!==owner)return false;if(rows.length){const up=await cloud.client.from('bodyweights').upsert(rows,{onConflict:'user_id,measure_date'});if(up.error){cloudMarkDegraded(up.error);console.warn('sync bodyweights',up.error);return false}else cloudMarkHealthy()}return true}
 async function cloudSyncAll(){
  if(!cloud.user)return cloudAccountSheet();
  toast('Синхронизация…');

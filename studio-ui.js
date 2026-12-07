@@ -71,7 +71,7 @@
   function schedule(){if(!queued){queued=true;W.requestAnimationFrame(update)}}
   // Only watch direct page replacements; never observe the entire document or
   // inputs, and never run a timer/interval.
-  for(const el of [home,start])if(el)new W.MutationObserver(schedule).observe(el,{childList:true,attributes:true,attributeFilter:['class']});
+  for(const el of [home,start])if(el)new W.MutationObserver(records=>{const own=n=>n.nodeType===1&&n.matches('[data-ub-hero],[data-ub-volume],[data-bt-quick]');if(records.some(r=>r.type==='attributes'||[...r.addedNodes,...r.removedNodes].some(n=>!own(n))))schedule()}).observe(el,{childList:true,attributes:true,attributeFilter:['class']});
   for(const name of ['unvrsl:app-ready','unvrsl:modules-ready','unvrsl:workout-rendered','unvrsl:workout-set-changed','unvrsl:home-progress-rendered'])W.addEventListener(name,schedule);
   schedule();
  }

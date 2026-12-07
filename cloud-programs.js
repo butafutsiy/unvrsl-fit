@@ -155,11 +155,14 @@ if(typeof _cloudRenderProgramEditor==='function')window.renderProgramEditor=func
   }
 };
 
+let assignmentFlight=null,assignmentOwner='',assignmentLast=0;
 async function cloudLoadAssignments(){
   if(!cloud.ready||!cloud.user||!Array.isArray(st.programs))return;
   if(typeof trainerIsTrainer==='function'&&trainerIsTrainer())return;
-  const r=await cloud.client.from('plan_assignments').select('plan_id,trainer_id,version,snapshot,status').eq('client_id',cloud.user.id).eq('status','active');
-  if(r.error)return;
+  const owner=String(cloud.user.id);if(assignmentFlight&&assignmentOwner===owner)return assignmentFlight;if(assignmentOwner===owner&&Date.now()-assignmentLast<120000)return;
+  assignmentOwner=owner;assignmentLast=Date.now();const task=(async()=>{
+  const r=await cloud.client.from('plan_assignments').select('plan_id,trainer_id,version,snapshot,status').eq('client_id',owner).eq('status','active');
+  if(r.error||String(cloud.user?.id||'')!==owner||String(st.accountOwnerId||owner)!==owner)return;
   const rows=r.data||[];
   let changed=setClientAssignmentAccess(cloud.user.id,rows.map(a=>a.plan_id));
   const activeIds=new Set(rows.map(a=>String(a.plan_id)));
@@ -179,11 +182,11 @@ async function cloudLoadAssignments(){
     }else if((p.cloudVersion||1)===a.version&&a.snapshot.clientTitle&&p.name!==a.snapshot.clientTitle){
       p.name=a.snapshot.clientTitle;changed=true;
     }else if((p.cloudVersion||1)<a.version){
-      p.pendingCloudUpdate={version:a.version,snapshot:a.snapshot};changed=true
+      if(p.pendingCloudUpdate?.version!==a.version||JSON.stringify(p.pendingCloudUpdate?.snapshot)!==JSON.stringify(a.snapshot)){p.pendingCloudUpdate={version:a.version,snapshot:a.snapshot};changed=true}
     }
   });
-  if(changed)save();
-  render()
+  if(changed){save();if(!document.querySelector('#start.active')||!st.current)render()}
+  })();assignmentFlight=task;try{return await task}finally{if(assignmentFlight===task)assignmentFlight=null}
 }
 
 function cloudPendingProgramsHtml(){

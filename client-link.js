@@ -110,6 +110,6 @@ async function trainerAssignProgram(clientId,pid,weightMode,clientTitle){
   }catch(e){alert('Не удалось назначить программу: '+(e.message||e))}
 }
 
-setInterval(()=>{if(coachInviteToken)showCoachInviteSheet();if(cloud?.user&&typeof cloudLoadAssignments==='function')cloudLoadAssignments()},12000);
+setInterval(()=>{if(coachInviteToken)showCoachInviteSheet();if(cloud?.user&&typeof cloudLoadAssignments==='function')cloudLoadAssignments()},120000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(coachInviteToken){coachInvitePresented='';showCoachInviteSheet()}if(cloud?.user&&typeof cloudLoadAssignments==='function')cloudLoadAssignments()}});
 setTimeout(()=>showCoachInviteSheet(),1800);
