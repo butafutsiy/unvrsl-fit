@@ -9,7 +9,7 @@ test('volume uses actual exercise primary groups, excludes warmups, skips and ca
 });
 test('studio runtime lives only in isolated beta output',()=>{
  const html=fs.readFileSync('dist/beta/index.html','utf8');
- assert.match(html,/beta-studio\.js\?v=617/);
+ assert.match(html,/beta-studio\.js\?v=645/);
  assert.doesNotMatch(fs.readFileSync('dist/index.html','utf8'),/beta-studio/);
  assert.ok(fs.existsSync('dist/beta/beta-studio.js'));
  assert.match(fs.readFileSync('dist/beta/basecoat-beta.css','utf8'),/\.ub-ring-layout/);

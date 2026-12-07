@@ -33,7 +33,7 @@
  }
  const barbell='<svg viewBox="0 0 160 112" aria-hidden="true" fill="none"><g transform="rotate(-18 80 56)" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M22 56h116" stroke-width="6"/><rect x="34" y="25" width="17" height="62" rx="8" fill="currentColor" stroke-width="2"/><rect x="18" y="35" width="12" height="42" rx="6" stroke-width="4"/><rect x="109" y="25" width="17" height="62" rx="8" fill="currentColor" stroke-width="2"/><rect x="130" y="35" width="12" height="42" rx="6" stroke-width="4"/></g><circle cx="119" cy="12" r="3" fill="currentColor" opacity=".5"/><path d="M14 92h15m-7.5-7.5v15" stroke="currentColor" stroke-width="2" opacity=".4"/></svg>';
  function mount(W){
-  const D=W.document,home=D.getElementById('home'),start=D.getElementById('start');let queued=false;
+  const D=W.document,home=D.getElementById('home'),start=D.getElementById('start');let queued=false;const folds=new Map();
   const go=()=>D.querySelector('.nav button[data-p="start"]')?.click();
   const modelFor=s=>summary(s,e=>W.workoutRegistry?.resolve?.(e)||((typeof workoutRegistry!=='undefined')?workoutRegistry.resolve(e):null),s=>W.WorkoutDomain?.warmup?.(s)||s.warmup===true);
   function update(){
@@ -56,6 +56,7 @@
       hero.querySelector('button').addEventListener('click',go);
      }
     }else hero?.remove();
+    let quick=home.querySelector('[data-bt-quick]');if(!quick){quick=D.createElement('div');quick.dataset.btQuick='1';quick.className='bt-home-quick';quick.innerHTML='<button type="button" data-bt-go="free"><span>＋</span><b>Свободная</b><small>Собрать тренировку</small></button><button type="button" data-bt-go="stats"><span>↗</span><b>Прогресс</b><small>Твои результаты</small></button>';quick.onclick=e=>{const b=e.target.closest('[data-bt-go]');if(!b)return;if(b.dataset.btGo==='free'){if(W.clientFreeWorkoutOpenV334)W.clientFreeWorkoutOpenV334();else W.toast?.('Конструктор загружается')}else D.querySelector('.nav button[data-p="stats"]')?.click()};const anchor=hero||today?.closest('.calendar-card')||existing;anchor?anchor.after(quick):home.prepend(quick)}
    }
    if(start?.classList.contains('active')){
     const head=start.querySelector('.workout-head');let box=start.querySelector('[data-ub-volume]');
@@ -64,6 +65,7 @@
      if(!box){box=D.createElement('details');box.className='ub-volume';box.dataset.ubVolume='1';head.after(box)}
      if(box.dataset.signature!==sig){box.dataset.signature=sig;box.innerHTML='<summary><span>Распределение объёма<small>'+m.done+' из '+m.total+' рабочих подходов</small></span><span class="ub-chevron" aria-hidden="true">⌄</span></summary>'+distributionHtml(m)}
     }else box?.remove();
+    if(active)for(const card of start.querySelectorAll('.exercise')){const rows=[...card.querySelectorAll('.setrow')],checks=rows.map(r=>r.querySelector('.check'));if(!checks.length||checks.some(x=>!x?.classList.contains('done'))){card.classList.remove('bt-folded');card.querySelector('.bt-fold')?.remove();continue}const k=s.id+':'+(checks[0].getAttribute('onclick')||card.querySelector('.exname')?.textContent||'');let b=card.querySelector('.bt-fold');if(!b){b=D.createElement('button');b.type='button';b.className='bt-fold';const before=card.querySelector('.sethead')||rows[0];before.before(b);b.onclick=()=>{folds.set(k,!card.classList.contains('bt-folded'));apply()}}const apply=()=>{const folded=folds.get(k)??true;card.classList.toggle('bt-folded',folded);b.textContent=(folded?'Показать':'Свернуть')+' · '+checks.length+' выполнено '+(folded?'⌄':'⌃');b.setAttribute('aria-expanded',String(!folded))};apply()}
    }
   }
   function schedule(){if(!queued){queued=true;W.requestAnimationFrame(update)}}
