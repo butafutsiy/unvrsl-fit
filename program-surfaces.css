@@ -145,3 +145,17 @@ html body #sheet .np-preview[open]>summary>span,html body #sheet .np-optional[op
 html body #sheet .np-optional[open] .field{margin-top:9px!important}
 html body #sheet .np-submit{margin-top:14px!important;min-height:48px!important;box-shadow:none!important}
 @media(max-width:350px){html body #sheet .np-section{padding:9px}html body #sheet .np-phase-row{gap:4px;grid-template-columns:25px minmax(0,1fr) auto}html body #sheet .np-phase-row select{font-size:12px!important}}
+
+/* Manual intensity ranges, independently editable for both exercise types. */
+html body #sheet .np-manual-row{padding:9px 0;border-bottom:1px solid var(--line);min-width:0}
+html body #sheet .np-manual-row:last-child{border-bottom:0}
+html body #sheet .np-manual-row .np-phase-row{grid-template-columns:30px minmax(0,1fr);padding:0 0 7px;border:0}
+html body #sheet .np-load-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+html body #sheet .np-load-pair{min-width:0;display:grid;gap:4px}
+html body #sheet .np-load-pair>span,html body #sheet .np-load-note{font-size:11px;color:var(--muted);line-height:1.35}
+html body #sheet .np-load-pair>div{display:grid;grid-template-columns:minmax(0,1fr) 8px minmax(0,1fr);align-items:center;gap:3px}
+html body #sheet .np-load-pair i{font-style:normal;text-align:center;color:var(--muted)}
+html body #sheet .np-load-pair input{min-width:0!important;width:100%!important;padding-inline:3px!important;text-align:center;appearance:textfield;-moz-appearance:textfield;font-variant-numeric:tabular-nums}
+html body #sheet .np-load-pair input::-webkit-inner-spin-button,html body #sheet .np-load-pair input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+html body #sheet .np-load-pair input:disabled{opacity:.55}
+html body #sheet .np-load-note{display:block;margin-top:6px}
