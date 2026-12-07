@@ -109,4 +109,27 @@ html[data-accent-mode="mono"] body .seg button[aria-pressed="true"]{
 html[data-accent-mode="mono"] body .filterchip.on,
 html[data-accent-mode="mono"] body .chip.green{color:var(--text)!important;background:color-mix(in srgb,var(--accent) 12%,var(--panel))!important;border-color:var(--line)!important}
 html[data-accent-mode="mono"] body .color.on{outline-color:var(--text)!important}
-html body #modal .settings-card .colors{grid-template-columns:repeat(auto-fit,minmax(44px,1fr));justify-items:center;gap:12px}
+html body #modal .settings-card .colors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));justify-items:center;gap:16px 12px}
+
+/* Statistics: semantic accent, readable selection, aligned muscle cards. */
+html[data-theme] body #stats .strength-filters button[aria-pressed="true"]{
+ background:var(--action)!important;color:var(--action-text)!important;border-color:var(--action)!important;
+}
+html body #stats .strength-overview .strength-groups{display:flex;flex-wrap:wrap;gap:6px;overflow:visible;padding-bottom:0}
+html body #stats .strength-groups button{min-height:44px;white-space:nowrap;flex:0 0 auto}
+html body #anatomeMuscleCard .anatome-bar i{background:var(--accent)!important}
+html body #anatomeMuscleCard .anatome-figure{
+ background:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--accent) 8%,transparent),transparent 65%)!important
+}
+html body #anatomeMuscleCard .anatome-muscle{
+ position:relative;display:grid;grid-template-rows:1fr auto;gap:7px;min-width:0;padding:10px 24px 10px 10px;
+}
+html body #anatomeMuscleCard .anatome-muscle-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:start}
+html body #anatomeMuscleCard .anatome-muscle-row b{min-width:0;overflow-wrap:anywhere;line-height:1.3}
+html body #anatomeMuscleCard .anatome-muscle-row span{white-space:nowrap}
+html body #anatomeMuscleCard .anatome-muscle::after{position:absolute;right:8px;top:50%;transform:translateY(-50%);margin:0;float:none;line-height:1}
+html body #anatomeMuscleCard .anatome-bar{margin-top:0}
+html body #anatomeMuscleCard .anatome-muscle:active{border-color:var(--accent)}
+html body #anatomeMuscleCard .anatome-local-side path[fill="#ff375f"]{fill:#ff453a}
+html[data-theme="light"][data-accent-mode="mono"] body #anatomeMuscleCard .anatome-local-side path[fill="#ffffff"]{fill:var(--accent)}
+html body #anatomeMuscleCard .anatome-local-caption{margin-top:0}
