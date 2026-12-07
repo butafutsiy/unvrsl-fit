@@ -32,6 +32,34 @@
     `;D.head?.appendChild(s)
   }
 
+  function updateWeekOverview(card=D.querySelector('#sheet .pi261-week')){
+    if(!card)return;
+    const value=id=>card.querySelector('#'+id)?.value;
+    const format=v=>v==null||v===''?'–':String(v).replace('.',',');
+    const range=(a,b,suffix='')=>{const x=value(a),y=value(b);return x==null||y==null||x===''||y===''?'–':format(x)+(String(x)===String(y)?'':'–'+format(y))+suffix};
+    const rir=(a,b)=>{const x=N(value(a)),y=N(value(b));return x==null||y==null?'–':format(10-Math.min(x,y))+'→'+format(10-Math.max(x,y))};
+    const use=card.querySelector('#pi261Use')?.checked!==false;
+    const values={
+      'base-pct':use?range('pi261Min','pi261Max','%'):'По RPE',
+      'iso-pct':use?range('wr264IsoPctMin','wr264IsoPctMax','%'):'По RPE',
+      'base-rpe':range('wr264RpeMin','wr264RpeMax'),
+      'iso-rpe':range('wr264IsoRpeMin','wr264IsoRpeMax'),
+      'base-rir':rir('wr264RpeMin','wr264RpeMax'),
+      'iso-rir':rir('wr264IsoRpeMin','wr264IsoRpeMax'),
+      'base-sets':format(value('wr264BaseSets')),
+      'iso-sets':format(value('wr264IsoSets')),
+      'base-reps':range('wrg268BaseMin','wrg268BaseMax'),
+      'iso-reps':range('wrg268IsoMin','wrg268IsoMax'),
+      'base-rest':range('wr264BaseRestMin','wr264BaseRestMax',' с'),
+      'iso-rest':range('wr264IsoRestMin','wr264IsoRestMax',' с'),
+      tempo:format(value('wr264Tempo')),
+      focus:value('wr264Focus')||'Профиль нагрузки'
+    };
+    for(const [key,text] of Object.entries(values)){const node=card.querySelector('[data-week-summary="'+key+'"]');if(node&&node.textContent!==text)node.textContent=text}
+    const lo=N(value('pi261Min')),hi=N(value('pi261Max'));
+    card.querySelectorAll('.pi261-preset').forEach(button=>{const nums=(button.textContent||'').match(/[\d,.]+/g)||[],a=N(nums[0]),b=N(nums[1]??(a===100?105:null));const selected=use&&a!==null&&b!==null&&lo===a&&hi===b;const next=String(selected);if(button.getAttribute('aria-pressed')!==next)button.setAttribute('aria-pressed',next)});
+  }
+  W.unvrslWeekOverviewRefresh=()=>updateWeekOverview();
   function syncIntensityMode(){
     const card=D.querySelector('#sheet .pi261-week');if(!card)return;
     const enabled=D.getElementById('pi261Use')?.checked!==false;
@@ -42,10 +70,10 @@
     const band=card.querySelector('.pi261-band');
     if(band){
       const lo=N(D.getElementById('pi261Min')?.value),hi=N(D.getElementById('pi261Max')?.value);
-      band.textContent=!enabled?'По усилию':lo>0&&hi>0?`${lo}–${hi}%`:'Задай проценты';
+      const label=!enabled?'По усилию':lo>0&&hi>0?`${lo}–${hi}%`:'Задай проценты';if(band.textContent!==label)band.textContent=label;
     }
     const help=card.querySelector('.wr264-effort-help');
-    if(help)help.textContent=enabled?'RIR = 10 − RPE. Нагрузка проверяется вместе с повторами и % e1RM.':'RIR = 10 − RPE. Вес подбирается по повторам и запасу. Проценты 1ПМ не заданы.';
+    if(help){const text=enabled?'RIR = 10 − RPE. Нагрузка проверяется вместе с повторами и % e1RM.':'RIR = 10 − RPE. Вес подбирается по повторам и запасу. Проценты 1ПМ не заданы.';if(help.textContent!==text)help.textContent=text;}updateWeekOverview(card);
   }
   W.programWeekIntensityModeV607=syncIntensityMode;
   function injectWeekCard(){
@@ -53,16 +81,21 @@
     const editorKey=`${String(p.id)}|${wi}`,existing=sheet.querySelector('.pi261-week');
     if(existing?.dataset?.editorKey===editorKey){syncIntensityMode();W.dispatchEvent?.(new CustomEvent('unvrsl:program-intensity-mounted',{detail:{key:editorKey}}));return existing}
     existing?.remove();const pct=weekBandPct(w),node=D.createElement('div');node.className='pi261-week';node.dataset.editorKey=editorKey;const lo=pct?.[0]??'',hi=pct?.[1]??'';
-    node.innerHTML=`<div class="pi261-week-head"><div class="pi261-week-title">Интенсивность недели</div><div class="pi261-band">${pct?`${String(lo).replace('.',',')}–${String(hi).replace('.',',')}%`:'Не задана'}</div></div>
+    node.innerHTML=`<div class="pi261-week-head"><div class="pi261-week-title">Профиль недели · W${wi+1}</div><div class="pi261-band">${pct?`${String(lo).replace('.',',')}–${String(hi).replace('.',',')}%`:'Не задана'}</div></div>
+      <p class="wp-focus" data-week-summary="focus">Профиль нагрузки</p>
+      <table class="wp-overview"><thead><tr><th scope="col">Нагрузка</th><th scope="col">База</th><th scope="col">Изоляция</th></tr></thead><tbody>${[['% от 1ПМ','pct'],['RPE','rpe'],['RIR','rir'],['Подходы / нед.','sets'],['Повторы','reps'],['Отдых','rest']].map(([label,key])=>`<tr><th scope="row">${label}</th><td data-week-summary="base-${key}">–</td><td data-week-summary="iso-${key}">–</td></tr>`).join('')}</tbody></table><div class="wp-tempo"><span>Темп</span><b data-week-summary="tempo">–</b></div>
+      <details class="wp-edit"><summary>Настроить нагрузку недели <span aria-hidden="true">⌄</span></summary><div class="wp-edit-content">
+      <details class="wp-section"><summary>Интенсивность базы <span aria-hidden="true">⌄</span></summary>
       <div class="pi261-grid" data-week-percent-fields><div class="field"><label>От, %</label><input id="pi261Min" inputmode="decimal" placeholder="70" value="${lo}"></div><div class="field"><label>До, %</label><input id="pi261Max" inputmode="decimal" placeholder="75" value="${hi}"></div></div>
       <div class="pi261-presets" data-week-percent-fields>${[[60,65],[65,70],[70,75],[75,80],[80,85],[85,88],[88,90],[90,95],[95,100],[100,105]].map(([lo,hi])=>`<button class="pi261-preset" onclick="programWeekIntensityPresetV261(${lo},${hi})">${lo===100?'100+':`${lo}–${hi}`}%</button>`).join('')}</div>
-      <label class="pi261-toggle"><span><b>Задать проценты от 1ПМ</b><div class="muted small">Корректировать нагрузку по интенсивности недели</div></span><input id="pi261Use" type="checkbox" onchange="programWeekIntensityModeV607()" ${w.useIntensity===false?'':'checked'}></label>
+      </details><label class="pi261-toggle"><span><b>Задать проценты от 1ПМ</b><div class="muted small">Корректировать нагрузку по интенсивности недели</div></span><input id="pi261Use" type="checkbox" onchange="programWeekIntensityModeV607()" ${w.useIntensity===false?'':'checked'}></label>
       <div class="pi261-note">Рекомендации учитывают завершённые подходы, шаг оборудования и самочувствие.</div>
-      <button class="btn primary full" style="margin-top:11px" onclick="programWeekIntensitySaveV261('${String(p.id).replace(/'/g,"\\'")}',${wi})">Сохранить интенсивность</button>`;
+      <button class="btn primary full" style="margin-top:11px" onclick="programWeekIntensitySaveV261('${String(p.id).replace(/'/g,"\\'")}',${wi})">Сохранить интенсивность</button></div></details>`;
+    node.addEventListener('input',()=>updateWeekOverview(node));node.addEventListener('change',()=>updateWeekOverview(node));
     bar.insertAdjacentElement('afterend',node);syncIntensityMode();W.dispatchEvent?.(new CustomEvent('unvrsl:program-intensity-mounted',{detail:{key:editorKey}}));return node
   }
 
-  W.programWeekIntensityPresetV261=(lo,hi)=>{const a=D.getElementById('pi261Min'),b=D.getElementById('pi261Max');if(a)a.value=lo;if(b)b.value=hi};
+  W.programWeekIntensityPresetV261=(lo,hi)=>{const a=D.getElementById('pi261Min'),b=D.getElementById('pi261Max');if(a)a.value=lo;if(b)b.value=hi;syncIntensityMode()};
   W.programWeekIntensitySaveV261=(pid,wi)=>{
     const p=program(pid),w=p?.weeks?.[Number(wi)];if(!p||!w)return;let lo=N(D.getElementById('pi261Min')?.value),hi=N(D.getElementById('pi261Max')?.value);
     if(lo==null&&hi==null){delete w.intensityMin;delete w.intensityMax;w.useIntensity=false}else{if(lo==null)lo=hi;if(hi==null)hi=lo;lo=clamp(lo,40,110);hi=clamp(hi,40,110);w.intensityMin=Math.min(lo,hi);w.intensityMax=Math.max(lo,hi);w.useIntensity=D.getElementById('pi261Use')?.checked!==false}
