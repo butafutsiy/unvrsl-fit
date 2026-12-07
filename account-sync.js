@@ -175,6 +175,7 @@
       let completed=false;
       try{
         st=workoutStore.activateAccount(st,user.id,meta().lastUserId,{persist:false});workoutStore.restore(st,user.id);
+        const beforeMergeSignature=stateSignature(st);
         const [stateRes,structured]=await Promise.all([
           c.client.from('user_app_state').select('state,client_updated_at,updated_at,device_id').eq('user_id',user.id).maybeSingle(),
           fetchStructuredCloud(c,user,force)
@@ -214,7 +215,7 @@
         try{
           const sameVisibleWorkout=!!visibleWorkoutId&&
             document.querySelector('#start.active')&&String(st.current?.id||'')===visibleWorkoutId;
-          if(!sameVisibleWorkout&&(!stateRes.data||mergedSignature!==remoteSignature||localRevision>sentRevision))render();
+          if(!sameVisibleWorkout&&(beforeMergeSignature!==mergedSignature||localRevision>sentRevision))render();
           if(document.querySelector('#programs.active'))window.trainerProgramsPage?.();
         }catch(e){console.warn('Account UI refresh',e)}
         return true;
