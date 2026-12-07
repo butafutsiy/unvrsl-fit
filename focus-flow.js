@@ -13,10 +13,10 @@
       const items=block.items||[],rounds=Math.max(1,Math.min(20,Number(block.rounds)||3));
       return items.map((item,pos)=>{
         const settings=block.itemSettings?.[pos]||{},reps=Math.max(1,Number(settings.r)||10),weight=Number(settings.w)||0;
-        const rest=pos===items.length-1?Number(block.rest)||0:Number(block.betweenRest)||0;
+        const transition=seconds(settings.transitionSec??block.betweenRest,0),rest=pos===items.length-1?seconds(block.rest,0):transition;
         return {...item,id:`${block.id||bi}:${pos}`,method:'STANDARD',
           superGroup:`super:${block.id||bi}`,superPos:pos,superSize:items.length,
-          transitionSec:Number(block.betweenRest)||0,afterGroupRestSec:Number(block.rest)||0,
+          transitionSec:transition,afterGroupRestSec:seconds(block.rest,0),
           weightMode:block.weightMode==='auto'?'auto':weight>0?'manual':'auto',
           reps:{mode:'manual',min:reps,max:reps},rpe:block.rpe||8,
           effortSourceMode:'manual',restMode:'manual',restMin:rest,restMax:rest,rest,
@@ -57,7 +57,7 @@
       if(following?.group===row.group&&following.blockStart===row.blockStart&&following.round===row.round)
         return {seconds:seconds(e.transitionSec??e.transitionLabel,0),kind:'transition',label:'Переход внутри связки'};
       const last=session.ex[row.blockEnd];
-      return {seconds:seconds(last.afterGroupRestSec??last.afterGroupRestLabel,last.rest||0),kind:'round',label:'Отдых после связки'};
+      return {seconds:seconds(last.afterGroupRestSec??last.afterGroupRestLabel,last.rest||0),kind:'round',label:'Отдых после круга'};
     }
     return {seconds:seconds(s.restSeconds??s.rest??e.rest),kind:'set',label:'Отдых между подходами'};
   }
