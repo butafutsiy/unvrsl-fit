@@ -66,6 +66,7 @@
 
   const F=v=>Number.isFinite(Number(v))?Number(v).toLocaleString('ru-RU',{maximumFractionDigits:1}):'—';
   const filter={group:'all'}, selected=new Map(), modes=new Map(), equipmentViews=new Map();
+  let expandedKey=null, searchQuery='';
   const token=x=>encodeURIComponent(x).replace(/'/g,'%27');
   function series(){const sessions=typeof W.unvrslStatsSessions254==='function'?W.unvrslStatsSessions254():(st.sessions||[]);return W.StrengthAnalytics.build(sessions,workoutRegistry,st.bw||[],WorkoutDomain,{...filter,deleted:st.deletedSessionIds||[],equipmentProfiles:st.equipmentProfiles||{}})}
   const families=()=>W.StrengthAnalytics.families(series());
@@ -73,8 +74,46 @@
   const units=x=>x.type==='per_dumbbell'?'На одну гантель':x.type==='per_side'?'На одну сторону':x.type==='bodyweight_added'?'Дополнительный вес':x.type==='bodyweight_assisted'?'Вес помощи':x.type==='bodyweight_only'?'Без дополнительного веса':'Вес снаряда';
   const dateLabel=d=>String(d).slice(8,10)+'.'+String(d).slice(5,7);
   function delta(x){return x.growth==null?'Мало данных':`${x.growth>0?'+':''}${F(x.growth)}%`}
-  function row(x){if(x.variants)return familyRow(x);return `<article class="strength-exercise strength-offline-card"><div class="strength-card-head"><div><div class="strength-item-title">${E(displayName(x.base))}</div><div class="strength-item-meta">${E(x.equipmentName||units(x))} · ${x.workouts} трен.</div><div class="strength-result">Последний: ${F(x.last.maxWeight)} кг × ${F(x.last.maxReps)}</div><div class="strength-item-meta">Макс. вес за всю историю: ${F(x.bestWeight)} кг</div></div><div class="strength-delta ${x.growth>0?'up':''}">${delta(x)}<small>расч. 1ПМ</small></div></div><div class="strength-expanded" data-strength-key="${E(x.key)}">${detail(x)}</div></article>`}
-  function overview(){W.requestAnimationFrame?.(()=>document.querySelectorAll('[data-strength-key]').forEach(focusChart));const rows=families(),comparable=rows.filter(x=>x.growth!=null),sets=rows.reduce((a,x)=>a+x.sets,0),sessions=new Set(rows.flatMap(x=>x.points.map(p=>p.id))).size;return `<div class="card strength-overview"><div class="title">Силовой прогресс</div><div class="muted small">Все выполненные рабочие подходы за всю историю</div><div class="strength-filters strength-groups" aria-label="Мышечные группы">${W.StrengthAnalytics.groups.map(([v,l])=>`<button type="button" aria-pressed="${filter.group===v}" onclick="strengthFilter('group','${v}')">${l}</button>`).join('')}</div><div class="strength-summary"><div class="metric"><span>Занятий</span><b>${sessions}</b></div><div class="metric"><span>Подходов</span><b>${sets}</b></div><div class="metric"><span>С прогрессом</span><b>${comparable.filter(x=>x.growth>0).length} из ${comparable.length}</b></div></div><div class="muted small strength-caption">Рост 1ПМ: лучшая оценка последней тренировки к первой. График включает разгрузки, но актуальный 1ПМ, TM и исторический средний пригодных рабочих подходов их исключают. Для разного оборудования общий рост считается в процентах внутри каждого тренажёра.</div>${rows.length?`<div class="strength-list">${rows.map(row).join('')}</div>`:'<div class="strength-empty">В этой группе нет выполненных подходов.</div>'}</div>`}
+  function row(x){
+    const open=expandedKey===x.key, variants=x.variants;
+    const meta=variants?variants.length+' вар. оборудования':x.equipmentName||units(x);
+    return `<article class="strength-exercise strength-accordion${open?' is-open':''}" data-strength-row="${E(x.key)}">
+      <button type="button" class="strength-accordion-head" aria-expanded="${open}" onclick="strengthToggle('${token(x.key)}',this)">
+        <span class="strength-accordion-main"><span class="strength-item-title">${E(displayName(x.base))}</span><span class="strength-item-meta">${E(meta)} · ${x.workouts} трен.</span><span class="strength-accordion-last">${F(x.last.maxWeight)} кг × ${F(x.last.maxReps)}</span></span>
+        <span class="strength-accordion-end"><span class="strength-delta ${x.growth>0?'up':x.growth<0?'down':''}">${delta(x)}</span><span class="strength-accordion-chevron" aria-hidden="true">⌄</span></span>
+      </button>
+      <div class="strength-accordion-body" ${open?'':'hidden'}>${open?`<div class="strength-expanded" data-strength-key="${E(x.key)}">${detail(x)}</div>`:''}</div>
+    </article>`;
+  }
+  const normalizedSearch=v=>String(v||'').toLocaleLowerCase('ru').replace(/ё/g,'е').trim();
+  function visibleRows(rows){const q=normalizedSearch(searchQuery);return q?rows.filter(x=>normalizedSearch(displayName(x.base)+' '+(x.equipmentName||'')+' '+(x.variants||[]).map(v=>v.equipmentName||'').join(' ')).includes(q)):rows}
+  function listHtml(rows){const visible=visibleRows(rows);return visible.length?visible.map(row).join(''):'<div class="strength-empty">'+(searchQuery?'Ничего не найдено. Попробуй другое название.':'В этой группе нет выполненных подходов.')+'</div>'}
+  function overview(){
+    W.requestAnimationFrame?.(()=>document.querySelectorAll('.strength-accordion.is-open [data-strength-key]').forEach(focusChart));
+    const rows=families(),comparable=rows.filter(x=>x.growth!=null),sets=rows.reduce((a,x)=>a+x.sets,0),sessions=new Set(rows.flatMap(x=>x.points.map(p=>p.id))).size;
+    return `<div class="card strength-overview"><div class="title">Силовой прогресс</div><div class="muted small">Все выполненные рабочие подходы за всю историю</div>
+    <div class="strength-filters strength-groups" aria-label="Мышечные группы">${W.StrengthAnalytics.groups.map(([v,l])=>`<button type="button" aria-pressed="${filter.group===v}" onclick="strengthFilter('group','${v}')">${l}</button>`).join('')}</div>
+    <div class="strength-summary"><div class="metric"><span>Занятий</span><b>${sessions}</b></div><div class="metric"><span>Подходов</span><b>${sets}</b></div><div class="metric"><span>С прогрессом</span><b>${comparable.filter(x=>x.growth>0).length} из ${comparable.length}</b></div></div>
+    <details class="strength-overview-help"><summary>Как считается прогресс</summary><div class="muted small strength-caption">Рост 1ПМ: лучшая оценка последней тренировки к первой. График включает разгрузки, но актуальный 1ПМ, TM и исторический средний пригодных рабочих подходов их исключают. Для разного оборудования общий рост считается в процентах внутри каждого тренажёра.</div></details>
+    <div class="strength-list-heading"><b>Упражнения</b><span data-strength-count>${visibleRows(rows).length} из ${rows.length}</span></div>
+    <div class="strength-search"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input type="search" aria-label="Поиск упражнения" placeholder="Найти упражнение" value="${E(searchQuery)}" oninput="strengthSearch(this.value)"></div>
+    <div class="strength-list" data-strength-list>${listHtml(rows)}</div></div>`;
+  }
+  W.strengthSearch=function(value){
+    searchQuery=String(value||'');expandedKey=null;
+    const host=document.querySelector('.strength-overview');if(!host)return;
+    const rows=families(),list=host.querySelector('[data-strength-list]'),count=host.querySelector('[data-strength-count]');
+    if(list)list.innerHTML=listHtml(rows);if(count)count.textContent=visibleRows(rows).length+' из '+rows.length;
+  };
+  W.strengthToggle=function(encoded,button){
+    const key=decodeURIComponent(encoded),host=button?.closest('.strength-overview'),row=button?.closest('[data-strength-row]');if(!host||!row)return;
+    const wasOpen=expandedKey===key;const x=wasOpen?null:families().find(v=>v.key===key);if(!wasOpen&&!x)return;
+    host.querySelectorAll('.strength-accordion.is-open').forEach(el=>{el.classList.remove('is-open');el.querySelector('.strength-accordion-head')?.setAttribute('aria-expanded','false');const body=el.querySelector('.strength-accordion-body');if(body){body.hidden=true;body.innerHTML=''}});
+    expandedKey=wasOpen?null:key;if(wasOpen)return;
+    const body=row.querySelector('.strength-accordion-body');if(!body)return;
+    row.classList.add('is-open');button.setAttribute('aria-expanded','true');body.hidden=false;body.innerHTML=`<div class="strength-expanded" data-strength-key="${E(x.key)}">${detail(x)}</div>`;
+    W.requestAnimationFrame?.(()=>{body.querySelectorAll('[data-strength-key]').forEach(focusChart);const rect=button.getBoundingClientRect(),top=document.querySelector('.topbar')?.getBoundingClientRect().bottom||0;if(rect.top<top+8)button.scrollIntoView({block:'start',behavior:'instant'})});
+  };
   function strengthSummaryHtml(x){
     const rolling=x.currentStrength||{},historical=x.historicalWorkingMean;
     const number=v=>v!=null?F(v)+' кг':'—';
@@ -129,9 +168,6 @@
     const view=equipmentViews.get(x.key)||'all';
     return `<label class="strength-equipment-picker">Оборудование <select aria-label="Оборудование в статистике" onchange="strengthEquipment('${token(x.key)}',this.value)"><option value="all" ${view==='all'?'selected':''}>Все · ${x.workouts} трен.</option>${x.variants.map(v=>`<option value="${E(v.key)}" ${view===v.key?'selected':''}>${E(v.equipmentName)} · ${v.workouts} трен.</option>`).join('')}</select></label>`;
   }
-  function familyRow(x){
-    return `<article class="strength-exercise strength-offline-card"><div class="strength-card-head"><div><div class="strength-item-title">${E(displayName(x.base))}</div><div class="strength-item-meta">${x.variants.length} варианта оборудования · ${x.workouts} трен.</div><div class="strength-result">Последний: ${F(x.last.maxWeight)} кг × ${F(x.last.maxReps)}</div><div class="strength-item-meta">${E(x.last.equipmentName)}</div></div><div class="strength-delta ${x.growth>0?'up':''}">${delta(x)}<small>средний рост</small></div></div><div class="strength-expanded" data-strength-key="${E(x.key)}">${familyDetail(x)}</div></article>`;
-  }
   function familyDetail(x){
     const controls=equipmentControls(x),variant=x.variants.find(v=>v.key===equipmentViews.get(x.key));
     if(variant)return controls+`<div data-strength-key="${E(variant.key)}">${detail(variant)}</div>`;
@@ -144,7 +180,7 @@
 
   function refreshDetail(key){const x=findSeries(key);if(!x)return;document.querySelectorAll('[data-strength-key]').forEach(el=>{if(el.dataset.strengthKey!==key)return;const scroll=el.querySelector('.strength-chart-scroll')?.scrollLeft||0,records=el.querySelector('.strength-records')?.scrollLeft||0,history=el.querySelector('.strength-history')?.open,help=el.querySelector('.strength-help')?.open;el.innerHTML=detail(x);el.querySelector('.strength-chart-scroll')?.scrollTo({left:scroll});el.querySelector('.strength-records')?.scrollTo({left:records});if(el.querySelector('.strength-history'))el.querySelector('.strength-history').open=!!history;if(el.querySelector('.strength-help'))el.querySelector('.strength-help').open=!!help;focusChart(el)})}
   W.strengthMode=function(encoded,mode){if(!['weight','e1','both'].includes(mode))return;const key=decodeURIComponent(encoded);modes.set(key,mode);refreshDetail(key)};
-  W.strengthFilter=function(key,value){if(key!=='group'||!W.StrengthAnalytics.groups.some(x=>x[0]===value))return;filter[key]=value;selected.clear();const host=document.querySelector('.strength-overview');if(host)host.outerHTML=overview()};
+  W.strengthFilter=function(key,value){if(key!=='group'||!W.StrengthAnalytics.groups.some(x=>x[0]===value))return;filter[key]=value;expandedKey=null;searchQuery='';selected.clear();const host=document.querySelector('.strength-overview');if(host)host.outerHTML=overview()};
   W.strengthSelect=function(encoded,index){const key=decodeURIComponent(encoded),x=findSeries(key);if(!x||!Number.isInteger(index)||index<0||index>=x.points.length)return;selected.set(key,index);refreshDetail(key)};
   W.profileAgeFromBirth=ageFromBirth;W.profileSexLabel=sexLabel;W.profileExerciseSeries=series;W.profileStrengthOverviewHtml=overview;
   try{profileAgeFromBirth=ageFromBirth;profileSexLabel=sexLabel;profileExerciseSeries=series;profileStrengthOverviewHtml=overview}catch(_){}
