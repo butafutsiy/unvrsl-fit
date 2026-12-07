@@ -107,3 +107,41 @@ html body #sheet .wp-cycle-details[open]>summary i{transform:rotate(180deg)}
 html body #sheet .wp-cycle-content{padding-top:8px}
 html body #sheet .wp-cycle-content .btn{min-height:44px;font-size:13px!important;overflow-wrap:normal;word-break:normal}
 @media(max-width:350px){html body #sheet .wp-week-actions{grid-template-columns:repeat(2,minmax(0,1fr))}html body #sheet .wp-week-actions>.btn:last-child{grid-column:1/-1}}
+
+/* Compact program creation and cycle configuration. */
+html body #sheet .np-setup{display:grid;gap:12px;min-width:0;max-width:100%}
+html body #sheet .np-section{background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:12px;min-width:0;box-shadow:none}
+html body #sheet .np-section h3{margin:0 0 10px;font-size:15px;line-height:1.35;color:var(--text)}
+html body #sheet .np-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+html body #sheet .np-wide{grid-column:1/-1}
+html body #sheet .np-setup .field,html body #sheet .np-name{min-width:0;max-width:100%;margin:0!important}
+html body #sheet .np-name{margin-bottom:12px!important}
+html body #sheet .np-setup .field label,html body #sheet .np-name label{font-size:12px!important;line-height:1.35;margin-bottom:5px}
+html body #sheet .np-setup input:not([type=checkbox]),html body #sheet .np-setup select,html body #sheet .np-name input{box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important;min-height:44px!important;height:44px!important;padding:8px 10px!important;font-size:16px!important;line-height:1.25!important;background:var(--panel)!important}
+html body #sheet .np-setup input[type=date]{display:block!important;appearance:none;-webkit-appearance:none;text-align:left!important}
+html body #sheet .np-setup input[type=date]::-webkit-date-and-time-value{text-align:left;min-width:0}
+html body #sheet .np-setup input[type=date]::-webkit-datetime-edit{padding:0;min-width:0}
+html body #sheet .np-setup [hidden]{display:none!important}
+html body #sheet .np-duration,html body #sheet .np-help{font-size:12px;line-height:1.45;color:var(--muted);margin:9px 0 0;overflow-wrap:break-word}
+html body #sheet .np-mode{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+html body #sheet .np-mode button{min-height:40px;border:0;border-radius:9px;background:transparent;color:var(--text);font:inherit;font-size:14px;font-weight:650;cursor:pointer}
+html body #sheet .np-mode button[aria-pressed=true]{background:var(--action)!important;color:var(--action-text)!important;-webkit-text-fill-color:var(--action-text)!important}
+html body #sheet .np-test{display:flex!important;align-items:center!important;justify-content:space-between;gap:10px;margin:12px 0 0;padding:10px 0;border-top:1px solid var(--line);color:var(--text)}
+html body #sheet .np-test>span{display:grid;gap:4px;min-width:0;font-size:13px}
+html body #sheet .np-test small{font-size:11px;color:var(--muted)}
+html body #sheet .np-test input[type=checkbox]{appearance:auto!important;-webkit-appearance:auto!important;flex:0 0 24px;width:24px!important;height:24px!important;min-height:0!important;margin:0!important;accent-color:var(--action)!important}
+html body #sheet .np-phase-heading{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:12px;font-size:13px}
+html body #sheet .np-phase-heading .btn{min-height:36px;font-size:12px}
+html body #sheet .np-phase-list{display:grid;gap:0;min-width:0;margin-top:5px}
+html body #sheet .np-phase-row{display:grid;grid-template-columns:29px minmax(0,1fr) auto;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--line);font-size:12px;min-width:0}
+html body #sheet .np-phase-row:last-child{border-bottom:0}
+html body #sheet .np-phase-row select{font-size:14px!important;padding-inline:6px!important}
+html body #sheet .np-phase-row>span:not(.np-phase-pct){overflow-wrap:break-word;min-width:0}
+html body #sheet .np-phase-pct{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--accent-ink);font-weight:650;font-size:11px}
+html body #sheet .np-preview{margin-top:5px}
+html body #sheet .np-preview>summary,html body #sheet .np-optional>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;min-height:40px;font-size:13px;font-weight:650}
+html body #sheet .np-preview>summary::-webkit-details-marker,html body #sheet .np-optional>summary::-webkit-details-marker{display:none}
+html body #sheet .np-preview[open]>summary>span,html body #sheet .np-optional[open]>summary>span{transform:rotate(180deg)}
+html body #sheet .np-optional[open] .field{margin-top:9px!important}
+html body #sheet .np-submit{margin-top:14px!important;min-height:48px!important;box-shadow:none!important}
+@media(max-width:350px){html body #sheet .np-section{padding:9px}html body #sheet .np-phase-row{gap:4px;grid-template-columns:25px minmax(0,1fr) auto}html body #sheet .np-phase-row select{font-size:12px!important}}
