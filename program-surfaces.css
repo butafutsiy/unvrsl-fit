@@ -52,3 +52,44 @@ html body #modal .program-ex .mini-actions>button{display:flex;align-items:cente
 html body #modal .program-ex>.row>.program-ex-edit-actions{flex:1 0 100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 html body #modal .program-ex-edit-actions>.btn{width:100%;min-height:44px}
 html body .program-card-footer:has(.program-more[open]){display:grid;grid-template-columns:minmax(0,1fr);align-items:start}
+
+/* Week profile: readable overview, progressive disclosure, original input IDs. */
+html body #sheet .pi261-week{padding:14px!important;background:var(--panel2)!important;border-color:var(--line)!important;box-shadow:none!important}
+html body #sheet .pi261-week .pi261-week-title{font-size:16px}
+html body #sheet .pi261-week .pi261-band{color:var(--accent-ink)!important;font-size:13px}
+html body #sheet .wp-focus{font-size:12px;color:var(--muted);margin:7px 0 12px;line-height:1.4;overflow-wrap:break-word}
+html body #sheet .wp-overview{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px;font-variant-numeric:tabular-nums}
+html body #sheet .wp-overview th,html body #sheet .wp-overview td{padding:9px 5px;border-bottom:1px solid var(--line);text-align:center;line-height:1.25;overflow-wrap:normal}
+html body #sheet .wp-overview th:first-child{width:42%;text-align:left;padding-left:0;color:var(--muted);font-weight:500}
+html body #sheet .wp-overview thead th{font-weight:750;color:var(--text);font-size:12px}
+html body #sheet .wp-overview td{font-weight:650;color:var(--text)}
+html body #sheet .wp-tempo{display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:10px 0 4px;color:var(--muted)}
+html body #sheet .wp-tempo b{color:var(--text)}
+html body #sheet .wp-edit{margin-top:9px}
+html body #sheet .wp-edit>summary,html body #sheet .wp-section>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:7px;min-height:44px;cursor:pointer;line-height:1.35;font-size:13px;font-weight:650;word-break:normal;overflow-wrap:normal}
+html body #sheet .wp-edit>summary::-webkit-details-marker,html body #sheet .wp-section>summary::-webkit-details-marker{display:none}
+html body #sheet .wp-edit>summary{padding:8px 12px;background:var(--action);color:var(--action-text)!important;border-radius:12px}
+html body #sheet .wp-edit>summary>span,html body #sheet .wp-section>summary>span:last-child,html body #sheet .wp-section>summary>i{flex:none;font-style:normal}
+html body #sheet .wp-edit[open]>summary>span,html body #sheet .wp-section[open]>summary>span:last-child,html body #sheet .wp-section[open]>summary>i{transform:rotate(180deg)}
+html body #sheet .wp-edit-content{padding-top:10px}
+html body #sheet .wp-section{margin:0 0 7px!important;padding:0 10px!important;border:1px solid var(--line)!important;border-radius:12px!important;background:var(--panel)!important}
+html body #sheet .wp-section[open]{padding-bottom:10px!important}
+html body #sheet .wp-section>summary{margin:0!important;color:var(--text)}
+html body #sheet .wp-section .field{margin:8px 0 0!important;min-width:0}
+html body #sheet .wp-section .field label{font-size:12px!important;line-height:1.35;min-height:0}
+html body #sheet .wp-section .field input{height:44px!important;min-height:44px!important;font-size:16px!important;padding:8px 10px!important}
+html body #sheet .wp-section .wr264-grid,html body #sheet .wp-section .wrg268-grid,html body #sheet .wp-section .pi261-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:3px}
+html body #sheet .wp-section .wr264-head{margin:6px 0 2px}
+html body #sheet .wp-section .wr264-rir,html body #sheet .wp-section .wrg268-head span{color:var(--accent-ink)!important}
+html body #sheet .wp-section .wr264-help,html body #sheet .wp-section .wrg268-help,html body #sheet .pi261-note{color:var(--muted)!important}
+html body #sheet .wp-section .wrg268-head{font-size:12px}
+html body #sheet .wp-section .wrg268-head span{margin-left:auto;font-size:10px;white-space:normal;text-align:right}
+html body #sheet .pi261-week .wr264-box{border:0!important;padding:0!important;margin:0!important}
+html body #sheet .pi261-week .pi261-toggle{border-color:var(--line)!important;padding:9px 0;margin-top:5px;font-size:13px}
+html body #sheet .pi261-week .pi261-toggle .muted{font-size:11px;line-height:1.35}
+html body #sheet .pi261-week .pi261-preset{min-height:34px;padding:7px 9px!important;border-color:var(--line)!important;background:var(--panel2)!important;color:var(--text)!important}
+html body #sheet .pi261-week .pi261-preset[aria-pressed=true]{background:var(--action)!important;color:var(--action-text)!important;-webkit-text-fill-color:var(--action-text)!important;border-color:var(--action)!important}
+html body #sheet .wp-reset .wr264-actions{grid-template-columns:1fr!important;gap:6px}
+html body #sheet .wp-reset .btn{min-height:44px!important;font-size:13px!important;word-break:normal!important;overflow-wrap:normal!important;white-space:normal}
+html body #sheet .wp-edit-content>button.btn.primary{box-shadow:none!important;min-height:46px;font-size:14px!important}
+@media(max-width:350px){html body #sheet .wp-overview{font-size:11px}html body #sheet .pi261-week{padding:10px!important}html body #sheet .wp-section{padding-inline:7px!important}}
