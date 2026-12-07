@@ -7,10 +7,11 @@ function authFriendlyError(error,email){const code=String(error?.code||'').toLow
 window.cloudSendMagic=async function(){
  const email=$('#cloudEmail')?.value.trim();if(!email)return toast('Введи почту');
  const left=authCooldownLeft(email);if(left>0)return modal(`<div class="sheet-grabber"></div><h2>Проверь почту</h2><div class="muted">Запрос уже отправлен. Повторная отправка будет доступна примерно через ${left} сек. Используй самое новое письмо.</div><button class="btn full" style="margin-top:18px" onclick="cloudAccountSheet()">Назад</button>`);
+ const redirect=location.origin+location.pathname+(cloud.invite?`?invite=${encodeURIComponent(cloud.invite)}`:'');
+ const options=window.unvrslLegalOtpOptions(redirect);if(!options)return;
  const btn=$('#sheet button.btn.primary');if(btn){btn.disabled=true;btn.textContent='Отправляю…';btn.style.opacity='.65'}
  try{
-  const redirect=location.origin+location.pathname+(cloud.invite?`?invite=${encodeURIComponent(cloud.invite)}`:'');
-  const {error}=await cloud.client.auth.signInWithOtp({email,options:{emailRedirectTo:redirect}});
+  const {error}=await cloud.client.auth.signInWithOtp({email,options});
   if(error){if(authFriendlyError(error,email))return;return modal(`<div class="sheet-grabber"></div><h2>Не удалось отправить письмо</h2><div class="muted">${esc(error.message||'Попробуй ещё раз позже.')}</div><button class="btn full" style="margin-top:18px" onclick="cloudAccountSheet()">Назад</button>`)}
   authRememberSend(email);
   modal(`<div class="sheet-grabber"></div><h2>Проверь почту</h2><div class="muted">Ссылка для входа отправлена. Открывай только самое новое письмо — ссылка одноразовая.</div><div class="card" style="margin-top:16px"><b>${esc(email)}</b><div class="muted small" style="margin-top:5px">Если письма нет, проверь папку «Спам».</div></div><button class="btn full" onclick="cloudAccountSheet()">Назад</button>`)

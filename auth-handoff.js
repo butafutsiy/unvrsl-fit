@@ -47,10 +47,10 @@ function authHandoffWatchRedirect(){let tries=0;const t=setInterval(async()=>{tr
 window.cloudSendMagic=async function(){
  const email=$('#cloudEmail')?.value.trim();if(!email)return toast('Введи почту');
  const left=typeof authCooldownLeft==='function'?authCooldownLeft(email):0;if(left>0)return modal(`<div class="sheet-grabber"></div><h2>Проверь почту</h2><div class="muted">Запрос уже отправлен. Повторная отправка будет доступна примерно через ${left} сек. Используй самое новое письмо.</div><button class="btn full" style="margin-top:18px" onclick="cloudAccountSheet()">Назад</button>`);
- const btn=$('#sheet button.btn.primary');if(btn){btn.disabled=true;btn.textContent='Отправляю…';btn.style.opacity='.65'}
- const secret=authHandoffRandom();authHandoffWrite({secret,email,created:Date.now(),invite:cloud.invite||null});
+ const secret=authHandoffRandom();const options=window.unvrslLegalOtpOptions(authHandoffRedirect(secret));if(!options)return;
+ const btn=$('#sheet button.btn.primary');if(btn){btn.disabled=true;btn.textContent='Отправляю…';btn.style.opacity='.65'}authHandoffWrite({secret,email,created:Date.now(),invite:cloud.invite||null});
  try{
-  const {error}=await cloud.client.auth.signInWithOtp({email,options:{emailRedirectTo:authHandoffRedirect(secret)}});
+  const {error}=await cloud.client.auth.signInWithOtp({email,options});
   if(error){if(typeof cloudMarkDegraded==='function'&&(error?.status>=500||String(error?.message||'').toLowerCase().includes('jwt')))cloudMarkDegraded(error);authHandoffClear();if(typeof authFriendlyError==='function'&&authFriendlyError(error,email))return;return modal(`<div class="sheet-grabber"></div><h2>Не удалось отправить письмо</h2><div class="muted">${esc(error.message||'Попробуй ещё раз позже.')}</div><button class="btn full" style="margin-top:18px" onclick="cloudAccountSheet()">Назад</button>`)}
   if(typeof authRememberSend==='function')authRememberSend(email);authHandoffStart();
   modal(`<div class="sheet-grabber"></div><h2>Проверь почту</h2><div class="muted">Открой самое новое письмо и нажми ссылку. Даже если она откроется в Safari, это окно UNVRSL FIT само подхватит вход.</div><div class="card" style="margin-top:16px"><b>${esc(email)}</b><div class="muted small" style="margin-top:5px">После подтверждения приложение предложит сразу создать пароль для дальнейшего входа без писем.</div></div><button class="btn primary full" onclick="authHandoffManualCheck()">Проверить вход</button><button class="btn full" style="margin-top:10px" onclick="cloudAccountSheet()">Назад</button>`)
