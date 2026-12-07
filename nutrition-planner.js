@@ -382,7 +382,7 @@
 
   function boot(){
     if(!D||W.__unvrslNutritionPlannerV311)return;W.__unvrslNutritionPlannerV311=true;
-    W.chooseNutritionProtocolV480=function(key){try{W.UNVRSLMealUI.selectProtocol(key,state()?.nutritionPlannerV311?.result);const out=D.getElementById('np311Result');if(out)out.innerHTML=resultHtml(state()?.nutritionPlannerV311?.result);W.toast?.('Протокол выбран')}catch(error){W.toast?.(error.message)}};
+    W.chooseNutritionProtocolV480=function(key){try{W.UNVRSLMealUI.selectProtocol(key,state()?.nutritionPlannerV311?.result);activeGoal=key;const out=D.getElementById('np311Result');if(out)out.innerHTML=resultHtml(state()?.nutritionPlannerV311?.result);W.toast?.('Протокол выбран')}catch(error){W.toast?.(error.message)}};
     W.openNutritionPlannerV311=open;W.calculateNutritionPlannerV311=run;W.refreshNutritionActivityV312=refreshActivityPreview;
     W.selectNutritionGoalV600=function(key){if(!GOALS[key])return;activeGoal=key;const out=D.getElementById('np311Result');if(out)out.innerHTML=resultHtml(livePreview);};
     W.saveAndApplyNutritionGoalV600=function(){const result=run();if(result)W.chooseNutritionProtocolV480(activeGoal);};
