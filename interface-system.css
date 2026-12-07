@@ -167,3 +167,65 @@ html[data-theme="light"] body #stats #anatomeMuscleCard .anatome-local-side path
  html body #stats #anatomeMuscleCard .anatome-head>div:first-child{flex-basis:100%}
  html body #stats #anatomeMuscleCard .anatome-seg{margin-left:0}
 }
+
+/* Unified appearance roles: user accent, semantic status, neutral surfaces. */
+:root{
+ --accent-soft:color-mix(in srgb,var(--accent) 10%,var(--panel));
+ --accent-border:color-mix(in srgb,var(--accent) 44%,var(--line));
+ --accent-ink:var(--accent);
+ --accent-contrast:var(--action-text);
+ --load-high:#ff453a;--goal:#ffd60a;--goal-ink:#ffd60a;
+ --chart-secondary:#64d2ff;
+}
+html[data-theme="light"]{
+ --accent-ink:var(--action);--goal:#b68a00;--goal-ink:#795a00;
+ --load-high:#c92b25;--chart-secondary:#17679e;
+}
+html[data-theme] body :is(.client-tabs button.on,.anatome-seg button.on,.sd2-seg button.on,.te200-rec-apply,.weekbtn.on,.mp-protocol-options button[aria-pressed="true"]){
+ background:var(--action)!important;color:var(--action-text)!important;border-color:var(--action)!important;
+ -webkit-text-fill-color:var(--action-text)!important;
+}
+html[data-theme] body #clients .client-tabs button.on,
+html[data-theme] body #home .sd2-seg button.on{
+ background:var(--action)!important;color:var(--action-text)!important;
+}
+html[data-theme] body #home :is(.bw190-chip.on,.bw190-point-info){
+ background:var(--accent-soft)!important;border-color:var(--accent)!important;
+}
+html[data-theme] body #home :is(.bw190-chip.on,.bw190-point-info) b{color:var(--accent-ink)!important}
+html[data-theme] body :is(.start-program-choice.on,.client-program-choice.on,.spv335-record.on,.ofp-point-chip.on,.oss345-selected,.builtin-load-v296-cell){
+ background:var(--accent-soft)!important;border-color:var(--accent-border)!important;
+}
+html[data-theme] body .spv335-modes button.on{
+ background:var(--action)!important;color:var(--action-text)!important;box-shadow:none!important;
+}
+html[data-theme] body .spv335-source.trainer{background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent-ink)}
+html[data-theme] body .spv335-focus{background:var(--accent-soft)!important;border-color:var(--accent-border)!important}
+html[data-theme] body :is(.spv335-focus-e1rm,.spv335-record b,.spv335-history article blockquote){color:var(--muted)!important}
+html[data-theme] body :is(.spv335-focus-date,.spv335-history summary::after,.catalog394-max b,.te410-week){color:var(--accent-ink)!important}
+html[data-theme] body .spv335-line-weight{stroke:var(--accent)!important}
+html[data-theme] body .spv335-line-e1rm{stroke:var(--chart-secondary)!important}
+html[data-theme] body .spv335-marker.weight .spv335-dot{fill:var(--accent)!important}
+html[data-theme] body .spv335-marker.e1rm .spv335-dot{fill:var(--chart-secondary)!important}
+html[data-theme] body .spv335-marker.is-selected .spv335-dot{fill:var(--panel)!important;stroke:var(--accent)!important}
+html[data-theme] body .spv335-legend i{background:var(--accent)!important}
+html[data-theme] body .spv335-legend i.e1{background:transparent!important;border-color:var(--chart-secondary)!important}
+html[data-theme] body .spv335-pill rect{fill:var(--action)!important;stroke:var(--accent-border)!important}
+html[data-theme] body .spv335-pill text{fill:var(--action-text)!important}
+html[data-theme] body .strength-marker:not(.e1) .strength-value-pill text{fill:var(--action-text)!important}
+html[data-theme] body .ofp-measure-tabs button.on{background:var(--accent-soft)!important;color:var(--accent-ink)!important}
+html[data-theme] body .ofp-graph-point.on .ofp-point-pill,
+html[data-theme] body .ofp-graph-point:focus .ofp-point-pill{fill:var(--action)!important}
+html[data-theme] body .ofp-graph-point.on .ofp-point-pill+text,
+html[data-theme] body .ofp-graph-point:focus .ofp-point-pill+text{fill:var(--action-text)!important}
+html[data-theme] body #stats .sd2-metric-icon:not(.streak){color:var(--accent-ink)!important}
+html[data-theme] body #stats .sd2-metric-icon.streak{color:var(--load-high)!important}
+html[data-theme] body #stats .sd2-up{color:var(--success)!important}
+html[data-theme] body #stats .sd2-down{color:var(--warning)!important}
+html[data-theme] body #home :is(.bw190-goal,.bw190-goal-label,.sd2-goal,.sd2-goal-note){color:var(--goal-ink)!important}
+html[data-theme] body #home :is(.bw190-goal-line,.bw190-target-line){stroke:var(--goal)!important}
+html[data-theme] body #home :is(.bw190-goal-text,.bw190-target-label){fill:var(--goal-ink)!important}
+html[data-theme] body .pp-nutrition{--green:var(--accent)}
+html[data-theme] body .mp-public-modal .btn.primary{background:var(--action)!important;color:var(--action-text)!important}
+html[data-theme] body .mp-public-modal .mp-protocol-options button[aria-pressed="true"]{background:var(--accent-soft)!important;color:var(--accent-ink)!important;border-color:var(--accent-border)!important;-webkit-text-fill-color:var(--accent-ink)!important}
+html[data-theme] body #unvrsl-startup-v258 .u-progress i{background:var(--accent)!important;box-shadow:none!important}
