@@ -77,7 +77,7 @@
   }
   W.programWeekIntensityModeV607=syncIntensityMode;
   function injectWeekCard(){
-    style();const u=ui(),p=u?.pid?program(u.pid):null,wi=Number(u?.week)||0,w=p?.weeks?.[wi],sheet=D.getElementById('sheet'),bar=sheet?.querySelector('.weekbar');if(!p||!w||!bar)return;
+    style();const u=ui(),p=u?.pid?program(u.pid):null,wi=Number(u?.week)||0,w=p?.weeks?.[wi],sheet=D.getElementById('sheet'),bar=sheet?.querySelector('.weekbar');if(!p||!w||!bar)return;if(p.cycleOptions?.periodizationMode==='none'){sheet.querySelector('.pi261-week')?.remove();return;}
     const editorKey=`${String(p.id)}|${wi}`,existing=sheet.querySelector('.pi261-week');
     if(existing?.dataset?.editorKey===editorKey){syncIntensityMode();W.dispatchEvent?.(new CustomEvent('unvrsl:program-intensity-mounted',{detail:{key:editorKey}}));return existing}
     existing?.remove();const pct=weekBandPct(w),node=D.createElement('div');node.className='pi261-week';node.dataset.editorKey=editorKey;const lo=pct?.[0]??'',hi=pct?.[1]??'';
@@ -112,7 +112,7 @@
     style();let ok=false;
     try{
       if(typeof beginProgramDay==='function'&&!beginProgramDay.__pi261){const old=beginProgramDay,wrapped=function(pid,wi,di){const p=program(pid),w=p?.weeks?.[wi],d=w?.days?.[di];if(d)(d.ex||[]).forEach(e=>{const m=weightMode(e);e.weightMode=m});const r=old.apply(this,arguments);if(p&&w&&d){bindCurrentToProgram(p,w,d,Number(wi));[40,180,600].forEach(ms=>setTimeout(()=>recalc(true),ms))}return r};wrapped.__pi261=true;wrapped.__pi261Base=old;W.beginProgramDay=wrapped;beginProgramDay=wrapped;ok=true}
-      if(typeof addProgramWeek==='function'&&!addProgramWeek.__pi261){const old=addProgramWeek,wrapped=function(id){const p=program(id),prev=p?.weeks?.at?.(-1),b=weekBandPct(prev),use=prev?.useIntensity!==false,r=old.apply(this,arguments),nw=p?.weeks?.at?.(-1);if(nw&&b){nw.intensityMin=b[0];nw.intensityMax=b[1];nw.useIntensity=use;saveState()}return r};wrapped.__pi261=true;W.addProgramWeek=wrapped;addProgramWeek=wrapped;ok=true}
+      if(typeof addProgramWeek==='function'&&!addProgramWeek.__pi261){const old=addProgramWeek,wrapped=function(id){const p=program(id),prev=p?.weeks?.at?.(-1),b=weekBandPct(prev),use=prev?.useIntensity!==false,r=old.apply(this,arguments),nw=p?.weeks?.at?.(-1);if(nw&&p.cycleOptions?.periodizationMode!=='none'&&b){nw.intensityMin=b[0];nw.intensityMax=b[1];nw.useIntensity=use;saveState()}return r};wrapped.__pi261=true;W.addProgramWeek=wrapped;addProgramWeek=wrapped;ok=true}
       if(typeof cloneBuiltInCycle==='function'&&!cloneBuiltInCycle.__pi261){const old=cloneBuiltInCycle,wrapped=function(){const before=(state()?.programs||[]).length,r=old.apply(this,arguments),list=state()?.programs||[],p=list.length>before?list[list.length-1]:null;if(p)(p.weeks||[]).forEach((w,i)=>{const b=BUILTIN[i+1];if(b){w.intensityMin=b[0];w.intensityMax=b[1];w.useIntensity=true}});if(p)saveState();return r};wrapped.__pi261=true;W.cloneBuiltInCycle=wrapped;cloneBuiltInCycle=wrapped;ok=true}
     }catch(e){console.warn('program intensity UI v292 install',e)}return ok
   }
