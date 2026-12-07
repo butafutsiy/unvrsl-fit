@@ -103,6 +103,7 @@
     const {weeks,daysPerWeek=3,startDate,targetDate,testWeek=true,periodizationMode='auto',phaseSchedule,weekProfiles:manualProfiles,goal='',exercises=[],weekExercises}=options;
     if(weekExercises&&(!Array.isArray(weekExercises)||weekExercises.length!==weeks||weekExercises.some(x=>!Array.isArray(x))))throw new Error('Рецепты упражнений должны быть заданы для каждой недели');
     const roles=dayRoles(daysPerWeek),profiles=cycleProfiles(weeks,{testWeek,periodizationMode,phaseSchedule,weekProfiles:manualProfiles});
+    if(periodizationMode==='none')roles.fill('Middle');
     const parse=d=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(d||''))throw new Error('Укажи дату в формате ГГГГ-ММ-ДД');const x=Date.parse(d+'T12:00:00Z');if(!Number.isFinite(x)||new Date(x).toISOString().slice(0,10)!==d)throw new Error('Некорректная дата');return x;};
     const start=parse(startDate),end=targetDate?parse(targetDate):start+(weeks*7-1)*86400000;
     if(end<start+((weeks-1)*7+daysPerWeek-1)*86400000||end>start+(weeks*7-1)*86400000)throw new Error('Целевая дата должна попадать в последнюю неделю цикла');
