@@ -44,7 +44,16 @@
     // The existing calendar and plan actions remain available, with no fake statistics.
     const today=home.querySelector('.today-card');
     const existing=home.querySelector('.next-workout-card');
-    if(today)today.classList.add('ub-today');
+    if(today){
+     today.classList.add('ub-today');
+     const plus=today.querySelector('.plus');
+     if(plus){
+      if(!plus.hasAttribute('aria-label'))plus.setAttribute('aria-label','Тренировка на сегодня');
+      if(!today.querySelector('[data-ub-today-art]')){
+       const art=D.createElement('span');art.className='ub-today-art';art.dataset.ubTodayArt='1';art.setAttribute('aria-hidden','true');art.innerHTML=dumbbell;plus.before(art);
+      }
+     }
+    }
     if(existing)existing.classList.add('ub-today');
     if(active||(!today&&!existing)){
      if(!hero){hero=D.createElement('section');hero.dataset.ubHero='1';hero.className='ub-hero';home.prepend(hero)}

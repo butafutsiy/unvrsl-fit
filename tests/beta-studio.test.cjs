@@ -25,3 +25,5 @@ test('home Studio removes duplicate shortcuts and uses a padded dumbbell SVG',()
  assert.ok(source.includes('rotate(-25 110 80)'));
  assert.match(css,/\.ub-hero-art\{right:12px!important;top:50%!important/);
 });
+
+test('signed-in calendar keeps its action and gains a decorative dumbbell once',()=>{const source=fs.readFileSync('studio-ui.js','utf8'),css=fs.readFileSync('beta-basecoat.css','utf8');assert.ok(source.includes("if(!today.querySelector('[data-ub-today-art]'))"));assert.ok(source.includes('art.innerHTML=dumbbell;plus.before(art)'));assert.match(css,/button\.plus\{[^}]*flex:0 0 44px!important;width:44px!important;height:44px!important/);assert.match(css,/button\.plus::before\{width:19px!important;height:2px!important/);assert.match(css,/button\.plus::after\{width:2px!important;height:19px!important/)});
