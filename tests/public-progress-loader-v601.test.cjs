@@ -53,7 +53,7 @@ async function runScenario(primary,anonymous,{fastTimeout=false}={}){
 }
 
 test('client page starts its own loader before optional nutrition scripts',()=>{
-  const main=page.indexOf('<script src="public-progress.js?v=601"></script>');
+  const main=page.search(/<script src="public-progress\.js\?v=\d+"><\/script>/);
   const meals=page.indexOf('<script src="meal-engine.js');
   assert.ok(main>0&&meals>main);
   assert.match(page,/window\.__unvrslProgressFinish/);

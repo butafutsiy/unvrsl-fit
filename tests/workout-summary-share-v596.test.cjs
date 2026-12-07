@@ -64,7 +64,7 @@ test('normal completion always displays full statistics and all share layouts en
   assert.equal(state.current,null);
   assert.equal(calls.html.length,1);
   const html=calls.html[0];
-  for(const label of ['Тренировка завершена','Время','Упражнения','Рабочие подходы','Тоннаж','Средний RPE','Жим лёжа','Тяга блока','Поделиться результатом'])
+  for(const label of ['Тренировка завершена','Время','Упражнения','Подходы','Тоннаж','Ср. RPE','Жим лёжа','Тяга блока','Поделиться результатом'])
     assert.ok(html.includes(label),label);
   assert.equal(html.split('onclick="previewWorkoutShare()"').length-1,1,
     'only the bottom share action should remain');

@@ -29,8 +29,8 @@ async function device(server,{quota=false,realStore=false}={}){
  return{c,w,timers,intervals};
 }
 test('repeated local saves do not postpone the first cloud upload',async()=>{
- const d=await device({writes:0});for(let i=0;i<10;i++)d.w.save();
- assert.equal(d.timers.size,1);assert.equal([...d.timers.values()][0].delay,1200);
+ const d=await device({writes:0});d.c.st.programs.push({id:'changed',updated:1});d.w.save();const first=[...d.timers.keys()][0];for(let i=0;i<10;i++)d.w.save();
+ assert.equal(d.timers.size,1);assert.equal([...d.timers.keys()][0],first);assert.equal([...d.timers.values()][0].delay,15000);
 });
 test('browser and installed app converge on program additions and edits',async()=>{
  const server={writes:0},browser=await device(server),app=await device(server);

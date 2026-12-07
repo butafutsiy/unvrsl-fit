@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs');
 const {JSDOM}=require(process.env.UNVRSL_JSDOM||'jsdom');
-const dom=new JSDOM('<!doctype html><html><head></head><body><section class="ofp-section"><h3>Выбранные упражнения</h3></section></body></html>',
+const dom=new JSDOM('<!doctype html><html><head></head><body><section class="ofp-section"><h3>Выбранные упражнения</h3><div class="ofp-strength-list"></div></section></body></html>',
  {url:'https://app.test/',runScripts:'dangerously'});
 const w=dom.window;
 w.requestAnimationFrame=fn=>w.setTimeout(fn,0);
@@ -20,12 +20,15 @@ w.cloud={user:{id:'t1'},client:{from(table){
  then(resolve,reject){return Promise.resolve({data:saved,error:null}).then(resolve,reject)}};
  return q;
 }}};
+w.offlineProgressStrengthRowsV660=id=>{assert.equal(id,'n1');return saved};
+w.cloud.client.from=()=>{throw Error('Unexpected duplicate query')};
 w.eval(fs.readFileSync(require.resolve('../strength-progress.js'),'utf8'));
 (async()=>{
  w.dispatchEvent(new w.Event('unvrsl:deferred-modules-ready'));
  for(let i=0;i<30&&!w.document.querySelector('.spv335-card');i++)await new Promise(r=>setTimeout(r,20));
  const card=w.document.querySelector('.spv335-card');
  assert.ok(card,'strength overlay must render for trainer');
+ const fold=card.querySelector('.spv660-fold');assert.ok(fold);assert.equal(fold.open,false);fold.querySelector('summary').click();assert.equal(fold.open,true);fold.querySelector('summary').click();assert.equal(fold.open,false);fold.open=true;
  assert.equal(saved[2].e1rm,null,'history remains stored without deload 1RM');
  assert.equal(card.dataset.spMode||card.querySelector('[data-sp-mode="both"]').classList.contains('on'),true,'both metrics are selected on initial render');
  const summary=card.querySelector('[data-sp-strength-summary]');

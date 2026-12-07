@@ -15,7 +15,7 @@ const COLORS=['#bf5af2','#30d158','#0a84ff','#ff9f0a','#ff375f','#ff453a','#64d2
 let viewDate=new Date();
 let timerId=null,timerEnd=0;
 function savedAppearance(ownerId){const owner=String(ownerId||'local'),live=window.__unvrslAppearanceSession?.[owner];if(live)return live;try{const all=JSON.parse(localStorage.getItem(APPEARANCE_KEY)||'{}');return all?.[owner]||null}catch(_){return null}}
-function restoreAppearance(ownerId){const choice=savedAppearance(ownerId);st.theme=['light','dark','system'].includes(choice?.theme)?choice.theme:'light';st.accent=COLORS.includes(choice?.accent)?choice.accent:'#ffffff';applyTheme()}
+function restoreAppearance(ownerId){const choice=savedAppearance(ownerId);st.theme=['light','dark','system'].includes(choice?.theme)?choice.theme:'light';st.accent=COLORS.includes(choice?.accent)?choice.accent:'#ffffff';if(st.accent==='#30d158'&&choice?.defaultAccentVersion!==2)st.accent='#ffffff';applyTheme()}
 function rememberAppearance(ownerId){const owner=String(ownerId||window.cloud?.user?.id||st.accountOwnerId||'local'),choice={theme:st.theme,accent:st.accent,defaultAccentVersion:2};(window.__unvrslAppearanceSession||=Object.create(null))[owner]=choice;try{const all=JSON.parse(localStorage.getItem(APPEARANCE_KEY)||'{}');all[owner]=choice;localStorage.setItem(APPEARANCE_KEY,JSON.stringify(all))}catch(error){console.warn('Appearance preference unavailable',error)}}
 function loadState(){for(const key of [KEY,OLDKEY]){try{const value=JSON.parse(localStorage.getItem(key));if(value&&typeof value==='object')return value}catch(e){}}return {bw:[],goal:null,sessions:[],current:null,week:1,accent:'#ffffff',body:'male',theme:'light',created:Date.now()}}
 const workoutRegistry=WorkoutDomain.registry(window.UNVRSL_EXERCISES||[]);

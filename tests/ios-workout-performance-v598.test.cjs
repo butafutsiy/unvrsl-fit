@@ -17,7 +17,7 @@ test('account sync never rebuilds the mounted active workout, but still refreshe
   const sync=read('account-sync.js');
   assert.match(sync,/const visibleWorkoutId=/);
   assert.match(sync,/const sameVisibleWorkout=/);
-  assert.match(sync,/if\(!sameVisibleWorkout\)render\(\)/);
+  assert.match(sync,/if\(!sameVisibleWorkout&&\(beforeMergeSignature!==mergedSignature\|\|localRevision>sentRevision\)\)render\(\)/);
 });
 
 test('hydrated active workout does not wait for remote client catalog at startup',()=>{

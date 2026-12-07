@@ -15,7 +15,7 @@ function appearance(storage, owner = 'user-a') {
     localStorage: storage,
     window: {cloud: {user: {id: owner}}},
     st: {accountOwnerId: owner, theme: 'dark', accent: '#30d158'},
-    COLORS: ['#30d158', '#bf5af2', '#0a84ff'],
+    COLORS: ['#30d158', '#bf5af2', '#0a84ff', '#ffffff'],
     applyAccent() {}, applyTheme() {}, console,
   };
   vm.createContext(ctx);
@@ -49,12 +49,12 @@ test('appearance is keyed by person and invalid stored accents cannot change the
   vm.runInContext('rememberAppearance()', first);
   const other = appearance(storage, 'user-b');
   vm.runInContext("restoreAppearance('user-b')", other);
-  assert.equal(other.st.theme, 'dark');
-  assert.equal(other.st.accent, '#bf5af2');
+  assert.equal(other.st.theme, 'light');
+  assert.equal(other.st.accent, '#ffffff');
   values.set('unvrsl-appearance-v1', JSON.stringify({'user-b': {theme: 'light', accent: 'red'}}));
   vm.runInContext("restoreAppearance('user-b')", other);
   assert.equal(other.st.theme, 'light');
-  assert.equal(other.st.accent, '#bf5af2');
+  assert.equal(other.st.accent, '#ffffff');
 });
 
 test('account refresh reapplies preferences and light workout detail cards have readable values', () => {
@@ -68,12 +68,12 @@ test('account refresh reapplies preferences and light workout detail cards have 
 });
 
 
-test('legacy default green migrates to purple without changing a saved custom accent', () => {
+test('legacy default green migrates to white without changing a saved custom accent', () => {
   const values = new Map([['unvrsl-appearance-v1', JSON.stringify({'user-a': {theme: 'light', accent: '#30d158'}, 'user-b': {theme: 'dark', accent: '#0a84ff'}})]]);
   const storage = {getItem: k => values.get(k) || null, setItem: (k, v) => values.set(k, v)};
   const current = appearance(storage);
   vm.runInContext("restoreAppearance('user-a')", current);
-  assert.equal(current.st.accent, '#bf5af2');
+  assert.equal(current.st.accent, '#ffffff');
   assert.equal(current.st.theme, 'light');
   const other = appearance(storage, 'user-b');
   vm.runInContext("restoreAppearance('user-b')", other);
