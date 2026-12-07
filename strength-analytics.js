@@ -52,7 +52,7 @@
           const familyKey=JSON.stringify([reg.identity(e),type,configuration]);
           const key=JSON.stringify([reg.identity(e),type,equipment,configuration]);
           const row=rows.get(key)||{key,familyKey,base:resolved.n||e.n,group:g,type,equipment,equipmentName:s.equipmentSnapshot?.name||(e.equipmentProfile?.id===equipment?e.equipmentProfile.name:'')||equipmentProfiles[equipment]?.name||(equipment?'Оборудование '+equipment:'Оборудование не указано'),points:[],sets:0};
-          let p=row.points.find(x=>x.id===sid);if(!p){p={id:sid,date,started:session.started,e1:null,maxWeight:0,maxReps:0,sets:0,entries:[],estimateSet:null,deload:!!D.isRecoveryForAutoweight?.(session)||session.deload===true||session.isDeload===true||((!session.programId||session.programId==='__builtin_cycle__')&&['A1','A2','B','C','D'].includes(session.c)&&[4,6].includes(Number(session.w)))};row.points.push(p)}
+          let p=row.points.at(-1);if(p?.id!==sid){p={id:sid,date,started:session.started,e1:null,maxWeight:0,maxReps:0,sets:0,entries:[],estimateSet:null,deload:!!D.isRecoveryForAutoweight?.(session)||session.deload===true||session.isDeload===true||((!session.programId||session.programId==='__builtin_cycle__')&&['A1','A2','B','C','D'].includes(session.c)&&[4,6].includes(Number(session.w)))};row.points.push(p)}
           const w=D.number(s.w)??0,r=D.number(s.actualReps??s.r),method=D.method(e,s),role=D.setRole(e,s);
           const effort=D.effortRpe(s),rir=D.number(s.actualRir??s.rir),e1=estimate(w,r,type,effort);
           // Shared strength evidence is for the summary only. Chart values
