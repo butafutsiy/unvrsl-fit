@@ -3,7 +3,7 @@
   const W=window,D=document;if(W.__unvrslFreeWorkoutV335)return;W.__unvrslFreeWorkoutV335=true;W.__unvrslClientFreeWorkoutV334=true;
   const E=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const N=v=>WorkoutDomain.number(v);
-  const userId=()=>String(W.cloud?.user?.id||'');
+  const userId=()=>String(W.cloud?.user?.id||(W.__unvrslDesignPreview?'beta-local':st.accountOwnerId||'local'));
   const canUse=()=>!!userId();
   const draft=()=>{if(!st.clientFreeWorkoutDraftV334||typeof st.clientFreeWorkoutDraftV334!=='object')st.clientFreeWorkoutDraftV334={};const id=userId();if(!Array.isArray(st.clientFreeWorkoutDraftV334[id]))st.clientFreeWorkoutDraftV334[id]=[];return st.clientFreeWorkoutDraftV334[id]};
   const persist=()=>{try{save()}catch(_){ }};
@@ -46,13 +46,13 @@ const isTimed=x=>x?.kind==='conditioning';
     let selectedExercise=null,editingIndex=null,chooseCurrent=null;
 function builder(){
   selectedExercise=null;editingIndex=null;chooseCurrent=null;
-  let items=null;
+  let items=null,filter='all';
   W.modal?.(`<div class="sheet-grabber"></div>
-    <h2>Собрать тренировку</h2>
+    <h2>Собрать тренировку</h2><div class="bt-template-bar"><button type="button" class="btn" onclick="cfwTemplateOpen()">Мои шаблоны <span>›</span></button></div>
     <details class="cfw-add-panel" id="cfwAddPanel" ${draft().length?'':'open'}>
     <summary><span id="cfwAddPanelLabel">＋ Добавить упражнение</span><span class="cfw-add-chevron" aria-hidden="true">⌄</span></summary>
     <section class="cfw-surface cfw-pick">
-      <div id="cfwSearchBox"><input id="cfwExercise" type="search" placeholder="Найти упражнение..." autocomplete="off" aria-label="Поиск упражнения"><div class="cfw-picker-meta" id="cfwPickerCount">Начни вводить название</div><div id="cfwResults" class="cfw-picker-results" hidden role="listbox" aria-label="Упражнения"></div></div>
+      <div id="cfwSearchBox"><input id="cfwExercise" type="search" placeholder="Найти упражнение..." autocomplete="off" aria-label="Поиск упражнения"><div class="bt-tabs" id="cfwFilters"><button type="button" data-bt-filter="all" aria-pressed="true">Все</button><button type="button" data-bt-filter="recent" aria-pressed="false">Недавние</button><button type="button" data-bt-filter="favorite" aria-pressed="false">Избранное</button></div><div class="cfw-picker-meta" id="cfwPickerCount">Выбери упражнение</div><div id="cfwResults" class="cfw-picker-results" hidden role="listbox" aria-label="Упражнения"></div></div>
       <div id="cfwSelected" class="cfw-selected" hidden><div><small id="cfwSelectedType">Силовое</small><b id="cfwSelectedName"></b></div><button type="button" id="cfwChange">Изменить</button></div>
     </section>
     <section id="cfwStrengthBox" class="cfw-surface" hidden>
@@ -92,11 +92,10 @@ function builder(){
   let visible=[];
   const render=()=>{
     const q=norm(input.value);
-    if(q.length<2){visible=[];results.hidden=true;count.textContent="Введи минимум 2 символа для поиска";return}
-    items ||= catalogItems();visible=items.filter(item=>item.search.includes(q)||q.split(' ').every(token=>item.search.includes(token))).slice(0,35);
+    if(!W.BetaTraining&&q.length<2){visible=[];results.hidden=true;return}items ||= catalogItems();const pool=W.BetaTraining?.list(items,filter)||items;visible=pool.filter(item=>!q||item.search.includes(q)||q.split(' ').every(token=>item.search.includes(token))).slice(0,q?35:20);
     count.textContent=visible.length?`Найдено: ${visible.length}${visible.length===35?' · уточни запрос':''}`:'Ничего не найдено';
     results.hidden=false;
-    results.innerHTML=visible.map((item,i)=>`<button type="button" class="cfw-picker-option" role="option" data-cfw-index="${i}"><b>${E(item.name)}</b><small>${E(item.kind==='cardio'?'Кардио':[item.body,item.equipment].filter(Boolean).join(' · '))}</small></button>`).join('');
+    results.innerHTML=visible.map((item,i)=>`<div class="bt-pick-row"><button type="button" class="cfw-picker-option" role="option" data-cfw-index="${i}"><b>${E(item.name)}</b><small>${E(item.kind==='cardio'?'Кардио':[item.body,item.equipment].filter(Boolean).join(' · '))}</small></button><button type="button" class="bt-favorite" data-cfw-fav="${i}" aria-label="Избранное: ${E(item.name)}" aria-pressed="${W.BetaTraining?.favorite(item.name)||false}">${W.BetaTraining?.favorite(item.name)||false?'★':'☆'}</button></div>`).join('')||'<p class="bt-empty">Здесь пока нет упражнений</p>';
   };
   const choose=item=>{
     if(!item)return;
@@ -111,7 +110,8 @@ function builder(){
     }
   };
   chooseCurrent=choose;
-  results.addEventListener('click',event=>{const button=event.target.closest('[data-cfw-index]');if(button)choose(visible[Number(button.dataset.cfwIndex)])});
+  D.getElementById('cfwFilters')?.addEventListener('click',event=>{const b=event.target.closest('[data-bt-filter]');if(!b)return;filter=b.dataset.btFilter;for(const x of b.parentNode.querySelectorAll('button'))x.setAttribute('aria-pressed',String(x===b));render()});
+  results.addEventListener('click',event=>{const fav=event.target.closest('[data-cfw-fav]');if(fav?.dataset?.cfwFav!=null){const item=visible[Number(fav.dataset.cfwFav)];if(item){W.BetaTraining?.toggle(item.name);render()}return}const button=event.target.closest('[data-cfw-index]');if(button)choose(visible[Number(button.dataset.cfwIndex)])});
   let frame=0;const flushSearch=()=>{if(frame)W.cancelAnimationFrame?.(frame);frame=0;if(input.isConnected!==false)render()};input.addEventListener('input',()=>{selectedExercise=null;chosen.hidden=true;D.getElementById('cfwAdd').disabled=true;visible=[];results.hidden=true;if(frame)W.cancelAnimationFrame?.(frame);if(typeof W.requestAnimationFrame==='function')frame=W.requestAnimationFrame(flushSearch);else flushSearch()});
   input.addEventListener('keydown',event=>{if(event.key==='Enter'){if(frame)flushSearch();if(visible.length){event.preventDefault();choose(visible[0]);input.blur()}}});
   D.getElementById('cfwChange')?.addEventListener('click',()=>{selectedExercise=null;chosen.hidden=true;D.getElementById('cfwSearchBox').hidden=false;D.getElementById('cfwStrengthBox').hidden=true;D.getElementById('cfwCardioBox').hidden=true;D.getElementById('cfwAdd').disabled=true;input.value='';render();input.focus({preventScroll:true})});
@@ -171,11 +171,15 @@ function builder(){
     const rpe=Math.round(readNumber('cfwRpe',8,6,10)*2)/2;
     put({...common,weightMode:D.getElementById('cfwWeightMode')?.value||'manual',sets:Math.round(readNumber('cfwSets',3,1,12)),repMin,repMax,weight:readNumber('cfwWeight',0,0,999),rpe,rir:Number((10-rpe).toFixed(1)),rest:Math.round(readNumber('cfwRest',90,15,600))});
   }
-  persist();
+  W.BetaTraining?.remember(selected.name);persist();
   builder();
 };
   W.clientFreeWorkoutRemoveV334=function(index){const i=Number(index);if(!draft()[i])return;draft().splice(i,1);persist();if(editingIndex===i)builder();else{if(editingIndex!=null&&editingIndex>i)editingIndex--;refreshRows()}};
   W.clientFreeWorkoutClearV334=function(){if(!draft().length||!W.confirm('Очистить список упражнений?'))return;draft().splice(0);persist();builder()};
+  W.cfwTemplateOpen=function(){const a=W.BetaTraining.templates();W.modal(`<h2>Мои шаблоны</h2><p class="muted small">Сохрани набор упражнений, связок и таймеров для повторного использования.</p>${draft().length?'<div class="field"><label for="btTemplateName">Название нового шаблона</label><input id="btTemplateName" maxlength="60" placeholder="Например, Грудь и спина"></div><button class="btn primary full" onclick="cfwTemplateSave()">Сохранить текущую тренировку</button>':''}<div class="bt-template-list">${a.map(t=>`<div class="bt-template-row"><button class="bt-template-main" onclick="cfwTemplateLoad('${E(t.id)}')"><b>${E(t.name)}</b><small>${t.items.length} блоков · открыть</small></button><button type="button" class="bt-favorite" aria-label="Удалить шаблон" onclick="cfwTemplateRemove('${E(t.id)}')">×</button></div>`).join('')||'<p class="bt-empty">Шаблонов пока нет</p>'}</div>`,`<button class="btn full" onclick="clientFreeWorkoutOpenV334()">Назад к тренировке</button>`)};
+  W.cfwTemplateSave=function(){try{W.BetaTraining.saveTemplate(D.getElementById('btTemplateName')?.value,draft());W.cfwTemplateOpen();W.toast?.('Шаблон сохранён')}catch(e){W.toast?.(e.message)}};
+  W.cfwTemplateLoad=function(id){const t=W.BetaTraining.templates().find(x=>x.id===id);if(!t||draft().length&&!W.confirm('Заменить текущий набор упражнений шаблоном?'))return;draft().splice(0,draft().length,...t.items);persist();builder()};
+  W.cfwTemplateRemove=function(id){if(!W.confirm('Удалить шаблон?'))return;W.BetaTraining.removeTemplate(id);W.cfwTemplateOpen()};
   function program(){
   const id=`free-workout-v335-${userId()}`,items=draft();
   const ex=items.filter(x=>!isTimed(x)).map(item=>{

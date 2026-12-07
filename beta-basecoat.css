@@ -1,8 +1,8 @@
 /* UNVRSL FIT beta — Basecoat Vega 1.0.2 with existing app semantics.
    The build supplies the original, pinned library locally; no CDN at runtime.
    Keep the library in a low priority layer. No Basecoat JS or global hooks. */
-@import url("./basecoat-vendor.css") layer(unvrsl-basecoat);
-html[data-ui-beta="basecoat"]{
+/* Shared Studio styling; preview loads the optional vendor layer separately. */
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]){
   --beta-radius:26px;--beta-control-radius:999px;
   --bg:#111113;--panel:#1c1c1e;--panel2:#303032;--line:#3a3a3c;
   --text:#f5f5f7;--muted:#adadb2;
@@ -14,367 +14,370 @@ html[data-ui-beta="basecoat"]{
   --accent-foreground:var(--text);--border:var(--line);--input:var(--line);
   --ring:var(--accent);--destructive:var(--error);--radius:var(--beta-radius);
 }
-html[data-ui-beta="basecoat"][data-theme="light"]{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"])[data-theme="light"]{
   --bg:#f4f5f7;--panel:#ffffff;--panel2:#eef0f3;--line:#d6d8df;
   --text:#18181b;--muted:#52525b;
 }
 /* Existing app.js owns the user's color; preserve input height, grid layout,
    keyboard handling and scroll geometry. */
-html[data-ui-beta="basecoat"] body,html[data-ui-beta="basecoat"] body .app{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body,html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .app{
  background:var(--bg)!important;color:var(--text)!important;
 }
-html[data-ui-beta="basecoat"] body .topbar{background:var(--bg)!important}
-html[data-ui-beta="basecoat"] body .brand{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .topbar{background:var(--bg)!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .brand{
  color:var(--text)!important;font-size:clamp(23px,6.6vw,29px)!important;
  font-weight:850!important;letter-spacing:-.055em!important;line-height:1.05!important
 }
-html[data-ui-beta="basecoat"] body .brand::after{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .brand::after{
  content:"BETA";display:inline-block;margin-left:8px;vertical-align:middle;
  font-size:9px;font-weight:700;letter-spacing:.08em;color:var(--muted);
  border:1px solid var(--line);border-radius:5px;padding:3px 4px
 }
-html[data-ui-beta="basecoat"] body .app .card,
-html[data-ui-beta="basecoat"] body #modal.modal .card,
-html[data-ui-beta="basecoat"] body .program-unified-card,
-html[data-ui-beta="basecoat"] body .program-template-card{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .app .card,
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #modal.modal .card,
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .program-unified-card,
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .program-template-card{
  background:var(--panel)!important;background-image:none!important;
  border:1px solid var(--line)!important;border-radius:var(--beta-radius)!important;
  box-shadow:none!important;
 }
-html[data-ui-beta="basecoat"] body .title,
-html[data-ui-beta="basecoat"] body .program-unified-card .title,
-html[data-ui-beta="basecoat"] body .program-template-card .title{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .title,
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .program-unified-card .title,
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .program-template-card .title{
  font-weight:720!important;letter-spacing:-.025em;line-height:1.25!important;
 }
-html[data-ui-beta="basecoat"] body .section{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .section{
  color:var(--muted)!important;font-weight:650;letter-spacing:.07em;
 }
-html[data-ui-beta="basecoat"] body .btn,
-html[data-ui-beta="basecoat"] body .program-unified-card .btn,
-html[data-ui-beta="basecoat"] body .program-template-card .btn{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .btn,
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .program-unified-card .btn,
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .program-template-card .btn{
  background:var(--panel2)!important;color:var(--text)!important;
  border:1px solid var(--line)!important;border-radius:var(--beta-control-radius)!important;
  box-shadow:none!important;font-weight:650;
 }
-html[data-ui-beta="basecoat"] body .btn.primary{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .btn.primary{
  background:var(--action)!important;color:var(--action-text,#fff)!important;
  border-color:var(--action)!important;
 }
-html[data-ui-beta="basecoat"] body .btn.danger{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .btn.danger{
  background:color-mix(in srgb,var(--error) 10%,var(--panel))!important;
  color:var(--error)!important;border-color:color-mix(in srgb,var(--error) 35%,var(--line))!important;
 }
-html[data-ui-beta="basecoat"] body .program-primary-badge{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .program-primary-badge{
  background:color-mix(in srgb,var(--accent) 10%,var(--panel))!important;
  color:var(--text)!important;border:1px solid color-mix(in srgb,var(--accent) 42%,var(--line))!important;
 }
-html[data-ui-beta="basecoat"] body .nav{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .nav{
  background:var(--panel)!important;background-image:none!important;
  border-color:var(--line)!important;box-shadow:none!important;
  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
 }
-html[data-ui-beta="basecoat"] body .nav .start .ico{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .nav .start .ico{
  background:var(--action)!important;color:var(--action-text,#fff)!important;
  box-shadow:none!important;
 }
-html[data-ui-beta="basecoat"] body .nav button.active{color:var(--text)!important}
-html[data-ui-beta="basecoat"] body .nav button.active .ico{color:var(--accent)!important}
-html[data-ui-beta="basecoat"] body .nav .start.active .ico{color:var(--action-text,#fff)!important}
-html[data-ui-beta="basecoat"] body #modal.modal .modal-close-bar,
-html[data-ui-beta="basecoat"] body #modal.modal .sheet{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .nav button.active{color:var(--text)!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .nav button.active .ico{color:var(--accent)!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .nav .start.active .ico{color:var(--action-text,#fff)!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #modal.modal .modal-close-bar,
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #modal.modal .sheet{
  background:var(--panel)!important;background-image:none!important;box-shadow:none!important;
 }
-html[data-ui-beta="basecoat"] body .setrow input{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .setrow input{
  font-variant-numeric:tabular-nums;background:var(--panel2)!important;
  border-color:var(--line)!important;border-radius:9px!important;
 }
-html[data-ui-beta="basecoat"] body .big,
-html[data-ui-beta="basecoat"] body .strength-record strong,
-html[data-ui-beta="basecoat"] body .strength-average strong{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .big,
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .strength-record strong,
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .strength-average strong{
  font-variant-numeric:tabular-nums;letter-spacing:-.035em;
 }
-html[data-ui-beta="basecoat"] body .chip{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .chip{
  border-radius:8px!important;box-shadow:none!important;
 }
-html[data-ui-beta="basecoat"] body .settings-card,
-html[data-ui-beta="basecoat"] body .seg{background:var(--panel2)!important;border-color:var(--line)!important}
-html[data-ui-beta="basecoat"] body .seg button.on,
-html[data-ui-beta="basecoat"] body .seg button[aria-pressed="true"]{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .settings-card,
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .seg{background:var(--panel2)!important;border-color:var(--line)!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .seg button.on,
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .seg button[aria-pressed="true"]{
  background:var(--action)!important;color:var(--action-text,#fff)!important
 }
-html[data-ui-beta="basecoat"] body .card :is(input,textarea,select):focus-visible{outline-color:var(--accent)}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .card :is(input,textarea,select):focus-visible{outline-color:var(--accent)}
 
 /* Mobile-first visual refresh based on the provided references. All selectors
    remain beta-scoped. Geometry of workout rows, timer and modal safety is unchanged. */
-html[data-ui-beta="basecoat"] body .page .card,
-html[data-ui-beta="basecoat"] body .page .exercise,
-html[data-ui-beta="basecoat"] body .page .sd2-card,
-html[data-ui-beta="basecoat"] body .page .program-unified-card,
-html[data-ui-beta="basecoat"] body .page .program-template-card,
-html[data-ui-beta="basecoat"] body #modal .sheet .program-ex,
-html[data-ui-beta="basecoat"] body #modal .sheet .catalog392-row{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .page .card,
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .page .exercise,
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .page .sd2-card,
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .page .program-unified-card,
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .page .program-template-card,
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #modal .sheet .program-ex,
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #modal .sheet .catalog392-row{
  background:var(--panel)!important;background-image:none!important;
  border:1px solid transparent!important;box-shadow:none!important;
  border-radius:var(--beta-radius)!important;
 }
-html[data-ui-beta="basecoat"] body .page .card,
-html[data-ui-beta="basecoat"] body .page .sd2-card{margin-block:12px!important}
-html[data-ui-beta="basecoat"] body .page .exercise{padding:16px!important;margin-block:12px!important}
-html[data-ui-beta="basecoat"] body .page .title,
-html[data-ui-beta="basecoat"] body .page h2,
-html[data-ui-beta="basecoat"] body .page .exname{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .page .card,
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .page .sd2-card{margin-block:12px!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .page .exercise{padding:16px!important;margin-block:12px!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .page .title,
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .page h2,
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .page .exname{
  color:var(--text)!important;font-weight:740!important;letter-spacing:-.025em;
 }
-html[data-ui-beta="basecoat"] body .page .section{font-size:15px!important;font-weight:650!important;letter-spacing:0!important;text-transform:none!important}
-html[data-ui-beta="basecoat"] body .page .muted,
-html[data-ui-beta="basecoat"] body .page .exnote,
-html[data-ui-beta="basecoat"] body .page .rest-label{color:var(--muted)!important}
-html[data-ui-beta="basecoat"] body .app .gear{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .page .section{font-size:15px!important;font-weight:650!important;letter-spacing:0!important;text-transform:none!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .page .muted,
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .page .exnote,
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .page .rest-label{color:var(--muted)!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .app .gear{
  border:1px solid var(--line)!important;background:var(--panel2)!important;
  color:var(--text)!important;border-radius:999px!important;box-shadow:none!important;
 }
-html[data-ui-beta="basecoat"] body .page .btn,
-html[data-ui-beta="basecoat"] body #modal.modal .sheet .btn{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .page .btn,
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #modal.modal .sheet .btn{
  border-radius:999px!important;box-shadow:none!important;min-height:44px;
 }
-html[data-ui-beta="basecoat"] body .page .btn.primary,
-html[data-ui-beta="basecoat"] body #modal.modal .sheet .btn.primary{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .page .btn.primary,
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #modal.modal .sheet .btn.primary{
  background:var(--action)!important;color:var(--action-text)!important;
  border-color:var(--action)!important;background-image:none!important;
 }
-html[data-ui-beta="basecoat"] body .page .btn.primary.full{min-height:48px!important;font-weight:750!important}
-html[data-ui-beta="basecoat"] body .nav{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .page .btn.primary.full{min-height:48px!important;font-weight:750!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .nav{
  background:color-mix(in srgb,var(--panel2) 96%,var(--bg))!important;
  border:1px solid var(--line)!important;border-radius:999px!important;
  box-shadow:0 3px 12px rgb(0 0 0 / .15)!important;
 }
-html[data-ui-beta="basecoat"] body .nav button{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .nav button{
  color:var(--muted)!important;border-radius:999px!important;
  background:transparent!important;
 }
-html[data-ui-beta="basecoat"] body .nav button.active{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .nav button.active{
  background:color-mix(in srgb,var(--accent) 24%,var(--panel2))!important;color:var(--text)!important
 }
-html[data-ui-beta="basecoat"] body .nav button.active .ico{color:var(--text)!important}
-html[data-ui-beta="basecoat"] body .nav .start .ico{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .nav button.active .ico{color:var(--text)!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .nav .start .ico{
  width:26px!important;height:26px!important;margin:0 auto 2px!important;
  border:0!important;background:none!important;box-shadow:none!important;color:var(--text)!important
 }
-html[data-ui-beta="basecoat"] body .nav .start .ico svg{width:24px!important;height:24px!important;fill:none!important;stroke:currentColor!important}
-html[data-ui-beta="basecoat"] body .nav button::after{color:inherit!important}
-html[data-ui-beta="basecoat"] body .nav button.active::after{font-weight:750}
-html[data-ui-beta="basecoat"] body .sethead{color:var(--muted)!important;font-weight:550!important}
-html[data-ui-beta="basecoat"] body .setrow input{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .nav .start .ico svg{width:24px!important;height:24px!important;fill:none!important;stroke:currentColor!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .nav button::after{color:inherit!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .nav button.active::after{font-weight:750}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .sethead{color:var(--muted)!important;font-weight:550!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .setrow input{
  background:transparent!important;border:1.5px solid var(--line)!important;
  color:var(--text)!important;border-radius:999px!important;
  box-shadow:none!important;font-variant-numeric:tabular-nums;
 }
-html[data-ui-beta="basecoat"] body .setrow input:focus{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .setrow input:focus{
  border-color:var(--accent)!important;
 }
-html[data-ui-beta="basecoat"] body .setrow .check{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .setrow .check{
  background:transparent!important;color:var(--muted)!important;
  border:1.5px solid var(--line)!important;border-radius:999px!important;
  box-shadow:none!important
 }
-html[data-ui-beta="basecoat"] body .setrow .check.done{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .setrow .check.done{
  background:var(--action)!important;color:var(--action-text)!important;border-color:var(--action)!important
 }
-html[data-ui-beta="basecoat"] body .setrow .phase{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .setrow .phase{
  border-radius:999px!important;color:var(--text)!important
 }
-html[data-ui-beta="basecoat"] body .te200-rec{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .te200-rec{
  background:var(--panel2)!important;border-color:var(--line)!important;
  border-radius:18px!important;box-shadow:none!important
 }
-html[data-ui-beta="basecoat"] body .te200-rec .te200-rec-main b{color:var(--accent)!important}
-html[data-ui-beta="basecoat"] body .te200-rec .te200-rec-apply{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .te200-rec .te200-rec-main b{color:var(--accent)!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .te200-rec .te200-rec-apply{
  background:var(--action)!important;color:var(--action-text)!important;border-radius:999px!important
 }
-html[data-ui-beta="basecoat"] body #modal.modal .modal-close-bar{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #modal.modal .modal-close-bar{
  border-radius:28px 28px 0 0!important
 }
-html[data-ui-beta="basecoat"] body #modal.modal .modal-close-global{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #modal.modal .modal-close-global{
  border-radius:50%!important
 }
-html[data-ui-beta="basecoat"] body .seg,
-html[data-ui-beta="basecoat"] body .sd2-seg,
-html[data-ui-beta="basecoat"] body .anatome-seg{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .seg,
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .sd2-seg,
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .anatome-seg{
  background:var(--panel2)!important;border-radius:999px!important
 }
-html[data-ui-beta="basecoat"] body .seg button,
-html[data-ui-beta="basecoat"] body .sd2-seg button,
-html[data-ui-beta="basecoat"] body .anatome-seg button{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .seg button,
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .sd2-seg button,
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .anatome-seg button{
  border-radius:999px!important
 }
-html[data-ui-beta="basecoat"] body .chip,
-html[data-ui-beta="basecoat"] body .filterchip,
-html[data-ui-beta="basecoat"] body .program-primary-badge{border-radius:999px!important}
-html[data-ui-beta="basecoat"] body .catalog392-thumb{border-radius:50%!important}
-html[data-ui-beta="basecoat"] body #mealPlannerRoot .mp-metrics{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .chip,
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .filterchip,
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .program-primary-badge{border-radius:999px!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .catalog392-thumb{border-radius:50%!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #mealPlannerRoot .mp-metrics{
  grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;
 }
-html[data-ui-beta="basecoat"] body #mealPlannerRoot .mp-metric,
-html[data-ui-beta="basecoat"] body #mealPlannerRoot .mp-summary{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #mealPlannerRoot .mp-metric,
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #mealPlannerRoot .mp-summary{
  background:var(--panel2)!important;border-color:transparent!important;
  border-radius:22px!important;box-shadow:none!important
 }
-html[data-ui-beta="basecoat"] body #mealPlannerRoot .mp-metric b{font-size:clamp(23px,6.6vw,32px)!important;font-weight:800!important}
-html[data-ui-beta="basecoat"] body .sd2-chart polyline{stroke:var(--accent)!important}
-html[data-ui-beta="basecoat"] body .sd2-chart .bw190-point{fill:var(--accent)!important}
-html[data-ui-beta="basecoat"] body .sd2-chart polygon{fill:color-mix(in srgb,var(--accent) 10%,transparent)!important}
-html[data-ui-beta="basecoat"] body .strength-record{border-radius:18px!important}
-html[data-ui-beta="basecoat"] body #timer.show{border-radius:26px!important;background:var(--panel)!important;box-shadow:none!important}
-html[data-ui-beta="basecoat"] body #modal .settings-card .colors{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #mealPlannerRoot .mp-metric b{font-size:clamp(23px,6.6vw,32px)!important;font-weight:800!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .sd2-chart polyline{stroke:var(--accent)!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .sd2-chart .bw190-point{fill:var(--accent)!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .sd2-chart polygon{fill:color-mix(in srgb,var(--accent) 10%,transparent)!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .strength-record{border-radius:18px!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #timer.show{border-radius:26px!important;background:var(--panel)!important;box-shadow:none!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #modal .settings-card .colors{
  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
  gap:16px 12px!important;justify-items:center;align-items:center;
  max-width:280px;margin:16px auto 4px!important;padding:5px 0;
 }
-@media(prefers-reduced-motion:reduce){html[data-ui-beta="basecoat"] body .nav button{transition:none!important}}
+@media(prefers-reduced-motion:reduce){html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .nav button{transition:none!important}}
 
 /* Studio / 617: stronger hierarchy, quieter surfaces, an original vector motif
    and real workload visualization. Existing controls keep their handlers. */
-html[data-ui-beta="basecoat"]{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]){
  --beta-ring-track:#39393d;--beta-hero:#303034;--beta-hero-end:#1c1c20;
  --beta-radius:25px;--beta-control-radius:999px;
 }
-html[data-ui-beta="basecoat"][data-theme="light"]{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"])[data-theme="light"]{
  --beta-ring-track:#d9d9df;--beta-hero:#ececf0;--beta-hero-end:#fff;
 }
-html[data-ui-beta="basecoat"] body,html[data-ui-beta="basecoat"] body .app{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body,html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .app{
  background-image:none!important;
  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;
  -webkit-font-smoothing:antialiased
 }
-html[data-ui-beta="basecoat"] body .app .topbar{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .app .topbar{
  border:0!important;box-shadow:none!important;padding-inline:16px!important
 }
-html[data-ui-beta="basecoat"] body .brand{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .brand{
  font-size:clamp(25px,7vw,32px)!important;font-weight:900!important;
  letter-spacing:-.07em!important
 }
-html[data-ui-beta="basecoat"] body .brand::after{border:0;background:var(--panel2);border-radius:999px;padding:4px 7px;font-size:9px;letter-spacing:.06em}
-html[data-ui-beta="basecoat"] body .date{font-size:12px!important;font-weight:500!important;color:var(--muted)!important}
-html[data-ui-beta="basecoat"] body .page .card,
-html[data-ui-beta="basecoat"] body .page .sd2-card{padding:18px!important}
-html[data-ui-beta="basecoat"] body #home .calendar-card{padding:14px!important}
-html[data-ui-beta="basecoat"] body .calendar-card .calendar-head{margin-bottom:13px}
-html[data-ui-beta="basecoat"] body .calendar-card .datecell{border-radius:999px!important}
-html[data-ui-beta="basecoat"] body .calendar-card .datecell.today{background:var(--action)!important;color:var(--action-text)!important}
-html[data-ui-beta="basecoat"] body .calendar-card .datecell.today .num{color:var(--action-text)!important}
-html[data-ui-beta="basecoat"] body .ub-today{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .brand::after{border:0;background:var(--panel2);border-radius:999px;padding:4px 7px;font-size:9px;letter-spacing:.06em}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .date{font-size:12px!important;font-weight:500!important;color:var(--muted)!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .page .card,
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .page .sd2-card{padding:18px!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #home .calendar-card{padding:14px!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .calendar-card .calendar-head{margin-bottom:13px}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .calendar-card .datecell{border-radius:999px!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .calendar-card .datecell.today{background:var(--action)!important;color:var(--action-text)!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .calendar-card .datecell.today .num{color:var(--action-text)!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .ub-today{
  background:linear-gradient(115deg,var(--beta-hero),var(--beta-hero-end))!important;
  border:0!important;border-radius:22px!important;box-shadow:none!important;
  padding:16px!important;
 }
-html[data-ui-beta="basecoat"] body .ub-today .today-main b{font-size:17px!important;line-height:1.28!important}
-html[data-ui-beta="basecoat"] body .ub-today .today-main small{color:var(--muted)!important}
-html[data-ui-beta="basecoat"] body .ub-today .plus{background:var(--action)!important;color:var(--action-text)!important;border-radius:50%!important}
-html[data-ui-beta="basecoat"] body .ub-hero{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .ub-today .today-main b{font-size:17px!important;line-height:1.28!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .ub-today .today-main small{color:var(--muted)!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .ub-today .plus{background:var(--action)!important;color:var(--action-text)!important;border-radius:50%!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .ub-hero{
  position:relative;isolation:isolate;overflow:hidden;padding:22px;
  margin:8px 0 14px;border:0;border-radius:28px;
  background:linear-gradient(112deg,var(--beta-hero),var(--beta-hero-end));
  color:var(--text);min-width:0;
 }
-html[data-ui-beta="basecoat"] body .ub-hero-kicker{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .ub-hero-kicker{
  display:flex;gap:7px;align-items:center;font-size:10px;font-weight:700;letter-spacing:.07em;color:var(--muted)
 }
-html[data-ui-beta="basecoat"] body .ub-status-dot{width:7px;height:7px;border-radius:50%;background:var(--accent)}
-html[data-ui-beta="basecoat"] body .ub-hero h2{max-width:76%;font-size:clamp(22px,6.6vw,30px)!important;line-height:1.12!important;margin:14px 0 8px;overflow-wrap:anywhere;letter-spacing:-.045em!important}
-html[data-ui-beta="basecoat"] body .ub-hero p{max-width:76%;color:var(--muted);font-size:13px;line-height:1.4;margin:0 0 16px}
-html[data-ui-beta="basecoat"] body .ub-hero-art{position:absolute;z-index:-1;right:-16px;top:20px;width:42%;color:var(--accent);opacity:.19;pointer-events:none}
-html[data-ui-beta="basecoat"] body .ub-hero-art svg{width:100%;height:auto}
-html[data-ui-beta="basecoat"] body .ub-hero-action{display:inline-flex!important;align-items:center;justify-content:center;gap:14px;min-height:44px!important;padding:10px 20px!important;font-size:14px!important}
-html[data-ui-beta="basecoat"] body .ub-hero-progress{height:5px;border-radius:10px;background:var(--beta-ring-track);margin-bottom:15px;overflow:hidden}
-html[data-ui-beta="basecoat"] body .ub-hero-progress i{display:block;height:100%;border-radius:inherit;background:var(--accent)}
-html[data-ui-beta="basecoat"] body #start .workout-head{border-radius:27px!important;padding:17px!important;background:var(--panel)!important}
-html[data-ui-beta="basecoat"] body #start .exercise{border-radius:27px!important;padding:16px 13px!important}
-html[data-ui-beta="basecoat"] body #start .exercise>.row:first-child{padding-bottom:13px;border-bottom:1px solid var(--line);margin-bottom:11px}
-html[data-ui-beta="basecoat"] body #start .exname{font-size:17px!important;line-height:1.3!important;letter-spacing:-.025em}
-html[data-ui-beta="basecoat"] body #start .head-actions>.btn{border-radius:50%!important;min-width:40px!important;padding:8px!important}
-html[data-ui-beta="basecoat"] body #start .setrow input{border-color:var(--beta-ring-track)!important}
-html[data-ui-beta="basecoat"] body #start .setrow input:focus{border-color:var(--accent)!important}
-html[data-ui-beta="basecoat"] body .ub-volume{margin:12px 0;padding:16px;background:var(--panel);border-radius:25px;color:var(--text)}
-html[data-ui-beta="basecoat"] body .ub-volume>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;list-style:none;font-size:16px;font-weight:720;cursor:pointer}
-html[data-ui-beta="basecoat"] body .ub-volume>summary::-webkit-details-marker{display:none}
-html[data-ui-beta="basecoat"] body .ub-volume>summary small{display:block;font-weight:500;font-size:12px;color:var(--muted);margin-top:4px}
-html[data-ui-beta="basecoat"] body .ub-chevron{font-size:25px;color:var(--muted)}
-html[data-ui-beta="basecoat"] body .ub-volume[open] .ub-chevron{transform:rotate(180deg)}
-html[data-ui-beta="basecoat"] body .ub-ring-layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center;gap:12px;margin:12px 0}
-html[data-ui-beta="basecoat"] body .ub-ring{width:100%;max-width:210px;height:auto;display:block;margin:auto}
-html[data-ui-beta="basecoat"] body .ub-ring-number{font-size:24px;font-weight:850;fill:var(--text);letter-spacing:-1px}
-html[data-ui-beta="basecoat"] body .ub-ring-label{font-size:7px;fill:var(--muted)}
-html[data-ui-beta="basecoat"] body .ub-ring-legend{display:grid;gap:7px}
-html[data-ui-beta="basecoat"] body .ub-ring-row{display:flex;align-items:center;justify-content:space-between;gap:6px;color:var(--muted);font-size:12px;line-height:1.4}
-html[data-ui-beta="basecoat"] body .ub-ring-row b{color:var(--text);font-size:14px;font-variant-numeric:tabular-nums}
-html[data-ui-beta="basecoat"] body .ub-caption{font-size:11px;color:var(--muted);line-height:1.45;margin:6px 0 0}
-html[data-ui-beta="basecoat"] body .nav{
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .ub-status-dot{width:7px;height:7px;border-radius:50%;background:var(--accent)}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .ub-hero h2{max-width:76%;font-size:clamp(22px,6.6vw,30px)!important;line-height:1.12!important;margin:14px 0 8px;overflow-wrap:anywhere;letter-spacing:-.045em!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .ub-hero p{max-width:76%;color:var(--muted);font-size:13px;line-height:1.4;margin:0 0 16px}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .ub-hero-art{position:absolute;z-index:-1;right:-16px;top:20px;width:42%;color:var(--accent);opacity:.19;pointer-events:none}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .ub-hero-art svg{width:100%;height:auto}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .ub-hero-action{display:inline-flex!important;align-items:center;justify-content:center;gap:14px;min-height:44px!important;padding:10px 20px!important;font-size:14px!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .ub-hero-progress{height:5px;border-radius:10px;background:var(--beta-ring-track);margin-bottom:15px;overflow:hidden}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .ub-hero-progress i{display:block;height:100%;border-radius:inherit;background:var(--accent)}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #start .workout-head{border-radius:27px!important;padding:17px!important;background:var(--panel)!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #start .exercise{border-radius:27px!important;padding:16px 13px!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #start .exercise>.row:first-child{padding-bottom:13px;border-bottom:1px solid var(--line);margin-bottom:11px}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #start .exname{font-size:17px!important;line-height:1.3!important;letter-spacing:-.025em}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #start .head-actions>.btn{border-radius:50%!important;min-width:40px!important;padding:8px!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #start .setrow input{border-color:var(--beta-ring-track)!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #start .setrow input:focus{border-color:var(--accent)!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .ub-volume{margin:12px 0;padding:16px;background:var(--panel);border-radius:25px;color:var(--text)}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .ub-volume>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;list-style:none;font-size:16px;font-weight:720;cursor:pointer}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .ub-volume>summary::-webkit-details-marker{display:none}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .ub-volume>summary small{display:block;font-weight:500;font-size:12px;color:var(--muted);margin-top:4px}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .ub-chevron{font-size:25px;color:var(--muted)}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .ub-volume[open] .ub-chevron{transform:rotate(180deg)}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .ub-ring-layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center;gap:12px;margin:12px 0}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .ub-ring{width:100%;max-width:210px;height:auto;display:block;margin:auto}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .ub-ring-number{font-size:24px;font-weight:850;fill:var(--text);letter-spacing:-1px}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .ub-ring-label{font-size:7px;fill:var(--muted)}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .ub-ring-legend{display:grid;gap:7px}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .ub-ring-row{display:flex;align-items:center;justify-content:space-between;gap:6px;color:var(--muted);font-size:12px;line-height:1.4}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .ub-ring-row b{color:var(--text);font-size:14px;font-variant-numeric:tabular-nums}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .ub-caption{font-size:11px;color:var(--muted);line-height:1.45;margin:6px 0 0}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .nav{
  background:color-mix(in srgb,var(--panel2) 94%,transparent)!important;
  border:1px solid color-mix(in srgb,var(--text) 17%,transparent)!important;
  box-shadow:0 7px 24px rgb(0 0 0 / .17)!important;
 }
-html[data-ui-beta="basecoat"] body .nav button.active{background:color-mix(in srgb,var(--accent) 25%,var(--panel2))!important}
-html[data-ui-beta="basecoat"] body .nav:not(:has(button:nth-child(6))) button::after{content:attr(aria-label)!important;font-size:9px!important;line-height:11px!important;height:11px!important}
-html[data-ui-beta="basecoat"] body #home .sd2-activity-metric{background:var(--panel2)!important;border:0!important;border-radius:16px!important}
-html[data-ui-beta="basecoat"] body #home .sd2-current{font-size:clamp(36px,11vw,48px)!important;letter-spacing:-.06em!important;line-height:1.05!important}
-html[data-ui-beta="basecoat"] body #home .sd2-activity-number b{font-weight:850!important;letter-spacing:-.04em}
-html[data-ui-beta="basecoat"] body #home .sd2-seg,
-html[data-ui-beta="basecoat"] body .seg{padding:4px!important;gap:4px!important}
-html[data-ui-beta="basecoat"] body .program-unified-card .title,
-html[data-ui-beta="basecoat"] body .program-template-card .title{font-size:20px!important;font-weight:760!important}
-html[data-ui-beta="basecoat"] body .program-card-footer .btn{min-height:46px!important}
-html[data-ui-beta="basecoat"] body #exercises .catalog392-row{border:0!important;border-radius:23px!important;padding:12px!important}
-html[data-ui-beta="basecoat"] body #exercises .catalog392-thumb{width:62px!important;height:62px!important}
-html[data-ui-beta="basecoat"] body #exercises .catalog392-thumb img{width:62px!important;height:62px!important}
-html[data-ui-beta="basecoat"] body #mealPlannerRoot .mp-metric{border-radius:23px!important;padding:15px!important}
-html[data-ui-beta="basecoat"] body #mealPlannerRoot .mp-track{height:5px!important;border-radius:99px!important}
-html[data-ui-beta="basecoat"] body #mealPlannerRoot .mp-metric small{font-size:13px!important;font-weight:600!important}
-html[data-ui-beta="basecoat"] body #mealPlannerRoot .mp-metric b{font-size:clamp(26px,8vw,36px)!important;letter-spacing:-.05em}
-html[data-ui-beta="basecoat"] body #unvrsl-startup-v258 .u-progress i{background:#fff!important;box-shadow:none!important}
-@media(min-width:700px){html[data-ui-beta="basecoat"] body .ub-hero-art{width:210px;right:10px}}
-@media(max-width:360px){html[data-ui-beta="basecoat"] body #start .exercise{padding-inline:10px!important}html[data-ui-beta="basecoat"] body .ub-hero{padding:18px}html[data-ui-beta="basecoat"] body .ub-ring-layout{gap:7px}}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .nav button.active{background:color-mix(in srgb,var(--accent) 25%,var(--panel2))!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .nav:not(:has(button:nth-child(6))) button::after{content:attr(aria-label)!important;font-size:9px!important;line-height:11px!important;height:11px!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #home .sd2-activity-metric{background:var(--panel2)!important;border:0!important;border-radius:16px!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #home .sd2-current{font-size:clamp(36px,11vw,48px)!important;letter-spacing:-.06em!important;line-height:1.05!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #home .sd2-activity-number b{font-weight:850!important;letter-spacing:-.04em}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #home .sd2-seg,
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .seg{padding:4px!important;gap:4px!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .program-unified-card .title,
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .program-template-card .title{font-size:20px!important;font-weight:760!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .program-card-footer .btn{min-height:46px!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #exercises .catalog392-row{border:0!important;border-radius:23px!important;padding:12px!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #exercises .catalog392-thumb{width:62px!important;height:62px!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #exercises .catalog392-thumb img{width:62px!important;height:62px!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #mealPlannerRoot .mp-metric{border-radius:23px!important;padding:15px!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #mealPlannerRoot .mp-track{height:5px!important;border-radius:99px!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #mealPlannerRoot .mp-metric small{font-size:13px!important;font-weight:600!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #mealPlannerRoot .mp-metric b{font-size:clamp(26px,8vw,36px)!important;letter-spacing:-.05em}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #unvrsl-startup-v258 .u-progress i{background:#fff!important;box-shadow:none!important}
+@media(min-width:700px){html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .ub-hero-art{width:210px;right:10px}}
+@media(max-width:360px){html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #start .exercise{padding-inline:10px!important}html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .ub-hero{padding:18px}html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .ub-ring-layout{gap:7px}}
 
 /* Studio 645: neutral, compact controls; only the isolated preview uses these. */
-html[data-ui-beta="basecoat"]{--beta-radius:20px;--beta-control-radius:13px}
-html[data-ui-beta="basecoat"][data-theme="light"]{--bg:#f4f4f5;--panel:#fff;--panel2:#f0f0f2;--line:#dedee2;--text:#18181b;--muted:#66666e}
-html[data-ui-beta="basecoat"] body .page .card{padding:15px!important;margin-block:9px!important}
-html[data-ui-beta="basecoat"] body .page .btn,html[data-ui-beta="basecoat"] body #modal.modal .sheet .btn{border-radius:13px!important}
-html[data-ui-beta="basecoat"] body #modal.modal .modal-close-bar{border-bottom:0!important}
-html[data-ui-beta="basecoat"] body #modal.modal .sheet{border-inline:0!important}
-html[data-ui-beta="basecoat"] body .modal-sheet-footer{border-top:1px solid var(--line);box-shadow:none}
-html[data-ui-beta="basecoat"] body #sheet :is(.pbr-step,.cfw-surface,.cfw-row){border-radius:14px!important;box-shadow:none!important;border-color:transparent!important}
-html[data-ui-beta="basecoat"] body #sheet .pbr-round-rest{background:var(--panel2)!important;border-color:transparent!important}
-html[data-ui-beta="basecoat"] body #sheet .pbr-group-add{border:1px dashed var(--line)!important;background:transparent!important;color:var(--text)!important}
-html[data-ui-beta="basecoat"] body #sheet .cfw-add-panel{background:var(--panel2);border-color:transparent}
-html[data-ui-beta="basecoat"] body #sheet .cfw-row-tools button:disabled{display:none}
-html[data-ui-beta="basecoat"] body #sheet .bt-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;background:var(--panel2);border-radius:12px;margin:9px 0}
-html[data-ui-beta="basecoat"] body #sheet .bt-tabs button{min-height:44px;border-radius:9px;font-size:12px;font-weight:650;color:var(--muted);padding:4px}
-html[data-ui-beta="basecoat"] body #sheet .bt-tabs button[aria-pressed="true"]{background:var(--panel);color:var(--text);box-shadow:0 1px 3px #0001}
-html[data-ui-beta="basecoat"] body #sheet .bt-pick-row{display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--line);min-width:0}
-html[data-ui-beta="basecoat"] body #sheet .bt-pick-row:last-child{border-bottom:0}
-html[data-ui-beta="basecoat"] body #sheet .bt-pick-row>.cfw-picker-option,html[data-ui-beta="basecoat"] body #sheet .bt-pick-row>.exlib-btn{flex:1;min-width:0;border:0!important;margin:0!important;background:transparent!important;border-radius:0!important;box-shadow:none!important;text-align:left}
-html[data-ui-beta="basecoat"] body #sheet .bt-favorite{min-width:44px;min-height:44px;font-size:23px;background:transparent;color:var(--muted);padding:0;flex:none}
-html[data-ui-beta="basecoat"] body #sheet .bt-favorite[aria-pressed="true"]{color:var(--text)}
-html[data-ui-beta="basecoat"] body #sheet .bt-empty{font-size:13px;color:var(--muted);padding:12px;margin:0}
-html[data-ui-beta="basecoat"] body #sheet .bt-template-bar{margin:0 0 10px}
-html[data-ui-beta="basecoat"] body #sheet .bt-template-bar button{display:flex;align-items:center;justify-content:space-between;width:100%;padding:8px 12px}
-html[data-ui-beta="basecoat"] body #sheet .bt-template-list{margin-top:12px}
-html[data-ui-beta="basecoat"] body #sheet .bt-template-row{display:flex;align-items:center;border-bottom:1px solid var(--line);padding:5px 0}
-html[data-ui-beta="basecoat"] body #sheet .bt-template-main{flex:1;min-width:0;text-align:left;min-height:44px;padding:7px;overflow-wrap:anywhere}
-html[data-ui-beta="basecoat"] body #sheet .bt-template-main small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
-html[data-ui-beta="basecoat"] body #workout-focus .bt-last-set{padding:8px 10px;border-radius:12px;background:var(--panel2);display:grid;gap:3px;min-width:0}
-html[data-ui-beta="basecoat"] body #workout-focus .bt-last-set small{font-size:11px;color:var(--muted)}
-html[data-ui-beta="basecoat"] body #workout-focus .bt-last-set b{font-size:12px;line-height:1.35;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
-html[data-ui-beta="basecoat"] body #workout-focus .bt-group-strip{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(62px,1fr);gap:5px;overflow-x:auto;padding-block:2px}
-html[data-ui-beta="basecoat"] body #workout-focus .bt-group-step{display:grid;gap:4px;padding:6px;border-radius:10px;background:var(--panel2);color:var(--muted);min-width:0}
-html[data-ui-beta="basecoat"] body #workout-focus .bt-group-step b{font-size:12px}
-html[data-ui-beta="basecoat"] body #workout-focus .bt-group-step span{font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-html[data-ui-beta="basecoat"] body #workout-focus .bt-group-step.active{background:var(--action);color:var(--action-text)}
-html[data-ui-beta="basecoat"] body #workout-focus .bt-group-step.done{color:var(--success)}
-html[data-ui-beta="basecoat"] body .bt-home-quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 14px}
-html[data-ui-beta="basecoat"] body .bt-home-quick button{display:grid;gap:6px;min-height:86px;padding:12px;text-align:left;border-radius:16px;background:var(--panel);border:0;color:var(--text)}
-html[data-ui-beta="basecoat"] body .bt-home-quick button span{font-size:20px;line-height:1}
-html[data-ui-beta="basecoat"] body .bt-home-quick button b{font-size:13px}
-html[data-ui-beta="basecoat"] body .bt-home-quick button small{font-size:11px;color:var(--muted)}
-html[data-ui-beta="basecoat"] body #start .bt-fold{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;font-size:12px;color:var(--muted);padding:6px 0;text-align:left}
-html[data-ui-beta="basecoat"] body #start .bt-folded :is(.sethead,.setrow){display:none!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]){--beta-radius:20px;--beta-control-radius:13px}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"])[data-theme="light"]{--bg:#f4f4f5;--panel:#fff;--panel2:#f0f0f2;--line:#dedee2;--text:#18181b;--muted:#66666e}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .page .card{padding:15px!important;margin-block:9px!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .page .btn,html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #modal.modal .sheet .btn{border-radius:13px!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #modal.modal .modal-close-bar{border-bottom:0!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #modal.modal .sheet{border-inline:0!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .modal-sheet-footer{border-top:1px solid var(--line);box-shadow:none}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #sheet :is(.pbr-step,.cfw-surface,.cfw-row){border-radius:14px!important;box-shadow:none!important;border-color:transparent!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #sheet .pbr-round-rest{background:var(--panel2)!important;border-color:transparent!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #sheet .pbr-group-add{border:1px dashed var(--line)!important;background:transparent!important;color:var(--text)!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #sheet .cfw-add-panel{background:var(--panel2);border-color:transparent}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #sheet .cfw-row-tools button:disabled{display:none}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #sheet .bt-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;background:var(--panel2);border-radius:12px;margin:9px 0}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #sheet .bt-tabs button{min-height:44px;border-radius:9px;font-size:12px;font-weight:650;color:var(--muted);padding:4px}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #sheet .bt-tabs button[aria-pressed="true"]{background:var(--panel);color:var(--text);box-shadow:0 1px 3px #0001}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #sheet .bt-pick-row{display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--line);min-width:0}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #sheet .bt-pick-row:last-child{border-bottom:0}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #sheet .bt-pick-row>.cfw-picker-option,html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #sheet .bt-pick-row>.exlib-btn{flex:1;min-width:0;border:0!important;margin:0!important;background:transparent!important;border-radius:0!important;box-shadow:none!important;text-align:left}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #sheet .bt-favorite{min-width:44px;min-height:44px;font-size:23px;background:transparent;color:var(--muted);padding:0;flex:none}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #sheet .bt-favorite[aria-pressed="true"]{color:var(--text)}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #sheet .bt-empty{font-size:13px;color:var(--muted);padding:12px;margin:0}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #sheet .bt-template-bar{margin:0 0 10px}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #sheet .bt-template-bar button{display:flex;align-items:center;justify-content:space-between;width:100%;padding:8px 12px}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #sheet .bt-template-list{margin-top:12px}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #sheet .bt-template-row{display:flex;align-items:center;border-bottom:1px solid var(--line);padding:5px 0}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #sheet .bt-template-main{flex:1;min-width:0;text-align:left;min-height:44px;padding:7px;overflow-wrap:anywhere}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #sheet .bt-template-main small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #workout-focus .bt-last-set{padding:8px 10px;border-radius:12px;background:var(--panel2);display:grid;gap:3px;min-width:0}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #workout-focus .bt-last-set small{font-size:11px;color:var(--muted)}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #workout-focus .bt-last-set b{font-size:12px;line-height:1.35;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #workout-focus .bt-group-strip{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(62px,1fr);gap:5px;overflow-x:auto;padding-block:2px}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #workout-focus .bt-group-step{display:grid;gap:4px;padding:6px;border-radius:10px;background:var(--panel2);color:var(--muted);min-width:0}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #workout-focus .bt-group-step b{font-size:12px}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #workout-focus .bt-group-step span{font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #workout-focus .bt-group-step.active{background:var(--action);color:var(--action-text)}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #workout-focus .bt-group-step.done{color:var(--success)}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .bt-home-quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 14px}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .bt-home-quick button{display:grid;gap:6px;min-height:86px;padding:12px;text-align:left;border-radius:16px;background:var(--panel);border:0;color:var(--text)}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .bt-home-quick button span{font-size:20px;line-height:1}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .bt-home-quick button b{font-size:13px}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .bt-home-quick button small{font-size:11px;color:var(--muted)}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #start .bt-fold{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;font-size:12px;color:var(--muted);padding:6px 0;text-align:left}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #start .bt-folded :is(.sethead,.setrow){display:none!important}
+
+/* Release 646: do not show preview badge in production. */
+html[data-ui-studio="v646"]:not([data-ui-beta]) body .brand::after{content:none!important;display:none!important}

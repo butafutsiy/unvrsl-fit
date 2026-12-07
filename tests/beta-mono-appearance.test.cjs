@@ -16,10 +16,10 @@ test('white accent is selectable and readable in dark, light and system modes',(
  }
  const c=get('#bf5af2','dark');assert.equal(c.vars['--accent'],'#bf5af2');assert.equal(c.mode,'color');
 });
-test('rounded redesign is confined to preview and preview defaults to white',()=>{
+test('shared Studio design preserves preview white default',()=>{
  const css=fs.readFileSync('beta-basecoat.css','utf8'),builder=fs.readFileSync('scripts/build-beta.cjs','utf8');
- assert.match(css,/html\[data-ui-beta="basecoat"\] body \.nav\{/);
+ assert.match(css,/data-ui-studio="v646"/);
  assert.match(css,/--beta-radius:26px/);
  assert.match(builder,/week:1,accent:'#ffffff',body:/);
- assert.match(fs.readFileSync('index.html','utf8'),/<html lang="ru">/);
+ assert.match(fs.readFileSync('index.html','utf8'),/<html lang="ru" data-ui-studio="v646">/);
 });
