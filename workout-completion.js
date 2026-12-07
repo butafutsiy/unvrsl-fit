@@ -304,6 +304,9 @@
       return;
     }
     const root = D.querySelector(".page.active");
+    // Studio owns the single active-workout card on home. Keep the legacy
+    // draft banner for pending completion and all other pages.
+    if(root?.id==="home"&&W.UNVRSLStudio&&!st.current.ended&&!st.current.pendingCompletion){root.querySelectorAll("[data-workout-draft]").forEach(x=>x.remove());return;}
     if (
       !root ||
       root.id === "start" ||

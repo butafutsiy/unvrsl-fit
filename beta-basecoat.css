@@ -491,3 +491,21 @@ html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #timer.timer.show 
 html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #timer.timer.show #tt{display:block!important;color:var(--text)!important;visibility:visible!important;opacity:1!important;font-size:24px!important;font-weight:800!important;white-space:nowrap!important;line-height:1.15!important;font-variant-numeric:tabular-nums}
 html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #timer.timer.show .rest-v2-label{position:static!important;clip-path:none!important;width:auto!important;height:auto!important;overflow:visible!important;color:var(--muted)!important;font-size:10px!important;line-height:1.2!important}
 html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #timer.timer.show .rest-v2-actions{flex:0 0 auto!important;gap:6px!important}
+
+/* Studio 657: one active workout card, art in its own header row. */
+html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #home .ub-hero .ub-hero-top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:36px}
+html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #home .ub-hero .ub-hero-kicker{flex:1;min-width:0;line-height:1.35}
+html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #home .ub-hero .ub-hero-art{position:static!important;z-index:auto!important;inset:auto!important;transform:none!important;flex:0 0 64px!important;width:64px!important;height:auto!important;opacity:.28!important;align-self:center;line-height:0}
+html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #home .ub-hero h2{max-width:100%!important;font-size:clamp(21px,5.8vw,28px)!important;margin:8px 0!important;overflow-wrap:anywhere}
+html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #home .ub-hero p{max-width:100%!important;margin:0 0 12px!important}
+html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #home .ub-hero .ub-hero-program{font-size:12px!important;margin:0 0 6px!important}
+html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #home .ub-hero .ub-hero-actions{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap}
+html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #home .ub-hero .ub-hero-action{flex:1 1 160px;min-width:0}
+html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #home .ub-hero .ub-hero-menu{flex:0 0 44px;min-width:44px;position:relative;margin:0}
+html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #home .ub-hero .ub-hero-menu>summary{list-style:none;display:grid;place-items:center;box-sizing:border-box;width:44px;height:44px;background:var(--panel2);border:1px solid var(--line);border-radius:13px;font-size:23px;font-weight:800;line-height:1;cursor:pointer;color:var(--text)}
+html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #home .ub-hero .ub-hero-menu>summary::-webkit-details-marker{display:none}
+html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #home .ub-hero .ub-hero-menu[open]{flex:1 1 100%;display:flex;flex-direction:column;align-items:flex-end}
+html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #home .ub-hero .ub-hero-menu-items{display:grid;width:100%;margin-top:8px;gap:5px;border-top:1px solid var(--line);padding-top:6px}
+html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #home .ub-hero .ub-hero-menu-items button{min-height:44px;text-align:left;background:transparent;color:var(--text);font-size:13px;padding:8px 6px}
+html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #home .ub-hero .ub-hero-menu-items [data-ub-cancel]{color:var(--error,#e05252)}
+html:root:is([data-ui-studio],[data-ui-beta="basecoat"]) body #home .home-stats-v254 .sd2-activity-head .ub-activity-art{opacity:.42!important;width:36px!important;height:36px!important}
