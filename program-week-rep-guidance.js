@@ -91,7 +91,7 @@
   function currentContext(){const u=ui(),p=u?.pid?program(u.pid):null,wi=Number(u?.week)||0;return {u,p,wi,w:p?.weeks?.[wi]||null}}
   function field(id){return D.getElementById(id)}
   function setVal(id,v,force=false){const el=field(id);if(el&&v!=null&&(force||D.activeElement!==el))el.value=v}
-  function fillFields(rp,force=false){if(!rp)return;setVal('wrg268BaseMin',rp.baseRepMin,force);setVal('wrg268BaseMax',rp.baseRepMax,force);setVal('wrg268IsoMin',rp.isolationRepMin,force);setVal('wrg268IsoMax',rp.isolationRepMax,force)}
+  function fillFields(rp,force=false){if(!rp)return;setVal('wrg268BaseMin',rp.baseRepMin,force);setVal('wrg268BaseMax',rp.baseRepMax,force);setVal('wrg268IsoMin',rp.isolationRepMin,force);setVal('wrg268IsoMax',rp.isolationRepMax,force);W.unvrslWeekOverviewRefresh?.()}
   function updateBoxLabel(box,rp){const s=box?.querySelector('.wrg268-head span');if(s&&rp&&s.textContent!==`по ${pctLabel(rp.band)}`)s.textContent=`по ${pctLabel(rp.band)}`}
   function markRepInputs(box){
     ['wrg268BaseMin','wrg268BaseMax','wrg268IsoMin','wrg268IsoMax'].forEach(id=>{
@@ -160,8 +160,8 @@
     ensureStyle();const {p,wi,w}=currentContext(),card=D.querySelector('#sheet .pi261-week'),host=card?.querySelector('.wr264-box');if(!p||!w||!card||!host)return false;
     ensureProgram(p);const rp=repProfile(p,wi,true),key=`${p.id}|${wi}`;let box=host.querySelector('.wrg268-box');
     if(box&&box.dataset.key===key){updateBoxLabel(box,rp);if(box.dataset.manual!=='1'&&box.dataset.manualTouched!=='1')fillFields(rp);markRepInputs(box);bindWeekActions(card,p,wi);return true}
-    box?.remove();box=D.createElement('div');box.className='wrg268-box';box.dataset.key=key;box.dataset.manual=rp.manual?'1':'0';box.dataset.manualTouched='0';box.innerHTML=`
-      <div class="wrg268-head"><b>Рекомендуемые повторы</b><span>по ${pctLabel(rp.band)}</span></div>
+    box?.remove();box=D.createElement('details');box.className='wrg268-box wp-section wp-reps';box.dataset.key=key;box.dataset.manual=rp.manual?'1':'0';box.dataset.manualTouched='0';box.innerHTML=`
+      <summary class="wrg268-head"><b>Повторы · рекомендации</b><span>по ${pctLabel(rp.band)}</span><i aria-hidden="true">⌄</i></summary>
       <div class="wrg268-grid">
         <div class="field"><label>База · от</label><input id="wrg268BaseMin" type="number" min="1" max="50" value="${rp.baseRepMin}"></div>
         <div class="field"><label>База · до</label><input id="wrg268BaseMax" type="number" min="1" max="50" value="${rp.baseRepMax}"></div>
@@ -169,7 +169,7 @@
         <div class="field"><label>Изоляция · до</label><input id="wrg268IsoMax" type="number" min="1" max="50" value="${rp.isolationRepMax}"></div>
       </div>
       <div class="wrg268-help">Автоматически считаются от выбранной интенсивности недели. Номер недели задаёт только профиль. После подстановки повторы упражнения можно менять вручную.</div>`;
-    const focus=host.querySelector('.wr264-focus');if(focus)focus.insertAdjacentElement('beforebegin',box);else host.appendChild(box);markRepInputs(box);bindWeekActions(card,p,wi);return true
+    const extra=host.querySelector('.wp-extra')||host.querySelector('.wr264-focus');if(extra)extra.insertAdjacentElement('beforebegin',box);else host.appendChild(box);markRepInputs(box);bindWeekActions(card,p,wi);W.unvrslWeekOverviewRefresh?.();return true
   }
 
   function install(){patchWeekProfile();patchIntensityApi();injectWeekEditor()}
