@@ -5,7 +5,7 @@ const dom=new JSDOM('<div id="sheet"></div>',{runScripts:'dangerously',url:'http
 w.st={accountOwnerId:'alice'};w.modal=html=>D.getElementById('sheet').innerHTML=html;w.save=()=>true;
 for(const file of ['meal-recipes-data.js','nutrition-foods-data.js','nutrition-labels-data.js','everyday-recipes-data.js','nutrition-state.js','meal-catalog.js','meal-engine.js','recipe-builder.js','meal-planner-ui.js','recipe-builder-ui.js'])w.eval(fs.readFileSync(path.join(__dirname,'..',file),'utf8'));
 const click=selector=>{const el=D.querySelector(selector);assert.ok(el,selector);el.click();};
-const tab=name=>click(`[data-mp="nutrition-view"][data-value="${name}"]`);
+const tab=name=>{if(name==='products'){if(!D.querySelector('[data-mp="diary-add"]'))tab('diary');click('[data-mp="diary-add"]');return;}if(!D.querySelector('.mp-main-tabs')&&D.querySelector('[data-mp="nutrition-view"][data-value="diary"]'))click('[data-mp="nutrition-view"][data-value="diary"]');click(`[data-mp="nutrition-view"][data-value="${name}"]`);};
 const input=(id,value)=>{const el=D.getElementById(id);assert.ok(el,id);el.value=value;el.dispatchEvent(new w.Event('input',{bubbles:true}));};
 const quick=(context,term)=>click(`[data-mp="search-term"][data-context="${context}"][data-value="${term}"]`);
 const shown=()=>[...D.querySelectorAll('[data-mp="catalog-record"]')].map(el=>w.UNVRSLMealEngine.catalog.recipes.find(r=>r.id===el.dataset.id));
@@ -23,7 +23,7 @@ tab('products');click('[data-mp="product-filter"][data-value="grain"]');quick('p
 input('mp-product-search','вырезка свиина');assert.ok(D.querySelector('[data-id="base:pork"]'));
 click('[data-mp="product-pick"][data-id="base:pork"]');input('mp-food-grams',150);assert.match(D.getElementById('mp-food-preview').textContent,/163,5 ккал/);click('[data-mp="extra"]');
 const date=D.getElementById('mp-date').value,entry=w.st.mealNutritionV1.days[date].extra[0];assert.equal(entry.nutrition.k,163.5);assert.equal(entry.productKey,'base:pork');assert.equal(entry.grams,150);
-for(const [k,v] of Object.entries({k:2400,p:160,f:80,c:260}))input('mp-'+k,v);click('[data-mp="generate"]');
+tab('menu');for(const [k,v] of Object.entries({k:2400,p:160,f:80,c:260}))input('mp-'+k,v);click('[data-mp="generate"]');
 const lunch=w.st.mealNutritionV1.days[date].plan.meals.find(m=>m.type==='lunch');click(`[data-mp="swap"][data-id="${lunch.id}"]`);quick('recipes','Свинина');
 const options=[...D.querySelectorAll('[data-mp="replace-choice"]')];assert.ok(options.length);assert.ok(options.some(el=>el.dataset.id.startsWith('pork-')));
 click('[data-mp="meal-category"][data-value="dinner"]');assert.ok(D.querySelector('[data-mp="replace-back"]'));assert.equal(D.querySelector('.mp-catalog-page'),null);assert.ok([...D.querySelectorAll('[data-mp="replace-choice"]')].every(b=>w.UNVRSLMealEngine.catalog.recipes.find(r=>r.id===b.dataset.id).slots.includes('dinner')));
