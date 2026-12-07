@@ -53,14 +53,20 @@ const output=process.env.UNVRSL_AUDIT_OUTPUT||'/workspace/unvrsl-floating-audit'
    assert.ok(dock.at(-1).scrollTop>0);
    // Check actual hit targets while the recommendation passes the old overlap position.
    for(const selector of ['.te200-rec-main b','.te406-plan-comparison','.te200-rec summary','.te200-rec-apply']){
-    await page.locator(selector).first().evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
-    // Wait for pending asynchronous render/scroll restoration, then verify the actual target.
-    await page.waitForFunction(sel=>{const el=document.querySelector(sel);if(!el)return false;const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight},selector,{timeout:2500});
-    const target=await page.locator(selector).first().evaluate(el=>{
-     const r=el.getBoundingClientRect(),nav=document.querySelector('.nav .start .ico').getBoundingClientRect();
-     const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
-     return{top:r.top,bottom:r.bottom,controlTop:nav.top,hit:!!hit&&(hit===el||el.contains(hit)),active:document.querySelector('.page.active')?.id,parents:[el,...(function*(n){while(n.parentElement){n=n.parentElement;yield n}})(el)].slice(0,7).map(n=>({tag:n.tagName,cls:n.className,display:getComputedStyle(n).display,hidden:n.hidden}))};
-    });assert.ok(target.hit&&target.bottom<=target.controlTop,JSON.stringify({selector,...target}));
+    await page.locator(selector).first().scrollIntoViewIfNeeded({timeout:5000});
+    // Measure the live DOM in one evaluation, never a detached locator handle.
+    const target=await page.evaluate(async sel=>{
+     const inspect=()=>{const el=document.querySelector(sel),nav=document.querySelector('.nav .start .ico');if(!el?.isConnected||!nav)return {hit:false,missing:true};
+      const r=el.getBoundingClientRect(),dock=nav.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+      return {top:r.top,bottom:r.bottom,width:r.width,height:r.height,controlTop:dock.top,hit:!!hit&&(hit===el||el.contains(hit)),active:document.querySelector('.page.active')?.id};};
+     const deadline=performance.now()+2500;let previous=null,result;
+     do{
+      const el=document.querySelector(sel);if(el?.isConnected){const r=el.getBoundingClientRect(),dock=document.querySelector('.nav .start .ico').getBoundingClientRect();if(r.top<0||r.bottom>dock.top)el.scrollIntoView({block:'center',behavior:'instant'});}
+      await new Promise(requestAnimationFrame);result=inspect();
+      if(result.hit&&result.height>0&&result.top>=0&&result.bottom<=result.controlTop&&previous?.hit&&Math.abs(previous.top-result.top)<=1)return {...result,stable:true};
+      previous=result;
+     }while(performance.now()<deadline);return {...result,stable:false};
+    },selector);assert.ok(target.stable&&target.hit&&target.height>0&&target.bottom<=target.controlTop,JSON.stringify({selector,...target}));
    }
    await page.locator('.te200-rec').evaluate(el=>el.scrollIntoView({block:'center'}));await page.waitForTimeout(80);
    await page.screenshot({path:`${output}/recommendation-${theme}-${width}.png`});

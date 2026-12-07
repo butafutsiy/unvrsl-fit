@@ -77,8 +77,8 @@ function trackedRuntime(seed){
   const preview=plain(result.preview),squat=preview.find(x=>/high-bar/.test(x.name)),isolation=preview.find(x=>/Разгибание ног/.test(x.name)),cardio=preview.find(x=>/Аэробайк/.test(x.name));
   assert.match(squat.text,/3×3–5/);assert.match(squat.text,/88–90%/);assert.match(squat.text,/RPE 8,5–9,5/);
   assert.match(isolation.text,/4×15–20/);assert.match(isolation.text,/60–65%/);assert.match(isolation.text,/RPE 7–8/);
-  for(const row of preview)assert.equal((row.text.match(/RPE/g)||[]).length,1,'one effort prescription per exercise');
-  assert.doesNotMatch(cardio.text,/темп|кг|%/);assert.match(cardio.text,/RPE 5/);
+  for(const row of preview.filter(r=>r!==cardio))assert.equal((row.text.match(/RPE/g)||[]).length,1,'one effort prescription per strength exercise: '+row.name);
+  assert.doesNotMatch(cardio.text,/RPE|RIR|кг|%/);assert.match(cardio.text,/\d+\s*мин/);
   for(const row of plain(result.audit))for(const e of row.exercises){
    if(e.mode==='timer'){for(const set of e.sets){assert.ok(set.seconds>0);assert.equal(set.reps[0],null);assert.equal(set.rpe[0],null);}continue;}
    const spec=row.profile[e.kind==='isolation'?'isolation':'base'];

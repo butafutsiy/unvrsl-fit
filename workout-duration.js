@@ -49,7 +49,7 @@ if(typeof _durationStartPage==='function'&&!_durationStartPage.__durationStableS
     unvrslRenderWorkoutDuration();
     return r;
   };
-  wrapped.__durationStableSafe=true;
+  wrapped.__durationStableSafe=true;wrapped.__unvrslScrollGuardV598=!!_durationStartPage.__unvrslScrollGuardV598;wrapped.__weightIntegrityV279=!!_durationStartPage.__weightIntegrityV279;
   window.startPage=wrapped;
   try{startPage=wrapped}catch(e){}
 }

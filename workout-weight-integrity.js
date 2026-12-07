@@ -85,7 +85,7 @@
   function installStartGuard(){
     const cur=W.startPage; if(typeof cur!=='function'||cur.__weightIntegrityV279)return false;
     const wrapped=function(){repairState();const out=cur.apply(this,arguments);requestAnimationFrame(syncDom);return out};
-    wrapped.__weightIntegrityV279=true;wrapped.__weightIntegrityBase=cur;W.startPage=wrapped;try{startPage=wrapped}catch(_){ }
+    wrapped.__weightIntegrityV279=true;wrapped.__unvrslScrollGuardV598=!!cur.__unvrslScrollGuardV598;wrapped.__durationStableSafe=!!cur.__durationStableSafe;wrapped.__weightIntegrityBase=cur;W.startPage=wrapped;try{startPage=wrapped}catch(_){ }
     return true
   }
 

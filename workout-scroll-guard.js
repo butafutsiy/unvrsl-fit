@@ -81,7 +81,7 @@
         }
       }
     };
-    wrapped.__unvrslScrollGuardV598=true;
+    wrapped.__unvrslScrollGuardV598=true;wrapped.__weightIntegrityV279=!!base.__weightIntegrityV279;wrapped.__durationStableSafe=!!base.__durationStableSafe;
     W.startPage=wrapped;
     try{startPage=wrapped}catch(_){}
   }
