@@ -138,6 +138,9 @@
         if(source.kind==='cardio'||source.workMode==='timer'||source.loadType==='time'){
           selected.forEach(di=>week.days[di].ex.push({...cloneProfile(source),cycleManaged:false}));return;
         }
+        // A superset is a user-authored sequence, not a single exercise prescription.
+        // Leave its members, rounds and both rest intervals intact on rebuilding a cycle.
+        if(source.method==='SUPERSET'){selected.forEach(di=>week.days[di].ex.push({...cloneProfile(source),cycleManaged:false}));return;}
         const kind=exerciseKind(source),spec=p[kind];if(!spec.sets)return;
         if(p.test)selected=[selected.at(-1)];
         else if(method(source)!=='STANDARD')selected=[selected[0]];
