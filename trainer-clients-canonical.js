@@ -5,7 +5,7 @@
 
   const state={tab:'online',onlineToken:0,offlineToken:0};
   let directory=[],directoryOwner='',onlineSearch='';
-  const control={events:[],filter:'all',owner:'',failed:0,loading:false,ready:false,marks:{},marksReady:false,saving:false,summaries:[],feed:[],view:'attention',feedFilter:'all',expanded:false};
+  const control={events:[],filter:'all',owner:'',failed:0,loading:false,ready:false,marks:{},marksReady:false,saving:false,summaries:[],feed:[],view:'attention',feedFilter:'all',expanded:5};
   const A=value=>Array.isArray(value)?value:[];
   const E=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const isClientId=id=>/^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id);
@@ -16,7 +16,8 @@
   const daysAgo=value=>value?Math.floor((Date.now()-Date.parse(`${String(value).slice(0,10)}T12:00:00`))/86400000):999;
   const checkinScore=row=>{
     if(!row)return null;
-    const sleep=Number(row.sleep)||3,energy=Number(row.energy)||3,stress=Number(row.stress)||3,soreness=Number(row.soreness)||3,appetite=Number(row.appetite)||3;
+    const [sleep,energy,stress,soreness,appetite]=['sleep','energy','stress','soreness','appetite'].map(k=>Number(row[k]));
+    if(![sleep,energy,stress,soreness,appetite].every(x=>Number.isInteger(x)&&x>=1&&x<=5))return null;
     return Math.max(0,Math.min(100,Math.round((sleep+energy+(6-stress)+(6-soreness)+appetite)/25*100)));
   };
 
@@ -121,7 +122,7 @@
     const filters=[['all','Все'],['activity','Активность'],['recovery','Восстановление'],['plans','Программы'],['progress','Прогресс']];
     const items=visible.filter(e=>control.filter==='all'||e.type===control.filter);
     const counts=type=>visible.filter(e=>type==='all'||e.type===type).length;
-    const suppressed=control.events.length-visible.length,limit=control.expanded?100:5;
+    const suppressed=control.events.length-visible.length,limit=control.expanded;
     const locked=!control.marksReady||control.saving||control.loading?' disabled':'';
     const renderEvent=e=>`<article class="tc-event"><button type="button" class="tc-event-main" data-open="${E(e.id)}"><span class="tc-event-dot p${e.priority}" aria-hidden="true"></span><span class="tc-event-copy"><strong>${E(e.name)}</strong><b>${E(e.title)}</b><small>${E(e.detail)}</small></span><span class="tc-event-arrow" aria-hidden="true">›</span></button><div class="tc-event-actions"><button type="button" data-snooze="${E(e.id)}"${locked}>На завтра</button><button type="button" data-done="${E(e.id)}"${locked}>Обработано</button></div></article>`;
     const feed=control.feed.filter(x=>control.feedFilter==='all'||x.kind===control.feedFilter);
@@ -139,16 +140,16 @@
       ${control.failed?'<p class="tc-control-note" role="status">Часть данных не загрузилась. Список может быть неполным.</p>':''}
       ${!control.marksReady&&!control.loading?'<p class="tc-control-note" role="status">Отметки недоступны. Обнови центр, чтобы синхронизировать их.</p>':''}
       ${control.view==='attention'?`<div class="tc-control-filters" role="group" aria-label="Фильтр событий">${filters.map(([k,label])=>`<button type="button" data-filter="${k}" aria-pressed="${control.filter===k}" class="${control.filter===k?'on':''}">${label} <small>${counts(k)}</small></button>`).join('')}</div><div class="tc-control-list">${items.slice(0,limit).map(renderEvent).join('')||(!control.loading?'<p class="tc-control-note">Нет открытых событий по этому фильтру.</p>':'')}</div>${items.length>limit?'<button type="button" class="tc-control-more">Показать ещё '+(items.length-limit)+'</button>':''}${suppressed?'<button type="button" class="tc-control-restore"'+locked+'>Вернуть отложенные и обработанные · '+suppressed+'</button>':''}`:control.view==='clients'?`<div class="tc-control-list">${control.summaries.slice(0,limit).map(renderSummary).join('')||'<p class="tc-control-note">Нет доступных данных клиентов.</p>'}</div>${control.summaries.length>limit?'<button type="button" class="tc-control-more">Показать ещё</button>':''}`:`<div class="tc-control-filters" role="group" aria-label="Фильтр активности">${[['all','Все'],['workout','Тренировки'],['checkin','Чек-ины'],['record','Результаты']].map(([k,label])=>`<button type="button" data-feed-filter="${k}" class="${control.feedFilter===k?'on':''}" aria-pressed="${control.feedFilter===k}">${label}</button>`).join('')}</div><div class="tc-control-list">${feed.slice(0,limit).map(renderFeed).join('')||'<p class="tc-control-note">Нет записей за последние 7 дней.</p>'}</div>${feed.length>limit?'<button type="button" class="tc-control-more">Показать ещё</button>':''}`}
-      <p class="tc-control-foot">${control.marksReady?'Отметки синхронизируются между устройствами.':'Синхронизация отметок не подтверждена.'} ${control.view==='clients'?'RPE и чек-ин – по записанным значениям. Без общей оценки клиента.':control.view==='feed'?'Лента по записанным данным за 7 дней.':'По записанным тренировкам, чек-инам и замерам.'}</p>
+      <p class="tc-control-foot">${control.marksReady?'Отметки синхронизируются между устройствами.':'Синхронизация отметок не подтверждена.'} ${control.view==='clients'?'Последние 60 записей на клиента. RPE и чек-ин – по записанным значениям.':control.view==='feed'?'Лента за 7 дней. Лучшие результаты сравниваются в пределах последних 60 занятий.':'По записанным тренировкам, чек-инам и замерам.'}</p>
     </section>`;
-    root.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{control.view=b.dataset.view;control.expanded=false;renderControl()});
-    root.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{control.filter=b.dataset.filter;control.expanded=false;renderControl()});
-    root.querySelectorAll('[data-feed-filter]').forEach(b=>b.onclick=()=>{control.feedFilter=b.dataset.feedFilter;control.expanded=false;renderControl()});
+    root.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{control.view=b.dataset.view;control.expanded=5;renderControl()});
+    root.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{control.filter=b.dataset.filter;control.expanded=5;renderControl()});
+    root.querySelectorAll('[data-feed-filter]').forEach(b=>b.onclick=()=>{control.feedFilter=b.dataset.feedFilter;control.expanded=5;renderControl()});
     root.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{const e=control.events.find(x=>x.id===b.dataset.open);if(!e||control.owner!==W.cloud?.user?.id)return;if(e.intakeId&&typeof W.unvrslTrainerIntakeOpen==='function')W.unvrslTrainerIntakeOpen(e.intakeId);else W.trainerClientDetail?.(e.clientId)});
     root.querySelectorAll('[data-client]').forEach(b=>b.onclick=()=>{if(control.owner===W.cloud?.user?.id&&directory.some(x=>x.client_id===b.dataset.client))W.trainerClientDetail?.(b.dataset.client)});
     root.querySelectorAll('[data-done],[data-snooze]').forEach(b=>b.onclick=()=>{const e=control.events.find(x=>x.id===(b.dataset.done||b.dataset.snooze));if(e)persistControl([e],b.dataset.done?'done':Date.now()+86400000)});
     root.querySelector('.tc-control-restore')?.addEventListener('click',()=>{const shown=new Set(visible.map(e=>e.id));persistControl(control.events.filter(e=>!shown.has(e.id)),null)});
-    root.querySelector('.tc-control-more')?.addEventListener('click',()=>{control.expanded=true;renderControl()});
+    root.querySelector('.tc-control-more')?.addEventListener('click',()=>{control.expanded+=20;renderControl()});
   }
   async function loadControl(rows,c,owner,current){
     if(!W.UNVRSLTrainerControl||!current())return;
@@ -219,6 +220,7 @@
   }
 
   async function refreshOnline(){
+    if(control.saving&&control.owner===W.cloud?.user?.id)return;
     const token=++state.onlineToken,metrics=D.getElementById('clientMetrics'),list=D.getElementById('clientList'),overview=D.getElementById('clientCheckinOverview');
     if(!metrics||!list||!overview)return;
     const c=W.cloud,owner=c?.user?.id;
@@ -237,7 +239,7 @@
       list.innerHTML='<div class="card muted" role="status">Загружаю клиентов…</div>';
     }
     W.unvrslTrainerIntakeRefresh?.();
-    if(!c?.ready||!owner||!c?.client){metrics.innerHTML=metricsHtml();search.hidden=true;list.innerHTML='<div class="card muted">Войди в аккаунт, чтобы видеть клиентов.</div>';overview.innerHTML='';return}
+    if(!c?.ready||!owner||!c?.client){Object.assign(control,{events:[],summaries:[],feed:[],marksReady:false});D.getElementById('trainerControlCenter')?.replaceChildren();metrics.innerHTML=metricsHtml();search.hidden=true;list.innerHTML='<div class="card muted">Войди в аккаунт, чтобы видеть клиентов.</div>';overview.innerHTML='';return}
     try{
       const rels=await c.client.rpc('unvrsl_trainer_online_directory',{p_archived:false});
       if(rels.error)throw rels.error;if(!current())return;
