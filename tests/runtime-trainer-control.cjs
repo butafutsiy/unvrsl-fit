@@ -32,3 +32,17 @@ assert.equal(M.feed(row,hist,[{id:'ck',checkin_date:today}],today,[]).length,3);
 assert.equal(M.feed(row,[],[],today,[{id:'r',date:today,name:'Жим',label:'80 кг × 10'}])[0].kind,'record');
 assert.equal(M.dateOffset(today,-6),'2026-12-02');
 console.log('PASS control center v2: stats, feed, recent windows, missing data');
+
+const people=[{client_id:'a',label:'Анна'},{client_id:'b',label:'Борис'},{client_id:'c',label:'Вера'},{client_id:'d',label:'Дима'}];
+const groups=M.clientViews(people,{today,ready:true,marksReady:true,summaries:[{clientId:'a',countCurrent:3,setsCurrent:40,lastDate:today,recoveryAge:1,recoveryScore:60},{clientId:'b',countCurrent:0,setsCurrent:0,lastDate:'2026-11-30',recoveryAge:10,recoveryScore:40},{clientId:'c',countCurrent:0,setsCurrent:0}],events:[{id:'a|x',clientId:'a',name:'Анна',kind:'x',type:'recovery',priority:1},{id:'a|y',clientId:'a',name:'Анна',kind:'y',type:'plans',priority:3},{id:'b|z',clientId:'b',name:'Борис',kind:'z',type:'activity',priority:2}],monitor:[{clientId:'a',records:[{date:today}],series:[{name:'Жим',periods:{30:{pct:8}}},{name:'Тяга',periods:{30:{pct:-4}}}]},{clientId:'b',records:[],series:[{name:'Жим',periods:{30:{pct:2}}}]}],marks:{'a|y':'done'}});
+assert.equal(groups.length,4);assert.equal(groups[0].events.length,1);assert.equal(groups[0].hiddenEvents.length,1);assert.equal(groups[0].bestPct,8);assert.equal(groups[0].worstPct,-4);assert.equal(groups[1].recovery,null);
+assert.deepEqual(M.sortClients(groups,'workouts').map(x=>x.id),['a','b','c','d']);
+assert.deepEqual(M.sortClients(groups,'few').map(x=>x.id),['b','c','a','d']);
+assert.deepEqual(M.sortClients(groups,'inactive').map(x=>x.id),['c','b','a','d']);
+assert.deepEqual(M.sortClients(groups,'growth').map(x=>x.id),['a','b','c','d']);
+assert.deepEqual(M.sortClients(groups,'decline').map(x=>x.id),['a','b','c','d']);
+assert.deepEqual(M.sortClients(groups,'records').map(x=>x.id),['a','b','c','d']);
+assert.deepEqual(M.sortClients(groups,'attention').map(x=>x.id),['a','b','c','d']);
+assert.equal(M.clientViews(people,{today,ready:false})[0].eventCount,null);
+assert.equal(M.clientViews(people,{today,ready:true,marksReady:true,failed:1})[0].eventCount,null);
+console.log('PASS grouped client sorting, missing data, recovery recency and per-exercise growth');
