@@ -559,6 +559,7 @@ const offlinePhrases={
  weight:["Тренер внёс новую запись веса.","Новая точка на графике веса уже в кабинете.","Вес обновлён. Теперь в истории на одну запись больше.","Свежие данные о весе сохранены.","Тренер обновил твой вес. Загляни в динамику.","Новая запись веса уже в твоём профиле."],
  measurement:["Тренер обновил твои замеры.","Свежие замеры уже в кабинете.","Добавлена новая запись измерений тела.","Тренер внёс новые данные. Можно посмотреть динамику.","История замеров пополнилась.","Твои замеры сохранены в личном кабинете."]
 };
+const offlineSelfPhrases={"record":["Вот это поворот. В журнале новый рекорд!","Гантели, кажется, недооценили тебя. Новый рекорд!","Старый максимум официально отправлен в архив.","Сегодня железо проиграло. Новый личный рекорд!","Новый рекорд. Можно немного собой гордиться.","Твой предыдущий результат только что стал историей.","Прогресс пойман с поличным. Новый рекорд!","У штанги появился повод для беспокойства. Новый максимум!","В журнале стало на один рекорд больше. Круто!","Рекорд обновлён. Вот это уже интересно.","Статистика довольна. Есть новый личный рекорд.","Новый рекорд сохранён. Железо требует реванш.","Ты только что обогнал себя из прошлого.","Гравитация сегодня получила достойный отпор. Новый рекорд!","Хорошая работа. Твой личный максимум обновлён.","Ещё один рекорд в коллекции. Продолжай в своём темпе."],"strength":["Записал. Железо теперь не сможет отрицать, что это было.","Принято. В следующий раз будет с чем сравнить.","Подход в журнале. Бухгалтерия железа в порядке.","Сохранил результат. Память у меня получше, чем у штанги.","Данные приняты. Гантели могут отдыхать.","Запись на месте. Теперь цифры работают на тебя.","Твой результат сохранён. Даже если завтра захочется забыть.","Занёс в журнал. Никаких бумажек и потерянных заметок.","Ещё одна запись в историю тренировок. Отлично.","Результат сохранён. Считаем дальше.","Журнал пополнился. Продолжение следует.","Записал твой подход. Теперь всё официально."],"weight":["Вес записал. График получил свежую точку.","Принято. Весы свою работу сделали, теперь моя очередь.","Новая точка в истории. Цифра не приговор, а данные.","Записал вес. Один замер – это только часть картины.","Вес сохранён. График постепенно обретает сюжет.","Данные на месте. Смотрим на тенденцию, не на одну цифру.","Свежая запись в журнале. Без гаданий на весах.","Вес записан. Статистика любит последовательность.","Весы отчитались. Я всё сохранил.","Запись принята. Дальше наблюдаем динамику."],"measurement":["Замеры записал. Сантиметровая лента может отдохнуть.","Принято. Теперь у истории появилась ещё одна точка.","Замеры на месте. Динамика любит данные.","Всё сохранил. Никаких поисков цифр по старым чатам.","Сантиметры учтены. Журнал доволен.","Свежие замеры уже в кабинете.","Записал. Теперь сравнивать будет проще.","Замеры сохранены. Смотрим на картину в целом.","Лента поработала, я записал. Хорошая команда.","Новые измерения на месте. Продолжаем наблюдать."]};
 const offlineNumber=v=>v==null||v===""?null:Number.isFinite(Number(v))&&Number(v)>0?Number(v):null;
 function offlineRecord(e,history){
  if(!e||e.is_deload!==false||!e.exercise_key||!e.measured_at||!e.created_at)return [];
@@ -574,14 +575,18 @@ function offlineRecord(e,history){
  if(r===1)add("single","Лучший одиночный подход",max(comparable.filter(x=>Number(x.reps)===1),"weight_kg"),w,"кг");
  if(!result.length)add("weight","Максимальный рабочий вес",max(comparable,"weight_kg"),w,"кг");
  add("reps","Повторения с этим весом",max(comparable.filter(x=>Math.abs(Number(x.weight_kg)-w)<1e-6),"reps"),r,"повт.");
- add("estimate","Расчётный 1ПМ",max(comparable,"e1rm"),estimate,"кг");
+ // Self-entry uses plain Epley. Compare to the same unadjusted formula, not a trainer's RIR-adjusted estimate.
+ if(e.entry_source==="client"){
+  const rawEpley=x=>{const weight=Number(x.weight_kg),reps=Number(x.reps);return Math.round((reps===1?weight:weight*(1+reps/30))*10)/10};
+  add("estimate","Расчётный 1ПМ (Эпли)",Math.max(...comparable.map(rawEpley)),rawEpley(e),"кг");
+ }else add("estimate","Расчётный 1ПМ",max(comparable.filter(x=>x.entry_source==="trainer"),"e1rm"),estimate,"кг");
  return result;
 }
 async function offlineRecordDetails(admin,l,e){
  if(e.is_deload!==false||!e.exercise_key)return [];
  const history=[];
  for(let offset=0;offset<5000;offset+=500){
-  const res=await admin.from("offline_client_strengths").select("id,exercise_key,weight_kg,reps,e1rm,measured_at,created_at,is_deload").eq("trainer_id",l.trainer_id).eq("offline_client_id",l.offline_client_id).eq("exercise_key",e.exercise_key).eq("is_deload",false).lte("created_at",e.created_at).order("created_at",{ascending:true}).order("id",{ascending:true}).range(offset,offset+499);
+  const res=await admin.from("offline_client_strengths").select("id,exercise_key,weight_kg,reps,e1rm,measured_at,created_at,is_deload,entry_source").eq("trainer_id",l.trainer_id).eq("offline_client_id",l.offline_client_id).eq("exercise_key",e.exercise_key).eq("is_deload",false).lte("created_at",e.created_at).order("created_at",{ascending:true}).order("id",{ascending:true}).range(offset,offset+499);
   if(res.error)return [];
   history.push(...(res.data||[]));if((res.data||[]).length<500)return offlineRecord(e,history);
  }
@@ -600,7 +605,7 @@ async function offlineProgressDispatch(admin,token,request){
   try{
    const r=await admin.from("offline_progress_view_links").select("id,trainer_id,offline_client_id,telegram_id,notify_enabled,revoked_at,expires_at").eq("id",row.link_id).maybeSingle(),l=r.data;
    if(r.error)throw Error("link_query_failed");
-   if(!l||l.revoked_at||!l.notify_enabled||String(l.telegram_id)!==String(row.telegram_id)||Date.parse(l.expires_at)<=Date.now()){await finish("skipped");skipped++;continue}
+   if(!l||l.revoked_at||!l.notify_enabled||String(l.telegram_id)!==String(row.telegram_id)||(l.expires_at!=="infinity"&&!(Date.parse(l.expires_at)>Date.now()))){await finish("skipped");skipped++;continue}
    const client=await admin.from("offline_clients").select("id").eq("id",l.offline_client_id).eq("trainer_id",l.trainer_id).is("archived_at",null).maybeSingle();
    if(client.error)throw Error("client_query_failed");
    if(!client.data){await finish("skipped");skipped++;continue}
@@ -610,12 +615,12 @@ async function offlineProgressDispatch(admin,token,request){
    const strength=row.kind==="strength";
    const entry=await admin.from(strength?"offline_client_strengths":"offline_client_measurements").select(strength?"id,exercise_key,exercise_name,weight_kg,reps,e1rm,measured_at,created_at,is_deload,entry_source":"weight_kg,measurements,measure_date,entry_source").eq("id",row.entry_id).eq("offline_client_id",l.offline_client_id).eq("trainer_id",l.trainer_id).maybeSingle();
    if(entry.error)throw Error("entry_query_failed");
-   const e=entry.data;if(!e||e.entry_source!=="trainer"){await finish("skipped");skipped++;continue}
+   const e=entry.data;if(!e||!["trainer","client"].includes(e.entry_source)){await finish("skipped");skipped++;continue}
    const date=String(strength?e.measured_at:e.measure_date).split("-").reverse().join(".");
    let records=[];if(strength){try{records=await offlineRecordDetails(admin,l,e)}catch{records=[]}}
    const hasMeasures=!strength&&Object.values(e.measurements||{}).some(v=>offlineNumber(v)!=null);
    const phraseKey=strength?(records.length?"record":"strength"):hasMeasures?"measurement":"weight";
-   const pool=offlinePhrases[phraseKey],heading=pool[hash(row.id+"|"+row.telegram_id)%pool.length];
+   const pool=(e.entry_source==="client"?offlineSelfPhrases:offlinePhrases)[phraseKey],heading=pool[hash(row.id+"|"+row.telegram_id)%pool.length];
    const changes=records.map(x=>x.title+": "+num(x.from)+" → "+num(x.to)+" "+x.unit);
    let message=strength?heading+"\n\n"+cleanText(e.exercise_name,100)+"\n"+num(e.weight_kg)+" кг × "+num(e.reps)+(e.is_deload?"\nРазгрузочный подход":!records.some(x=>x.kind==="estimate")&&e.e1rm>0?"\nРасчётный 1ПМ: "+num(e.e1rm)+" кг":"")+(changes.length?"\n\n"+changes.join("\n"):""):heading+"\n\n"+(e.weight_kg>0?"Вес: "+num(e.weight_kg)+" кг\n":"")+Object.entries({chest:"Грудь",waist:"Талия",abdomen:"Живот",hips:"Ягодицы",thigh:"Бедро",arm:"Рука",calf:"Икра"}).filter(([k])=>Number(e.measurements?.[k])>0).map(([k,label])=>label+": "+num(e.measurements[k])+" см").join("\n");
    message=message.trim()+"\n\nДата записи: "+date;

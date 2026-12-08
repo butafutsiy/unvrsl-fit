@@ -3,7 +3,7 @@
   const W=window,D=document,root=D.getElementById('progressRoot');
   const MEASURES=[['chest','Грудь'],['waist','Талия'],['abdomen','Живот'],['hips','Ягодицы'],['thigh','Бедро'],['arm','Рука'],['calf','Икра']];
   const telegramView=new URLSearchParams(W.location.search).get('view')==='telegram',websiteView=new URLSearchParams(W.location.search).get('view')==='website',readOnly=telegramView||websiteView;
-  let notifyEnabled=false,launch='',initData='',viewBusy=false;
+  let notifyEnabled=false,launch='',initData='',viewBusy=false,entrySaving=false,entryRequest=null;
   if(readOnly)D.documentElement.dataset.offlinePortal='true';
   let mealState=null,mealStorageKey='',data=null,measureKey='waist',chartId=0,nutritionGoalKey='maintain',api=null,shareHash='',entryMode='measurement',entryOpen=false,profileOpen=false,actorSource='client',flash='';
   const A=v=>Array.isArray(v)?v:[];
@@ -129,7 +129,7 @@
     const client=data?.client||{},name=client.name||'Клиент',weights=weightPoints(),lastWeight=weights[weights.length-1]?.value,clientAge=client.age??age(client.birthDate),initial=String(name).trim().charAt(0).toUpperCase()||'К';
     mealContext();
     D.title=`Прогресс ${name} · UNVRSL FIT`;
-    root.innerHTML=`<header class="pp-client-hero"><div class="pp-avatar">${W.UNVRSLClientAvatars?.glyph(client.avatarKey,name)||E(initial)}</div><div class="pp-client-name"><div class="pp-eyebrow">ПРОГРЕСС КЛИЕНТА</div><h1>${E(name)}</h1><p>Обновлено ${E(day(updatedAt||data?.generatedAt))}</p></div>${readOnly?'':'<button type="button" class="pp-edit" onclick="publicProgressProfileV333(true)">Изменить</button>'}</header><div class="pp-facts"><div class="pp-fact"><span>Рост</span><b>${N(client.height)>0?`${fmt(client.height)} см`:'—'}</b></div><div class="pp-fact"><span>Вес</span><b>${lastWeight?`${fmt(lastWeight)} кг`:'—'}</b></div><div class="pp-fact"><span>Возраст</span><b>${clientAge==null?'—':`${clientAge} лет`}</b></div></div>${readOnly?viewControls():actionPanel()+profilePanel()+(entryOpen?entryPanel():'')}${readOnly?'<div id="ppMeasurements" class="pp-portal-section"><div class="pp-section-head"><div class="pp-kicker">ТЕЛО</div><h2>Вес и замеры</h2></div>':''}${weightPanel()}${measurePanel()}${readOnly?'</div><div id="ppStrength" class="pp-portal-section">':''}<div class="pp-section-head"><div class="pp-kicker">СИЛОВЫЕ</div><h2>Динамика упражнений</h2></div>${strengthCards()}${readOnly?'</div><div id="ppNutrition" class="pp-portal-section">'+(nutritionPanel()||'<section class="pp-panel pp-empty">Тренер пока не назначил КБЖУ.</section>')+'</div><div class="pp-full-version"><div><b>Хочешь вести свои тренировки?</b><p>Открой полный тренировочный журнал, программы и статистику.</p></div><a href="https://t.me/unvrsl_fit_bot?startapp" onclick="return publicProgressFullApp(event)">Открыть полную версию ›</a></div>':nutritionPanel()}<footer class="pp-footer">${readOnly?'Личный кабинет · результаты вносит тренер.':'Данные защищены личной ссылкой. У каждой записи видно, кто её добавил – клиент или тренер.'}</footer>`;
+    root.innerHTML=`<header class="pp-client-hero"><div class="pp-avatar">${W.UNVRSLClientAvatars?.glyph(client.avatarKey,name)||E(initial)}</div><div class="pp-client-name"><div class="pp-eyebrow">ПРОГРЕСС КЛИЕНТА</div><h1>${E(name)}</h1><p>Обновлено ${E(day(updatedAt||data?.generatedAt))}</p></div>${readOnly?'':'<button type="button" class="pp-edit" onclick="publicProgressProfileV333(true)">Изменить</button>'}</header><div class="pp-facts"><div class="pp-fact"><span>Рост</span><b>${N(client.height)>0?`${fmt(client.height)} см`:'—'}</b></div><div class="pp-fact"><span>Вес</span><b>${lastWeight?`${fmt(lastWeight)} кг`:'—'}</b></div><div class="pp-fact"><span>Возраст</span><b>${clientAge==null?'—':`${clientAge} лет`}</b></div></div>${telegramView?viewControls()+actionPanel()+(entryOpen?entryPanel():''):websiteView?viewControls():actionPanel()+profilePanel()+(entryOpen?entryPanel():'')}${readOnly?'<div id="ppMeasurements" class="pp-portal-section"><div class="pp-section-head"><div class="pp-kicker">ТЕЛО</div><h2>Вес и замеры</h2></div>':''}${weightPanel()}${measurePanel()}${readOnly?'</div><div id="ppStrength" class="pp-portal-section">':''}<div class="pp-section-head"><div class="pp-kicker">СИЛОВЫЕ</div><h2>Динамика упражнений</h2></div>${strengthCards()}${readOnly?'</div><div id="ppNutrition" class="pp-portal-section">'+(nutritionPanel()||'<section class="pp-panel pp-empty">Тренер пока не назначил КБЖУ.</section>')+'</div><div class="pp-full-version"><div><b>Хочешь вести свои тренировки?</b><p>Открой полный тренировочный журнал, программы и статистику.</p></div><a href="https://t.me/unvrsl_fit_bot?startapp" onclick="return publicProgressFullApp(event)">Открыть полную версию ›</a></div>':nutritionPanel()}<footer class="pp-footer">${readOnly?'Личный кабинет · записи тренера и клиента.':'Данные защищены личной ссылкой. У каждой записи видно, кто её добавил – клиент или тренер.'}</footer>`;
     requestAnimationFrame(()=>root.querySelectorAll('[data-pp-scroll-end]').forEach(x=>{x.scrollLeft=x.scrollWidth}))
   }
   function fail(message,invalid=false){
@@ -152,9 +152,9 @@
   async function hash(token){const bytes=new TextEncoder().encode(token),out=await crypto.subtle.digest('SHA-256',bytes);return[...new Uint8Array(out)].map(x=>x.toString(16).padStart(2,'0')).join('')}
   W.publicProgressMetricV321=function(key){measureKey=String(key||'');const panel=D.getElementById('publicMeasurePanel');if(panel)panel.outerHTML=measurePanel()};
   W.publicProgressNutritionGoalV325=function(key){if(!NUTRITION_GOALS.some(([value])=>value===key)||!data?.nutrition?.goals?.[key])return;try{mealContext();W.UNVRSLMealUI.selectProtocol(key,mealState.nutritionPlannerV311.result);}catch(error){W.toast?.(error.message);const panel=D.getElementById('publicNutritionPanel');if(panel)panel.outerHTML=nutritionPanel();}};
-  W.publicProgressEntryModeV328=function(mode){entryMode=mode==='strength'?'strength':'measurement';flash='';const panel=D.getElementById('publicEntryPanel');if(panel)panel.outerHTML=entryPanel()};
-  W.publicProgressOpenEntryV333=function(mode){entryMode=mode==='strength'?'strength':'measurement';entryOpen=true;profileOpen=false;flash='';render();requestAnimationFrame(()=>D.getElementById('publicEntryPanel')?.scrollIntoView?.({block:'start',behavior:'smooth'}))};
-  W.publicProgressCloseEntryV333=function(){entryOpen=false;flash='';render()};
+  W.publicProgressEntryModeV328=function(mode){if(entrySaving)return;entryMode=mode==='strength'?'strength':'measurement';flash='';const panel=D.getElementById('publicEntryPanel');if(panel)panel.outerHTML=entryPanel()};
+  W.publicProgressOpenEntryV333=function(mode){if(websiteView||entrySaving)return;entryMode=mode==='strength'?'strength':'measurement';entryOpen=true;profileOpen=false;flash='';render();requestAnimationFrame(()=>D.getElementById('publicEntryPanel')?.scrollIntoView?.({block:'start',behavior:'smooth'}))};
+  W.publicProgressCloseEntryV333=function(){if(entrySaving)return;entryOpen=false;flash='';render()};
   W.publicProgressProfileV333=function(open){profileOpen=!!open;entryOpen=false;flash='';render();if(profileOpen)requestAnimationFrame(()=>D.getElementById('publicProfilePanel')?.scrollIntoView?.({block:'start',behavior:'smooth'}))};
   W.publicProgressSaveProfileV334=async function(){
     if(readOnly)return;
@@ -171,9 +171,9 @@
   };
   W.publicProgressE1rmV328=function(){const value=e1rm(D.getElementById('ppEntryWeight')?.value,D.getElementById('ppEntryReps')?.value),out=D.getElementById('ppEntryE1rm');if(out)out.textContent=value==null?'—':`≈ ${fmt(value)} кг`};
   W.publicProgressSubmitV328=async function(kind){
-    if(readOnly)return;
+    if(websiteView||entrySaving||viewBusy||!data)return;entrySaving=true;
     const button=D.getElementById('ppEntrySubmit');try{
-      if(!api||!shareHash)throw new Error('Сервис записи ещё загружается');
+      if((!telegramView&&!api)||!shareHash)throw new Error('Сервис записи ещё загружается');
       const value=id=>String(D.getElementById(id)?.value||'').trim(),date=value('ppEntryDate')||today(),note=value('ppEntryNote');let payload;
       if(kind==='measurement'){
         const measurements={};MEASURES.forEach(([key])=>{const raw=value(`ppEntry${key}`);if(raw)measurements[key]=raw});
@@ -183,9 +183,16 @@
         if(!match)throw new Error('Выбери упражнение из списка');payload={date,exerciseName:variant?`${match} · ${variant}`:match,weight:value('ppEntryWeight'),reps:value('ppEntryReps'),note};if(e1rm(payload.weight,payload.reps)==null)throw new Error('Укажи рабочий вес и от 1 до 30 повторений')
       }
       if(button){button.disabled=true;button.textContent='Сохраняю…'}
-      const result=await api.rpc('submit_offline_progress_entry_v333',{p_token_hash:shareHash,p_kind:kind,p_payload:payload});if(result.error)throw result.error;if(!result.data?.data)throw new Error('Не удалось обновить прогресс');
+      let result;
+      if(telegramView){
+        const signature=JSON.stringify([kind,payload]);if(!entryRequest||entryRequest.signature!==signature)entryRequest={signature,id:W.crypto.randomUUID()};
+        const r=await bounded(fetch('https://fibvmnkxvhthqopwknfv.supabase.co/functions/v1/unvrsl-offline-progress-view',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'submit',launch,initData,kind,payload,requestId:entryRequest.id})}),12000);
+        const b=await r.json();if(!r.ok||!b.data){const errors={invalid_entry:'Проверь данные записи',rate_limited:'Слишком много записей за час',invalid_telegram_proof:'Закрой и заново открой ссылку в Telegram',link_invalid:'Доступ закрыт тренером'};throw new Error(errors[b.error]||'Не удалось сохранить запись. Попробуй ещё раз.')}
+        result={data:b};entryRequest=null;
+      }else result=await api.rpc('submit_offline_progress_entry_v333',{p_token_hash:shareHash,p_kind:kind,p_payload:payload});
+      if(result.error)throw result.error;if(!result.data?.data)throw new Error('Не удалось обновить прогресс');
       data=result.data.data;actorSource=sourceKey(result.data.viewer_source);entryMode=kind;flash=kind==='measurement'?'Вес и замеры сохранены.':'Силовой показатель и расчётный 1ПМ сохранены.';render(result.data.updated_at);requestAnimationFrame(()=>D.getElementById('publicEntryPanel')?.scrollIntoView?.({block:'start',behavior:'smooth'}))
-    }catch(error){flash='';if(button){button.disabled=false;button.textContent=kind==='measurement'?'Сохранить вес и замеры':'Сохранить силовой показатель'};const message=String(error?.message||'Не удалось сохранить запись').replace(/^.*?:\s*/,'');W.alert?W.alert(message):alert(message)}
+    }catch(error){flash='';if(button){button.disabled=false;button.textContent=kind==='measurement'?'Сохранить вес и замеры':'Сохранить силовой показатель'};const message=String(error?.message||'Не удалось сохранить запись').replace(/^.*?:\s*/,'');W.alert?W.alert(message):alert(message)}finally{entrySaving=false}
   };
   W.publicProgressWeightPointV327=function(id,index){
     const graph=D.getElementById(String(id||'')),i=Number(index);if(!graph||!Number.isInteger(i))return;
@@ -201,14 +208,14 @@
   W.publicProgressSection=(e,id)=>{e.preventDefault();D.getElementById(id)?.scrollIntoView?.({behavior:'smooth',block:'start'});return false};
   W.publicProgressFullApp=e=>{if(W.Telegram?.WebApp?.initData){e.preventDefault();const u=new URL('index.html',W.location.href);u.search='?telegram=1&full=1';u.hash='';W.location.assign(u.href);return false}return true};
   async function viewRequest(action,notify=false){
-    if(viewBusy)return;viewBusy=true;
+    if(viewBusy||entrySaving)return;viewBusy=true;
     try{
       const r=await bounded(fetch('https://fibvmnkxvhthqopwknfv.supabase.co/functions/v1/unvrsl-offline-progress-view',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,launch,initData,notify,consent:action==='activate'})}),12000);
       const b=await r.json();if(!r.ok||b.error)throw Error(b.error||'service_unavailable');
-      if(b.activation_required){root.innerHTML='<section class="pp-panel pp-view-activate"><div class="pp-kicker">UNVRSL FIT</div><h2>Твой личный прогресс</h2><p>Привяжи этот Telegram-аккаунт к карточке, чтобы смотреть результаты тренера. Доступ только на чтение.</p><label><input id="ppNotifyConsent" type="checkbox"> Получать уведомления о новых силовых результатах, весе и замерах в Telegram</label><button class="pp-primary" onclick="publicProgressActivate()">Открыть личный кабинет</button></section>';return}
+      if(b.activation_required){root.innerHTML='<section class="pp-panel pp-view-activate"><div class="pp-kicker">UNVRSL FIT</div><h2>Твой личный прогресс</h2><p>Привяжи этот Telegram-аккаунт к карточке, чтобы смотреть результаты тренера и добавлять свои записи. Записи тренера остаются защищёнными.</p><label><input id="ppNotifyConsent" type="checkbox"> Получать уведомления о новых силовых результатах, весе и замерах в Telegram</label><button class="pp-primary" onclick="publicProgressActivate()">Открыть личный кабинет</button></section>';return}
       if(!b.data)throw Error('link_invalid');
       data=b.data;notifyEnabled=b.notify_enabled===true;shareHash='telegram:'+launch;render(b.updated_at);
-    }catch(e){data=null;fail(e.message==='link_invalid'?'Ссылка отозвана, истекла или уже привязана к другому Telegram.':e.message==='invalid_telegram_proof'?'Закрой и заново открой ссылку в Telegram.':'Не удалось загрузить прогресс. Проверь подключение.',e.message==='link_invalid')}
+    }catch(e){data=null;fail(e.message==='link_invalid'?'Ссылка отозвана или уже привязана к другому Telegram.':e.message==='invalid_telegram_proof'?'Закрой и заново открой ссылку в Telegram.':'Не удалось загрузить прогресс. Проверь подключение.',e.message==='link_invalid')}
     finally{viewBusy=false;W.__unvrslProgressFinish?.()}
   }
   async function requestNotificationPermission(wanted){if(!wanted)return false;const app=W.Telegram?.WebApp;if(app?.initDataUnsafe?.user?.allows_write_to_pm===true)return true;if(!app?.requestWriteAccess)return false;return new Promise(resolve=>{let done=false;const finish=v=>{if(done)return;done=true;W.clearTimeout(timer);resolve(v===true)};const timer=W.setTimeout(()=>finish(false),30000);try{app.requestWriteAccess(finish)}catch{finish(false)}})}
