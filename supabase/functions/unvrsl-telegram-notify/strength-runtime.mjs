@@ -3073,7 +3073,7 @@ const window={};
        periods.cycle=dates.length>=3?compare(cycleEvidence,dates[1],today,30,true):null;
      }
      const best={};for(const [k,v] of Object.entries(row.best))if(v)best[k]={value:k==='estimate'?v.e1:v.w,date:v.date,label:v.label};
-     series.push({key:row.key,name:row.base,equipmentName:row.equipmentName,unit:row.unit,estimateUnit:row.estimateUnit,lastDate:row.points.at(-1)?.date,days:row.days.size,current:current?.estimate>0?round(current.estimate):null,confidence:current?.confidence??null,stale:current?.stale??false,best,periods});
+     series.push({key:row.key,name:row.base,equipmentName:row.equipmentName,unit:row.unit,estimateUnit:row.estimateUnit,lastDate:row.points.at(-1)?.date,days:row.days.size,current:current?.estimate>0?round(current.estimate):null,confidence:current?.confidence??null,latestEvidenceIds:[...new Set(evidence.filter(e=>e.date===current?.lastPerformed).map(e=>e.sessionId))],stale:current?.stale??false,best,periods});
    }
    return {records:records.sort((a,b)=>b.date.localeCompare(a.date)||b.stamp-a.stamp||a.id.localeCompare(b.id)),series:series.sort((a,b)=>b.lastDate.localeCompare(a.lastDate)||a.name.localeCompare(b.name,'ru')),capped};
  }
@@ -3083,12 +3083,12 @@ const window={};
    const end=n(target.ended);if(!(end>0))return [];
    // Never award a historical workout a record based on a later result.
    const before=all.filter(s=>s.id===target.id||s.date<target.date||s.date===target.date&&n(s.ended)>0&&n(s.ended)<end);
-   const current=scan(before,D,reg,target.date),previous=scan(before.filter(s=>s.date<target.date),D,reg,shift(target.date,-1));
+   const current=scan(before,D,reg,target.date),previous=scan(before.filter(s=>s.id!==target.id),D,reg,target.date);
    const records=current.records.filter(x=>x.sessionId===target.id);
    const previousByKey=new Map(previous.series.map(x=>[x.key,x]));
    for(const x of current.series){
      const p=x.periods['30'],old=previousByKey.get(x.key)?.periods['30'];
-     if(!p||p.toDate!==target.date||p.pct<5||Math.floor(p.pct/5)<=Math.floor(Math.max(0,old?.pct??0)/5))continue;
+     if(!p||!x.latestEvidenceIds.includes(target.id)||p.toDate!==target.date||p.pct<5||Math.floor(p.pct/5)<=Math.floor(Math.max(0,old?.pct??0)/5))continue;
      // A change has to cross a new 5% band; do not congratulate the same
      // monthly increase again every time another workout is saved.
      records.push({id:JSON.stringify([target.id,x.key,'growth30']),sessionId:target.id,date:target.date,kind:'growth',title:'Рост расчётной силы за 30 дней',name:x.name,equipmentName:x.equipmentName,label:'+'+fmt(p.pct)+'% · '+fmt(p.from)+' → '+fmt(p.to)+' '+x.estimateUnit,pct:p.pct});
