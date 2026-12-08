@@ -71,11 +71,11 @@
   function lineChart(points,{color='var(--accent)',unit='',label='Динамика'}={}){
     const clean=A(points).map(x=>({date:String(x.date||''),value:N(x.value),source:sourceKey(x.source),note:String(x.note||'')})).filter(x=>x.date&&x.value!=null).slice(-80);
     if(!clean.length)return'<div class="ofp-chart-empty">Пока нет данных для графика</div>';
-    const count=clean.length,w=Math.max(360,76+Math.max(0,count-1)*78),h=190,L=36,R=18,T=34,B=30,vals=clean.map(x=>x.value),lo0=Math.min(...vals),hi0=Math.max(...vals),span=Math.max(1,hi0-lo0),lo=lo0-span*.14,hi=hi0+span*.14,range=hi-lo,selected=count-1,graphId=`ofp-chart-${REV}-${++chartId}`,gradientId=`ofp-grad-${REV}-${chartId}`;
+    const count=clean.length,w=Math.max(270,88+Math.max(0,count-1)*68),h=156,L=42,R=42,T=34,B=30,vals=clean.map(x=>x.value),lo0=Math.min(...vals),hi0=Math.max(...vals),span=Math.max(1,hi0-lo0),lo=lo0-span*.14,hi=hi0+span*.14,range=hi-lo,selected=count-1,graphId=`ofp-chart-${REV}-${++chartId}`,gradientId=`ofp-grad-${REV}-${chartId}`;
     const xy=clean.map((x,i)=>({x:count===1?w/2:L+i*(w-L-R)/(count-1),y:h-B-(x.value-lo)/range*(h-T-B),...x})),path=xy.map((p,i)=>`${i?'L':'M'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' '),area=`M ${xy[0].x.toFixed(1)} ${h-B} ${path.replace(/^M/,'L')} L ${xy[count-1].x.toFixed(1)} ${h-B} Z`,last=clean[selected];
     const pointsHtml=xy.map((p,i)=>{const text=`${fmt(p.value)} ${unit}`,pw=Math.max(45,text.length*6+12),py=Math.max(4,p.y-28);return`<g class="ofp-graph-point ${i===selected?'on':''}" data-ofp-point="${i}" data-ofp-x="${p.x.toFixed(1)}" role="button" tabindex="0" aria-label="${E(day(p.date))}, ${E(text)}" onclick="offlineProgressChartPointV328('${graphId}',${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();offlineProgressChartPointV328('${graphId}',${i})}"><circle class="ofp-point-hit" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="21"/><rect class="ofp-point-pill" x="${(p.x-pw/2).toFixed(1)}" y="${py.toFixed(1)}" width="${pw.toFixed(1)}" height="20" rx="8"/><text class="ofp-point-value" x="${p.x.toFixed(1)}" y="${(py+14).toFixed(1)}" text-anchor="middle">${E(text)}</text><circle class="ofp-point-dot" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4"/></g>`}).join('');
     const chips=clean.map((p,i)=>`<button type="button" class="ofp-point-chip ${i===selected?'on':''}" data-ofp-chip="${i}" data-date="${E(day(p.date))}" data-value="${E(`${fmt(p.value)} ${unit}`)}" data-source="${E(p.source)}" data-note="${E(p.note)}" onclick="offlineProgressChartPointV328('${graphId}',${i})"><b>${E(fmt(p.value))} ${E(unit)}</b><span>${E(day(p.date))}</span><small>${E(sourceName(p.source))}</small></button>`).join('');
-    return `<div id="${graphId}" class="ofp-chart" role="group" aria-label="${E(label)}"><div class="ofp-chart-focus"><div><span>Выбранная точка</span><b data-ofp-focus-value>${E(fmt(last.value))} ${E(unit)}</b></div><div class="ofp-chart-focus-side"><strong data-ofp-focus-date>${E(day(last.date))}</strong><span data-ofp-focus-source class="ofp-source ${E(last.source)}">${E(sourceName(last.source))}</span></div><p data-ofp-focus-note${last.note?'':' hidden'}>${E(last.note)}</p></div><div class="ofp-chart-canvas" data-ofp-canvas><svg viewBox="0 0 ${w} ${h}" style="width:${w}px;min-width:${w}px"><defs><linearGradient id="${gradientId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".24"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs><line x1="${L}" y1="${h-B}" x2="${w-R}" y2="${h-B}" stroke="#34343a"/><line x1="${L}" y1="${h/2}" x2="${w-R}" y2="${h/2}" stroke="#29292e" stroke-dasharray="4 5"/><path d="${area}" fill="url(#${gradientId})"/><path d="${path}" fill="none" stroke="${color}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>${pointsHtml}${xy.map(p=>`<text class="ofp-x-label" x="${p.x.toFixed(1)}" y="${h-8}" text-anchor="middle">${E(shortDay(p.date))}</text>`).join('')}</svg></div><div class="ofp-point-scroll">${chips}</div></div>`
+    return `<div id="${graphId}" class="ofp-chart" role="group" aria-label="${E(label)}"><div class="ofp-chart-focus"><div><span>Выбранная точка</span><b data-ofp-focus-value>${E(fmt(last.value))} ${E(unit)}</b></div><div class="ofp-chart-focus-side"><strong data-ofp-focus-date>${E(day(last.date))}</strong><span data-ofp-focus-source class="ofp-source ${E(last.source)}">${E(sourceName(last.source))}</span></div><p data-ofp-focus-note${last.note?'':' hidden'}>${E(last.note)}</p></div><div class="ofp-chart-canvas" data-ofp-canvas data-ofp-end><svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMinYMid meet" width="${w}" height="${h}" style="width:${w}px;min-width:${w}px;height:${h}px;flex-shrink:0"><defs><linearGradient id="${gradientId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".24"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs><line x1="${L}" y1="${h-B}" x2="${w-R}" y2="${h-B}" stroke="#34343a"/><line x1="${L}" y1="${h/2}" x2="${w-R}" y2="${h/2}" stroke="#29292e" stroke-dasharray="4 5"/><path d="${area}" fill="url(#${gradientId})"/><path d="${path}" fill="none" stroke="${color}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>${pointsHtml}${xy.map(p=>`<text class="ofp-x-label" x="${p.x.toFixed(1)}" y="${h-8}" text-anchor="middle">${E(shortDay(p.date))}</text>`).join('')}</svg></div><div class="ofp-point-scroll" data-ofp-end>${chips}</div></div>`
   }
 
   function strengthSeries(rows){
@@ -215,7 +215,7 @@
 
   function measurePanel(data){
     const available=availableMeasures(data);
-    if(!available.length)return'<section id="ofpMeasurePanel" class="ofp-panel"><div class="ofp-kicker">ЗАМЕРЫ</div><div class="ofp-empty"><b>Истории замеров пока нет</b><span>Добавь два замера, и здесь появится динамика.</span></div></section>';
+    if(!available.length)return'<section id="ofpMeasurePanel" class="ofp-panel"><div class="ofp-kicker">ЗАМЕРЫ</div><div class="ofp-empty"><b>Замеров пока нет</b><span>Добавь первую запись. Динамика появится после второго замера.</span></div></section>';
     if(!available.some(x=>x.key===state.measureKey))state.measureKey=available[0].key;
     const current=available.find(x=>x.key===state.measureKey)||available[0],last=current.points[current.points.length-1],delta=change(current.points);
     return `<section id="ofpMeasurePanel" class="ofp-panel"><div class="ofp-panel-head"><div><div class="ofp-kicker">ЗАМЕРЫ</div><div class="ofp-panel-value">${fmt(last?.value)} <small>см</small></div></div>${delta==null?'':`<div class="ofp-change neutral">${E(signed(delta,'см'))}<small>за период</small></div>`}</div><div class="ofp-measure-tabs">${available.map(x=>`<button class="${x.key===current.key?'on':''}" onclick="offlineProgressSelectMetricV321('${E(x.key)}')">${E(x.name)}</button>`).join('')}</div>${lineChart(current.points,{color:'#64d2ff',unit:'см',label:`Динамика: ${current.name}`})}${measurementJournal(data,current.key)}</section>`
@@ -239,9 +239,10 @@
     return `<section class="ofp-section"><div class="ofp-section-head"><div><div class="ofp-kicker">СИЛОВЫЕ</div><h3>Выбранные упражнения</h3></div><button class="btn" onclick="offlineCustomStrengthSheet('${E(id)}')">＋ Добавить</button></div>${groups.length?`<div class="ofp-strength-list">${groups.map(g=>strengthCard(id,g)).join('')}</div>`:`<div class="ofp-empty"><b>Упражнения не выбраны</b><span>Добавь только те упражнения, по которым хочешь отслеживать прогресс этого клиента.</span><button class="btn primary" onclick="offlineCustomStrengthSheet('${E(id)}')">Добавить упражнение</button></div>`}</section>`
   }
 
+  function scrollRecentCharts(root){root?.querySelectorAll("[data-ofp-end]").forEach(el=>{if(el.clientWidth>0)el.scrollLeft=Math.max(0,el.scrollWidth-el.clientWidth)})}
   function renderDetail(){
     const data=state.data,c=data?.client;if(!c)return;const a=age(c.birth_date),w=latestWeight(data),initial=String(c.display_name||'К').trim().charAt(0).toUpperCase()||'К';
-    W.modal?.(`<div class="ofp-root"><div class="sheet-grabber"></div><header class="ofp-hero"><div class="ofp-avatar">${E(initial)}</div><div class="grow"><h2>${E(c.display_name)}</h2><span>Офлайн-клиент</span></div><div class="ofp-hero-actions"><button class="btn" onclick="offlineEditClientSheet('${E(c.id)}')">Изменить</button></div></header><button class="ofp-portal-card" type="button" onclick="offlineProgressShareV321('${E(c.id)}')"><span class="ofp-portal-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m22 3-7 18-4-7-8-4 19-7ZM11 14l11-11"/></svg></span><span><b>Личный кабинет клиента</b><small>Telegram · результаты и уведомления</small></span><span class="ofp-portal-action">Поделиться ›</span></button><div class="ofp-facts"><div><span>Рост</span><b>${c.height_cm?`${fmt(c.height_cm)} см`:'—'}</b></div><div><span>Вес</span><b>${w?`${fmt(w)} кг`:'—'}</b></div><div><span>Возраст</span><b>${a==null?'—':`${a} лет`}</b></div></div><div class="ofp-profile-label">АБОНЕМЕНТ</div><section class="ofp-sessions"><div><b>Осталось занятий</b><span>Списывай после очной тренировки</span></div><div class="ofp-stepper"><button onclick="offlineAdjustSessions('${E(c.id)}',-1)" aria-label="Списать занятие">−</button><strong>${Math.max(0,Number(c.sessions_remaining)||0)}</strong><button onclick="offlineAdjustSessions('${E(c.id)}',1)" aria-label="Добавить занятие">＋</button></div></section><div class="ofp-profile-label">ДОБАВИТЬ РЕЗУЛЬТАТ</div><div class="ofp-main-actions"><button class="btn primary" onclick="offlineMeasurementSheet('${E(c.id)}')">＋ Вес и замеры</button><button class="btn" onclick="offlineCustomStrengthSheet('${E(c.id)}')">＋ Силовой показатель</button></div><div class="ofp-profile-label">ПРОГРЕСС И ПИТАНИЕ</div>${nutritionCard(data)}${weightCard(data)}${measurePanel(data)}<button class="btn full" onclick="offlineProgressWeeklyLoad('${E(c.id)}')">Нагрузка по неделям</button>${strengthsSection(data)}${c.notes?`<section class="ofp-note"><div class="ofp-kicker">ЗАМЕТКА ТРЕНЕРА</div><p>${E(c.notes)}</p></section>`:''}</div>`)
+    W.modal?.(`<div class="ofp-root"><div class="sheet-grabber"></div><header class="ofp-hero"><div class="ofp-avatar">${E(initial)}</div><div class="grow"><h2>${E(c.display_name)}</h2><span>Офлайн-клиент</span></div></header><div class="ofp-hero-actions"><button class="btn" onclick="offlineEditClientSheet('${E(c.id)}')"><span aria-hidden="true">✎</span> Изменить</button><button class="btn" onclick="offlineProgressShareV321('${E(c.id)}')"><span aria-hidden="true">↗</span> Поделиться</button></div><div class="ofp-facts"><div><span>Рост</span><b>${c.height_cm?`${fmt(c.height_cm)} см`:'—'}</b></div><div><span>Вес</span><b>${w?`${fmt(w)} кг`:'—'}</b></div><div><span>Возраст</span><b>${a==null?'—':`${a} лет`}</b></div></div><div class="ofp-profile-label">АБОНЕМЕНТ</div><section class="ofp-sessions"><div><b>Осталось занятий</b><span>Списывай после очной тренировки</span></div><div class="ofp-stepper"><button onclick="offlineAdjustSessions('${E(c.id)}',-1)" aria-label="Списать занятие">−</button><strong>${Math.max(0,Number(c.sessions_remaining)||0)}</strong><button onclick="offlineAdjustSessions('${E(c.id)}',1)" aria-label="Добавить занятие">＋</button></div></section><div class="ofp-profile-label">ДОБАВИТЬ РЕЗУЛЬТАТ</div><div class="ofp-main-actions"><button class="btn primary" onclick="offlineMeasurementSheet('${E(c.id)}')">Вес и замеры</button><button class="btn" onclick="offlineCustomStrengthSheet('${E(c.id)}')">Силовой результат</button></div><div class="ofp-profile-label">ПРОГРЕСС И ПИТАНИЕ</div>${nutritionCard(data)}${weightCard(data)}${measurePanel(data)}<button class="btn full" onclick="offlineProgressWeeklyLoad('${E(c.id)}')">Нагрузка по неделям</button>${strengthsSection(data)}${c.notes?`<section class="ofp-note"><div class="ofp-kicker">ЗАМЕТКА ТРЕНЕРА</div><p>${E(c.notes)}</p></section>`:''}</div>`)
   }
 
   async function syncExistingShare(data){
@@ -257,13 +258,13 @@
     if(!id)return;state.id=id;
     W.modal?.('<div class="ofp-root"><div class="sheet-grabber"></div><div class="ofp-loading"><i></i><span>Загружаю прогресс клиента</span></div></div>');
     const data=await loadDetail(id);if(data.error||!data.client)return W.modal?.(`<div class="sheet-grabber"></div><div class="card muted">${E(data.error?.message||'Клиент не найден')}</div>`);
-    state.data=data;renderDetail();syncExistingShare(data).catch(e=>console.warn('UNVRSL share refresh',e))
+    state.data=data;renderDetail();W.requestAnimationFrame?.(()=>{const root=D.querySelector('#sheet .ofp-root');scrollRecentCharts(root);root?.addEventListener("toggle",e=>{if(e.target.open)W.requestAnimationFrame?.(()=>scrollRecentCharts(e.target))},true)});syncExistingShare(data).catch(e=>console.warn('UNVRSL share refresh',e))
   }
   openDetail.__offlineProgressV328=true;openDetail.__offlineProgressV324=true;openDetail.__offlineProgressV323=true;openDetail.__offlineProgressV322=true;openDetail.__offlineProgressV321=true;
 
   W.offlineProgressCurrentIdV321=()=>state.id||'';
   W.offlineProgressStrengthRowsV660=id=>{const c=state.data?.client,owner=W.cloud?.user?.id;return owner&&c&&String(c.id)===String(id)&&String(c.trainer_id)===String(owner)?A(state.data.strengths):null};
-  W.offlineProgressSelectMetricV321=function(key){state.measureKey=String(key||'');const el=D.getElementById('ofpMeasurePanel');if(el&&state.data)el.outerHTML=measurePanel(state.data)};
+  W.offlineProgressSelectMetricV321=function(key){state.measureKey=String(key||'');const el=D.getElementById('ofpMeasurePanel');if(el&&state.data){el.outerHTML=measurePanel(state.data);W.requestAnimationFrame?.(()=>scrollRecentCharts(D.getElementById("ofpMeasurePanel")))}};
   W.offlineProgressChartPointV328=function(id,index){
     const graph=D.getElementById(String(id||'')),i=Number(index);if(!graph||!Number.isInteger(i))return;
     graph.querySelectorAll('[data-ofp-point]').forEach(x=>x.classList.toggle('on',Number(x.dataset.ofpPoint)===i));graph.querySelectorAll('[data-ofp-chip]').forEach(x=>x.classList.toggle('on',Number(x.dataset.ofpChip)===i));
@@ -468,11 +469,42 @@
     const c=W.cloud,owner=c?.user?.id;if(!owner||!c?.client)return W.toast?.('Войди в аккаунт тренера');
     try{
       const data=await loadDetail(id);if(data.error||!data.client||W.cloud?.user?.id!==owner)return;
-      const r=await c.client.from('offline_progress_view_links').select('id,telegram_id,notify_enabled,expires_at,revoked_at').eq('trainer_id',owner).eq('offline_client_id',id).maybeSingle();if(r.error)throw r.error;
-      const l=r.data,active=l&&!l.revoked_at&&Date.parse(l.expires_at)>Date.now(),status=active?(l.telegram_id?(l.notify_enabled?'Подключён · уведомления включены':'Подключён · без уведомлений'):'Ожидает активации'):'Нет активной ссылки';
-      const action=(label,fn,primary=false)=>`<button type="button" class="btn ${primary?'primary ':''}full" data-offline-id="${E(id)}" onclick="${fn}">${label}</button>`;
-      W.modal?.(`<div class="sheet-grabber"></div><div class="ofp-share-sheet"><div class="ofp-kicker">ЛИЧНЫЙ КАБИНЕТ</div><h2>${E(data.client.display_name)}</h2><p class="muted">Замеры, силовые результаты и КБЖУ прямо в Telegram. Только просмотр.</p><div class="ofp-share-state"><b>${status}</b><small>${active?'Действует до '+E(day(l.expires_at)):'Ссылка действует 180 дней'}</small></div>${action('Поделиться через Telegram','offlineProgressIssueTelegram(this.dataset.offlineId,false)',true)}${active?action('Создать новую ссылку','offlineProgressIssueTelegram(this.dataset.offlineId,true)')+action('Отозвать доступ','offlineProgressRevokeTelegram(this.dataset.offlineId)'):''}<p class="muted small">Отправляй ссылку только самому клиенту. Первый подтвердивший Telegram-аккаунт закрепляется за карточкой. Новая ссылка отключает прежний доступ и уведомления.</p>${action('Назад','offlineClientDetail(this.dataset.offlineId)')}</div>`);
+      const [tg,web]=await Promise.all([
+        c.client.from('offline_progress_view_links').select('id,telegram_id,notify_enabled,expires_at,revoked_at').eq('trainer_id',owner).eq('offline_client_id',id).maybeSingle(),
+        c.client.from('offline_progress_website_links').select('expires_at,revoked_at').eq('trainer_id',owner).eq('offline_client_id',id).maybeSingle()
+      ]);
+      if(tg.error||web.error)throw tg.error||web.error;if(W.cloud?.user?.id!==owner)return;
+      const active=x=>x&&!x.revoked_at&&Date.parse(x.expires_at)>Date.now(),l=tg.data,t=active(l),w=active(web.data);
+      const status=t?(l.telegram_id?(l.notify_enabled?'Подключён · уведомления включены':'Подключён · уведомления выключены'):'Ожидает подтверждения'):'Доступ не создан';
+      const action=(label,fn)=>`<button type="button" class="btn full" data-offline-id="${E(id)}" onclick="${E(fn)}">${label}</button>`;
+      const row=(icon,title,sub,fn)=>`<button type="button" class="ofp-share-option" data-offline-id="${E(id)}" onclick="${E(fn)}"><span class="ofp-share-symbol" aria-hidden="true">${icon}</span><span><b>${title}</b><small>${sub}</small></span><span aria-hidden="true">›</span></button>`;
+      W.modal?.(`<div class="sheet-grabber"></div><div class="ofp-share-sheet"><div class="ofp-kicker">ЛИЧНЫЙ ПРОГРЕСС</div><h2>Поделиться</h2><p class="muted">${E(data.client.display_name)} · только просмотр результатов</p>${row('↗','Telegram','Личный кабинет и уведомления','offlineProgressIssueTelegram(this.dataset.offlineId,false)')}${row('◎','Сайт','Личная ссылка для любого браузера','offlineProgressWebsite(this.dataset.offlineId,"share")')}${row('⧉','Копировать ссылку','Ссылка на веб-страницу','offlineProgressWebsite(this.dataset.offlineId,"copy")')}<div class="ofp-share-state"><b>Telegram</b><small>${status}</small><b>Сайт</b><small>${w?'Действует до '+E(day(web.data.expires_at)):'Доступ не создан'}</small></div><details class="ofp-share-manage"><summary>Управление доступом</summary>${t?action('Новая ссылка Telegram','offlineProgressIssueTelegram(this.dataset.offlineId,true)')+action('Закрыть доступ в Telegram','offlineProgressRevokeTelegram(this.dataset.offlineId)'):''}${w?action('Новая ссылка на сайт','offlineProgressWebsite(this.dataset.offlineId,"rotate")')+action('Закрыть доступ к сайту','offlineProgressRevokeWebsite(this.dataset.offlineId)'):''}<p class="muted small">Ссылки действуют 180 дней. Веб-ссылку может открыть любой, у кого она есть. Telegram закрепляется за первым подтвердившим аккаунтом. Отправляй ссылки лично клиенту.</p></details>${action('Назад','offlineClientDetail(this.dataset.offlineId)')}</div>`);
     }catch(e){W.alert?.('Не удалось загрузить доступ: '+(e.message||'ошибка'))}
+  };
+  let issuingWebsite=false;
+  W.offlineProgressWebsite=async function(id,mode){
+    const c=W.cloud,owner=c?.user?.id;if(!owner||!c?.client||issuingWebsite)return;issuingWebsite=true;
+    try{
+      const q=await c.client.from('offline_progress_website_links').select('token_hash,expires_at,revoked_at').eq('trainer_id',owner).eq('offline_client_id',id).maybeSingle();if(q.error)throw q.error;
+      if(W.cloud?.user?.id!==owner)return;
+      const l=q.data,active=l&&!l.revoked_at&&Date.parse(l.expires_at)>Date.now(),key='unvrsl:offline-web-token:'+owner+':'+id;let token='';
+      try{token=localStorage.getItem(key)||''}catch{}
+      if(!active||mode==='rotate'||!token||await tokenHash(token)!==l.token_hash){
+        if(active&&!W.confirm('Предыдущая ссылка на сайт перестанет работать. Создать новую?'))return;
+        token=randomToken();const hash=await tokenHash(token);if(W.cloud?.user?.id!==owner)return;
+        const saved=await c.client.from('offline_progress_website_links').upsert({trainer_id:owner,offline_client_id:id,token_hash:hash,revoked_at:null,expires_at:new Date(Date.now()+180*86400000).toISOString()},{onConflict:'trainer_id,offline_client_id'});if(saved.error)throw saved.error;
+        try{localStorage.setItem(key,token)}catch{}
+      }
+      if(W.cloud?.user?.id!==owner)return;
+      const url=new URL('progress.html',W.location.href);url.search='?view=website';url.hash='w='+token;
+      if(mode==='share'&&navigator.share){try{await navigator.share({title:'Твой прогресс в UNVRSL FIT',url:url.href});return}catch(e){if(e?.name==='AbortError')return}}
+      await copyText(url.href);W.toast?.('Ссылка на сайт скопирована');
+    }catch(e){W.alert?.('Не удалось создать ссылку: '+(e.message||'ошибка'))}finally{issuingWebsite=false}
+  };
+  W.offlineProgressRevokeWebsite=async function(id){
+    const c=W.cloud,owner=c?.user?.id;if(!owner||!c?.client||!W.confirm('Закрыть доступ к веб-странице? Telegram продолжит работать.'))return;
+    const r=await c.client.from('offline_progress_website_links').update({revoked_at:iso()}).eq('trainer_id',owner).eq('offline_client_id',id);if(r.error)return W.alert?.(r.error.message);
+    try{localStorage.removeItem('unvrsl:offline-web-token:'+owner+':'+id)}catch{}if(W.cloud?.user?.id===owner)W.offlineProgressShareV321(id);
   };
   let issuingTelegram=false;
   W.offlineProgressIssueTelegram=async function(id,rotate){
@@ -587,6 +619,31 @@
     #sheet .ofp-root .ofp-main-actions .btn{font-size:13px;min-height:48px;padding:9px 5px}
     #sheet .ofp-share-sheet .btn{min-height:48px}
     @media(max-width:350px){#sheet .ofp-root .ofp-hero-actions .btn{font-size:12px}#sheet .ofp-root .ofp-main-actions .btn{font-size:12px}}
+    #sheet .ofp-root .ofp-hero{grid-template-columns:48px minmax(0,1fr);padding-bottom:8px}
+    #sheet .ofp-root .ofp-hero-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0 0 12px}
+    #sheet .ofp-root .ofp-hero-actions .btn{width:100%;font-size:13px;min-height:44px}
+    #sheet .ofp-root .ofp-profile-label{margin:14px 2px 6px;font-size:10px}
+    #sheet .ofp-root .ofp-panel{padding:13px;margin:9px 0}
+    #sheet .ofp-root .ofp-chart-focus{padding:8px 0;border:0;background:transparent;border-radius:0;gap:6px;border-bottom:1px solid var(--line)}
+    #sheet .ofp-root .ofp-chart-focus b{font-size:16px}#sheet .ofp-root .ofp-chart-focus-side{gap:3px}
+    #sheet .ofp-root .ofp-chart-canvas{display:block;direction:ltr;width:100%;max-width:100%;overflow-x:auto;min-width:0}
+    #sheet .ofp-root .ofp-chart-canvas svg{display:block;max-width:none!important;height:156px!important;flex-shrink:0}
+    #sheet .ofp-root .ofp-point-scroll{display:flex;gap:6px;max-width:100%;overflow-x:auto}
+    #sheet .ofp-root .ofp-point-chip{flex:0 0 102px;min-width:102px;padding:8px;border-radius:10px}
+    #sheet .ofp-root .ofp-goal{background:var(--panel)!important;color:var(--muted)!important;border:1px solid var(--line)}
+    #sheet .ofp-root .ofp-goal b{color:var(--text)!important}
+    #sheet .ofp-root .ofp-empty{padding:13px;background:transparent;color:var(--muted);border-color:var(--line)}
+    #sheet .ofp-root .ofp-empty b{font-size:14px;color:var(--text)}
+    #sheet .ofp-root .ofp-strength{padding:12px}
+    #sheet .ofp-root .ofp-strength-head b{font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+    #sheet .ofp-root .ofp-strength-head span{font-size:11px}
+    #sheet .ofp-share-option{width:100%;min-height:58px;display:flex;align-items:center;gap:10px;text-align:left;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:10px}
+    #sheet .ofp-share-option>span:nth-child(2){flex:1;min-width:0}
+    #sheet .ofp-share-option b,#sheet .ofp-share-option small{display:block}
+    #sheet .ofp-share-option small{color:var(--muted);font-size:11px;margin-top:3px}
+    #sheet .ofp-share-symbol{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--panel);font-size:20px;flex-shrink:0}
+    #sheet .ofp-share-manage summary{min-height:44px;display:flex;align-items:center;color:var(--muted);font-size:13px;font-weight:650;cursor:pointer}
+    #sheet .ofp-share-manage .btn{margin-bottom:7px}
     /* Trainer table: weight, sets x reps, target effort in one compact cell. */
     .ofp-weekly-table{table-layout:fixed;width:100%}
     .ofp-weekly-table th,.ofp-weekly-table td{padding:10px 5px;vertical-align:middle;overflow-wrap:anywhere}
