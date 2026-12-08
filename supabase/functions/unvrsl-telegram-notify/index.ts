@@ -89,7 +89,7 @@ const jokes={
   "Кажется, восстановлению нужен отдельный дневник.",
   "В тренажёрном зале всё по-старому. Даже сила тяжести.",
   "Система обнаружила подозрительно тихий журнал.",
-  "Программа подала заявку на участие в шоу «Жди меня».",
+  "Тренировка уже ждёт. Очень ждёт. Почти как в шоу «Жди меня».",
   "Гантели уже прицениваются к съёмному жилью.",
   "Я бот, а не бывший. Но всё-таки: как там наши тренировки?",
   "Хотел посмотреть динамику. Пока смотрю статику.",
@@ -376,6 +376,122 @@ const neutralStart={
   "Это последнее напоминание до первой записи в журнале."
  ]
 };
+// Humanizer RU: short, conversational, no invented achievements or body comments.
+const completionHumor=[
+ "Гантели в шоке. Я тоже. Отличная работа.",
+ "Штанга проиграла. Требует реванш.",
+ "Я уже готовил саркастичное напоминание. Отменяю.",
+ "Тренировка записана. Теперь можно просто жить свою жизнь.",
+ "Наконец-то у меня есть работа, кроме нытья.",
+ "Ты тренируешься, я считаю. Отличное разделение труда.",
+ "Гантели отменили участие в шоу «Жди меня».",
+ "Вот это я понимаю, разговор с железом.",
+ "Гравитация сегодня получила достойный отпор.",
+ "Всё, время отдыхать. Даже бот согласен.",
+ "Пока ты тренируешься, я сижу в телефоне. Кому-то же надо.",
+ "Сделано. Можно торжественно закрыть вкладку.",
+ "Тренировка завершена. Аплодирую. Мысленно, рук-то нет.",
+ "Сегодня я не душнила. Сегодня я горжусь.",
+ "Запись есть. Никаких детективных расследований сегодня.",
+ "Гантели передают привет. Сегодня уже без претензий.",
+ "Спортивный отдел счастлив. Впервые за смену.",
+ "Я бы пожал руку, но я немного приложение.",
+ "Хорошо поработали. Даже штанга не спорит.",
+ "Железо пережило встречу. Журнал тоже.",
+ "Уведомление с претензией отменяется. Вышло поздравление.",
+ "Новая тренировка в журнале. Красота.",
+ "Тренажёры объявили конец рабочего дня.",
+ "Сохранено. Можешь выдохнуть.",
+ "Наконец-то повод не открывать папку с напоминаниями.",
+ "Тренировка выполнена. Диван, твой выход.",
+ "День прожит с пользой. Железо в курсе.",
+ "Я бы тоже сделал подход. Но у меня только уведомления.",
+ "Штанге сегодня хватило общения.",
+ "Минус одна тренировка в списке дел. Плюс повод порадоваться.",
+ "Всё записал. Даже без занудства.",
+ "Эта тренировка официально не осталась в планах.",
+ "Новая запись! У меня сегодня праздник.",
+ "Сохранил. Больше не буду стоять над душой.",
+ "У железа был насыщенный рабочий день.",
+ "Вместо напоминания сегодня пришла похвала. Приятно, правда?",
+ "Сегодня без подколов. Отличная работа.",
+ "Тренировочная история пополнилась. Вот это сюжет!",
+ "В журнале новая серия. Смотрю с удовольствием.",
+ "Сегодня работали мышцы. Теперь очередь восстановления.",
+ "Всё. Можно выключать режим героя и включать обычную жизнь.",
+ "Поставил мысленную галочку. Очень большую.",
+ "Журнал обновился. На этот раз действительно.",
+ "Даже не знаю, к чему придраться. Молодец.",
+ "Тренировка сохранилась. Ушёл делать вид, что отдыхаю.",
+ "Сегодня без драматической музыки. Всё хорошо.",
+ "Штанга снова при деле. Рад за неё.",
+ "Железо просило не раскрывать подробности сегодняшней смены.",
+ "Всё получилось. Не забудь нормально отдохнуть.",
+ "План и реальность наконец встретились. Рад знакомству.",
+ "Спасибо за контент. Статистика ожила.",
+ "Бот получил дозу радости. Без подписки.",
+ "Если бы у меня были руки, хлопал бы.",
+ "Журнал с новой записью. Приятно смотреть.",
+ "Отлично. Сегодня можно не выдумывать, куда пропали тренировки.",
+ "Тренировка закончилась. Блины остались, где им положено.",
+ "Уведомляю исключительно из радости. Такое тоже бывает.",
+ "Сохранил. Пойдёт в историю.",
+ "Срочные новости: в журнале новая тренировка.",
+ "Тренировка готова. Теперь режим восстановления.",
+ "Железо закончило смену. Теперь отдых.",
+ "Бот ставит лайк. Один, но от души.",
+ "В журнале прибавилось жизни. Мне нравится.",
+ "Вот это я люблю: факты, а не планы.",
+ "Новая тренировка на месте. Никто не потерялся.",
+ "Статистика довольна. Ей наконец есть что считать.",
+ "Гантели передают респект. Без голосовых.",
+ "Ещё одно занятие в копилке!",
+ "Я открыл журнал и даже улыбнулся. Как смог.",
+ "Хорошо поработали. То есть ты поработал, а я посмотрел на цифры.",
+ "Гравитация продолжает действовать. И ты тоже.",
+ "Тренировка закончилась. Никаких титров, просто отдых.",
+ "Сегодня вместо «Где ты?» пишу «Отличная работа!».",
+ "Свежие данные. Как же я люблю свежие данные.",
+ "Вот за такие записи я люблю свою работу.",
+ "Сделано. Даже без торжественной речи.",
+ "Гантели больше не жалуются. По крайней мере сегодня.",
+ "Всё записано. Можешь спокойно переключиться на другие дела.",
+ "Хорошо поработали! Это сообщение не сарказм.",
+ "Тренировка прошла. Бот убрал табличку «Ждём».",
+ "Записал и поставил чайник. Воображаемый.",
+ "Конфетти не завезли, но поздравление есть.",
+ "Вот теперь есть что показать на графике.",
+ "Даже моим таблицам сегодня приятно.",
+ "Тренировка закрыта. Время восстановиться.",
+ "Железо передаёт спасибо за встречу.",
+ "Ещё одна запись. Просто приятно.",
+ "Сегодня я рад. Вот и всё.",
+ "Миссия выполнена. Плащ супергероя можно снять.",
+ "Сохранил. Придирки на сегодня отменяются."
+];
+const completionNeutral=[
+ "Отличная работа! Тренировка сохранена.",
+ "Ещё одна тренировка в копилке. Приятного отдыха.",
+ "Занятие завершено, результаты сохранены в журнале.",
+ "Сегодняшняя работа сделана. Время восстановиться.",
+ "Хорошая тренировка. Теперь можно отдохнуть.",
+ "Тренировка записана. Продолжай в своём темпе.",
+ "Есть новая запись в тренировочной истории!",
+ "Занятие сохранено. До следующей тренировки.",
+ "Готово! Результаты можно посмотреть в приложении.",
+ "Сделано. Не забывай про восстановление.",
+ "Занятие завершено. Хорошая работа!",
+ "Тренировка в журнале. Хорошо, что нашлось время на себя.",
+ "Ещё одно занятие в твоей истории тренировок.",
+ "Тренировка закончилась. Хорошего отдыха!",
+ "Запись сохранена. Можно вернуться к результатам в любое время.",
+ "Хорошая работа. Увидимся на следующем занятии.",
+ "Сегодняшняя тренировка добавлена в историю.",
+ "Результаты записаны. Отдыхай спокойно.",
+ "Занятие в журнале. Желаю хорошего восстановления.",
+ "Всё сохранено. Больше ничего делать не нужно."
+];
+function completionMessage(key,tone,recipient){const pool=tone==="neutral"?completionNeutral:completionHumor;return pool[hash(key+"|"+recipient)%pool.length]}
 function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
 function smartMessage(key,tone,recipient){
  const parts=key.split(":");const stage=Number(parts[4]);
@@ -405,10 +521,10 @@ async function dispatch(req,admin,token,request=fetch){
   if(claim.error||!claim.data)continue;
   const finish=async status=>{await out().update({status,finished_at:now()}).eq("id",row.id).eq("status","claimed")};
   try{
-   const link=await admin.from("unvrsl_telegram_links").select("telegram_id,notification_enabled,notify_programs,notify_workouts,reminder_days,smart_inactivity_enabled,smart_inactivity_tone").eq("user_id",row.recipient).maybeSingle();
+   const link=await admin.from("unvrsl_telegram_links").select("telegram_id,notification_enabled,notify_programs,notify_workouts,reminder_days,smart_inactivity_enabled,smart_inactivity_tone,notify_own_workouts").eq("user_id",row.recipient).maybeSingle();
    if(link.error)throw Error("link_query_failed");
-   const l=link.data,test=row.event_key.startsWith("test:"),smartTest=row.event_key.startsWith("test:smart:");
-   if(!l?.notification_enabled||((row.kind==="assigned"||row.kind==="updated")&&!l.notify_programs)||(row.kind==="workout"&&!l.notify_workouts)||(row.kind==="reminder"&&!test&&!l.reminder_days?.length)){await finish("skipped");skipped++;continue}
+   const l=link.data,test=row.event_key.startsWith("test:"),smartTest=row.event_key.startsWith("test:smart:"),completionTest=row.event_key.startsWith("test:completion:");
+   if(!l?.notification_enabled||((row.kind==="assigned"||row.kind==="updated")&&!l.notify_programs)||(row.kind==="workout"&&!l.notify_workouts)||(row.kind==="workout_self"&&!l.notify_own_workouts)||(row.kind==="reminder"&&!test&&!l.reminder_days?.length)){await finish("skipped");skipped++;continue}
    const recent=await out().select("id",{count:"exact",head:true}).eq("recipient",row.recipient).eq("status","sent").gte("finished_at",new Date(Date.now()-300000).toISOString());
    if(recent.error)throw Error("rate_limit_query_failed");
    if((recent.count||0)>=5){await finish("skipped");skipped++;continue}
@@ -419,8 +535,8 @@ async function dispatch(req,admin,token,request=fetch){
     if(valid.data!==true){await finish("skipped");skipped++;continue}
    }
    const preview=smartTest?smartMessage("inactivity:"+row.event_key.split(":")[2]+":preview:return:7",l.smart_inactivity_tone,row.recipient):null;
-   const message=smartTest?(preview?"Тест умного уведомления.\n\n"+preview:null):test?messages.test:row.kind==="inactivity"?smartMessage(row.event_key,l.smart_inactivity_tone,row.recipient):messages[row.kind];if(!message){await finish("skipped");skipped++;continue}
-   const response=await request("https://api.telegram.org/bot"+token+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:l.telegram_id,text:"UNVRSL FIT\n\n"+message,reply_markup:{inline_keyboard:[[{text:(smartTest||row.kind==="inactivity")?"Открыть тренировочный журнал":"Открыть UNVRSL FIT",web_app:{url:app}}]]}}),signal:AbortSignal.timeout(4500)});
+   const message=completionTest||row.kind==="workout_self"?completionMessage(row.event_key,l.smart_inactivity_tone,row.recipient):smartTest?preview:test?messages.test:row.kind==="inactivity"?smartMessage(row.event_key,l.smart_inactivity_tone,row.recipient):messages[row.kind];if(!message){await finish("skipped");skipped++;continue}
+   const response=await request("https://api.telegram.org/bot"+token+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:l.telegram_id,text:message,reply_markup:{inline_keyboard:[[{text:(smartTest||completionTest||row.kind==="inactivity"||row.kind==="workout_self")?"Открыть тренировочный журнал":"Открыть UNVRSL FIT",web_app:{url:app}}]]}}),signal:AbortSignal.timeout(4500)});
    const result=await response.json();
    if(!response.ok||result.ok!==true){await finish("failed");failed++;continue}
    await finish("sent");sent++;
