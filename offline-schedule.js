@@ -61,7 +61,7 @@
     const {start,end}=currentWeekBounds(),month=periodStart('month');
     const eventStart=start<month?start:month;
     const [clients,slots,blocks,events,exceptions]=await Promise.all([
-      c.client.from('offline_clients').select('*').eq('trainer_id',c.user.id).order('display_name'),
+      c.client.from('offline_clients').select('*').eq('trainer_id',c.user.id).is('archived_at',null).order('display_name'),
       c.client.from('offline_weekly_slots').select('*').eq('trainer_id',c.user.id).eq('is_active',true).order('weekday').order('start_time'),
       c.client.from('offline_membership_blocks').select('*').eq('trainer_id',c.user.id).order('started_on',{ascending:false}),
       c.client.from('offline_session_events').select('*').eq('trainer_id',c.user.id).gte('session_date',eventStart).order('occurred_at',{ascending:false}).limit(600),
@@ -123,7 +123,7 @@
 
   function clientCard(client){
     const remaining=Math.max(0,Number(client.sessions_remaining)||0),block=activeBlock(client.id);
-    return `<article class="offline-client-v390"><button type="button" class="offline-client-open" onclick="offlineClientDetail('${E(client.id)}')"><b>${E(client.display_name)}</b><span>${E(scheduleSummary(client.id))}</span>${block?`<small>${block.session_type==='single'?'Разовое занятие':`${block.total_sessions} занятий · ${money(block.block_price_cents)}`} · ${money(block.session_price_cents)} / занятие</small>`:'<small>Абонемент не задан</small>'}</button><div class="offline-card-balance"><span>${remaining} занятий осталось</span><div><button type="button" onclick="offlineAdjustSessions('${E(client.id)}',-1)" aria-label="Списать занятие вручную">−</button><strong>${remaining}</strong><button type="button" onclick="offlineAdjustSessions('${E(client.id)}',1)" aria-label="Вернуть занятие">＋</button></div></div></article>`
+    return `<article class="offline-client-v390"><div class="clients-action-row"><button type="button" class="offline-client-open" onclick="offlineClientDetail('${E(client.id)}')"><b>${E(client.display_name)}</b><span>${E(scheduleSummary(client.id))}</span>${block?`<small>${block.session_type==='single'?'Разовое занятие':`${block.total_sessions} занятий · ${money(block.block_price_cents)}`} · ${money(block.session_price_cents)} / занятие</small>`:'<small>Абонемент не задан</small>'}</button>${W.unvrslClientActionsButton?.('offline',client.id,client.display_name)||''}</div><div class="offline-card-balance"><span>${remaining} занятий осталось</span><div><button type="button" onclick="offlineAdjustSessions('${E(client.id)}',-1)" aria-label="Списать занятие вручную">−</button><strong>${remaining}</strong><button type="button" onclick="offlineAdjustSessions('${E(client.id)}',1)" aria-label="Вернуть занятие">＋</button></div></div></article>`
   }
 
   async function renderOffline(){

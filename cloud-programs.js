@@ -41,6 +41,36 @@ function allowAcceptedClientPlan(planId){
 window.clientAssignmentAccess=clientAssignmentAccess;
 window.clientHasActivePlan=clientHasActivePlan;
 
+window.unvrslCheckAssignedWorkoutAccess=function(programId){
+  const c=window.cloud;
+  if(typeof trainerIsTrainer==='function'&&trainerIsTrainer())return;
+  const planId=programById(programId)?.cloudPlanId||
+    (st.remotePlans||[]).find(p=>p.id===programId&&p.trainerId)?.id;
+  if(!planId)return;
+  const prompt=document.getElementById('sheet')?.firstElementChild;
+  return (async()=>{
+    const owner=c?.user?.id;
+    if(!owner||!c?.client||c.offlineIdentity||window.navigator?.onLine===false){
+      toast('Для запуска программы тренера нужно проверить доступ в интернете');
+      return false;
+    }
+    try{
+      const {data,error}=await c.client.from('plan_assignments').select('plan_id')
+        .eq('client_id',owner).eq('plan_id',planId).eq('status','active').maybeSingle();
+      if(window.cloud?.user?.id!==owner)return false;
+      if(error)throw error;
+      if(data)return true;
+      const remaining=clientAssignmentAccess().planIds.filter(id=>id!==String(planId));
+      setClientAssignmentAccess(owner,remaining);
+      save();
+      if(prompt?.isConnected)closeModal();
+      render();
+      toast('Программа тренера больше недоступна');
+    }catch(_){toast('Не удалось проверить доступ. Попробуй ещё раз')}
+    return false;
+  })();
+};
+
 async function cloudShareProgram(id,weightMode){
   if(!weightMode&&window.chooseProgramWeights)return window.chooseProgramWeights(mode=>cloudShareProgram(id,mode));
   const p=typeof programById==='function'?programById(id):null;
@@ -156,10 +186,10 @@ if(typeof _cloudRenderProgramEditor==='function')window.renderProgramEditor=func
 };
 
 let assignmentFlight=null,assignmentOwner='',assignmentLast=0;
-async function cloudLoadAssignments(){
+async function cloudLoadAssignments(force=false){
   if(!cloud.ready||!cloud.user||!Array.isArray(st.programs))return;
   if(typeof trainerIsTrainer==='function'&&trainerIsTrainer())return;
-  const owner=String(cloud.user.id);if(assignmentFlight&&assignmentOwner===owner)return assignmentFlight;if(assignmentOwner===owner&&Date.now()-assignmentLast<120000)return;
+  const owner=String(cloud.user.id);if(assignmentFlight&&assignmentOwner===owner)return assignmentFlight;if(!force&&assignmentOwner===owner&&Date.now()-assignmentLast<120000)return;
   assignmentOwner=owner;assignmentLast=Date.now();const task=(async()=>{
   const r=await cloud.client.from('plan_assignments').select('plan_id,trainer_id,version,snapshot,status').eq('client_id',owner).eq('status','active');
   if(r.error||String(cloud.user?.id||'')!==owner||String(st.accountOwnerId||owner)!==owner)return;
@@ -225,3 +255,5 @@ if(typeof _cloudBeginProgramDay==='function')window.beginProgramDay=function(pid
 };
 
 setTimeout(cloudLoadAssignments,1400);
+window.document?.addEventListener('visibilitychange',()=>{if(!window.document.hidden)cloudLoadAssignments(true)});
+window.addEventListener?.('online',()=>cloudLoadAssignments(true));

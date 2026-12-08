@@ -6,6 +6,7 @@
   const state={tab:'online',onlineToken:0,offlineToken:0};
   const A=value=>Array.isArray(value)?value:[];
   const E=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const isClientId=id=>/^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id);
   const metricsHtml=(clients='–',workouts='–')=>`
     <div class="clients-stat"><b>${clients}</b><span>Онлайн-клиенты</span></div>
     <div class="clients-stat"><b>${workouts}</b><span>Тренировок за 7 дней</span></div>`;
@@ -80,7 +81,11 @@
       overview.innerHTML=checkinHtml(ids,checkins.data);
       list.innerHTML=ids.map(id=>{
         const profile=profileRows.find(row=>String(row.id)===String(id)),recent=workoutRows.filter(row=>String(row.user_id)===String(id)),last=recent[0],high=recent.some(row=>Number(row.avg_rpe)>=9.5);
-        return `<button type="button" class="card exlib-btn client-card" data-client-id="${E(id)}" onclick="trainerClientDetail('${E(id)}')"><div class="row between"><div class="grow"><b>${E(profile?.display_name||'Клиент')}</b><div class="catalog-meta">${last?`Последняя: ${E(last.workout_date)} · RPE ${E(last.avg_rpe??'—')}`:'Нет тренировок за 7 дней'}</div></div>${high?'<span class="chip orange">Высокий RPE</span>':'<span class="chev">›</span>'}</div></button>`
+        const name=profile?.display_name||'Клиент';
+        return `<article class="card clients-online-row clients-action-row">
+          <button type="button" class="client-card" data-client-id="${E(id)}" onclick="trainerClientDetail(this.dataset.clientId)"><div class="row between"><div class="grow"><b>${E(name)}</b><div class="catalog-meta">${last?`Последняя: ${E(last.workout_date)} · RPE ${E(last.avg_rpe??'–')}`:'Нет тренировок за 7 дней'}</div></div>${high?'<span class="chip orange">Высокий RPE</span>':'<span class="chev" aria-hidden="true">›</span>'}</div></button>
+          ${clientActionsButton('online',id,name)}
+        </article>`
       }).join('')
     }catch(error){if(token!==state.onlineToken)return;metrics.innerHTML=metricsHtml();overview.innerHTML='';list.innerHTML=`<div class="card"><div class="title">Не удалось загрузить клиентов</div><div class="muted" style="margin-top:7px">${E(error?.message||'Проверь подключение')}</div><button type="button" class="btn full" style="margin-top:12px" onclick="unvrslRefreshOnlineClientsV391()">Повторить</button></div>`}
   }
@@ -111,6 +116,50 @@
     if(state.tab==='offline'&&typeof W.offlineNewClientSheet==='function')return W.offlineNewClientSheet();
     return W.intakeClientActions?.()||undefined
   }
+
+  function clientActionsButton(kind,id,name){
+    if(!isClientId(id))return '';
+    return `<button type="button" class="clients-action-button" data-client-id="${E(id)}" data-kind="${kind}" data-name="${E(name)}"
+      aria-label="Управление клиентом ${E(name)}" aria-haspopup="dialog" onclick="unvrslClientRemovalSheet(this)">···</button>`;
+  }
+
+  W.unvrslClientRemovalSheet=function(source){
+    const {clientId,kind,name}=source.dataset;
+    const c=W.cloud,owner=c?.user?.id;
+    if(!owner||!c?.client||c.offlineIdentity)return W.toast?.('Войди в тренерский аккаунт');
+    if(!isClientId(clientId)||!['online','offline'].includes(kind))return;
+    const online=kind==='online';
+    const label=online?'Удалить и отозвать доступ':'Убрать в архив';
+    const description=online?
+      'Клиент исчезнет из списка. Назначенные тобой программы станут недоступны, а старые приглашения перестанут работать для этого клиента. Его аккаунт и дневник сохранятся.':
+      'Карточка уйдёт из списка, время в расписании освободится, а ссылки на прогресс перестанут работать. История занятий и суммы сохранятся.';
+    W.modal?.(`<h2>${E(name)}</h2><div class="uf-intake">
+      <p class="clients-removal-note">${description}</p>
+      <button type="button" class="btn danger full" id="clientsRemoveConfirm">${label}</button>
+      <button type="button" class="btn full" onclick="closeModal()">Отмена</button>
+      <div class="uf-note" id="clientsRemoveError" role="alert"></div>
+    </div>`);
+    const button=D.getElementById('clientsRemoveConfirm'),error=D.getElementById('clientsRemoveError');
+    if(!button||!error)return;
+    button.onclick=async()=>{
+      if(button.disabled||W.cloud?.user?.id!==owner)return;
+      button.disabled=true;button.textContent='Сохраняю…';error.textContent='';
+      try{
+        const result=await c.client.rpc('unvrsl_remove_trainer_client',{p_kind:kind,p_client_id:clientId});
+        if(result.error||result.data!==true)throw result.error||new Error('CLIENT_NOT_FOUND');
+        if(W.cloud?.user?.id!==owner)return;
+        if(button.isConnected)W.closeModal?.();
+        W.toast?.(online?'Доступ клиента отозван':'Клиент перенесён в архив');
+        if(online)await refreshOnline();else await W.renderOfflineClients?.();
+      }catch(err){
+        if(button.isConnected){
+          error.textContent=err?.message==='CLIENT_NOT_FOUND'?'Клиент не найден. Обнови список.':'Не удалось сохранить. Проверь подключение и попробуй ещё раз.';
+          button.disabled=false;button.textContent=label;
+        }
+      }
+    };
+  };
+  W.unvrslClientActionsButton=clientActionsButton;
 
   const style=D.createElement('style');style.id='trainer-clients-canonical-v391';style.textContent=`
     #clients[data-clients-owner] .client-card{display:block;width:100%;text-align:left;pointer-events:auto;touch-action:manipulation}

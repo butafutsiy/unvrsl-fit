@@ -151,7 +151,7 @@
  function updateReadiness(){const ids=['te200Sleep','te200Energy','te200Sore','te200Stress'],fields=ids.map(id=>document.getElementById(id)),box=document.getElementById('te200ReadyResult'),button=document.getElementById('te200ApplyReadiness');if(!box||!button)return;const ready=fields.every(x=>x?.dataset?.touched==='1');if(!ready){box.className='te200-ready-result';box.innerHTML='<b>Оцени все четыре показателя</b><span>После этого появится расчёт от 0% до −10%</span>';button.disabled=true;button.textContent='Сначала оцени самочувствие';return}const d=readiness(),t=readinessText(d);box.className='te200-ready-result ready'+(d.percent<0?' down':'');box.innerHTML=`<b>${t.label}</b><span>${t.meta}</span>`;button.disabled=false;button.textContent=`${t.label} и открыть тренировку`}
  function readinessMarkup(){return `<div data-te200-flow="readiness"><div class="sheet-grabber"></div><h2>Самочувствие перед тренировкой</h2><div class="muted">Хорошее самочувствие не увеличивает вес. При отклонениях сайт предложит снизить его до −10%. Ты увидишь результат и сам выберешь: применить его или оставить базовый вес.</div><div class="te200-ready">${item('te200Sleep','Сон','плохо','отлично')}${item('te200Energy','Энергия','низкая','высокая')}${item('te200Sore','Крепатура','нет','сильная')}${item('te200Stress','Стресс','низкий','высокий')}</div><div id="te200ReadyResult" class="te200-ready-result"><b>Оцени все четыре показателя</b><span>После этого появится расчёт от 0% до −10%</span></div><button id="te200ApplyReadiness" class="btn primary full" disabled onclick="trainingConfirmReadiness200(true)">Сначала оцени самочувствие</button><button class="btn full" style="margin-top:10px" onclick="trainingConfirmReadiness200(false)">Оставить базовый вес</button><div class="te200-explicit">Если в программе уже указан вес, он остаётся плановым, а рекомендация применяется только вручную. Автовес включается только для упражнений без заданного веса.</div></div>`}
  function preparingMarkup(){return `<div data-te200-flow="preparing"><div class="sheet-grabber"></div><div class="te200-preparing-view"><h2>Подготавливаем тренировку</h2><div class="muted">Проверяем программу и рассчитываем рабочие веса по истории тренировок.</div></div></div>`}
- let pendingStart=null,startingAfterReadiness=false;
+ let pendingStart=null,startingAfterReadiness=false,checkingStart=null;
  function showReadiness(){const cur=W.st?.current;if(!cur)return;pendingStart=null;cur.trainingReadinessPromptShown=true;try{W.save?.()}catch(_){}W.modal?.(readinessMarkup())}
  function askBeforeStart(fn,args,ctx){pendingStart={fn,args:Array.from(args||[]),ctx,before:W.st?.current||null};W.modal?.(readinessMarkup())}
  function requestProgramStart(pid,wi,di){
@@ -167,7 +167,17 @@
   if(adjust){const fields=['te200Sleep','te200Energy','te200Sore','te200Stress'].map(id=>document.getElementById(id));if(fields.some(x=>!x||x.dataset.touched!=='1')){W.toast?.('Оцени все четыре показателя');return}}
   const d=readinessData(adjust);
   if(pendingStart){
-   const p=pendingStart;pendingStart=null;document.documentElement?.classList?.add('te200-preparing');startingAfterReadiness=true;
+   const p=pendingStart;
+   if(checkingStart===p)return;
+   const access=W.unvrslCheckAssignedWorkoutAccess?.(p.args[0]);
+   if(access){
+    const sheet=document.getElementById('sheet')?.firstElementChild;
+    checkingStart=p;
+    let allowed;
+    try{allowed=await access}finally{if(checkingStart===p)checkingStart=null}
+    if(!allowed||pendingStart!==p||!sheet?.isConnected||!document.getElementById('modal')?.classList.contains('show'))return;
+   }
+   pendingStart=null;document.documentElement?.classList?.add('te200-preparing');startingAfterReadiness=true;
    try{p.fn.apply(p.ctx,p.args)}finally{startingAfterReadiness=false}
    const cur=W.st?.current;if(!cur||cur===p.before){pendingStart=p;document.documentElement?.classList?.remove('te200-preparing');return}
    captureLaunchWeights(cur);attachReadiness(cur,d,adjust);W.__unvrslPendingProgramStartV382=null;try{W.save?.();W.modal?.(preparingMarkup())}catch(_){}
