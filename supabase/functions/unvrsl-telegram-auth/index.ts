@@ -57,7 +57,7 @@ async function handler(req,admin,anon,token){
  if(action==="test"){
   const l=await current(user.id);if(!l?.notification_enabled)return json({error:"notifications_disabled"},409);
   const minute=Math.floor(Date.now()/60000);
-  const r=await admin.from("unvrsl_telegram_outbox").insert({recipient:user.id,event_key:"test:"+minute,kind:"reminder"});
+  const r=await admin.from("unvrsl_telegram_outbox").insert({recipient:user.id,event_key:(body.smart===true?"test:smart:":"test:")+minute,kind:"reminder"});
   if(r.error&&r.error.code!=="23505")throw Error("test_failed");return json({ok:true,queued:true});
  }
  const proof=await validate(body.initData,token);if(!proof)return json({error:"invalid_telegram_proof"},401);
