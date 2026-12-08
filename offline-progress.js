@@ -241,7 +241,7 @@
 
   function renderDetail(){
     const data=state.data,c=data?.client;if(!c)return;const a=age(c.birth_date),w=latestWeight(data),initial=String(c.display_name||'К').trim().charAt(0).toUpperCase()||'К';
-    W.modal?.(`<div class="ofp-root"><div class="sheet-grabber"></div><header class="ofp-hero"><div class="ofp-avatar">${E(initial)}</div><div class="grow"><h2>${E(c.display_name)}</h2><span>Офлайн-клиент</span></div><div class="ofp-hero-actions"><button class="btn ofp-share" onclick="offlineProgressShareV321('${E(c.id)}')">Telegram · прогресс</button><button class="btn" onclick="offlineEditClientSheet('${E(c.id)}')">Изменить</button></div></header><div class="ofp-facts"><div><span>Рост</span><b>${c.height_cm?`${fmt(c.height_cm)} см`:'—'}</b></div><div><span>Вес</span><b>${w?`${fmt(w)} кг`:'—'}</b></div><div><span>Возраст</span><b>${a==null?'—':`${a} лет`}</b></div></div><section class="ofp-sessions"><div><b>Осталось занятий</b><span>Списывай после очной тренировки</span></div><div class="ofp-stepper"><button onclick="offlineAdjustSessions('${E(c.id)}',-1)" aria-label="Списать занятие">−</button><strong>${Math.max(0,Number(c.sessions_remaining)||0)}</strong><button onclick="offlineAdjustSessions('${E(c.id)}',1)" aria-label="Добавить занятие">＋</button></div></section><div class="ofp-main-actions"><button class="btn primary" onclick="offlineMeasurementSheet('${E(c.id)}')">＋ Вес и замеры</button><button class="btn" onclick="offlineCustomStrengthSheet('${E(c.id)}')">＋ Силовой показатель</button></div>${nutritionCard(data)}${weightCard(data)}${measurePanel(data)}<button class="btn full" onclick="offlineProgressWeeklyLoad('${E(c.id)}')">Нагрузка по неделям</button>${strengthsSection(data)}${c.notes?`<section class="ofp-note"><div class="ofp-kicker">ЗАМЕТКА ТРЕНЕРА</div><p>${E(c.notes)}</p></section>`:''}</div>`)
+    W.modal?.(`<div class="ofp-root"><div class="sheet-grabber"></div><header class="ofp-hero"><div class="ofp-avatar">${E(initial)}</div><div class="grow"><h2>${E(c.display_name)}</h2><span>Офлайн-клиент</span></div><div class="ofp-hero-actions"><button class="btn ofp-share" onclick="offlineProgressShareV321('${E(c.id)}')">Поделиться</button><button class="btn" onclick="offlineEditClientSheet('${E(c.id)}')">Изменить</button></div></header><button class="ofp-portal-card" type="button" onclick="offlineProgressShareV321('${E(c.id)}')"><span class="ofp-portal-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m22 3-7 18-4-7-8-4 19-7ZM11 14l11-11"/></svg></span><span><b>Личный кабинет клиента</b><small>Telegram · результаты и уведомления</small></span><span aria-hidden="true">›</span></button><div class="ofp-facts"><div><span>Рост</span><b>${c.height_cm?`${fmt(c.height_cm)} см`:'—'}</b></div><div><span>Вес</span><b>${w?`${fmt(w)} кг`:'—'}</b></div><div><span>Возраст</span><b>${a==null?'—':`${a} лет`}</b></div></div><div class="ofp-profile-label">АБОНЕМЕНТ</div><section class="ofp-sessions"><div><b>Осталось занятий</b><span>Списывай после очной тренировки</span></div><div class="ofp-stepper"><button onclick="offlineAdjustSessions('${E(c.id)}',-1)" aria-label="Списать занятие">−</button><strong>${Math.max(0,Number(c.sessions_remaining)||0)}</strong><button onclick="offlineAdjustSessions('${E(c.id)}',1)" aria-label="Добавить занятие">＋</button></div></section><div class="ofp-profile-label">ДОБАВИТЬ РЕЗУЛЬТАТ</div><div class="ofp-main-actions"><button class="btn primary" onclick="offlineMeasurementSheet('${E(c.id)}')">＋ Вес и замеры</button><button class="btn" onclick="offlineCustomStrengthSheet('${E(c.id)}')">＋ Силовой показатель</button></div><div class="ofp-profile-label">ПРОГРЕСС И ПИТАНИЕ</div>${nutritionCard(data)}${weightCard(data)}${measurePanel(data)}<button class="btn full" onclick="offlineProgressWeeklyLoad('${E(c.id)}')">Нагрузка по неделям</button>${strengthsSection(data)}${c.notes?`<section class="ofp-note"><div class="ofp-kicker">ЗАМЕТКА ТРЕНЕРА</div><p>${E(c.notes)}</p></section>`:''}</div>`)
   }
 
   async function syncExistingShare(data){
@@ -567,6 +567,26 @@
     .ofp-strength-form-v592 .ofp-e1rm b{margin:3px 0}
     .ofp-strength-form-v592 textarea{min-height:72px;max-width:100%;box-sizing:border-box}
     .ofp-strength-form-v592>.btn{margin-top:7px}
+    #sheet .ofp-root .ofp-hero{gap:10px;padding:2px 0 10px}
+    #sheet .ofp-root .ofp-avatar{width:48px;height:48px;border-radius:15px;box-shadow:none;font-size:21px}
+    #sheet .ofp-root .ofp-hero-actions{gap:7px}
+    #sheet .ofp-root .ofp-hero-actions .btn{min-height:44px;padding:9px 10px;font-size:13px;border:1px solid var(--line)!important;background:var(--panel2)!important;color:var(--text)!important}
+    #sheet .ofp-portal-card{display:flex;align-items:center;text-align:left;width:100%;gap:11px;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--panel2);color:var(--text);margin:0 0 11px;min-height:64px}
+    #sheet .ofp-portal-card>span:nth-child(2){min-width:0;flex:1}
+    #sheet .ofp-portal-card b,#sheet .ofp-portal-card small{display:block;overflow-wrap:anywhere}
+    #sheet .ofp-portal-card b{font-size:14px}
+    #sheet .ofp-portal-card small{font-size:11px;color:var(--muted);margin-top:4px}
+    #sheet .ofp-portal-card>span:last-child{font-size:21px;color:var(--muted)}
+    #sheet .ofp-portal-icon{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--panel);flex:0 0 36px}
+    #sheet .ofp-portal-icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+    #sheet .ofp-profile-label{font-size:11px;font-weight:750;letter-spacing:1px;color:var(--muted);margin:16px 2px 7px}
+    #sheet .ofp-root .ofp-facts>div,#sheet .ofp-root .ofp-sessions,#sheet .ofp-root .ofp-panel,#sheet .ofp-root .ofp-strength{background:var(--panel2)!important;border-color:var(--line)!important;color:var(--text)!important;border-radius:16px}
+    #sheet .ofp-root .ofp-facts>div{padding:10px}#sheet .ofp-root .ofp-facts span{color:var(--muted);font-size:10px}
+    #sheet .ofp-root .ofp-facts b{font-size:17px;font-variant-numeric:tabular-nums}
+    #sheet .ofp-root .ofp-main-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+    #sheet .ofp-root .ofp-main-actions .btn{font-size:13px;min-height:48px;padding:9px 5px}
+    #sheet .ofp-share-sheet .btn{min-height:48px}
+    @media(max-width:350px){#sheet .ofp-root .ofp-hero-actions .btn{font-size:12px}#sheet .ofp-root .ofp-main-actions .btn{font-size:12px}}
     /* Trainer table: weight, sets x reps, target effort in one compact cell. */
     .ofp-weekly-table{table-layout:fixed;width:100%}
     .ofp-weekly-table th,.ofp-weekly-table td{padding:10px 5px;vertical-align:middle;overflow-wrap:anywhere}
