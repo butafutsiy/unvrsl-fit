@@ -21,6 +21,13 @@ async function handler(req,admin,bot){
  if(req.method!=="POST")return json({error:"method_not_allowed"},405);
  try{
  const b=await req.json();
+ if(b?.action==="web_read"){
+  if(typeof b.token!=="string"||! /^[A-Za-z0-9_-]{43}$/.test(b.token))return json({error:"link_invalid"},404);
+  const hash=hex(await crypto.subtle.digest("SHA-256",enc.encode(b.token)));
+  const r=await admin.rpc("unvrsl_offline_website_read",{p_hash:hash});
+  if(r.error)return json({error:"service_unavailable"},503);
+  return r.data?json(r.data):json({error:"link_invalid"},404);
+ }
  if(!["read","activate","settings"].includes(b?.action))return json({error:"invalid_action"},400);
  const proof=await validate(b.initData,bot);
  if(!proof||proof.start_param!==b.launch)return json({error:"invalid_telegram_proof"},401);
