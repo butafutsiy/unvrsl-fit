@@ -157,12 +157,15 @@ html[data-theme] body #clients #clientList .clients-online-row {
   align-items:center;
   padding-inline-end:6px;
 }
-#clients .clients-online-row .client-card {
+html[data-theme] body #clients #clientList .clients-online-row .client-card {
   min-height:56px;
   min-width:0;
   padding:10px 9px 10px 13px;
-  background:transparent;
-  color:var(--text);
+  background:transparent!important;
+  color:var(--text)!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
 }
 #clients .clients-action-button {
   min-width:44px;
