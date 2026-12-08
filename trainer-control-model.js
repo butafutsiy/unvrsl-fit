@@ -9,7 +9,7 @@
   const gaps=dates.slice(1).map((x,i)=>(dates[i]-x)/DAY).filter(x=>x>0);
   return gaps.length>=3?Math.max(7,Math.min(30,Math.ceil(median(gaps)*2))):7;
  }
- function build(row,history,checkins,today,score){
+ function build(row,history,checkins,today,score,extras={}){
   const id=row.client_id, name=row.label||row.profile_name||'Клиент',out=[];
   const add=(kind,type,title,detail,anchor,priority=2,intakeId=null)=>out.push({id:id+'|'+kind+'|'+anchor,clientId:id,name,kind,type,title,detail,priority,intakeId});
   if(row.intake_status==='submitted'&&row.intake_id)add('intake','plans','Новая анкета','Нужно проверить ответы и назначить программу',row.intake_id,1,row.intake_id);
@@ -30,8 +30,45 @@
    if(latest&&age>=7)add('checkin-due','recovery','Давно нет чек-ина','Последний чек-ин: '+latest.checkin_date,latest.checkin_date,3);
    else if(!latest&&row.has_program)add('checkin-none','recovery','Нет оценки восстановления','Чек-ин пока не заполнен','first',3);
   }
+  const stats=extras.stats;
+  if(stats){
+    if(stats.setsCurrent>=4&&stats.setsPrevious>=4&&stats.countCurrent>=2&&stats.countPrevious>=2&&stats.coverage&&stats.setsCurrent<=stats.setsPrevious*.65)
+      add('sets-drop','progress','Снижение числа выполненных подходов',stats.setsCurrent+' за 7 дней · ранее '+stats.setsPrevious,'week:'+stats.windowStart,2);
+    if(stats.recoveryChange!=null&&stats.recoveryChange<=-15&&stats.recoveryAge<7&&stats.recoveryScore>=68)
+      add('recovery-drop','recovery','Оценка восстановления снизилась','На '+Math.abs(stats.recoveryChange)+' п. п. относительно предыдущего чек-ина',stats.checkinDate,2);
+    if(stats.measureKnown&&row.has_program&&stats.measureDate&&elapsed(today,stats.measureDate)>=30)
+      add('measures-due','progress','Давно нет замеров','Последняя запись: '+stats.measureDate,stats.measureDate,3);
+  }
+  for(const x of (extras.strength||[])){
+    if(x.monthChange==null||!Number.isFinite(x.monthChange)||Math.abs(x.monthChange)<5||!x.estimateDate||elapsed(today,x.estimateDate)>7)continue;
+    const title=x.monthChange>0?'Рост расчётной силы':'Снижение расчётной силы';
+    add(x.monthChange>0?'strength-up':'strength-down','progress',title,x.base+' · '+(x.monthChange>0?'+':'')+x.monthChange.toLocaleString('ru-RU')+'% за 30 дней',x.key+'|'+x.estimateDate,x.monthChange>0?3:2);
+  }
   return out;
  }
  function visible(events,dismissed,now){return events.filter(e=>{const v=dismissed[e.id];return !(v==='done'||typeof v==='number'&&v>now)}).sort((a,b)=>a.priority-b.priority||a.name.localeCompare(b.name,'ru')||a.kind.localeCompare(b.kind))}
- return {build,threshold,elapsed,visible};
+ function dateOffset(today,n){return new Date(day(today)+n*DAY).toISOString().slice(0,10)}
+ function stats(row,history,checkins,measures,today,score,strength=[],capped=false){
+  const valid=Array.isArray(history)?history.filter(x=>Number(x.completed_sets)>0&&Number.isFinite(day(x.workout_date))&&day(x.workout_date)<=day(today)).sort((a,b)=>day(b.workout_date)-day(a.workout_date)):null;
+  const within=(a,b)=>valid?.filter(x=>{const n=elapsed(today,x.workout_date);return n>=a&&n<=b})??null;
+  const cur=within(0,6),prev=within(7,13),month=within(0,27);
+  const sum=rows=>rows?.reduce((s,x)=>s+Number(x.completed_sets),0)??null;
+  const coverage=!!valid&&(!capped||!!valid.at(-1)&&elapsed(today,valid.at(-1).workout_date)>=28);
+  const ck=Array.isArray(checkins)?[...checkins].filter(x=>Number.isFinite(day(x.checkin_date))&&day(x.checkin_date)<=day(today)).sort((a,b)=>day(b.checkin_date)-day(a.checkin_date)):null;
+  const latest=ck?.[0],previous=ck?.find(x=>x.checkin_date!==latest.checkin_date);
+  const recoveryScore=latest?score(latest):null,old=previous?score(previous):null,age=latest?elapsed(today,latest.checkin_date):null;
+  const rpes=(cur||[]).filter(x=>x.avg_rpe!=null&&x.avg_rpe!==''&&Number.isFinite(Number(x.avg_rpe))&&Number(x.avg_rpe)>0).map(x=>Number(x.avg_rpe));
+  const measured=Array.isArray(measures)?measures.find(x=>Number.isFinite(day(x.measure_date))&&day(x.measure_date)<=day(today)):null;
+  const strengthChanges=strength.filter(x=>x.monthChange!=null&&Number.isFinite(x.monthChange)&&x.estimateDate&&elapsed(today,x.estimateDate)<=7);
+  return {clientId:row.client_id,name:row.label||row.profile_name||'Клиент',countCurrent:cur?.length??null,countPrevious:prev?.length??null,count28:coverage?month?.length??null:null,setsCurrent:sum(cur),setsPrevious:sum(prev),coverage,windowStart:dateOffset(today,-6),lastDate:valid?.[0]?.workout_date??null,usualLimit:valid?.length?threshold(valid):null,recoveryScore,recoveryAge:age,checkinDate:latest?.checkin_date??null,recoveryChange:recoveryScore!=null&&old!=null?recoveryScore-old:null,rpe:rpes.length?Math.round(rpes.reduce((a,b)=>a+b,0)/rpes.length*10)/10:null,measureKnown:Array.isArray(measures),measureDate:measured?.measure_date??null,strengthChanges:strengthChanges.length,strengthUp:strengthChanges.filter(x=>x.monthChange>=5).length,strengthDown:strengthChanges.filter(x=>x.monthChange<=-5).length};
+ }
+ function feed(row,history,checkins,today,records=[]){
+  const result=[],name=row.label||row.profile_name||'Клиент',id=row.client_id;
+  const push=(kind,key,date,title,detail,stamp)=>{if(!date||!Number.isFinite(day(date))||day(date)>day(today)||elapsed(today,date)>6)return;result.push({id:id+'|'+kind+'|'+key,clientId:id,name,kind,date,title,detail,stamp:Number.isFinite(Number(stamp))&&Number(stamp)>0?Number(stamp):0})};
+  for(const x of history||[])if(Number(x.completed_sets)>0)push('workout',x.id,x.workout_date,'Тренировка сохранена',Number(x.completed_sets)+' подходов'+(x.avg_rpe!=null&&Number(x.avg_rpe)>0?' · RPE '+x.avg_rpe:''),x.payload?.ended);
+  for(const x of checkins||[])push('checkin',x.id||x.checkin_date,x.checkin_date,'Заполнен чек-ин','Оценка восстановления',null);
+  for(const x of records)push('record',x.id,x.date,'Лучший результат в загруженной истории',x.name+' · '+x.label,x.stamp);
+  return result;
+ }
+ return {build,threshold,elapsed,visible,stats,feed,dateOffset};
 });
