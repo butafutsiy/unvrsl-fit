@@ -211,7 +211,7 @@
     if(!list||!directory.length||directoryOwner!==W.cloud?.user?.id||!api?.clientViews)return;
     const key=searchKey(onlineSearch),sort=control.sortBy[control.view]||api.sorts[control.view][0][0],mode=control.view;
     let items=viewRows().filter(x=>[x.row.label,x.row.profile_name,x.row.telegram_handle].some(v=>searchKey(v).includes(key)));
-    if(control.onlyRelevant&&mode!=='clients')items=items.filter(x=>mode==='attention'?x.events.length:mode==='feed'?x.feed.length||x.workoutCount>0:x.records.length||x.trends.length||x.monitor?.series?.length);
+    if(control.onlyRelevant&&mode!=='clients')items=items.filter(x=>mode==='attention'?x.events.length:mode==='feed'?x.feed.length||(control.feedFilter==='all'||control.feedFilter==='workout')&&x.workoutCount>0:x.records.length||x.trends.length||x.monitor?.series?.length);
     items=api.sortClients(items,sort);
     const fmt=v=>v==null?'–':E(v),num=v=>v==null?'–':E(Number(v).toLocaleString('ru-RU',{maximumFractionDigits:1})),pct=v=>v==null?'–':(v>0?'+':'')+num(v)+'%';
     const dateLabel=v=>v?E(String(v).slice(0,10).split('-').reverse().join('.')):'Нет записи';
@@ -231,7 +231,7 @@
       let preview='',inside='',label='Статистика';
       if(mode==='attention'){
         label='Все события';
-        preview=x.events.length?`<div class="tc-person-stack">${x.events.slice(0,1).map(event).join('')}</div>`:`<p class="tc-person-empty">${x.attentionKnown?'Нет открытых событий по фильтру':unknown}</p>`;
+        preview=`<div class="tc-person-metrics">${metric('Открытых событий',fmt(x.eventCount))}${metric('Восстановление',x.recovery==null?'–':fmt(x.recovery)+'%')}${metric('Приоритет',x.priority==null?'–':x.priority===1?'Высокий':x.priority===2?'Средний':x.priority===3?'Низкий':'Нет')}</div>`+(x.events.length?`<div class="tc-person-stack" style="margin-top:7px">${x.events.slice(0,1).map(event).join('')}</div>`:`<p class="tc-person-empty">${x.attentionKnown?'Нет открытых событий по фильтру':unknown}</p>`);
         inside=x.events.slice(1).map(event).join('')+(x.hiddenEvents.length?`<button type="button" class="tc-person-restore" data-restore-client="${E(id)}"${locked}>Вернуть обработанные / отложенные · ${x.hiddenEvents.length}</button>`:'');
       }else if(mode==='feed'){
         label='История за 7 дней';
@@ -253,7 +253,7 @@
         ${clientActionsButton('online',id,name)}
         ${review?`<button type="button" class="btn clients-review-action" data-intake-id="${E(row.intake_id)}" onclick="unvrslTrainerIntakeOpen(this.dataset.intakeId)">Открыть анкету</button>`:''}
         ${preview?`<div class="tc-client-mode-preview">${preview}</div>`:''}
-        ${showDetails?`<details class="tc-client-details" data-detail-id="${E(mode+'|'+id)}"${expanded?' open':''}><summary><span>${label}</span><span class="tc-client-details-preview">${mode==='attention'?Math.max(0,x.events.length-1)+' ещё':mode==='feed'?x.feed.length+' событий':mode==='strength'?fmt(x.recordCount)+' рек.':s&&s.countCurrent!=null?fmt(s.countCurrent)+' трен. за 7 дн.':''}</span><span class="tc-client-chevron" aria-hidden="true">⌄</span></summary><div class="tc-person-stack">${inside}</div></details>`:''}
+        ${showDetails?`<details class="tc-client-details" data-detail-id="${E(mode+'|'+id)}"${expanded?' open':''}><summary><span>${label}</span><span class="tc-client-details-preview">${mode==='attention'?(x.events.length>1?Math.max(0,x.events.length-1)+' ещё':x.hiddenEvents.length?'Обработанные: '+x.hiddenEvents.length:''):mode==='feed'?x.feed.length+' событий':mode==='strength'?fmt(x.recordCount)+' рек.':s&&s.countCurrent!=null?fmt(s.countCurrent)+' трен. за 7 дн.':''}</span><span class="tc-client-chevron" aria-hidden="true">⌄</span></summary><div class="tc-person-stack">${inside}</div></details>`:''}
       </article>`;
     }).join('')||'<div class="card muted" role="status">Нет клиентов по выбранному фильтру.</div>';
     const stillCurrent=()=>directoryOwner===W.cloud?.user?.id&&control.owner===directoryOwner;
