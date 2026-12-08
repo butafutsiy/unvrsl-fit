@@ -89,7 +89,7 @@
   try{
    const r=await call('preview',{token});if(W.cloud?.user?.id!==actor||pending!==token)return;
    presented=token+':'+actor;
-   if(r.accepted){done=token;pending='';toast('Приглашение уже принято');return}
+   if(r.accepted){done=token;pending='';toast('Приглашение уже принято');W.unvrslIntakeRefresh?.(true);return}
    const coach=r.kind==='trainer';
    sheet('<h2>'+(coach?'Активировать тренерский доступ':'Добавиться к тренеру')+'</h2><div class="card"><b>'+esc(r.issuer||'Тренер')+'</b><div class="muted small">'+(coach?'Приглашает в UNVRSL FIT в качестве тренера.':'Приглашает тебя в список своих клиентов.')+'</div></div><p class="muted">'+(coach?'У тебя будет собственный кабинет. Чужие клиенты и программы не добавляются.':'Тренер получит доступ к твоим тренировочным данным в рамках приложения. Другие имеющиеся связи не удаляются.')+'</p><label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45;margin:12px 0"><input type="checkbox" id="tgInviteConsent" style="width:20px;height:20px;flex:0 0 20px;margin-top:1px;accent-color:var(--accent)"><span>Подтверждаю приглашение и разрешаю привязку моего Telegram к этому аккаунту. <a href="./legal.html#telegram" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Условия Telegram</a> · <a href="./legal.html#privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Политика данных</a>.</span></label>'+button(coach?'Активировать доступ':'Принять приглашение','unvrslTelegramInviteAccept()',true)+button('Позже','closeModal()'));
   }catch(e){
@@ -109,7 +109,8 @@
    done=token;pending='';presented='';
    try{const p=await W.cloud.client.from('profiles').select('*').eq('id',actor).single();if(!p.error&&p.data&&W.cloud?.user?.id===actor)W.cloud.profile=p.data}catch{}
    W.cloudDeferProfile?.('telegram-invite');W.renderCloudAffordances?.();W.refreshTrainerNav?.();try{W.render?.()}catch{}
-   sheet('<h2>'+(r.kind==='trainer'?'Тренерский доступ активирован':'Ты добавлен к тренеру')+'</h2><p class="muted">'+(r.kind==='trainer'?'Теперь у тебя собственный тренерский кабинет и персональные приглашения для клиентов.':'Тренер: '+esc(r.issuer||'Тренер')+'. Он сможет назначить тебе программу.')+'</p><p class="muted small">Telegram привязан. Уведомления можно включить отдельно в настройках.</p>'+button('Готово','closeModal()',true)+button('Настроить уведомления','unvrslTelegramSettings()'));
+   sheet('<h2>'+(r.kind==='trainer'?'Тренерский доступ активирован':'Ты добавлен к тренеру')+'</h2><p class="muted">'+(r.kind==='trainer'?'Теперь у тебя собственный тренерский кабинет и персональные приглашения для клиентов.':'Тренер: '+esc(r.issuer||'Тренер')+'. Заполни анкету, чтобы он смог назначить программу.')+'</p><p class="muted small">Telegram привязан. Уведомления можно включить отдельно в настройках.</p>'+(r.kind==='client'?button('Заполнить анкету','unvrslIntakeRefresh(true)',true):button('Готово','closeModal()',true))+button('Настроить уведомления','unvrslTelegramSettings()'));
+  W.dispatchEvent?.(new CustomEvent('unvrsl:telegram-invite-accepted'));
   }catch(e){toast(e.message)}finally{busy=false}
  };
  function prompt(){

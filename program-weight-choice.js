@@ -10,7 +10,7 @@
     if(!mode)return root.chooseProgramWeights(choice=>root.duplicateProgram(id,choice));
     if(copying.has(id))return;copying.add(id);
     const copy=api.prepareProgramWeights(source,mode);
-    for(const field of ['cloudPlanId','cloudVersion','trainerId','trainerName','intakeDraft','intakeSourceKey','seedId','isMasterPlan','templateKey','sessions','history','current'])delete copy[field];
+    for(const field of ['cloudPlanId','cloudVersion','trainerId','trainerName','intakeDraft','intakeSourceKey','intakeRequestId','intakeClientId','seedId','isMasterPlan','templateKey','sessions','history','current'])delete copy[field];
     copy.independentCopy=true;copy.id=root.uid('prog');copy.name=`${source.name} · копия`;copy.created=Date.now();copy.updated=Date.now();
     for(const week of copy.weeks||[])for(const day of week.days||[]){day.id=root.uid('day');for(const exercise of day.ex||[])exercise.id=root.uid('pex')}
     root.st.programs.push(copy);

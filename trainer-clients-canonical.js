@@ -17,7 +17,7 @@
     const root=D.getElementById('clients');if(!root)return null;
     if(root.dataset.clientsOwner===String(REV))return root;
     root.dataset.clientsOwner=String(REV);
-    root.innerHTML=`<div class="card trainer-clients-head"><div><div class="title">Клиенты</div><div class="muted">Онлайн и офлайн клиенты · планы, занятия и прогресс</div></div><button type="button" class="btn tiny invite-client-btn" onclick="unvrslAddClientV391()">＋ Клиент</button></div><div class="client-tabs" role="tablist" aria-label="Тип клиентов"><button type="button" class="on" data-tab="online" role="tab" aria-selected="true" onclick="offlineSwitchTab('online')">Онлайн</button><button type="button" data-tab="offline" role="tab" aria-selected="false" onclick="offlineSwitchTab('offline')">Офлайн</button></div><div id="onlineClientsPane"><div id="clientMetrics" class="metrics"><div class="metric"><span>Клиентов</span><b>—</b></div><div class="metric"><span>Тренировок / 7 дней</span><b>—</b></div></div><div id="clientCheckinOverview"></div><div id="clientList"><div class="card muted">Загружаю клиентов…</div></div><button type="button" class="btn full" onclick="trainerPlansSheet()">Мои отправленные планы</button></div><div id="offlineClientsPane" hidden></div>`;
+    root.innerHTML=`<div class="card trainer-clients-head"><div><div class="title">Клиенты</div><div class="muted">Онлайн и офлайн клиенты · планы, занятия и прогресс</div></div><button type="button" class="btn tiny invite-client-btn" onclick="unvrslAddClientV391()">＋ Клиент</button></div><div id="unvrslOwnerPanel"></div><div class="client-tabs" role="tablist" aria-label="Тип клиентов"><button type="button" class="on" data-tab="online" role="tab" aria-selected="true" onclick="offlineSwitchTab('online')">Онлайн</button><button type="button" data-tab="offline" role="tab" aria-selected="false" onclick="offlineSwitchTab('offline')">Офлайн</button></div><div id="onlineClientsPane"><div id="clientMetrics" class="metrics"><div class="metric"><span>Клиентов</span><b>—</b></div><div class="metric"><span>Тренировок / 7 дней</span><b>—</b></div></div><div id="unvrslIntakePanel"></div><div id="clientCheckinOverview"></div><div id="clientList"><div class="card muted">Загружаю клиентов…</div></div><button type="button" class="btn full" onclick="trainerPlansSheet()">Мои отправленные планы</button></div><div id="offlineClientsPane" hidden></div>`;
     return root
   }
 
@@ -34,6 +34,7 @@
     if(!metrics||!list||!overview)return;
     const c=W.cloud;
     if(!c?.ready||!c?.user||!c?.client){list.innerHTML='<div class="card muted">Войди в аккаунт, чтобы видеть клиентов.</div>';overview.innerHTML='';return}
+    W.unvrslTrainerIntakeRefresh?.();
     try{
       const rels=await c.client.from('trainer_clients').select('client_id').eq('trainer_id',c.user.id).neq('status','archived');
       if(rels.error)throw rels.error;if(token!==state.onlineToken)return;

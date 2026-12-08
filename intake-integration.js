@@ -2,10 +2,10 @@
 (()=>{
  const W=window,api=W.UNVRSLIntake,profile=W.UNVRSLIntakeProfile;let pending=null;
  const intakeUrl=()=>new URL('intake.html',location.href).href;
- W.intakeToolbarHtml=()=>`<div class="card"><div class="title">Программа по анкете</div><p class="muted small">Отправь клиенту анкету. Он получит черновик и сможет передать тебе ссылку на проверку.</p><div class="coach-actions"><button class="btn primary" onclick="intakeShareLink()">Отправить анкету</button><a class="btn" href="${intakeUrl()}" target="_blank" rel="noopener">Попробовать</a></div></div>`;
- W.intakeShareLink=async()=>{const url=intakeUrl();try{if(navigator.share)await navigator.share({title:'UNVRSL FIT · анкета',text:'Заполни анкету и отправь мне ссылку на черновик для проверки.',url});else{await navigator.clipboard.writeText(url);toast('Ссылка на анкету скопирована')}}catch(e){if(e.name!=='AbortError')prompt('Скопируй ссылку на анкету',url)}};
+ W.intakeToolbarHtml=()=>`<div class="card"><div class="title">Программа по анкете</div><p class="muted small">Клиент заполнит анкету прямо в приложении, а ты получишь ответы в кабинете.</p><div class="coach-actions"><button class="btn primary" onclick="intakeShareLink()">Пригласить в Telegram</button><button class="btn" onclick="unvrslTrainerIntakeList()">Анкеты</button></div></div>`;
+ W.intakeShareLink=()=>W.unvrslTelegramInviteIssue?.('client');
  W.intakeDraftBlocked=p=>{if(p?.intakeDraft?.status!=='review')return false;toast('Сначала проверь и утверди черновик в редакторе');return true};
- W.intakeClientActions=()=>{modal(`<div class="sheet-grabber"></div><h2>Добавить клиента</h2><div style="display:grid;gap:12px;margin-top:18px"><button class="btn primary full" onclick="trainerCreateClientInvite()">Пригласить клиента в Telegram</button><button class="btn full" onclick="intakeShareLink()">Отправить ссылку для составления программы</button><button class="btn full" onclick="offlineNewClientSheet()">Добавить офлайн-клиента вручную</button><button class="btn full" onclick="closeModal()">Закрыть</button></div>`);return true};
+ W.intakeClientActions=()=>{const owner=String(W.cloud?.user?.email||'').toLowerCase()==='butafutsiy@mail.ru';modal(`<div class="sheet-grabber"></div><h2>${owner?'Добавить':'Добавить клиента'}</h2><div class="uf-intake"><div class="uf-group"><b>Онлайн-клиент</b><p class="uf-note">Персональная Telegram-ссылка, регистрация и обязательная анкета в приложении.</p><button class="btn primary full" onclick="trainerCreateClientInvite()">Пригласить клиента</button></div><button class="btn full" onclick="unvrslTrainerIntakeList()">Анкеты клиентов</button>${owner?'<div class="uf-group"><b>Тренерский доступ</b><p class="uf-note">Создай приглашение для нового тренера.</p><button class="btn full" onclick="unvrslTelegramInviteIssue(\'trainer\')">＋ Пригласить тренера</button></div><button class="btn full" onclick="unvrslOwnerDashboard()">Центр управления</button>':''}<button class="btn full" onclick="offlineNewClientSheet()">Добавить офлайн-клиента</button><button class="btn full" onclick="closeModal()">Закрыть</button></div>`);return true};
  function details(a){
   const v2=a.schemaVersion===2;
   const equipment=v2?a.equipmentGroups.map(x=>profile.EQUIPMENT[x]):a.equipment.map(x=>api.EQUIPMENT[x]);
@@ -20,12 +20,20 @@
    modal(`<div class="sheet-grabber"></div><h2>Анкета на проверку</h2>${details(a)}${pending.issues.length?`<div class="card"><b>Нужно проверить</b><p>${pending.issues.map(esc).join('<br>')}</p></div>`:''}<p class="muted">${pending.program?'Сайт составил черновик на 4 недели. Открой его, проверь упражнения, объём, отдых и рабочие веса.':'Автоматический план не создан. Можно открыть пустую программу и заполнить её вручную.'}</p><button class="btn primary full" onclick="intakeImportDraft()">${pending.program?'Открыть черновик в редакторе':'Создать программу вручную'}</button><button class="btn full" onclick="closeModal()">Позже</button>`);
   }catch(e){modal(`<h2>Не удалось открыть анкету</h2><p>${esc(e.message)}</p><button class="btn full" onclick="closeModal()">Закрыть</button>`)}
  }
+ W.intakeOpenStoredDraft=(row,manual)=>{
+  if(!row?.answers||!row?.id||row.trainer_id!==W.cloud?.user?.id)return toast('Анкета недоступна');
+  try{
+   const raw=row.answers,a=api.validate({name:raw.name,age:raw.age,goal:raw.goal,experience:raw.experience,days:raw.days,minutes:raw.minutes,limitations:false,equipment:raw.equipment,excluded:[],focus:raw.focus,format:raw.format});
+   pending=manual?{answers:a,program:null,issues:['Ограничения и допустимость нагрузок тренер уточняет отдельно.'],rationale:[]}:api.generate(a,W.UNVRSL_EXERCISES);
+   pending.requestId=row.id;pending.clientId=row.client_id;W.intakeImportDraft();
+  }catch(e){toast(e.message)}
+ };
  W.intakeImportDraft=async()=>{
   if(!pending)return;
-  const key=api.encode(pending.answers),existing=st.programs.find(p=>{try{return p.intakeSourceKey&&api.encode(api.decode(p.intakeSourceKey))===key}catch(_){return false}});
+  const key=pending.requestId?'intake-request:'+pending.requestId:api.encode(pending.answers),existing=st.programs.find(p=>{if(pending.requestId)return p.intakeRequestId===pending.requestId;try{return p.intakeSourceKey&&api.encode(api.decode(p.intakeSourceKey))===key}catch(_){return false}});
   if(existing){openProgramEditor(existing.id);return}
   const p=pending.program?JSON.parse(JSON.stringify(pending.program)):{name:`${pending.answers.name} · ручной подбор`,weeks:Array.from({length:4},(_,wi)=>({n:wi+1,days:Array.from({length:pending.answers.days},(_,di)=>({name:`День ${di+1}`,ex:[]}))})),intakeDraft:{status:'review',version:api.VERSION,answers:pending.answers,issues:pending.issues,rationale:[]}};
-  p.id=uid('prog');p.intakeSourceKey=key;p.created=Date.now();p.updated=Date.now();ensureProgramShape(p);st.programs.push(p);
+  p.id=uid('prog');if(pending.requestId){p.intakeRequestId=pending.requestId;p.intakeClientId=pending.clientId}else p.intakeSourceKey=key;p.created=Date.now();p.updated=Date.now();ensureProgramShape(p);st.programs.push(p);
   try{const ok=W.persistWorkoutState?await W.persistWorkoutState():save();if(ok===false)throw Error('Недостаточно места для сохранения');history.replaceState(null,'',location.pathname+location.search);openProgramEditor(p.id);toast('Черновик сохранён для проверки')}
   catch(e){st.programs=st.programs.filter(x=>x!==p);toast('Не удалось сохранить: '+e.message)}
  };

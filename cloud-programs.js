@@ -2,7 +2,7 @@
 
 function cloudProgramSnapshot(p){
   const clean=JSON.parse(JSON.stringify(p));
-  delete clean.intakeDraft;delete clean.intakeSourceKey;delete clean.autoWeightCloudPlanId;delete clean.autoWeightCloudVersion;
+  delete clean.intakeDraft;delete clean.intakeSourceKey;delete clean.intakeRequestId;delete clean.intakeClientId;delete clean.autoWeightCloudPlanId;delete clean.autoWeightCloudVersion;
   delete clean.id;delete clean.cloudPlanId;delete clean.cloudVersion;delete clean.trainerId;delete clean.pendingCloudUpdate;
   return{kind:'coach-program',schema:1,program:clean}
 }
@@ -213,6 +213,7 @@ if(typeof _cloudPlanPageUpdates==='function')window.planPage=function(){
 
 const _cloudBeginProgramDay=window.beginProgramDay;
 if(typeof _cloudBeginProgramDay==='function')window.beginProgramDay=function(pid,wi,di){
+  if(window.unvrslIntakeGate?.(pid))return;
   const p=programById(pid);
   const clientMode=!!cloud?.user&&!(typeof trainerIsTrainer==='function'&&trainerIsTrainer());
   if(clientMode&&p?.cloudPlanId&&!clientHasActivePlan(p.cloudPlanId)){
