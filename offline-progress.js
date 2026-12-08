@@ -249,8 +249,7 @@
     const c=W.cloud;if(!c?.client||!c?.user||!data?.client?.id)return;
     const q=await c.client.from('offline_progress_shares').select('id').eq('trainer_id',c.user.id).eq('offline_client_id',data.client.id).is('revoked_at',null).gt('expires_at',iso()).maybeSingle();
     if(q.error||!q.data)return;
-    const expires=new Date(Date.now()+180*86400000).toISOString();
-    const u=await c.client.from('offline_progress_shares').update({snapshot:snapshot(data),updated_at:iso(),expires_at:expires}).eq('id',q.data.id).eq('trainer_id',c.user.id);
+    const u=await c.client.from('offline_progress_shares').update({snapshot:snapshot(data),updated_at:iso()}).eq('id',q.data.id).eq('trainer_id',c.user.id).is('revoked_at',null).gt('expires_at',iso());
     if(u.error)console.warn('UNVRSL offline share sync',u.error)
   }
 
@@ -455,7 +454,7 @@
       let hash=token?await tokenHash(token):'',existing=null;
       if(hash){const q=await c.client.from('offline_progress_shares').select('id,token_hash').eq('trainer_id',c.user.id).eq('offline_client_id',id).maybeSingle();if(!q.error&&q.data?.token_hash===hash)existing=q.data;else{token='';hash=''}}
       if(!token){token=randomToken();hash=await tokenHash(token)}
-      const expires=new Date(Date.now()+180*86400000).toISOString(),payload={trainer_id:c.user.id,offline_client_id:id,token_hash:hash,snapshot:snapshot(data),expires_at:expires,revoked_at:null,updated_at:iso()};
+      const expires='infinity',payload={trainer_id:c.user.id,offline_client_id:id,token_hash:hash,snapshot:snapshot(data),expires_at:expires,revoked_at:null,updated_at:iso()};
       const q=await c.client.from('offline_progress_shares').upsert(payload,{onConflict:'trainer_id,offline_client_id'}).select('id').single();if(q.error)throw q.error;
       try{localStorage.setItem(storageKey,token)}catch(_){ }
       const url=new URL('progress.html',W.location.href);url.search='';url.searchParams.set('v','334');url.hash=`t=${token}`;
@@ -469,17 +468,23 @@
     const c=W.cloud,owner=c?.user?.id;if(!owner||!c?.client)return W.toast?.('Войди в аккаунт тренера');
     try{
       const data=await loadDetail(id);if(data.error||!data.client||W.cloud?.user?.id!==owner)return;
-      const [tg,web]=await Promise.all([
+      const [tg,web,legacy]=await Promise.all([
         c.client.from('offline_progress_view_links').select('id,telegram_id,notify_enabled,expires_at,revoked_at').eq('trainer_id',owner).eq('offline_client_id',id).maybeSingle(),
-        c.client.from('offline_progress_website_links').select('expires_at,revoked_at').eq('trainer_id',owner).eq('offline_client_id',id).maybeSingle()
+        c.client.from('offline_progress_website_links').select('expires_at,revoked_at').eq('trainer_id',owner).eq('offline_client_id',id).maybeSingle(),
+        c.client.from('offline_progress_shares').select('expires_at,revoked_at').eq('trainer_id',owner).eq('offline_client_id',id).maybeSingle()
       ]);
-      if(tg.error||web.error)throw tg.error||web.error;if(W.cloud?.user?.id!==owner)return;
-      const active=x=>x&&!x.revoked_at&&Date.parse(x.expires_at)>Date.now(),l=tg.data,t=active(l),w=active(web.data);
+      if(tg.error||web.error||legacy.error)throw tg.error||web.error||legacy.error;if(W.cloud?.user?.id!==owner)return;
+      const active=x=>x&&!x.revoked_at&&(x.expires_at==='infinity'||Date.parse(x.expires_at)>Date.now()),l=tg.data,t=active(l),w=active(web.data);
       const status=t?(l.telegram_id?(l.notify_enabled?'Подключён · уведомления включены':'Подключён · уведомления выключены'):'Ожидает подтверждения'):'Доступ не создан';
       const action=(label,fn)=>`<button type="button" class="btn full" data-offline-id="${E(id)}" onclick="${E(fn)}">${label}</button>`;
       const row=(icon,title,sub,fn)=>`<button type="button" class="ofp-share-option" data-offline-id="${E(id)}" onclick="${E(fn)}"><span class="ofp-share-symbol" aria-hidden="true">${icon}</span><span><b>${title}</b><small>${sub}</small></span><span aria-hidden="true">›</span></button>`;
-      W.modal?.(`<div class="sheet-grabber"></div><div class="ofp-share-sheet"><div class="ofp-kicker">ЛИЧНЫЙ ПРОГРЕСС</div><h2>Поделиться</h2><p class="muted">${E(data.client.display_name)} · только просмотр результатов</p>${row('↗','Telegram','Личный кабинет и уведомления','offlineProgressIssueTelegram(this.dataset.offlineId,false)')}${row('◎','Сайт','Личная ссылка для любого браузера','offlineProgressWebsite(this.dataset.offlineId,"share")')}${row('⧉','Копировать ссылку','Ссылка на веб-страницу','offlineProgressWebsite(this.dataset.offlineId,"copy")')}<div class="ofp-share-state"><b>Telegram</b><small>${status}</small><b>Сайт</b><small>${w?'Действует до '+E(day(web.data.expires_at)):'Доступ не создан'}</small></div><details class="ofp-share-manage"><summary>Управление доступом</summary>${t?action('Новая ссылка Telegram','offlineProgressIssueTelegram(this.dataset.offlineId,true)')+action('Закрыть доступ в Telegram','offlineProgressRevokeTelegram(this.dataset.offlineId)'):''}${w?action('Новая ссылка на сайт','offlineProgressWebsite(this.dataset.offlineId,"rotate")')+action('Закрыть доступ к сайту','offlineProgressRevokeWebsite(this.dataset.offlineId)'):''}<p class="muted small">Ссылки действуют 180 дней. Веб-ссылку может открыть любой, у кого она есть. Telegram закрепляется за первым подтвердившим аккаунтом. Отправляй ссылки лично клиенту.</p></details>${action('Назад','offlineClientDetail(this.dataset.offlineId)')}</div>`);
+      W.modal?.(`<div class="sheet-grabber"></div><div class="ofp-share-sheet"><div class="ofp-kicker">ЛИЧНЫЙ ПРОГРЕСС</div><h2>Поделиться</h2><p class="muted">${E(data.client.display_name)} · личный прогресс</p>${row('↗','Telegram','Записи клиента и уведомления','offlineProgressIssueTelegram(this.dataset.offlineId,false)')}${row('◎','Сайт','Личная ссылка для любого браузера','offlineProgressWebsite(this.dataset.offlineId,"share")')}${row('⧉','Копировать ссылку','Ссылка на веб-страницу','offlineProgressWebsite(this.dataset.offlineId,"copy")')}<div class="ofp-share-state"><b>Telegram</b><small>${status}</small><b>Сайт</b><small>${w?'Активен до отзыва':'Доступ не создан'}</small></div><details class="ofp-share-manage"><summary>Управление доступом</summary>${t?action('Новая ссылка Telegram','offlineProgressIssueTelegram(this.dataset.offlineId,true)')+action('Закрыть доступ в Telegram','offlineProgressRevokeTelegram(this.dataset.offlineId)'):''}${w?action('Новая ссылка на сайт','offlineProgressWebsite(this.dataset.offlineId,"rotate")')+action('Закрыть доступ к сайту','offlineProgressRevokeWebsite(this.dataset.offlineId)'):''}${active(legacy.data)?action('Закрыть старую ссылку','offlineProgressRevokeLegacy(this.dataset.offlineId)'):''}<p class="muted small">Доступ действует, пока ты сам его не закроешь. Веб-ссылку может открыть любой, у кого она есть. Telegram закрепляется за первым подтвердившим аккаунтом. Отправляй ссылки лично клиенту.</p></details>${action('Назад','offlineClientDetail(this.dataset.offlineId)')}</div>`);
     }catch(e){W.alert?.('Не удалось загрузить доступ: '+(e.message||'ошибка'))}
+  };
+  W.offlineProgressRevokeLegacy=async function(id){
+    const c=W.cloud,owner=c?.user?.id;if(!owner||!c?.client||!W.confirm('Закрыть старую ссылку? Новые ссылки не изменятся.'))return;
+    const r=await c.client.from('offline_progress_shares').update({revoked_at:iso()}).eq('trainer_id',owner).eq('offline_client_id',id);if(r.error)return W.alert?.(r.error.message);
+    if(W.cloud?.user?.id===owner)W.offlineProgressShareV321(id);
   };
   let issuingWebsite=false;
   W.offlineProgressWebsite=async function(id,mode){
@@ -487,12 +492,12 @@
     try{
       const q=await c.client.from('offline_progress_website_links').select('token_hash,expires_at,revoked_at').eq('trainer_id',owner).eq('offline_client_id',id).maybeSingle();if(q.error)throw q.error;
       if(W.cloud?.user?.id!==owner)return;
-      const l=q.data,active=l&&!l.revoked_at&&Date.parse(l.expires_at)>Date.now(),key='unvrsl:offline-web-token:'+owner+':'+id;let token='';
+      const l=q.data,active=l&&!l.revoked_at&&(l.expires_at==='infinity'||Date.parse(l.expires_at)>Date.now()),key='unvrsl:offline-web-token:'+owner+':'+id;let token='';
       try{token=localStorage.getItem(key)||''}catch{}
       if(!active||mode==='rotate'||!token||await tokenHash(token)!==l.token_hash){
         if(active&&!W.confirm('Предыдущая ссылка на сайт перестанет работать. Создать новую?'))return;
         token=randomToken();const hash=await tokenHash(token);if(W.cloud?.user?.id!==owner)return;
-        const saved=await c.client.from('offline_progress_website_links').upsert({trainer_id:owner,offline_client_id:id,token_hash:hash,revoked_at:null,expires_at:new Date(Date.now()+180*86400000).toISOString()},{onConflict:'trainer_id,offline_client_id'});if(saved.error)throw saved.error;
+        const saved=await c.client.from('offline_progress_website_links').upsert({trainer_id:owner,offline_client_id:id,token_hash:hash,revoked_at:null,expires_at:'infinity'},{onConflict:'trainer_id,offline_client_id'});if(saved.error)throw saved.error;
         try{localStorage.setItem(key,token)}catch{}
       }
       if(W.cloud?.user?.id!==owner)return;
@@ -512,7 +517,7 @@
     issuingTelegram=true;
     try{
       const r=await c.client.from('offline_progress_view_links').select('id,token_hash,telegram_id,expires_at,revoked_at').eq('trainer_id',owner).eq('offline_client_id',id).maybeSingle();if(r.error)throw r.error;if(W.cloud?.user?.id!==owner)return;
-      const l=r.data,active=l&&!l.revoked_at&&Date.parse(l.expires_at)>Date.now(),key='unvrsl:offline-tg-token:'+owner+':'+id;let token='',launch='';
+      const l=r.data,active=l&&!l.revoked_at&&(l.expires_at==='infinity'||Date.parse(l.expires_at)>Date.now()),key='unvrsl:offline-tg-token:'+owner+':'+id;let token='',launch='';
       if(active&&!rotate&&l.telegram_id)launch='ufpv_'+l.id.replace(/-/g,'');
       else{
         try{token=localStorage.getItem(key)||''}catch{}
@@ -521,7 +526,7 @@
           if(active&&rotate&&!W.confirm('Предыдущий доступ и уведомления будут отключены. Продолжить?'))return;
           token=randomToken();const hash=await tokenHash(token);
           if(W.cloud?.user?.id!==owner)return;
-          const payload={trainer_id:owner,offline_client_id:id,token_hash:hash,telegram_id:null,notify_enabled:false,revoked_at:null,expires_at:new Date(Date.now()+180*86400000).toISOString(),updated_at:iso()};
+          const payload={trainer_id:owner,offline_client_id:id,token_hash:hash,telegram_id:null,notify_enabled:false,revoked_at:null,expires_at:'infinity',updated_at:iso()};
           const saved=await c.client.from('offline_progress_view_links').upsert(payload,{onConflict:'trainer_id,offline_client_id'}).select('id').single();if(saved.error)throw saved.error;
           try{localStorage.setItem(key,token)}catch{}
         }

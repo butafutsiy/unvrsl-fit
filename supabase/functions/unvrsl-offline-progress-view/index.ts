@@ -28,7 +28,7 @@ async function handler(req,admin,bot){
   if(r.error)return json({error:"service_unavailable"},503);
   return r.data?json(r.data):json({error:"link_invalid"},404);
  }
- if(!["read","activate","settings"].includes(b?.action))return json({error:"invalid_action"},400);
+ if(!["read","activate","settings","submit"].includes(b?.action))return json({error:"invalid_action"},400);
  const proof=await validate(b.initData,bot);
  if(!proof||proof.start_param!==b.launch)return json({error:"invalid_telegram_proof"},401);
  if(b.action==="activate"&&b.consent!==true)return json({error:"consent_required"},400);
@@ -36,6 +36,12 @@ async function handler(req,admin,bot){
  if(/^ufp_[A-Za-z0-9_-]{43}$/.test(b.launch))hash=hex(await crypto.subtle.digest("SHA-256",enc.encode(b.launch.slice(4))));
  else if(/^ufpv_[a-f0-9]{32}$/.test(b.launch)){const x=b.launch.slice(5);id=x.slice(0,8)+"-"+x.slice(8,12)+"-"+x.slice(12,16)+"-"+x.slice(16,20)+"-"+x.slice(20)}
  else return json({error:"link_invalid"},404);
+ if(b.action==="submit"){
+  if(!["measurement","strength"].includes(b.kind)||typeof b.requestId!=="string"||! /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(b.requestId)||!b.payload||typeof b.payload!=="object"||JSON.stringify(b.payload).length>4096)return json({error:"invalid_entry"},400);
+  const r=await admin.rpc("unvrsl_offline_view_submit",{p_hash:hash,p_id:id,p_tg:proof.telegram_id,p_kind:b.kind,p_payload:b.payload,p_request:b.requestId});
+  if(r.error){const code=String(r.error.code||"");return json({error:code.startsWith("22")?(r.error.message==="rate_limited"?"rate_limited":"invalid_entry"):"service_unavailable"},code.startsWith("22")?400:503)}
+  return r.data?json(r.data):json({error:"link_invalid"},404);
+ }
  const result=await admin.rpc("unvrsl_offline_view_access",{p_hash:hash,p_id:id,p_tg:proof.telegram_id,p_action:b.action,p_notify:b.notify===true});
  if(result.error)return json({error:"service_unavailable"},503);
  if(!result.data)return json({error:"link_invalid"},404);
