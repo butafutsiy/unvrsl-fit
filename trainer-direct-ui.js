@@ -262,6 +262,7 @@
     if(!confirm(`Удалить «${title}» у клиента?\n\nТренировки, вес и замеры сохранятся.`))return;
     const r=await c.client.from('plan_assignments').update({status:'revoked',updated_at:new Date().toISOString()}).eq('trainer_id',c.user.id).eq('client_id',clientId).eq('plan_id',planId).eq('status','active');
     if(r.error)return alert('Не удалось удалить программу: '+r.error.message);
+    window.unvrslRefreshOnlineClientsIfOpen?.();
     state.data=await loadClient(clientId);renderSheet();if(typeof toast==='function')toast('Программа удалена у клиента');
   };
 

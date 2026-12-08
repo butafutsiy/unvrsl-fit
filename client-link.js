@@ -103,6 +103,7 @@ async function trainerAssignProgram(clientId,pid,weightMode,clientTitle){
     const snapshot=clientTitle&&window.assignmentSnapshotTitle521?window.assignmentSnapshotTitle521(cp.snapshot,{},clientTitle):cp.snapshot;
     const r=await cloud.client.from('plan_assignments').upsert({plan_id:cp.planId,trainer_id:cloud.user.id,client_id:clientId,version:cp.version,snapshot,status:'active',updated_at:new Date().toISOString()},{onConflict:'plan_id,client_id'}).select().single();
     if(r.error)throw r.error;
+    window.unvrslRefreshOnlineClientsIfOpen?.();
     programActionResult('Программа назначена','Назначение сохранено в облаке. Клиент получит программу при синхронизации приложения.');
   }catch(e){alert('Не удалось назначить программу: '+(e.message||e))}
 }

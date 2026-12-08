@@ -40,15 +40,17 @@
   try{
    const r=await call('list');if(W.cloud?.user?.id!==actor)return;
    const ownerView=source==='owner'&&r.owner,items=Array.isArray(r.items)?r.items:[];
+   const route=ownerView?"'owner'":source==='clients'?"'clients'":'';
    const visible=items.filter(item=>item.kind===(ownerView?'trainer':'client'));
    const list=visible.length?visible.map(item=>{
     const state=statusName(item),safeId=String(item.id||'');
-    const revoke=state==='Ожидает принятия'&&/^[a-f0-9-]{36}$/.test(safeId)?'<button class="btn tiny" onclick="unvrslTelegramInviteRevoke(\''+safeId+'\''+(ownerView?",'owner'":'')+')">Отозвать</button>':'';
+    const revoke=state==='Ожидает принятия'&&/^[a-f0-9-]{36}$/.test(safeId)?'<button class="btn tiny" onclick="unvrslTelegramInviteRevoke(\''+safeId+'\''+(route?','+route:'')+')">Отозвать</button>':'';
     return '<div class="setting"><div style="min-width:0;overflow-wrap:anywhere"><b>'+esc(item.kind==='trainer'?'Тренер':'Клиент')+(item.accepted_name?' · '+esc(item.accepted_name):'')+'</b><div class="muted small">'+esc(state)+' · '+esc(dateLabel(item.created_at))+'</div></div>'+revoke+'</div>';
    }).join(''):'<div class="muted small" style="padding:12px">Приглашений пока нет.</div>';
-   const actions=ownerView?button('Пригласить тренера',"unvrslTelegramInviteIssue('trainer','owner')",true):
-    button('Пригласить клиента',"unvrslTelegramInviteIssue('client')",true);
-   sheet('<h2>'+(ownerView?'Приглашения тренерам':'Приглашения клиентам')+'</h2><p class="muted small">Одноразовые ссылки на мини-приложение. Действуют 7 дней.</p>'+actions+'<div class="section">ИСТОРИЯ</div><div class="settings-card">'+list+'</div>'+button('Назад',ownerView?'unvrslOwnerDashboard()':'intakeClientActions()'));
+   const actions=button(ownerView?'Пригласить тренера':'Пригласить клиента',
+    "unvrslTelegramInviteIssue('"+(ownerView?'trainer':'client')+"'"+(route?','+route:'')+")",true);
+   const back=ownerView?'unvrslOwnerDashboard()':source==='clients'?'closeModal()':'intakeClientActions()';
+   sheet('<h2>'+(ownerView?'Приглашения тренерам':'Приглашения клиентам')+'</h2><p class="muted small">Одноразовые ссылки на мини-приложение. Действуют 7 дней.</p>'+actions+'<div class="section">ИСТОРИЯ</div><div class="settings-card">'+list+'</div>'+button('Назад',back));
   }catch(e){toast(e.message)}finally{busy=false}
  };
  W.unvrslTelegramInviteIssue=async function(kind,source){
@@ -59,7 +61,8 @@
    const r=await call('issue',{kind});if(W.cloud?.user?.id!==actor)return;
    if(!pattern.test(r.token)||r.kind!==kind)throw Error('Ссылка не получена.');
    shareLink=BOT+'?startapp='+r.token;
-   sheet('<h2>'+(kind==='trainer'?'Пригласить тренера':'Пригласить клиента')+'</h2><p class="muted">'+(kind==='trainer'?'После входа и подтверждения приглашения человек получит отдельный тренерский аккаунт.':'После входа и подтверждения приглашения клиент появится в твоём списке «Клиенты».')+'</p><div class="card"><div class="muted small">Одноразовая ссылка · 7 дней</div><input id="tgInviteShareLink" readonly value="'+esc(shareLink)+'" style="box-sizing:border-box;width:100%;min-width:0;max-width:100%;margin-top:8px;font-size:13px" aria-label="Ссылка приглашения" onclick="this.select()"></div>'+button('Отправить в Telegram','unvrslTelegramInviteShare()',true)+button('Скопировать ссылку','unvrslTelegramInviteCopy()')+button('К приглашениям',source==='owner'?"unvrslTelegramInviteMenu('owner')":'unvrslTelegramInviteMenu()'));
+   const returnTo=source==='owner'?"'owner'":source==='clients'?"'clients'":'';
+   sheet('<h2>'+(kind==='trainer'?'Пригласить тренера':'Пригласить клиента')+'</h2><p class="muted">'+(kind==='trainer'?'После входа и подтверждения приглашения человек получит отдельный тренерский аккаунт.':'После входа и подтверждения приглашения клиент появится в твоём списке «Клиенты».')+'</p><div class="card"><div class="muted small">Одноразовая ссылка · 7 дней</div><input id="tgInviteShareLink" readonly value="'+esc(shareLink)+'" style="box-sizing:border-box;width:100%;min-width:0;max-width:100%;margin-top:8px;font-size:13px" aria-label="Ссылка приглашения" onclick="this.select()"></div>'+button('Отправить в Telegram','unvrslTelegramInviteShare()',true)+button('Скопировать ссылку','unvrslTelegramInviteCopy()')+button('К приглашениям','unvrslTelegramInviteMenu('+returnTo+')'));
   }catch(e){toast(e.message)}finally{busy=false}
  };
  W.unvrslTelegramInviteShare=function(){

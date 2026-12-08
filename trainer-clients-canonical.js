@@ -4,9 +4,11 @@
   if(W.__unvrslTrainerClientsCanonicalV391)return;
 
   const state={tab:'online',onlineToken:0,offlineToken:0};
+  let directory=[],directoryOwner='',onlineSearch='';
   const A=value=>Array.isArray(value)?value:[];
   const E=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const isClientId=id=>/^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id);
+  const searchKey=value=>String(value??'').trim().toLocaleLowerCase('ru').replaceAll('ё','е').replace(/^@/,'');
   const metricsHtml=(clients='–',workouts='–')=>`
     <div class="clients-stat"><b>${clients}</b><span>Онлайн-клиенты</span></div>
     <div class="clients-stat"><b>${workouts}</b><span>Тренировок за 7 дней</span></div>`;
@@ -31,15 +33,27 @@
         <button type="button" id="clientsOfflineTab" data-tab="offline" role="tab" aria-selected="false" aria-controls="offlineClientsPane" tabindex="-1" onclick="offlineSwitchTab('offline')">Офлайн</button>
       </div>
       <div id="unvrslOwnerPanel"></div>
+      <div class="clients-tools">
+        <button type="button" class="btn" id="clientsInviteHistory" onclick="unvrslTelegramInviteMenu('clients')">Приглашения</button>
+        <button type="button" class="btn" onclick="unvrslOpenClientArchive()">Архив клиентов</button>
+      </div>
       <div id="onlineClientsPane" role="tabpanel" aria-labelledby="clientsOnlineTab">
         <div id="unvrslIntakePanel"></div>
         <div id="clientMetrics" class="clients-stats">${metricsHtml()}</div>
+        <div class="clients-search" id="onlineClientSearch" hidden>
+          <input type="search" aria-label="Поиск онлайн-клиентов" placeholder="Имя или @ник" autocomplete="off">
+        </div>
         <div id="clientList"><div class="card muted" role="status">Загружаю клиентов…</div></div>
         <div id="clientCheckinOverview"></div>
         <button type="button" class="btn full" onclick="trainerPlansSheet()">Отправленные планы</button>
       </div>
       <div id="offlineClientsPane" role="tabpanel" aria-labelledby="clientsOfflineTab" hidden></div>`;
     const tabs=[...root.querySelectorAll('.clients-mode button')];
+    root.querySelector('#onlineClientSearch input').value=onlineSearch;
+    root.querySelector('#onlineClientSearch input').addEventListener('input',event=>{
+      onlineSearch=event.target.value;
+      renderOnlineDirectory();
+    });
     root.querySelector('.clients-mode').addEventListener('keydown',event=>{
       if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
       event.preventDefault();
@@ -58,42 +72,85 @@
     return `<div class="card checkin-overview"><div class="row between"><div><div class="muted small">ЧЕК-ИНЫ КЛИЕНТОВ</div><div class="title" style="margin-top:4px">${attention?`${attention} требуют внимания`:'Восстановление под контролем'}</div></div><span class="chip ${attention?'orange':'green'}">${attention||'✓'}</span></div><div class="adv-stat-grid" style="margin-top:12px"><div class="adv-stat"><span>Пора заполнить</span><b>${due}</b></div><div class="adv-stat"><span>Низкое восстановление</span><b>${attention}</b></div></div></div>`
   }
 
+  function renderOnlineDirectory(){
+    const list=D.getElementById('clientList');
+    if(!list||!directory.length||directoryOwner!==W.cloud?.user?.id)return;
+    const key=searchKey(onlineSearch);
+    const matches=directory.filter(row=>[row.label,row.profile_name,row.telegram_handle].some(value=>searchKey(value).includes(key)));
+    list.innerHTML=matches.map(row=>{
+      const id=row.client_id,name=row.label||row.profile_name||'Клиент';
+      const handle=row.telegram_handle?'@'+row.telegram_handle:'';
+      const account=row.label&&row.profile_name&&row.profile_name!==row.label?row.profile_name:'';
+      const identity=[...new Set([account,handle].filter(Boolean))].join(' · ');
+      const review=row.intake_status==='submitted'&&isClientId(row.intake_id);
+      const status=review?'Анкета получена':row.intake_status==='pending'?'Ждёт анкету':row.has_program?'Программа назначена':'Без программы';
+      const detail=row.last?`Последняя: ${E(row.last.workout_date)} · RPE ${E(row.last.avg_rpe??'–')}`:'Нет тренировок за 7 дней';
+      return `<article class="card clients-online-row clients-action-row">
+        <button type="button" class="client-card" data-client-id="${E(id)}" onclick="trainerClientDetail(this.dataset.clientId)">
+          <b>${E(name)}</b>
+          ${identity?`<div class="catalog-meta">${E(identity)}</div>`:''}
+          <div class="clients-row-status"><span class="clients-status${review?' needs-review':''}">${status}</span>
+          ${row.high?'<span class="chip orange">Высокий RPE</span>':''}</div>
+          <div class="catalog-meta">${detail}</div>
+        </button>
+        ${clientActionsButton('online',id,name)}
+        ${review?`<button type="button" class="btn clients-review-action" data-intake-id="${E(row.intake_id)}" onclick="unvrslTrainerIntakeOpen(this.dataset.intakeId)">Открыть анкету</button>`:''}
+      </article>`;
+    }).join('')||'<div class="card muted" role="status">Клиенты по запросу не найдены.</div>';
+  }
+
   async function refreshOnline(){
     const token=++state.onlineToken,metrics=D.getElementById('clientMetrics'),list=D.getElementById('clientList'),overview=D.getElementById('clientCheckinOverview');
     if(!metrics||!list||!overview)return;
-    const c=W.cloud;
+    const c=W.cloud,owner=c?.user?.id;
+    const search=D.getElementById('onlineClientSearch');
+    const current=()=>token===state.onlineToken&&owner===W.cloud?.user?.id&&list.isConnected;
+    if(directoryOwner!==owner){
+      directory=[];
+      directoryOwner=owner;
+      onlineSearch='';
+      search.querySelector('input').value='';
+      search.hidden=true;
+      metrics.innerHTML=metricsHtml();
+      overview.replaceChildren();
+      list.innerHTML='<div class="card muted" role="status">Загружаю клиентов…</div>';
+    }
     W.unvrslTrainerIntakeRefresh?.();
-    if(!c?.ready||!c?.user||!c?.client){metrics.innerHTML=metricsHtml();list.innerHTML='<div class="card muted">Войди в аккаунт, чтобы видеть клиентов.</div>';overview.innerHTML='';return}
+    if(!c?.ready||!owner||!c?.client){metrics.innerHTML=metricsHtml();search.hidden=true;list.innerHTML='<div class="card muted">Войди в аккаунт, чтобы видеть клиентов.</div>';overview.innerHTML='';return}
     try{
-      const rels=await c.client.from('trainer_clients').select('client_id').eq('trainer_id',c.user.id).neq('status','archived');
-      if(rels.error)throw rels.error;if(token!==state.onlineToken)return;
-      const ids=[...new Set(A(rels.data).map(row=>row.client_id).filter(Boolean))];
-      if(!ids.length){metrics.innerHTML=metricsHtml(0,0);overview.innerHTML='';list.innerHTML='<div class="card"><div class="title">Пока нет онлайн-клиентов</div><div class="muted" style="margin-top:6px">Отправь приглашение в Telegram. Клиент появится здесь после принятия ссылки.</div></div>';return}
+      const rels=await c.client.rpc('unvrsl_trainer_online_directory',{p_archived:false});
+      if(rels.error)throw rels.error;if(!current())return;
+      const rows=A(rels.data),ids=rows.map(row=>row.client_id);
+      if(!ids.length){directory=[];search.hidden=true;metrics.innerHTML=metricsHtml(0,0);overview.innerHTML='';list.innerHTML='<div class="card"><div class="title">Пока нет онлайн-клиентов</div><div class="muted" style="margin-top:6px">Отправь приглашение в Telegram. Клиент появится здесь после принятия ссылки.</div></div>';return}
       const since=new Date(Date.now()-7*86400000).toISOString().slice(0,10);
-      const [profiles,workouts,checkins]=await Promise.all([
-        c.client.from('profiles').select('id,display_name').in('id',ids),
+      const [workouts,checkins]=await Promise.all([
         c.client.from('workouts').select('user_id,workout_date,avg_rpe').in('user_id',ids).gte('workout_date',since).order('workout_date',{ascending:false}),
         c.client.from('checkins').select('user_id,checkin_date,sleep,energy,stress,soreness,appetite').in('user_id',ids).order('checkin_date',{ascending:false}).limit(500)
       ]);
-      const failed=[profiles,workouts,checkins].find(result=>result.error);if(failed)throw failed.error;if(token!==state.onlineToken)return;
-      const profileRows=A(profiles.data),workoutRows=A(workouts.data);
+      const failed=[workouts,checkins].find(result=>result.error);if(failed)throw failed.error;if(!current())return;
+      const workoutRows=A(workouts.data),activity=new Map();
+      for(const row of workoutRows){
+        const existing=activity.get(row.user_id);
+        if(!existing)activity.set(row.user_id,{last:row,high:Number(row.avg_rpe)>=9.5});
+        else if(Number(row.avg_rpe)>=9.5)existing.high=true;
+      }
+      const collator=new Intl.Collator('ru',{numeric:true,sensitivity:'base'});
+      const clientName=row=>row.label||row.profile_name||'';
+      directory=rows.map(row=>({...row,...activity.get(row.client_id)})).sort((a,b)=>
+        Number(b.intake_status==='submitted')-Number(a.intake_status==='submitted')||collator.compare(clientName(a),clientName(b)));
       metrics.innerHTML=metricsHtml(ids.length,workoutRows.length);
       overview.innerHTML=checkinHtml(ids,checkins.data);
-      list.innerHTML=ids.map(id=>{
-        const profile=profileRows.find(row=>String(row.id)===String(id)),recent=workoutRows.filter(row=>String(row.user_id)===String(id)),last=recent[0],high=recent.some(row=>Number(row.avg_rpe)>=9.5);
-        const name=profile?.display_name||'Клиент';
-        return `<article class="card clients-online-row clients-action-row">
-          <button type="button" class="client-card" data-client-id="${E(id)}" onclick="trainerClientDetail(this.dataset.clientId)"><div class="row between"><div class="grow"><b>${E(name)}</b><div class="catalog-meta">${last?`Последняя: ${E(last.workout_date)} · RPE ${E(last.avg_rpe??'–')}`:'Нет тренировок за 7 дней'}</div></div>${high?'<span class="chip orange">Высокий RPE</span>':'<span class="chev" aria-hidden="true">›</span>'}</div></button>
-          ${clientActionsButton('online',id,name)}
-        </article>`
-      }).join('')
-    }catch(error){if(token!==state.onlineToken)return;metrics.innerHTML=metricsHtml();overview.innerHTML='';list.innerHTML=`<div class="card"><div class="title">Не удалось загрузить клиентов</div><div class="muted" style="margin-top:7px">${E(error?.message||'Проверь подключение')}</div><button type="button" class="btn full" style="margin-top:12px" onclick="unvrslRefreshOnlineClientsV391()">Повторить</button></div>`}
+      search.hidden=false;
+      renderOnlineDirectory();
+    }catch(error){if(!current())return;directory=[];search.hidden=true;metrics.innerHTML=metricsHtml();overview.innerHTML='';list.innerHTML=`<div class="card"><div class="title">Не удалось загрузить клиентов</div><div class="muted" style="margin-top:7px">${E(error?.message||'Проверь подключение')}</div><button type="button" class="btn full" style="margin-top:12px" onclick="unvrslRefreshOnlineClientsV391()">Повторить</button></div>`}
   }
 
   async function switchTab(tab){
     shell();state.tab=tab==='offline'?'offline':'online';
     const online=D.getElementById('onlineClientsPane'),offline=D.getElementById('offlineClientsPane');
     if(online)online.hidden=state.tab!=='online';if(offline)offline.hidden=state.tab!=='offline';
+    const invite=D.getElementById('clientsInviteHistory');
+    if(invite)invite.hidden=state.tab!=='online';
     D.querySelectorAll('#clients .clients-mode button').forEach(button=>{
       const on=button.dataset.tab===state.tab;
       button.classList.toggle('on',on);button.setAttribute('aria-selected',String(on));button.tabIndex=on?0:-1;
@@ -120,8 +177,42 @@
   function clientActionsButton(kind,id,name){
     if(!isClientId(id))return '';
     return `<button type="button" class="clients-action-button" data-client-id="${E(id)}" data-kind="${kind}" data-name="${E(name)}"
-      aria-label="Управление клиентом ${E(name)}" aria-haspopup="dialog" onclick="unvrslClientRemovalSheet(this)">···</button>`;
+      aria-label="Управление клиентом ${E(name)}" aria-haspopup="dialog" onclick="unvrslClientActions(this)">···</button>`;
   }
+
+  W.unvrslClientActions=function(source){
+    if(source.dataset.kind==='offline')return W.unvrslClientRemovalSheet(source);
+    const row=directory.find(item=>item.client_id===source.dataset.clientId);
+    const c=W.cloud,owner=c?.user?.id;
+    if(!row||!owner||owner!==directoryOwner||!c.client||c.offlineIdentity)return;
+    W.modal?.(`<h2>${E(row.label||row.profile_name||'Клиент')}</h2>
+      <form class="uf-intake" id="trainerClientLabelForm">
+        <label class="uf-field"><span>Имя в твоём списке</span><input name="label" maxlength="80" placeholder="${E(row.profile_name||'Имя клиента')}" value="${E(row.label)}"></label>
+        <label class="uf-field"><span>Ник в Telegram</span><input name="handle" maxlength="33" placeholder="@username" autocomplete="off" autocapitalize="off" value="${row.telegram_handle?'@'+E(row.telegram_handle):''}"></label>
+        <button class="btn primary full" type="submit">Сохранить</button>
+        <p class="uf-note" role="alert"></p>
+        <button class="btn danger full" type="button" id="trainerClientRemovalAction">Удалить и отозвать доступ</button>
+      </form>`);
+    const form=D.getElementById('trainerClientLabelForm');
+    D.getElementById('trainerClientRemovalAction')?.addEventListener('click',()=>W.unvrslClientRemovalSheet(source));
+    form?.addEventListener('submit',async event=>{
+      event.preventDefault();
+      const button=form.querySelector('button[type="submit"]'),status=form.querySelector('[role="alert"]');
+      if(button.disabled||W.cloud?.user?.id!==owner)return;
+      const label=form.elements.label.value.trim()||null,handle=form.elements.handle.value.trim().replace(/^@/,'')||null;
+      if(handle&&!/^[a-z0-9_]{5,32}$/i.test(handle)){status.textContent='Укажи ник из 5–32 латинских букв, цифр или знаков подчёркивания.';return}
+      button.disabled=true;status.textContent='';
+      try{
+        const result=await c.client.from('trainer_client_directory').upsert({
+          trainer_id:owner,client_id:row.client_id,label,telegram_handle:handle
+        },{onConflict:'trainer_id,client_id'});
+        if(result.error)throw result.error;
+        if(W.cloud?.user?.id!==owner)return;
+        if(form.isConnected)W.closeModal?.();
+        await refreshOnline();
+      }catch(_){if(form.isConnected){status.textContent='Не удалось сохранить данные клиента. Попробуй ещё раз.';button.disabled=false}}
+    });
+  };
 
   W.unvrslClientRemovalSheet=function(source){
     const {clientId,kind,name}=source.dataset;
@@ -168,6 +259,10 @@
   `;D.head.appendChild(style);
 
   W.clientsPage=clientsPage;W.offlineSwitchTab=switchTab;W.unvrslRefreshOnlineClientsV391=refreshOnline;W.unvrslAddClientV391=addClient;
+  W.unvrslRefreshOnlineClientsIfOpen=()=>{
+    if(state.tab==='online'&&D.getElementById('clients')?.classList.contains('active'))return refreshOnline();
+  };
+  D.addEventListener('visibilitychange',()=>{if(!D.hidden)W.unvrslRefreshOnlineClientsIfOpen()});
   W.__unvrslTrainerClientsCanonicalV391=true;
   W.dispatchEvent(new CustomEvent('unvrsl:trainer-clients-ready',{detail:{release:REV}}));
 })();

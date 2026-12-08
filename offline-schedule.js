@@ -14,6 +14,7 @@
     {n:7,short:'ВС',name:'Воскресенье'}
   ];
   const cache={selectedDay:weekday(new Date()),clients:[],slots:[],blocks:[],events:[],exceptions:[],loaded:false,renderToken:0};
+  let listOwner='',lowBalanceOnly=false,sortBalance=false,clientSearch='';
 
   const A=value=>Array.isArray(value)?value:[];
   const E=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -58,6 +59,7 @@
 
   async function loadData(){
     const c=W.cloud;if(!c?.ready||!c?.user||!c?.client)throw new Error('Войди в тренерский аккаунт');
+    const owner=c.user.id;
     const {start,end}=currentWeekBounds(),month=periodStart('month');
     const eventStart=start<month?start:month;
     const [clients,slots,blocks,events,exceptions]=await Promise.all([
@@ -68,6 +70,7 @@
       c.client.from('offline_schedule_exceptions').select('*').eq('trainer_id',c.user.id).or(`and(original_date.gte.${start},original_date.lte.${end}),and(new_date.gte.${start},new_date.lte.${end})`)
     ]);
     const failed=[clients,slots,blocks,events,exceptions].find(result=>result.error);if(failed)throw failed.error;
+    if(W.cloud?.user?.id!==owner)return;
     cache.clients=clients.data||[];cache.slots=slots.data||[];cache.blocks=blocks.data||[];cache.events=events.data||[];cache.exceptions=exceptions.data||[];cache.loaded=true;
     return cache
   }
@@ -126,15 +129,48 @@
     return `<article class="offline-client-v390"><div class="clients-action-row"><button type="button" class="offline-client-open" onclick="offlineClientDetail('${E(client.id)}')"><b>${E(client.display_name)}</b><span>${E(scheduleSummary(client.id))}</span>${block?`<small>${block.session_type==='single'?'Разовое занятие':`${block.total_sessions} занятий · ${money(block.block_price_cents)}`} · ${money(block.session_price_cents)} / занятие</small>`:'<small>Абонемент не задан</small>'}</button>${W.unvrslClientActionsButton?.('offline',client.id,client.display_name)||''}</div><div class="offline-card-balance"><span>${remaining} занятий осталось</span><div><button type="button" onclick="offlineAdjustSessions('${E(client.id)}',-1)" aria-label="Списать занятие вручную">−</button><strong>${remaining}</strong><button type="button" onclick="offlineAdjustSessions('${E(client.id)}',1)" aria-label="Вернуть занятие">＋</button></div></div></article>`
   }
 
-  async function renderOffline(){
-    const root=D.getElementById('offlineClientsPane');if(!root)return;
-    const token=++cache.renderToken;if(!cache.loaded||!root.children.length)root.innerHTML='<div class="card muted">Загружаю расписание…</div>';
-    try{await loadData();if(token!==cache.renderToken)return;
-      root.innerHTML=`${scheduleHtml()}${metricsHtml()}<div class="section">ОФЛАЙН-КЛИЕНТЫ</div><div id="offlineClientList">${cache.clients.length?cache.clients.map(clientCard).join(''):'<div class="card"><div class="title">Пока нет офлайн-клиентов</div><div class="muted" style="margin-top:6px">Добавь клиента, абонемент и его постоянное расписание.</div></div>'}</div>`
-    }catch(error){root.innerHTML=`<div class="card"><div class="title">Не удалось загрузить расписание</div><div class="muted" style="margin-top:7px">${E(error?.message||'Проверь подключение')}</div><button class="btn full" style="margin-top:12px" onclick="renderOfflineClients()">Повторить</button></div>`}
+  function clientListHtml(){
+    if(!cache.clients.length)return '<div class="card"><div class="title">Пока нет офлайн-клиентов</div><div class="muted" style="margin-top:6px">Добавь клиента, абонемент и его постоянное расписание.</div></div>';
+    const key=clientSearch.trim().toLocaleLowerCase('ru').replaceAll('ё','е');
+    const remaining=row=>Number(row.sessions_remaining)||0;
+    const rows=cache.clients.filter(row=>(!lowBalanceOnly||remaining(row)<=2)&&String(row.display_name||'').toLocaleLowerCase('ru').replaceAll('ё','е').includes(key));
+    if(sortBalance)rows.sort((a,b)=>remaining(a)-remaining(b));
+    return rows.map(clientCard).join('')||'<div class="card muted" role="status">Клиенты по запросу и фильтру не найдены.</div>';
   }
 
-  W.offlineSelectWeekdayV390=function(day){cache.selectedDay=Math.max(1,Math.min(7,Number(day)||1));const root=D.getElementById('offlineClientsPane');if(root&&cache.loaded)root.innerHTML=`${scheduleHtml()}${metricsHtml()}<div class="section">ОФЛАЙН-КЛИЕНТЫ</div><div id="offlineClientList">${cache.clients.length?cache.clients.map(clientCard).join(''):'<div class="card muted">Клиентов пока нет.</div>'}</div>`};
+  function renderOfflinePane(root){
+    root.innerHTML=`${scheduleHtml()}${metricsHtml()}
+      <div class="section">ОФЛАЙН-КЛИЕНТЫ</div>
+      ${cache.clients.length?`<div class="clients-search"><input type="search" aria-label="Поиск офлайн-клиентов" placeholder="Имя клиента" value="${E(clientSearch)}" autocomplete="off"></div>
+      <div class="clients-tools offline-list-filters">
+        <button type="button" class="btn" aria-pressed="${lowBalanceOnly}" data-balance-filter>Осталось ≤ 2</button>
+        <button type="button" class="btn" aria-pressed="${sortBalance}" data-balance-sort>По остатку</button>
+      </div>`:''}
+      <div id="offlineClientList">${clientListHtml()}</div>`;
+    const list=root.querySelector('#offlineClientList');
+    const update=()=>{list.innerHTML=clientListHtml()};
+    root.querySelector('input[type="search"]')?.addEventListener('input',event=>{clientSearch=event.target.value;update()});
+    root.querySelector('[data-balance-filter]')?.addEventListener('click',event=>{
+      lowBalanceOnly=!lowBalanceOnly;event.currentTarget.setAttribute('aria-pressed',String(lowBalanceOnly));update();
+    });
+    root.querySelector('[data-balance-sort]')?.addEventListener('click',event=>{
+      sortBalance=!sortBalance;event.currentTarget.setAttribute('aria-pressed',String(sortBalance));update();
+    });
+  }
+
+  async function renderOffline(){
+    const root=D.getElementById('offlineClientsPane');if(!root)return;
+    const owner=W.cloud?.user?.id;
+    if(listOwner!==owner){
+      listOwner=owner;lowBalanceOnly=false;sortBalance=false;clientSearch='';cache.loaded=false;
+    }
+    const token=++cache.renderToken;if(!cache.loaded||!root.children.length)root.innerHTML='<div class="card muted">Загружаю расписание…</div>';
+    const current=()=>token===cache.renderToken&&owner===W.cloud?.user?.id&&root.isConnected;
+    try{await loadData();if(current())renderOfflinePane(root)}
+    catch(error){if(current())root.innerHTML=`<div class="card"><div class="title">Не удалось загрузить расписание</div><div class="muted" style="margin-top:7px">${E(error?.message||'Проверь подключение')}</div><button class="btn full" style="margin-top:12px" onclick="renderOfflineClients()">Повторить</button></div>`}
+  }
+
+  W.offlineSelectWeekdayV390=function(day){cache.selectedDay=Math.max(1,Math.min(7,Number(day)||1));const root=D.getElementById('offlineClientsPane');if(root&&cache.loaded&&listOwner===W.cloud?.user?.id)renderOfflinePane(root)};
 
   function dayInputs(rows=[]){
     const byDay=new Map(rows.map(row=>[Number(row.weekday),time(row.start_time)]));
