@@ -407,7 +407,7 @@ async function dispatch(req,admin,token,request=fetch){
   try{
    const link=await admin.from("unvrsl_telegram_links").select("telegram_id,notification_enabled,notify_programs,notify_workouts,reminder_days,smart_inactivity_enabled,smart_inactivity_tone").eq("user_id",row.recipient).maybeSingle();
    if(link.error)throw Error("link_query_failed");
-   const l=link.data,test=row.event_key.startsWith("test:");
+   const l=link.data,test=row.event_key.startsWith("test:"),smartTest=row.event_key.startsWith("test:smart:");
    if(!l?.notification_enabled||((row.kind==="assigned"||row.kind==="updated")&&!l.notify_programs)||(row.kind==="workout"&&!l.notify_workouts)||(row.kind==="reminder"&&!test&&!l.reminder_days?.length)){await finish("skipped");skipped++;continue}
    const recent=await out().select("id",{count:"exact",head:true}).eq("recipient",row.recipient).eq("status","sent").gte("finished_at",new Date(Date.now()-300000).toISOString());
    if(recent.error)throw Error("rate_limit_query_failed");
@@ -418,8 +418,9 @@ async function dispatch(req,admin,token,request=fetch){
     if(valid.error)throw Error("inactivity_validation_failed");
     if(valid.data!==true){await finish("skipped");skipped++;continue}
    }
-   const message=test?messages.test:row.kind==="inactivity"?smartMessage(row.event_key,l.smart_inactivity_tone,row.recipient):messages[row.kind];if(!message){await finish("skipped");skipped++;continue}
-   const response=await request("https://api.telegram.org/bot"+token+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:l.telegram_id,text:"UNVRSL FIT\n\n"+message,reply_markup:{inline_keyboard:[[{text:row.kind==="inactivity"?"Открыть тренировочный журнал":"Открыть UNVRSL FIT",web_app:{url:app}}]]}}),signal:AbortSignal.timeout(4500)});
+   const preview=smartTest?smartMessage("inactivity:"+row.event_key.split(":")[2]+":preview:return:7",l.smart_inactivity_tone,row.recipient):null;
+   const message=smartTest?(preview?"Тест умного уведомления.\n\n"+preview:null):test?messages.test:row.kind==="inactivity"?smartMessage(row.event_key,l.smart_inactivity_tone,row.recipient):messages[row.kind];if(!message){await finish("skipped");skipped++;continue}
+   const response=await request("https://api.telegram.org/bot"+token+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:l.telegram_id,text:"UNVRSL FIT\n\n"+message,reply_markup:{inline_keyboard:[[{text:(smartTest||row.kind==="inactivity")?"Открыть тренировочный журнал":"Открыть UNVRSL FIT",web_app:{url:app}}]]}}),signal:AbortSignal.timeout(4500)});
    const result=await response.json();
    if(!response.ok||result.ok!==true){await finish("failed");failed++;continue}
    await finish("sent");sent++;
