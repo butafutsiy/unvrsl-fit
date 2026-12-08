@@ -5,7 +5,7 @@
 
   const state={tab:'online',onlineToken:0,offlineToken:0};
   let directory=[],directoryOwner='',onlineSearch='';
-  const control={events:[],filter:'all',owner:'',failed:0,loading:false,ready:false,marks:{},marksReady:false,saving:false,summaries:[],feed:[],view:'attention',feedFilter:'all',expanded:5};
+  const control={events:[],filter:'all',owner:'',failed:0,loading:false,ready:false,marks:{},marksReady:false,saving:false,summaries:[],feed:[],view:'attention',feedFilter:'all',expanded:5,monitor:[],monitorClient:'all',monitorPeriod:'30',monitorMode:'records'};
   const A=value=>Array.isArray(value)?value:[];
   const E=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const isClientId=id=>/^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id);
@@ -114,6 +114,22 @@
     if(current()){control.marks=marks;control.marksReady=true}
   }
   function controlToday(){const now=new Date();return [now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-')}
+  function renderStrengthMonitor(limit,dateLabel){
+    const monitors=control.monitor.filter(x=>control.monitorClient==='all'||x.clientId===control.monitorClient);
+    const rec=monitors.flatMap(x=>x.records.map(r=>({...r,clientId:x.clientId,clientName:x.name}))).filter(x=>W.UNVRSLStrengthMonitor.diff(controlToday(),x.date)<=30).sort((a,b)=>b.date.localeCompare(a.date)||b.stamp-a.stamp||a.id.localeCompare(b.id));
+    const series=monitors.flatMap(x=>x.series.map(r=>({...r,clientId:x.clientId,clientName:x.name}))).sort((a,b)=>b.lastDate.localeCompare(a.lastDate)||a.name.localeCompare(b.name,'ru'));
+    const num=x=>x==null?'–':E(Number(x).toLocaleString('ru-RU',{maximumFractionDigits:1}));
+    const signed=x=>x==null?'–':(x>0?'+':'')+num(x)+'%';
+    const select=`<label class="tc-strength-select"><span>Клиент</span><select data-monitor-client><option value="all">Все клиенты</option>${control.monitor.map(x=>`<option value="${E(x.clientId)}"${control.monitorClient===x.clientId?' selected':''}>${E(x.name)}</option>`).join('')}</select></label>`;
+    const modes=`<div class="tc-control-filters" role="group" aria-label="Силовая аналитика">${[['records','Рекорды'],['trend','Динамика']].map(([k,l])=>`<button type="button" class="${control.monitorMode===k?'on':''}" data-monitor-mode="${k}" aria-pressed="${control.monitorMode===k}">${l}</button>`).join('')}</div>`;
+    const record=x=>`<button type="button" class="tc-feed-row tc-strength-record" data-client="${E(x.clientId)}"><span class="tc-feed-icon">★</span><span class="tc-event-copy"><strong>${E(x.clientName)}</strong><b>${E(x.title)}</b><small>${E(x.name)}${x.equipmentName?' · '+E(x.equipmentName):''}</small><span class="tc-strength-value">${E(x.label)}</span></span><span class="tc-feed-date">${dateLabel(x.date)}</span></button>`;
+    const trend=x=>{const p=x.periods[control.monitorPeriod],best=x.best,unit=E(x.unit);
+      return `<article class="tc-summary tc-strength-card"><button type="button" class="tc-summary-title" data-client="${E(x.clientId)}"><span><strong>${E(x.name)}</strong><small>${E(x.clientName)}${x.equipmentName?' · '+E(x.equipmentName):''}</small></span><span>›</span></button><div class="tc-summary-grid"><div><span>Текущий расчётный 1ПМ</span><strong>${x.current==null?'–':num(x.current)+' '+E(x.estimateUnit)}</strong><small>${x.stale?'Устаревшая оценка':E(x.confidence||'Недостаточно данных')}</small></div><div><span>Изменение за период</span><strong class="${p?.pct>0?'tc-strength-up':p?.pct<0?'tc-strength-down':''}">${p?signed(p.pct):'–'}</strong><small>${p?num(p.from)+' → '+num(p.to):'Мало сопоставимых данных'}</small></div><div><span>Рабочий максимум</span><strong>${best.weight?num(best.weight.value)+' '+unit:'–'}</strong></div><div><span>Лучший одиночный подход</span><strong>${best.single?num(best.single.value)+' '+unit:'–'}</strong></div></div><div class="tc-summary-meta">${p?'База: '+dateLabel(p.fromDate)+' · новая оценка: '+dateLabel(p.toDate)+'<br>':''}${best.test?'Тест 1ПМ при RPE 10: '+num(best.test.value)+' '+unit+' · '+dateLabel(best.test.date)+'<br>':''}Сопоставимых дней: ${x.days}</div></article>`;
+    };
+    const periods=`<div class="tc-control-filters" role="group" aria-label="Период сравнения">${[['7','7 дней'],['30','30 дней'],['90','90 дней'],['cycle','Цикл']].map(([k,l])=>`<button type="button" data-monitor-period="${k}" class="${control.monitorPeriod===k?'on':''}" aria-pressed="${control.monitorPeriod===k}">${l}</button>`).join('')}</div>`;
+    const showRecords=control.monitorMode==='records',items=showRecords?rec:series;
+    return select+modes+(showRecords?'<p class="tc-control-note">Достижения за последние 30 дней. Первый подход – база, не рекорд.</p>':periods+(control.monitorPeriod==='cycle'?'<p class="tc-control-note">От первых двух рабочих дней текущей назначенной программы, если её удалось однозначно определить.</p>':''))+`<div class="tc-control-list">${items.slice(0,limit).map(showRecords?record:trend).join('')||'<p class="tc-control-note">Пока недостаточно сопоставимых данных.</p>'}</div>${items.length>limit?'<button type="button" class="tc-control-more">Показать ещё '+(items.length-limit)+'</button>':''}<p class="tc-control-note">Сравнение в пределах последних 180 занятий. Разминка, разгрузка, разные методы и неидентифицированные тренажёры исключены. Одиночный подход не равен абсолютному 1ПМ.</p>`;
+  }
   function renderControl(){
     const root=D.getElementById('trainerControlCenter'),api=W.UNVRSLTrainerControl;
     if(!root||!api||control.owner!==W.cloud?.user?.id){if(root)root.replaceChildren();return}
@@ -126,12 +142,13 @@
     const locked=!control.marksReady||control.saving||control.loading?' disabled':'';
     const renderEvent=e=>`<article class="tc-event"><button type="button" class="tc-event-main" data-open="${E(e.id)}"><span class="tc-event-dot p${e.priority}" aria-hidden="true"></span><span class="tc-event-copy"><strong>${E(e.name)}</strong><b>${E(e.title)}</b><small>${E(e.detail)}</small></span><span class="tc-event-arrow" aria-hidden="true">›</span></button><div class="tc-event-actions"><button type="button" data-snooze="${E(e.id)}"${locked}>На завтра</button><button type="button" data-done="${E(e.id)}"${locked}>Обработано</button></div></article>`;
     const feed=control.feed.filter(x=>control.feedFilter==='all'||x.kind===control.feedFilter);
-    const tabs=[['attention','Внимание'],['clients','Клиенты'],['feed','Активность']];
+    const tabs=[['attention','Внимание'],['clients','Клиенты'],['feed','Активность'],['strength','Сила']];
     const val=x=>x==null?'–':E(x);
     const metric=(label,value)=>`<div><span>${label}</span><strong>${value}</strong></div>`;
     const dateLabel=x=>x?E(String(x).split('-').reverse().join('.')):'Нет записи';
     const renderSummary=x=>`<article class="tc-summary"><button type="button" class="tc-summary-title" data-client="${E(x.clientId)}"><strong>${E(x.name)}</strong><span>›</span></button><div class="tc-summary-meta">Последняя тренировка: ${dateLabel(x.lastDate)}</div><div class="tc-summary-grid">${metric('Занятий · 7 дней',val(x.countCurrent))}${metric('Подходов · 7 дней',val(x.setsCurrent))}${metric('Восстановление',x.recoveryScore==null?'–':val(x.recoveryScore)+'%')}${metric('Средний RPE',val(x.rpe))}</div><div class="tc-summary-meta">Предыдущая неделя: ${val(x.countPrevious)} занятий · ${val(x.setsPrevious)} подходов<br>Замеры: ${x.measureKnown?dateLabel(x.measureDate):'Нет доступных данных'}${x.checkinDate?' · чек-ин '+dateLabel(x.checkinDate):''}${x.strengthChanges?' · сила ↑ '+x.strengthUp+' / ↓ '+x.strengthDown:''}</div></article>`;
     const renderFeed=x=>`<button type="button" class="tc-feed-row" data-client="${E(x.clientId)}"><span class="tc-feed-icon">${x.kind==='record'?'★':x.kind==='workout'?'✓':'▤'}</span><span class="tc-event-copy"><strong>${E(x.name)}</strong><b>${E(x.title)}</b><small>${E(x.detail)}</small></span><span class="tc-feed-date">${dateLabel(x.date)}</span></button>`;
+    const monitorHtml=renderStrengthMonitor(limit,dateLabel);
     root.innerHTML=`<section class="tc-control" aria-label="Центр контроля">
       <div class="tc-control-head"><div><h2>Центр контроля</h2><p>Клиенты, события и динамика</p></div><button type="button" class="tc-refresh" aria-label="Обновить центр контроля" title="Обновить" onclick="unvrslRefreshOnlineClientsV391()">↻</button></div>
       <div class="tc-control-metrics"><div><strong>${attention}</strong><span>Требуют внимания</span></div><div><strong>${counts('plans')}</strong><span>Анкеты и планы</span></div><div><strong>${visible.length}</strong><span>Открытые события</span></div></div>
@@ -139,9 +156,12 @@
       ${control.loading?'<p class="tc-control-note" role="status">Обновляю данные…</p>':''}
       ${control.failed?'<p class="tc-control-note" role="status">Часть данных не загрузилась. Список может быть неполным.</p>':''}
       ${!control.marksReady&&!control.loading?'<p class="tc-control-note" role="status">Отметки недоступны. Обнови центр, чтобы синхронизировать их.</p>':''}
-      ${control.view==='attention'?`<div class="tc-control-filters" role="group" aria-label="Фильтр событий">${filters.map(([k,label])=>`<button type="button" data-filter="${k}" aria-pressed="${control.filter===k}" class="${control.filter===k?'on':''}">${label} <small>${counts(k)}</small></button>`).join('')}</div><div class="tc-control-list">${items.slice(0,limit).map(renderEvent).join('')||(!control.loading?'<p class="tc-control-note">Нет открытых событий по этому фильтру.</p>':'')}</div>${items.length>limit?'<button type="button" class="tc-control-more">Показать ещё '+(items.length-limit)+'</button>':''}${suppressed?'<button type="button" class="tc-control-restore"'+locked+'>Вернуть отложенные и обработанные · '+suppressed+'</button>':''}`:control.view==='clients'?`<div class="tc-control-list">${control.summaries.slice(0,limit).map(renderSummary).join('')||'<p class="tc-control-note">Нет доступных данных клиентов.</p>'}</div>${control.summaries.length>limit?'<button type="button" class="tc-control-more">Показать ещё</button>':''}`:`<div class="tc-control-filters" role="group" aria-label="Фильтр активности">${[['all','Все'],['workout','Тренировки'],['checkin','Чек-ины'],['record','Результаты']].map(([k,label])=>`<button type="button" data-feed-filter="${k}" class="${control.feedFilter===k?'on':''}" aria-pressed="${control.feedFilter===k}">${label}</button>`).join('')}</div><div class="tc-control-list">${feed.slice(0,limit).map(renderFeed).join('')||'<p class="tc-control-note">Нет записей за последние 7 дней.</p>'}</div>${feed.length>limit?'<button type="button" class="tc-control-more">Показать ещё</button>':''}`}
-      <p class="tc-control-foot">${control.marksReady?'Отметки синхронизируются между устройствами.':'Синхронизация отметок не подтверждена.'} ${control.view==='clients'?'Последние 60 записей на клиента. RPE и чек-ин – по записанным значениям.':control.view==='feed'?'Лента за 7 дней. Лучшие результаты сравниваются в пределах последних 60 занятий.':'По записанным тренировкам, чек-инам и замерам.'}</p>
+      ${control.view==='attention'?`<div class="tc-control-filters" role="group" aria-label="Фильтр событий">${filters.map(([k,label])=>`<button type="button" data-filter="${k}" aria-pressed="${control.filter===k}" class="${control.filter===k?'on':''}">${label} <small>${counts(k)}</small></button>`).join('')}</div><div class="tc-control-list">${items.slice(0,limit).map(renderEvent).join('')||(!control.loading?'<p class="tc-control-note">Нет открытых событий по этому фильтру.</p>':'')}</div>${items.length>limit?'<button type="button" class="tc-control-more">Показать ещё '+(items.length-limit)+'</button>':''}${suppressed?'<button type="button" class="tc-control-restore"'+locked+'>Вернуть отложенные и обработанные · '+suppressed+'</button>':''}`:control.view==='strength'?monitorHtml:control.view==='clients'?`<div class="tc-control-list">${control.summaries.slice(0,limit).map(renderSummary).join('')||'<p class="tc-control-note">Нет доступных данных клиентов.</p>'}</div>${control.summaries.length>limit?'<button type="button" class="tc-control-more">Показать ещё</button>':''}`:`<div class="tc-control-filters" role="group" aria-label="Фильтр активности">${[['all','Все'],['workout','Тренировки'],['checkin','Чек-ины'],['record','Результаты']].map(([k,label])=>`<button type="button" data-feed-filter="${k}" class="${control.feedFilter===k?'on':''}" aria-pressed="${control.feedFilter===k}">${label}</button>`).join('')}</div><div class="tc-control-list">${feed.slice(0,limit).map(renderFeed).join('')||'<p class="tc-control-note">Нет записей за последние 7 дней.</p>'}</div>${feed.length>limit?'<button type="button" class="tc-control-more">Показать ещё</button>':''}`}
+      <p class="tc-control-foot">${control.marksReady?'Отметки синхронизируются между устройствами.':'Синхронизация отметок не подтверждена.'} ${control.view==='strength'?'Сравниваются только сопоставимые записанные подходы.':control.view==='clients'?'Последние 180 занятий на клиента. RPE и чек-ин – по записанным значениям.':control.view==='feed'?'Лента за 7 дней. Рекорды в пределах доступной истории.':'По записанным тренировкам, чек-инам и замерам.'}</p>
     </section>`;
+    root.querySelector('[data-monitor-client]')?.addEventListener('change',e=>{control.monitorClient=e.target.value;control.expanded=5;renderControl()});
+    root.querySelectorAll('[data-monitor-period]').forEach(b=>b.onclick=()=>{control.monitorPeriod=b.dataset.monitorPeriod;control.expanded=5;renderControl()});
+    root.querySelectorAll('[data-monitor-mode]').forEach(b=>b.onclick=()=>{control.monitorMode=b.dataset.monitorMode;control.expanded=5;renderControl()});
     root.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{control.view=b.dataset.view;control.expanded=5;renderControl()});
     root.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{control.filter=b.dataset.filter;control.expanded=5;renderControl()});
     root.querySelectorAll('[data-feed-filter]').forEach(b=>b.onclick=()=>{control.feedFilter=b.dataset.feedFilter;control.expanded=5;renderControl()});
@@ -153,34 +173,38 @@
   }
   async function loadControl(rows,c,owner,current){
     if(!W.UNVRSLTrainerControl||!current())return;
-    if(control.owner!==owner){control.filter='all';control.view='attention';control.feedFilter='all';control.events=[];control.marks={};control.summaries=[];control.feed=[]}
+    if(control.owner!==owner){control.filter='all';control.view='attention';control.feedFilter='all';control.events=[];control.marks={};control.summaries=[];control.feed=[];control.monitor=[];control.monitorClient='all';control.monitorPeriod='30';control.monitorMode='records'}
     const activeIds=new Set(rows.map(row=>row.client_id));
-    for(const key of ['events','summaries','feed'])control[key]=control[key].filter(e=>activeIds.has(e.clientId));
+    for(const key of ['events','summaries','feed','monitor'])control[key]=control[key].filter(e=>activeIds.has(e.clientId));
     Object.assign(control,{owner,loading:true,failed:0,ready:false,marksReady:false});renderControl();
-    const events=[],summaries=[],feed=[],today=controlToday(),api=W.UNVRSLTrainerControl;let next=0,failed=0;
+    const events=[],summaries=[],feed=[],monitor=[],today=controlToday(),api=W.UNVRSLTrainerControl;let next=0,failed=0;
     async function worker(){
       while(current()&&next<rows.length){
         const row=rows[next++],id=row.client_id;
         const results=await Promise.allSettled([
-          c.client.from('workouts').select('id,user_id,external_id,workout_date,avg_rpe,completed_sets,total_sets,payload').eq('user_id',id).gt('completed_sets',0).lte('workout_date',today).order('workout_date',{ascending:false}).order('id',{ascending:false}).limit(60),
+          c.client.from('workouts').select('id,user_id,external_id,plan_id,workout_date,avg_rpe,completed_sets,total_sets,payload').eq('user_id',id).gt('completed_sets',0).lte('workout_date',today).order('workout_date',{ascending:false}).order('id',{ascending:false}).limit(181),
           c.client.from('checkins').select('id,user_id,checkin_date,sleep,energy,stress,soreness,appetite').eq('user_id',id).lte('checkin_date',today).order('checkin_date',{ascending:false}).limit(20),
-          c.client.from('body_measurements').select('measure_date').eq('user_id',id).lte('measure_date',today).order('measure_date',{ascending:false}).limit(1)
+          c.client.from('body_measurements').select('measure_date').eq('user_id',id).lte('measure_date',today).order('measure_date',{ascending:false}).limit(1),
+          c.client.from('plan_assignments').select('plan_id,assigned_at').eq('trainer_id',owner).eq('client_id',id).eq('status','active').limit(2)
         ]);
         if(!current())return;
         const data=results.map(r=>{if(r.status!=='fulfilled'||r.value.error){failed++;return null}return A(r.value.data)});
-        const history=data[0],checkins=data[1],measures=data[2],strength=[],records=[];
+        const history=data[0]?.slice(0,180)??null,checkins=data[1],measures=data[2],strength=[],records=[],capped=data[0]?.length>180;
+        let monitorResult=null;
         try{
           const Dm=W.WorkoutDomain,Sa=W.StrengthAnalytics,reg=typeof workoutRegistry==='undefined'?null:workoutRegistry;
           if(history&&Dm&&reg){
             const sessions=history.filter(w=>Array.isArray(w.payload?.ex)&&w.payload.ended&&!w.payload.pendingCompletion).map(w=>({...w.payload,id:String(w.external_id||w.payload.id||w.id),date:w.workout_date,userId:id}));
             if(Sa)strength.push(...Sa.build(sessions,reg,[],Dm));
-            for(const s of sessions.filter(s=>api.elapsed(today,s.date)<=6)){
-              const report=Dm.summary(s,sessions,reg,[],{comparison:false});
-              for(const [i,r] of A(report.records).entries())records.push({id:s.id+'|'+i,date:s.date,name:r.name,label:r.label,stamp:s.ended});
-            }
+            if(W.UNVRSLStrengthMonitor){
+              const assignments=data[3]||[],assignment=assignments.length===1?assignments[0]:null;
+              monitorResult=W.UNVRSLStrengthMonitor.scan(history,Dm,reg,today,{assignment,capped});
+              records.push(...monitorResult.records);
+            }else failed++;
           }
         }catch{failed++}
-        const stats=api.stats(row,history,checkins,measures,today,checkinScore,strength,history?.length===60);
+        if(monitorResult)monitor.push({clientId:id,name:row.label||row.profile_name||'Клиент',...monitorResult});
+        const stats=api.stats(row,history,checkins,measures,today,checkinScore,strength,capped);
         summaries.push(stats);events.push(...api.build(row,history,checkins,today,checkinScore,{stats,strength}));feed.push(...api.feed(row,history,checkins,today,records));
       }
     }
@@ -189,7 +213,8 @@
     // Keep only current events. Do not clear cloud marks when a query fails.
     try{await loadMarks(c,owner,current,events,!failed)}catch{failed++}
     if(!current())return;
-    Object.assign(control,{events,summaries:summaries.sort((a,b)=>a.name.localeCompare(b.name,'ru')),feed:feed.sort((a,b)=>b.date.localeCompare(a.date)||b.stamp-a.stamp||a.name.localeCompare(b.name,'ru')),failed,loading:false,ready:true});renderControl();
+    if(!monitor.some(x=>x.clientId===control.monitorClient))control.monitorClient='all';
+    Object.assign(control,{events,monitor:monitor.sort((a,b)=>a.name.localeCompare(b.name,'ru')),summaries:summaries.sort((a,b)=>a.name.localeCompare(b.name,'ru')),feed:feed.sort((a,b)=>b.date.localeCompare(a.date)||b.stamp-a.stamp||a.name.localeCompare(b.name,'ru')),failed,loading:false,ready:true});renderControl();
   }
 
   function renderOnlineDirectory(){
@@ -234,17 +259,17 @@
       search.hidden=true;
       metrics.innerHTML=metricsHtml();
       overview.replaceChildren();
-      Object.assign(control,{owner,events:[],summaries:[],feed:[],marks:{},marksReady:false,saving:false,filter:'all',view:'attention',feedFilter:'all',expanded:false,failed:0,loading:false,ready:false});
+      Object.assign(control,{owner,events:[],summaries:[],feed:[],monitor:[],monitorClient:'all',marks:{},marksReady:false,saving:false,filter:'all',view:'attention',feedFilter:'all',expanded:5,failed:0,loading:false,ready:false});
       D.getElementById('trainerControlCenter')?.replaceChildren();
       list.innerHTML='<div class="card muted" role="status">Загружаю клиентов…</div>';
     }
     W.unvrslTrainerIntakeRefresh?.();
-    if(!c?.ready||!owner||!c?.client){Object.assign(control,{events:[],summaries:[],feed:[],marksReady:false});D.getElementById('trainerControlCenter')?.replaceChildren();metrics.innerHTML=metricsHtml();search.hidden=true;list.innerHTML='<div class="card muted">Войди в аккаунт, чтобы видеть клиентов.</div>';overview.innerHTML='';return}
+    if(!c?.ready||!owner||!c?.client){Object.assign(control,{events:[],summaries:[],feed:[],monitor:[],monitorClient:'all',marksReady:false});D.getElementById('trainerControlCenter')?.replaceChildren();metrics.innerHTML=metricsHtml();search.hidden=true;list.innerHTML='<div class="card muted">Войди в аккаунт, чтобы видеть клиентов.</div>';overview.innerHTML='';return}
     try{
       const rels=await c.client.rpc('unvrsl_trainer_online_directory',{p_archived:false});
       if(rels.error)throw rels.error;if(!current())return;
       const rows=A(rels.data),ids=rows.map(row=>row.client_id);
-      if(!ids.length){Object.assign(control,{owner,events:[],summaries:[],feed:[],loading:false,failed:0,ready:true,marksReady:true});renderControl();directory=[];search.hidden=true;metrics.innerHTML=metricsHtml(0,0);overview.innerHTML='';list.innerHTML='<div class="card"><div class="title">Пока нет онлайн-клиентов</div><div class="muted" style="margin-top:6px">Отправь приглашение в Telegram. Клиент появится здесь после принятия ссылки.</div></div>';return}
+      if(!ids.length){Object.assign(control,{owner,events:[],summaries:[],feed:[],monitor:[],monitorClient:'all',loading:false,failed:0,ready:true,marksReady:true});renderControl();directory=[];search.hidden=true;metrics.innerHTML=metricsHtml(0,0);overview.innerHTML='';list.innerHTML='<div class="card"><div class="title">Пока нет онлайн-клиентов</div><div class="muted" style="margin-top:6px">Отправь приглашение в Telegram. Клиент появится здесь после принятия ссылки.</div></div>';return}
       const since=new Date(Date.now()-7*86400000).toISOString().slice(0,10);
       const workouts=await c.client.from('workouts').select('user_id,workout_date,avg_rpe').in('user_id',ids).gte('workout_date',since).order('workout_date',{ascending:false});
       if(workouts.error)throw workouts.error;if(!current())return;
@@ -263,7 +288,7 @@
       search.hidden=false;
       renderOnlineDirectory();
       loadControl(rows,c,owner,current).catch(()=>{if(current()){control.loading=false;control.failed++;renderControl()}});
-    }catch(error){if(!current())return;Object.assign(control,{events:[],summaries:[],feed:[],loading:false,failed:1,marksReady:false});renderControl();directory=[];search.hidden=true;metrics.innerHTML=metricsHtml();overview.innerHTML='';list.innerHTML=`<div class="card"><div class="title">Не удалось загрузить клиентов</div><div class="muted" style="margin-top:7px">${E(error?.message||'Проверь подключение')}</div><button type="button" class="btn full" style="margin-top:12px" onclick="unvrslRefreshOnlineClientsV391()">Повторить</button></div>`}
+    }catch(error){if(!current())return;Object.assign(control,{events:[],summaries:[],feed:[],monitor:[],monitorClient:'all',loading:false,failed:1,marksReady:false});renderControl();directory=[];search.hidden=true;metrics.innerHTML=metricsHtml();overview.innerHTML='';list.innerHTML=`<div class="card"><div class="title">Не удалось загрузить клиентов</div><div class="muted" style="margin-top:7px">${E(error?.message||'Проверь подключение')}</div><button type="button" class="btn full" style="margin-top:12px" onclick="unvrslRefreshOnlineClientsV391()">Повторить</button></div>`}
   }
 
   async function switchTab(tab){
@@ -376,7 +401,7 @@
   const style=D.createElement('style');style.id='trainer-clients-canonical-v391';style.textContent=`
 
     #clients .tc-control{margin:12px 0 16px;padding:14px;border:1px solid var(--line);border-radius:18px;background:var(--panel2);color:var(--text);min-width:0}
-    #clients .tc-control-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px;margin:12px 0}
+    #clients .tc-control-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px;margin:12px 0}
     #clients .tc-control-tabs button{min-height:44px;background:transparent;color:var(--muted);border:0;border-radius:9px;font-size:12px;font-weight:650;min-width:0;padding:5px}
     #clients .tc-control-tabs button.on{background:var(--text);color:var(--panel)}
     #clients .tc-summary{padding:12px;border:1px solid var(--line);background:var(--panel);border-radius:14px;min-width:0}
@@ -390,6 +415,12 @@
     #clients .tc-feed-icon{width:28px;height:28px;display:grid;place-items:center;flex:0 0 28px;border-radius:9px;background:var(--panel2);color:var(--muted);font-size:16px}
     #clients .tc-feed-date{color:var(--muted);font-size:10px;flex-shrink:0}
     #clients .tc-event-actions button:disabled,#clients .tc-control-restore:disabled{opacity:.45;cursor:default}
+    #clients .tc-strength-select{display:block;color:var(--muted);font-size:11px;margin:10px 0}
+    #clients .tc-strength-select select{display:block;width:100%;margin-top:5px;min-height:44px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:11px;padding:8px 10px;font:inherit;font-size:13px}
+    #clients .tc-strength-value{font-size:13px;color:var(--text);font-weight:700;line-height:1.35}
+    #clients .tc-strength-card .tc-summary-title small,#clients .tc-strength-card .tc-summary-grid small{display:block;color:var(--muted);font-size:10px;font-weight:400;margin-top:3px;overflow-wrap:anywhere;line-height:1.35}
+    #clients .tc-strength-card .tc-summary-grid strong{font-size:16px;overflow-wrap:anywhere}
+    #clients .tc-strength-up{color:var(--success,#239463)}#clients .tc-strength-down{color:var(--error,#d97706)}
     #clients .tc-control-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
     #clients .tc-control-head h2{font-size:18px;line-height:1.25;margin:0;font-weight:750}
     #clients .tc-control-head p,#clients .tc-control-note,#clients .tc-control-foot{font-size:12px;color:var(--muted);margin:5px 0;line-height:1.45}

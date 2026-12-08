@@ -67,7 +67,7 @@
   const push=(kind,key,date,title,detail,stamp)=>{if(!date||!Number.isFinite(day(date))||day(date)>day(today)||elapsed(today,date)>6)return;result.push({id:id+'|'+kind+'|'+key,clientId:id,name,kind,date,title,detail,stamp:Number.isFinite(Number(stamp))&&Number(stamp)>0?Number(stamp):0})};
   for(const x of history||[])if(Number(x.completed_sets)>0)push('workout',x.id,x.workout_date,'Тренировка сохранена',Number(x.completed_sets)+' подходов'+(x.avg_rpe!=null&&Number(x.avg_rpe)>0?' · RPE '+x.avg_rpe:''),x.payload?.ended);
   for(const x of checkins||[])push('checkin',x.id||x.checkin_date,x.checkin_date,'Заполнен чек-ин','Оценка восстановления',null);
-  for(const x of records)push('record',x.id,x.date,'Лучший результат в загруженной истории',x.name+' · '+x.label,x.stamp);
+  for(const x of records)push('record',x.id,x.date,x.title||'Лучший результат в загруженной истории',x.name+' · '+x.label,x.stamp);
   return result;
  }
  return {build,threshold,elapsed,visible,stats,feed,dateOffset};
