@@ -50,6 +50,11 @@
  function wrap(html){return '<div class="tg-settings">'+html+'</div>'}
  function section(title,html){return '<div class="tg-heading">'+title+'</div><div class="tg-group">'+html+'</div>'}
  function action(label,fn,cls=''){return '<button type="button" class="tg-action '+cls+'" onclick="'+fn+'">'+label+'</button>'}
+ function footerIcon(name){
+  const paths={bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/>',down:'<path d="m6 9 6 6 6-6"/>',message:'<path d="M21 11.5a8.4 8.4 0 0 1-9 8.5 9.5 9.5 0 0 1-3-.5L3 21l1.5-5A8 8 0 0 1 3 11.5a9 9 0 0 1 18 0Z"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',check:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',telegram:'<path d="m22 3-7 18-4-7-8-4 19-7ZM11 14l5-5"/>',external:'<path d="M7 17 17 7M7 7h10v10"/>',back:'<path d="m12 19-7-7 7-7M5 12h14"/>',unlink:'<path d="M10 13a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 11a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1M3 3l18 18"/>'};
+  return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[name]||'')+'</svg>';
+ }
+ function footerAction(label,fn,leading,trailing='external'){return '<button type="button" class="tg-footer-row" onclick="'+fn+'"><span class="tg-footer-icon">'+footerIcon(leading)+'</span><span class="tg-footer-label">'+label+'</span><span class="tg-row-trailing">'+footerIcon(trailing)+'</span></button>'}
  const tick='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>';
  let shown=null;
  function renderSettings(status){
@@ -63,10 +68,16 @@
   const dayControls=dayLabels.map((s,i)=>'<label class="tg-day"><input type="checkbox" id="tgDay'+(i+1)+'" aria-label="'+['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'][i]+'" '+(days.includes(i+1)?'checked':'')+'><span>'+s+'</span></label>').join('');
   sheet('<h2>Telegram</h2>'+wrap('<div class="tg-status"><span class="tg-status-icon tg-linked">'+tick+'</span><span class="tg-row-copy"><strong>Аккаунт привязан</strong><small>Вход через Telegram доступен</small></span></div>'+
    section('Уведомления',toggle('tgEnabled','Уведомления от бота','Разрешить отправку сообщений',status.notification_enabled)+toggle('tgPrograms','Тренировочные программы','Новые и обновлённые',status.notify_programs)+toggle('tgWorkouts','Тренировки клиентов','После завершения занятия',status.notify_workouts))+
-   section('Умные уведомления',toggle('tgSmartEnabled','Напоминать о возвращении','По последней записанной тренировке, даже без календаря',status.smart_inactivity_enabled)+toggle('tgSmartHumor','С юмором','Ироничные сообщения вместо обычных напоминаний',status.smart_inactivity_tone!=='neutral')+'<div class="tg-schedule">'+field('Пауза по (включительно)','tgSmartPause','date',status.smart_inactivity_paused_until||'')+'<div class="tg-note">Можно отключить в любой момент. После длительной паузы бот перестанет писать до новой тренировки.</div></div>')+
+   section('Умные уведомления',toggle('tgSmartEnabled','Напоминать о возвращении','По последней записанной тренировке, даже без календаря',status.smart_inactivity_enabled)+toggle('tgOwnWorkouts','После моей тренировки','Сообщение после сохранения завершённого занятия',status.notify_own_workouts)+toggle('tgSmartHumor','С юмором','Юмор в напоминаниях и сообщениях после тренировки',status.smart_inactivity_tone!=='neutral')+'<div class="tg-schedule">'+field('Пауза по (включительно)','tgSmartPause','date',status.smart_inactivity_paused_until||'')+'<div class="tg-note">Можно отключить в любой момент. После длительной паузы бот перестанет писать до новой тренировки.</div></div>')+
    section('Напоминания','<div class="tg-schedule"><div class="tg-field-caption">Дни тренировок</div><div class="tg-days" role="group" aria-label="Дни напоминаний">'+dayControls+'</div><div class="tg-field-grid">'+field('Время','tgReminderTime','time',String(status.reminder_time||'18:00').slice(0,5))+field('Часовой пояс','tgReminderTz','text',tz||'Asia/Irkutsk')+'</div><div class="tg-note">Без выбранных дней нет календарных напоминаний. Умные уведомления работают независимо.</div></div>')+
-   action('Сохранить настройки','unvrslTelegramSave()','tg-primary')+
-   '<div class="tg-secondary">'+action('Тестовое сообщение','unvrslTelegramTest()') +action('Тест умного уведомления','unvrslTelegramTest(true)')+action('Открыть бота','unvrslTelegramBot()')+'</div><p class="tg-note">Если сообщения не приходят, открой бота и нажми /start.</p><div class="tg-bottom">'+action('Назад','settingsSheet()','tg-link')+action('Отвязать Telegram','unvrslTelegramUnlink()','tg-link tg-danger')+'</div>'));
+   '<div class="tg-footer">'+action('Сохранить настройки','unvrslTelegramSave()','tg-primary tg-save')+
+   '<details class="tg-test-panel"><summary><span class="tg-footer-icon">'+footerIcon('bell')+'</span><span class="tg-footer-copy"><strong>Проверить уведомления</strong><small>Отправить пробное сообщение себе</small></span><span class="tg-chevron">'+footerIcon('down')+'</span></summary><div class="tg-test-options">'+
+   footerAction('Обычное','unvrslTelegramTest()','message')+
+   footerAction('Напоминание о тренировке','unvrslTelegramTest(true)','clock')+
+   footerAction('После тренировки','unvrslTelegramTest(2)','check')+
+   '</div></details>'+
+   '<div class="tg-footer-links">'+footerAction('Открыть бота','unvrslTelegramBot()','telegram','external')+'<p class="tg-note tg-bot-hint">Не приходят сообщения? Нажми /start в чате с ботом.</p></div>'+
+   '<div class="tg-account-actions">'+action(footerIcon('back')+'<span>Назад</span>','settingsSheet()','tg-link tg-back')+action(footerIcon('unlink')+'<span>Отвязать Telegram</span>','unvrslTelegramUnlink()','tg-link tg-danger')+'</div></div>'));
  }
  W.unvrslTelegramLaunch=launch;
  W.unvrslTelegramBot=()=>{if(tg()?.openTelegramLink)tg().openTelegramLink(BOT);else W.location.href=BOT};
@@ -84,7 +95,7 @@
  W.unvrslTelegramSave=async function(){
   if(busy||!signed()||!shown?.linked)return;
   const checked=id=>D.getElementById(id)?.checked===true,enabled=checked('tgEnabled');
-  const body={notification_enabled:enabled,notify_programs:checked('tgPrograms'),notify_workouts:checked('tgWorkouts'),reminder_days:Array.from({length:7},(_,i)=>i+1).filter(d=>checked('tgDay'+d)),reminder_time:D.getElementById('tgReminderTime')?.value||'',reminder_tz:D.getElementById('tgReminderTz')?.value.trim()||'',smart_inactivity_enabled:checked('tgSmartEnabled'),smart_inactivity_tone:checked('tgSmartHumor')?'humor':'neutral',smart_inactivity_paused_until:D.getElementById('tgSmartPause')?.value||null};
+  const body={notification_enabled:enabled,notify_programs:checked('tgPrograms'),notify_workouts:checked('tgWorkouts'),reminder_days:Array.from({length:7},(_,i)=>i+1).filter(d=>checked('tgDay'+d)),reminder_time:D.getElementById('tgReminderTime')?.value||'',reminder_tz:D.getElementById('tgReminderTz')?.value.trim()||'',smart_inactivity_enabled:checked('tgSmartEnabled'),notify_own_workouts:checked('tgOwnWorkouts'),smart_inactivity_tone:checked('tgSmartHumor')?'humor':'neutral',smart_inactivity_paused_until:D.getElementById('tgSmartPause')?.value||null};
   const owner=W.cloud.user.id;busy=true;
   try{
    if(enabled&&!shown.notification_enabled&&init()&&typeof tg()?.requestWriteAccess==='function'){
@@ -95,6 +106,6 @@
    const status=await call('settings',body);if(W.cloud?.user?.id===owner){renderSettings(status);notify('Настройки сохранены')}
   }catch(e){notify(e.message)}finally{busy=false}
  };
- W.unvrslTelegramTest=async function(smart=false){if(busy||!signed())return;busy=true;try{await call('test',{smart:smart===true});notify('Тестовое сообщение поставлено в очередь. Проверь чат с ботом.')}catch(e){notify(e.message)}finally{busy=false}};
+ W.unvrslTelegramTest=async function(smart=false){if(busy||!signed())return;busy=true;try{await call('test',{smart:smart===true,completion:smart===2});notify('Тестовое сообщение поставлено в очередь. Проверь чат с ботом.')}catch(e){notify(e.message)}finally{busy=false}};
  W.unvrslTelegramUnlink=async function(){if(busy||!signed()||!W.confirm('Отвязать Telegram? Вход через него и уведомления будут отключены. Почта и пароль останутся.'))return;busy=true;try{const status=await call('unlink');renderSettings(status);notify('Telegram отвязан')}catch(e){notify(e.message)}finally{busy=false}};
 })(window,document);
