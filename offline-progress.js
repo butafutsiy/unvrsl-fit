@@ -258,7 +258,7 @@
     if(!id)return;state.id=id;
     W.modal?.('<div class="ofp-root"><div class="sheet-grabber"></div><div class="ofp-loading"><i></i><span>Загружаю прогресс клиента</span></div></div>');
     const data=await loadDetail(id);if(data.error||!data.client)return W.modal?.(`<div class="sheet-grabber"></div><div class="card muted">${E(data.error?.message||'Клиент не найден')}</div>`);
-    state.data=data;renderDetail();W.requestAnimationFrame?.(()=>scrollRecentCharts(D.querySelector('#sheet .ofp-root')));syncExistingShare(data).catch(e=>console.warn('UNVRSL share refresh',e))
+    state.data=data;renderDetail();W.requestAnimationFrame?.(()=>{const root=D.querySelector('#sheet .ofp-root');scrollRecentCharts(root);root?.addEventListener("toggle",e=>{if(e.target.open)W.requestAnimationFrame?.(()=>scrollRecentCharts(e.target))},true)});syncExistingShare(data).catch(e=>console.warn('UNVRSL share refresh',e))
   }
   openDetail.__offlineProgressV328=true;openDetail.__offlineProgressV324=true;openDetail.__offlineProgressV323=true;openDetail.__offlineProgressV322=true;openDetail.__offlineProgressV321=true;
 
@@ -476,8 +476,8 @@
       if(tg.error||web.error)throw tg.error||web.error;if(W.cloud?.user?.id!==owner)return;
       const active=x=>x&&!x.revoked_at&&Date.parse(x.expires_at)>Date.now(),l=tg.data,t=active(l),w=active(web.data);
       const status=t?(l.telegram_id?(l.notify_enabled?'Подключён · уведомления включены':'Подключён · уведомления выключены'):'Ожидает подтверждения'):'Доступ не создан';
-      const action=(label,fn)=>`<button type="button" class="btn full" data-offline-id="${E(id)}" onclick="${fn}">${label}</button>`;
-      const row=(icon,title,sub,fn)=>`<button type="button" class="ofp-share-option" data-offline-id="${E(id)}" onclick="${fn}"><span class="ofp-share-symbol" aria-hidden="true">${icon}</span><span><b>${title}</b><small>${sub}</small></span><span aria-hidden="true">›</span></button>`;
+      const action=(label,fn)=>`<button type="button" class="btn full" data-offline-id="${E(id)}" onclick="${E(fn)}">${label}</button>`;
+      const row=(icon,title,sub,fn)=>`<button type="button" class="ofp-share-option" data-offline-id="${E(id)}" onclick="${E(fn)}"><span class="ofp-share-symbol" aria-hidden="true">${icon}</span><span><b>${title}</b><small>${sub}</small></span><span aria-hidden="true">›</span></button>`;
       W.modal?.(`<div class="sheet-grabber"></div><div class="ofp-share-sheet"><div class="ofp-kicker">ЛИЧНЫЙ ПРОГРЕСС</div><h2>Поделиться</h2><p class="muted">${E(data.client.display_name)} · только просмотр результатов</p>${row('↗','Telegram','Личный кабинет и уведомления','offlineProgressIssueTelegram(this.dataset.offlineId,false)')}${row('◎','Сайт','Личная ссылка для любого браузера','offlineProgressWebsite(this.dataset.offlineId,"share")')}${row('⧉','Копировать ссылку','Ссылка на веб-страницу','offlineProgressWebsite(this.dataset.offlineId,"copy")')}<div class="ofp-share-state"><b>Telegram</b><small>${status}</small><b>Сайт</b><small>${w?'Действует до '+E(day(web.data.expires_at)):'Доступ не создан'}</small></div><details class="ofp-share-manage"><summary>Управление доступом</summary>${t?action('Новая ссылка Telegram','offlineProgressIssueTelegram(this.dataset.offlineId,true)')+action('Закрыть доступ в Telegram','offlineProgressRevokeTelegram(this.dataset.offlineId)'):''}${w?action('Новая ссылка на сайт','offlineProgressWebsite(this.dataset.offlineId,"rotate")')+action('Закрыть доступ к сайту','offlineProgressRevokeWebsite(this.dataset.offlineId)'):''}<p class="muted small">Ссылки действуют 180 дней. Веб-ссылку может открыть любой, у кого она есть. Telegram закрепляется за первым подтвердившим аккаунтом. Отправляй ссылки лично клиенту.</p></details>${action('Назад','offlineClientDetail(this.dataset.offlineId)')}</div>`);
     }catch(e){W.alert?.('Не удалось загрузить доступ: '+(e.message||'ошибка'))}
   };
