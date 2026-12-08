@@ -575,14 +575,18 @@ function offlineRecord(e,history){
  if(r===1)add("single","Лучший одиночный подход",max(comparable.filter(x=>Number(x.reps)===1),"weight_kg"),w,"кг");
  if(!result.length)add("weight","Максимальный рабочий вес",max(comparable,"weight_kg"),w,"кг");
  add("reps","Повторения с этим весом",max(comparable.filter(x=>Math.abs(Number(x.weight_kg)-w)<1e-6),"reps"),r,"повт.");
- add("estimate","Расчётный 1ПМ",max(comparable,"e1rm"),estimate,"кг");
+ // Self-entry uses plain Epley. Compare to the same unadjusted formula, not a trainer's RIR-adjusted estimate.
+ if(e.entry_source==="client"){
+  const rawEpley=x=>{const weight=Number(x.weight_kg),reps=Number(x.reps);return Math.round((reps===1?weight:weight*(1+reps/30))*10)/10};
+  add("estimate","Расчётный 1ПМ (Эпли)",Math.max(...comparable.map(rawEpley)),rawEpley(e),"кг");
+ }else add("estimate","Расчётный 1ПМ",max(comparable.filter(x=>x.entry_source==="trainer"),"e1rm"),estimate,"кг");
  return result;
 }
 async function offlineRecordDetails(admin,l,e){
  if(e.is_deload!==false||!e.exercise_key)return [];
  const history=[];
  for(let offset=0;offset<5000;offset+=500){
-  const res=await admin.from("offline_client_strengths").select("id,exercise_key,weight_kg,reps,e1rm,measured_at,created_at,is_deload").eq("trainer_id",l.trainer_id).eq("offline_client_id",l.offline_client_id).eq("exercise_key",e.exercise_key).eq("is_deload",false).lte("created_at",e.created_at).order("created_at",{ascending:true}).order("id",{ascending:true}).range(offset,offset+499);
+  const res=await admin.from("offline_client_strengths").select("id,exercise_key,weight_kg,reps,e1rm,measured_at,created_at,is_deload,entry_source").eq("trainer_id",l.trainer_id).eq("offline_client_id",l.offline_client_id).eq("exercise_key",e.exercise_key).eq("is_deload",false).lte("created_at",e.created_at).order("created_at",{ascending:true}).order("id",{ascending:true}).range(offset,offset+499);
   if(res.error)return [];
   history.push(...(res.data||[]));if((res.data||[]).length<500)return offlineRecord(e,history);
  }
