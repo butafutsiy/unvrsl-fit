@@ -70,5 +70,48 @@
   for(const x of records)push('record',x.id,x.date,x.title||'Лучший результат в загруженной истории',x.name+' · '+x.label,x.stamp);
   return result;
  }
- return {build,threshold,elapsed,visible,stats,feed,dateOffset};
+ const numeric=x=>typeof x==='number'&&Number.isFinite(x)?x:null;
+ const byClient=rows=>{const m=new Map();for(const x of rows||[]){if(!m.has(x.clientId))m.set(x.clientId,[]);m.get(x.clientId).push(x)}return m};
+ function clientViews(directory,{summaries=[],events=[],feed=[],monitor=[],marks={},ready=false,marksReady=false,failed=0,today,now=Date.now(),period='30',filter='all',feedFilter='all'}={}){
+   const sm=new Map(summaries.map(x=>[x.clientId,x])),mo=new Map(monitor.map(x=>[x.clientId,x]));
+   const ev=byClient(visible(events,marks,now)),all=byClient(events),activity=byClient(feed);
+   return directory.map(row=>{
+     const id=row.client_id,s=sm.get(id),m=mo.get(id),open=ev.get(id)||[],filtered=open.filter(x=>filter==='all'||x.type===filter);
+     const items=(activity.get(id)||[]).filter(x=>feedFilter==='all'||x.kind===feedFilter).sort((a,b)=>b.date.localeCompare(a.date)||b.stamp-a.stamp);
+     const rec=(m?.records||[]).filter(x=>Number.isFinite(day(x.date))&&day(x.date)<=day(today)&&elapsed(today,x.date)<=29);
+     const trends=(m?.series||[]).filter(x=>numeric(x.periods?.[period]?.pct)!=null&&!x.stale).sort((a,b)=>b.periods[period].pct-a.periods[period].pct||a.name.localeCompare(b.name,'ru'));
+     const attentionKnown=ready&&marksReady&&!failed;
+     return {row,id,name:row.label||row.profile_name||'Клиент',stats:s,monitor:m,events:filtered,allEvents:open,hiddenEvents:(all.get(id)||[]).filter(x=>!open.some(y=>y.id===x.id)),feed:items,records:rec,trends,
+       attentionKnown,priority:filtered.length?Math.min(...filtered.map(x=>x.priority)):attentionKnown?4:null,eventCount:filtered.length|| (attentionKnown?0:null),
+       workoutCount:numeric(s?.countCurrent),sets:numeric(s?.setsCurrent),lastDate:s?.lastDate||row.last?.workout_date||null,
+       recovery:s?.recoveryAge!=null&&s.recoveryAge<7?numeric(s.recoveryScore):null,
+       activityCount:items.length|| (ready&&!failed?0:null),recordCount:rec.length|| (m?0:null),bestTrend:trends[0]||null,worstTrend:trends.at(-1)||null,bestPct:trends[0]?.periods[period].pct??null,worstPct:trends.at(-1)?.periods[period].pct??null};
+   });
+ }
+ const sorts={
+  clients:[['name','По имени'],['recent','Последняя тренировка'],['workouts','Больше тренировок'],['attention','Требуют внимания']],
+  attention:[['attention','По приоритету'],['events','Больше событий'],['recovery','Низкое восстановление'],['inactive','Давно не тренировались'],['name','По имени']],
+  feed:[['workouts','Больше тренировок'],['few','Меньше тренировок'],['recent','Последняя тренировка'],['inactive','Давно не тренировались'],['sets','Больше подходов'],['activity','Больше событий'],['name','По имени']],
+  strength:[['records','Больше рекордов'],['growth','Наибольший прирост'],['decline','Наибольшее снижение'],['name','По имени']]
+ };
+ function sortClients(rows,key){
+   const cmp=(a,b,dir=1)=>a==null?b==null?0:1:b==null?-1:typeof a==='string'?dir*a.localeCompare(b,'ru',{numeric:true}):dir*(a-b);
+   const name=(a,b)=>cmp(a.name,b.name)||cmp(a.id,b.id);
+   return [...rows].sort((a,b)=>{
+     let order=0;
+     if(key==='attention')order=cmp(a.priority,b.priority)||cmp(a.eventCount,b.eventCount,-1);
+     if(key==='events')order=cmp(a.eventCount,b.eventCount,-1)||cmp(a.priority,b.priority);
+     if(key==='recovery')order=cmp(a.recovery,b.recovery);
+     if(key==='workouts'||key==='few')order=cmp(a.workoutCount,b.workoutCount,key==='few'?1:-1);
+     if(key==='sets')order=cmp(a.sets,b.sets,-1);
+     if(key==='activity')order=cmp(a.activityCount,b.activityCount,-1);
+     if(key==='recent')order=cmp(a.lastDate,b.lastDate,-1);
+     if(key==='inactive')order=cmp(a.lastDate??(a.workoutCount===0&&a.stats?'0000-00-00':null),b.lastDate??(b.workoutCount===0&&b.stats?'0000-00-00':null));
+     if(key==='records')order=cmp(a.recordCount,b.recordCount,-1);
+     if(key==='growth')order=cmp(a.bestPct,b.bestPct,-1);
+     if(key==='decline')order=cmp(a.worstPct,b.worstPct);
+     return order||name(a,b);
+   });
+ }
+ return {build,threshold,elapsed,visible,stats,feed,dateOffset,clientViews,sortClients,sorts};
 });
