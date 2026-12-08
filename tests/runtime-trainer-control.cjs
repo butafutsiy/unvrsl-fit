@@ -20,3 +20,15 @@ assert.equal(M.visible(old,{[old[0].id]:'done'},Date.now()).length,old.length-1)
 assert.equal(M.visible(old,{[old[0].id]:Date.now()+1000},Date.now()).length,old.length-1);
 assert.equal(M.visible(old,{[old[0].id]:0},Date.now()).length,old.length);
 console.log('PASS trainer control model: adaptive inactivity, incomplete data, intake, recovery, RPE, dismissal');
+
+const hist=[workout(today,8,'a'),workout('2026-12-05',8,'b'),workout('2026-11-29',8,'c'),workout('2026-11-28',8,'d')];
+const stats=M.stats(row,hist,[{checkin_date:today,score:75},{checkin_date:'2026-12-02',score:95}],[{measure_date:'2026-10-01'}],today,score);
+assert.equal(stats.countCurrent,2);assert.equal(stats.countPrevious,2);assert.equal(stats.count28,4);assert.equal(stats.recoveryChange,-20);assert.equal(stats.rpe,8);
+assert.ok(M.build(row,hist,[],today,score,{stats}).some(x=>x.kind==='measures-due'));
+assert.ok(M.build(row,hist,[],today,score,{stats}).some(x=>x.kind==='recovery-drop'));
+assert.equal(M.stats(row,null,null,null,today,score).countCurrent,null);
+assert.equal(M.stats(row,hist,[],[],today,score,[],true).count28,null);
+assert.equal(M.feed(row,hist,[{id:'ck',checkin_date:today}],today,[]).length,3);
+assert.equal(M.feed(row,[],[],today,[{id:'r',date:today,name:'Жим',label:'80 кг × 10'}])[0].kind,'record');
+assert.equal(M.dateOffset(today,-6),'2026-12-02');
+console.log('PASS control center v2: stats, feed, recent windows, missing data');
