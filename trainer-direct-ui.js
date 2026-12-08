@@ -80,15 +80,16 @@
         if(page.length<size||typeof query.range!=='function')return{data:rows};
       }
     }
-    const [pr,wo,bw,bm,pa]=await Promise.all([
+    const [pr,wo,bw,bm,pa,av]=await Promise.all([
       c.client.from('profiles').select('id,display_name').eq('id',id).maybeSingle(),
       all('workouts','id,external_id,user_id,workout_date,avg_rpe,completed_sets,total_sets,payload,created_at,updated_at','workout_date'),
       all('bodyweights','measure_date,weight_kg','measure_date'),
       all('body_measurements','measure_date,measurements','measure_date'),
-      c.client.from('plan_assignments').select('plan_id,version,snapshot,status,assigned_at,plans(title)').eq('trainer_id',trainerId).eq('client_id',id).eq('status','active').order('assigned_at',{ascending:false})
+      c.client.from('plan_assignments').select('plan_id,version,snapshot,status,assigned_at,plans(title)').eq('trainer_id',trainerId).eq('client_id',id).eq('status','active').order('assigned_at',{ascending:false}),
+      c.client.from('trainer_clients').select('avatar_key').eq('trainer_id',trainerId).eq('client_id',id).eq('status','active').maybeSingle()
     ]);
     if(window.cloud?.user?.id!==trainerId)return null;
-    const d={profile:pr.data||null,workouts:A(wo.data),weights:cleanWeights(id,bw.data),measurements:A(bm.data),plans:A(pa.data),errors:[pr,wo,bw,bm,pa].filter(x=>x.error).length};
+    const d={avatarKey:av.data?.avatar_key||null,profile:pr.data||null,workouts:A(wo.data),weights:cleanWeights(id,bw.data),measurements:A(bm.data),plans:A(pa.data),errors:[pr,wo,bw,bm,pa].filter(x=>x.error).length};
     try{const now=new Date(),date=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');if(window.UNVRSLStrengthMonitor&&window.WorkoutDomain&&typeof workoutRegistry!=='undefined')d.monitor=window.UNVRSLStrengthMonitor.scan(d.workouts,window.WorkoutDomain,workoutRegistry,date,{assignment:d.plans.length===1?d.plans[0]:null})}catch{d.monitor=null}
     if(window.TrainerClientProgress521){
       d.progress=window.TrainerClientProgress521.build(d,typeof workoutRegistry==='undefined'?window.WorkoutDomain.registry([]):workoutRegistry,window.WorkoutDomain,window.StrengthAnalytics,id);
@@ -173,7 +174,7 @@
   }
   function renderSheet(){
     const d=state.data,id=state.clientId;if(!d||!id)return;
-    modal(`<div class="tcv3-client-header"><div class="sheet-grabber"></div><div class="tcv3-head"><div><div class="tcv3-name">${E(d.profile?.display_name||'Клиент')}</div></div><button class="btn tiny tcv3-close" aria-label="Закрыть окно" onclick="closeModal()">✕</button></div></div>${d.errors?`<div class="card"><p class="muted small">Часть данных не загрузилась. Статистика может быть неполной.</p><button class="btn full" onclick="trainerClientDetail('${E(id)}')">Повторить загрузку</button></div>`:''}<div class="tcv3-tabs">${tabs.map(([key,label])=>`<button class="tcv3-tab ${state.tab===key?'on':''}" data-client-tab="${key}" onclick="trainerClientTabV3('${key}')">${label}</button>`).join('')}</div><div id="trainerClientTabBodyV3">${bodyHtml()}</div>`);
+    modal(`<div class="tcv3-client-header"><div class="sheet-grabber"></div><div class="tcv3-head"><div class="uca-name-row">${window.UNVRSLClientAvatars?.editable("online",id,d.avatarKey,d.profile?.display_name||"Клиент")||''}<div><div class="tcv3-name">${E(d.profile?.display_name||'Клиент')}</div></div></div><button class="btn tiny tcv3-close" aria-label="Закрыть окно" onclick="closeModal()">✕</button></div></div>${d.errors?`<div class="card"><p class="muted small">Часть данных не загрузилась. Статистика может быть неполной.</p><button class="btn full" onclick="trainerClientDetail('${E(id)}')">Повторить загрузку</button></div>`:''}<div class="tcv3-tabs">${tabs.map(([key,label])=>`<button class="tcv3-tab ${state.tab===key?'on':''}" data-client-tab="${key}" onclick="trainerClientTabV3('${key}')">${label}</button>`).join('')}</div><div id="trainerClientTabBodyV3">${bodyHtml()}</div>`);
   }
   window.trainerClientMoreWorkouts521=function(){state.workoutLimit+=30;window.trainerClientTabV3('workouts')};
   window.trainerClientProgressSelect521=function(key,value){if(!['strengthKey','strengthMetric','measure','period','strengthSearch'].includes(key))return;state.progressUi[key]=value;const body=document.getElementById('trainerClientTabBodyV3');if(body)body.innerHTML=bodyHtml()};

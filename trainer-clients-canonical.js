@@ -249,7 +249,7 @@
       }
       const showDetails=mode!=='attention'||inside.length>0;
       return `<article class="card clients-online-row clients-action-row tc-client-row" data-person-id="${E(id)}">
-        <button type="button" class="client-card" data-client-id="${E(id)}" onclick="trainerClientDetail(this.dataset.clientId)"><b>${E(name)}</b>${identity?'<div class="catalog-meta">'+E(identity)+'</div>':''}<div class="clients-row-status"><span class="clients-status${review?' needs-review':''}">${status}</span>${notice?'<span class="tc-client-event-count">Событий: '+notice+'</span>':''}</div><div class="catalog-meta">${detail}</div></button>
+        <button type="button" class="client-card" data-client-id="${E(id)}" onclick="trainerClientDetail(this.dataset.clientId)"><div class="uca-name-row">${W.UNVRSLClientAvatars?.badge(row.avatar_key,name)||''}<span><b>${E(name)}</b></span></div>${identity?'<div class="catalog-meta">'+E(identity)+'</div>':''}<div class="clients-row-status"><span class="clients-status${review?' needs-review':''}">${status}</span>${notice?'<span class="tc-client-event-count">Событий: '+notice+'</span>':''}</div><div class="catalog-meta">${detail}</div></button>
         ${clientActionsButton('online',id,name)}
         ${review?`<button type="button" class="btn clients-review-action" data-intake-id="${E(row.intake_id)}" onclick="unvrslTrainerIntakeOpen(this.dataset.intakeId)">Открыть анкету</button>`:''}
         ${preview?`<div class="tc-client-mode-preview">${preview}</div>`:''}
@@ -298,6 +298,7 @@
       const rels=await c.client.rpc('unvrsl_trainer_online_directory',{p_archived:false});
       if(rels.error)throw rels.error;if(!current())return;
       const rows=A(rels.data),ids=rows.map(row=>row.client_id);
+      if(ids.length){try{const av=await c.client.from('trainer_clients').select('client_id,avatar_key').eq('trainer_id',owner).eq('status','active').in('client_id',ids);if(!current())return;if(!av.error){const byId=new Map(A(av.data).map(x=>[x.client_id,x.avatar_key]));for(const row of rows)row.avatar_key=byId.get(row.client_id)||null}}catch{if(!current())return}}
       if(!ids.length){Object.assign(control,{owner,events:[],summaries:[],feed:[],monitor:[],monitorClient:'all',view:'clients',loading:false,failed:0,ready:true,marksReady:true,totalClients:0,weekWorkouts:0});directory=[];renderControl();search.hidden=true;metrics.innerHTML=metricsHtml(0,0);overview.innerHTML='';list.innerHTML='<div class="card"><div class="title">Пока нет онлайн-клиентов</div><div class="muted" style="margin-top:6px">Отправь приглашение в Telegram. Клиент появится здесь после принятия ссылки.</div></div>';return}
       const since=W.UNVRSLTrainerControl?.dateOffset(controlToday(),-6)||new Date(Date.now()-6*86400000).toISOString().slice(0,10);
       const workouts=await c.client.from('workouts').select('user_id,workout_date,avg_rpe').in('user_id',ids).gt('completed_sets',0).gte('workout_date',since).lte('workout_date',controlToday()).order('workout_date',{ascending:false});
