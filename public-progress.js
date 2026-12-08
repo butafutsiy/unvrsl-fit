@@ -2,6 +2,9 @@
 (()=>{
   const W=window,D=document,root=D.getElementById('progressRoot');
   const MEASURES=[['chest','Грудь'],['waist','Талия'],['abdomen','Живот'],['hips','Ягодицы'],['thigh','Бедро'],['arm','Рука'],['calf','Икра']];
+  const telegramView=new URLSearchParams(W.location.search).get('view')==='telegram';
+  let notifyEnabled=false,launch='',initData='',viewBusy=false;
+  if(telegramView)D.documentElement.dataset.offlinePortal='true';
   let mealState=null,mealStorageKey='',data=null,measureKey='waist',chartId=0,nutritionGoalKey='maintain',api=null,shareHash='',entryMode='measurement',entryOpen=false,profileOpen=false,actorSource='client',flash='';
   const A=v=>Array.isArray(v)?v:[];
   const N=v=>{if(v===''||v==null)return null;const n=Number(String(v).replace(',','.'));return Number.isFinite(n)?n:null};
@@ -83,7 +86,7 @@
   function actionPanel(){return `<div class="pp-main-actions"><button type="button" class="pp-action-primary" onclick="publicProgressOpenEntryV333('measurement')">＋ Вес и замеры</button><button type="button" class="pp-action-secondary" onclick="publicProgressOpenEntryV333('strength')">＋ Силовой показатель</button></div>`}
   function measurementJournal(){
     const rows=sorted(data?.measurements,'date').reverse();if(!rows.length)return'';
-    return `<details class="pp-journal" open><summary><span>История записей</span><small>${rows.length}</small></summary><div class="pp-journal-list">${rows.map(row=>{const values=[];if(N(row.weight)>0)values.push(`Вес ${fmt(row.weight)} кг`);MEASURES.forEach(([key,name])=>{if(N(row.measurements?.[key])>0)values.push(`${name} ${fmt(row.measurements[key])} см`)});const canDelete=actorSource==='trainer'||sourceKey(row.source)==='client';return`<article><div class="pp-journal-head"><b>${E(day(row.date))}</b><div class="pp-journal-tools">${sourceBadge(row.source)}${canDelete&&row.id?`<button type="button" class="pp-delete" onclick="publicProgressDeleteMeasurementV334('${E(row.id)}')">Удалить</button>`:''}</div></div><p>${E(values.join(' · '))}</p>${row.note?`<blockquote>${E(row.note)}</blockquote>`:''}</article>`}).join('')}</div></details>`
+    return `<details class="pp-journal" open><summary><span>История записей</span><small>${rows.length}</small></summary><div class="pp-journal-list">${rows.map(row=>{const values=[];if(N(row.weight)>0)values.push(`Вес ${fmt(row.weight)} кг`);MEASURES.forEach(([key,name])=>{if(N(row.measurements?.[key])>0)values.push(`${name} ${fmt(row.measurements[key])} см`)});const canDelete=!telegramView&&(actorSource==='trainer'||sourceKey(row.source)==='client');return`<article><div class="pp-journal-head"><b>${E(day(row.date))}</b><div class="pp-journal-tools">${sourceBadge(row.source)}${canDelete&&row.id?`<button type="button" class="pp-delete" onclick="publicProgressDeleteMeasurementV334('${E(row.id)}')">Удалить</button>`:''}</div></div><p>${E(values.join(' · '))}</p>${row.note?`<blockquote>${E(row.note)}</blockquote>`:''}</article>`}).join('')}</div></details>`
   }
 
   function mealContext(){
@@ -123,10 +126,10 @@
 
   W.publicProgressStrengthRowsV660=()=>data?A(data.strengths):null;
   function render(updatedAt){
-    const client=data?.client||{},name=client.name||'Клиент',weights=weightPoints(),lastWeight=weights[weights.length-1]?.value,clientAge=age(client.birthDate),initial=String(name).trim().charAt(0).toUpperCase()||'К';
+    const client=data?.client||{},name=client.name||'Клиент',weights=weightPoints(),lastWeight=weights[weights.length-1]?.value,clientAge=client.age??age(client.birthDate),initial=String(name).trim().charAt(0).toUpperCase()||'К';
     mealContext();
     D.title=`Прогресс ${name} · UNVRSL FIT`;
-    root.innerHTML=`<header class="pp-client-hero"><div class="pp-avatar">${E(initial)}</div><div class="pp-client-name"><div class="pp-eyebrow">ПРОГРЕСС КЛИЕНТА</div><h1>${E(name)}</h1><p>Обновлено ${E(day(updatedAt||data?.generatedAt))}</p></div><button type="button" class="pp-edit" onclick="publicProgressProfileV333(true)">Изменить</button></header><div class="pp-facts"><div class="pp-fact"><span>Рост</span><b>${N(client.height)>0?`${fmt(client.height)} см`:'—'}</b></div><div class="pp-fact"><span>Вес</span><b>${lastWeight?`${fmt(lastWeight)} кг`:'—'}</b></div><div class="pp-fact"><span>Возраст</span><b>${clientAge==null?'—':`${clientAge} лет`}</b></div></div>${actionPanel()}${profilePanel()}${entryOpen?entryPanel():''}${nutritionPanel()}${weightPanel()}${measurePanel()}<div class="pp-section-head"><div class="pp-kicker">СИЛОВЫЕ</div><h2>Динамика упражнений</h2></div>${strengthCards()}<footer class="pp-footer">Данные защищены личной ссылкой. У каждой записи видно, кто её добавил – клиент или тренер.</footer>`;
+    root.innerHTML=`<header class="pp-client-hero"><div class="pp-avatar">${E(initial)}</div><div class="pp-client-name"><div class="pp-eyebrow">ПРОГРЕСС КЛИЕНТА</div><h1>${E(name)}</h1><p>Обновлено ${E(day(updatedAt||data?.generatedAt))}</p></div>${telegramView?'':'<button type="button" class="pp-edit" onclick="publicProgressProfileV333(true)">Изменить</button>'}</header><div class="pp-facts"><div class="pp-fact"><span>Рост</span><b>${N(client.height)>0?`${fmt(client.height)} см`:'—'}</b></div><div class="pp-fact"><span>Вес</span><b>${lastWeight?`${fmt(lastWeight)} кг`:'—'}</b></div><div class="pp-fact"><span>Возраст</span><b>${clientAge==null?'—':`${clientAge} лет`}</b></div></div>${telegramView?viewControls():actionPanel()+profilePanel()+(entryOpen?entryPanel():'')}${telegramView?'<div id="ppMeasurements" class="pp-portal-section"><div class="pp-section-head"><div class="pp-kicker">ТЕЛО</div><h2>Вес и замеры</h2></div>':''}${weightPanel()}${measurePanel()}${telegramView?'</div><div id="ppStrength" class="pp-portal-section">':''}<div class="pp-section-head"><div class="pp-kicker">СИЛОВЫЕ</div><h2>Динамика упражнений</h2></div>${strengthCards()}${telegramView?'</div><div id="ppNutrition" class="pp-portal-section">'+(nutritionPanel()||'<section class="pp-panel pp-empty">Тренер пока не назначил КБЖУ.</section>')+'</div><div class="pp-full-version"><div><b>Хочешь вести свои тренировки?</b><p>Открой полный тренировочный журнал, программы и статистику.</p></div><a href="https://t.me/unvrsl_fit_bot?startapp" onclick="return publicProgressFullApp(event)">Открыть полную версию ›</a></div>':nutritionPanel()}<footer class="pp-footer">${telegramView?'Личный кабинет · результаты вносит тренер.':'Данные защищены личной ссылкой. У каждой записи видно, кто её добавил – клиент или тренер.'}</footer>`;
     requestAnimationFrame(()=>root.querySelectorAll('[data-pp-scroll-end]').forEach(x=>{x.scrollLeft=x.scrollWidth}))
   }
   function fail(message,invalid=false){
@@ -154,6 +157,7 @@
   W.publicProgressCloseEntryV333=function(){entryOpen=false;flash='';render()};
   W.publicProgressProfileV333=function(open){profileOpen=!!open;entryOpen=false;flash='';render();if(profileOpen)requestAnimationFrame(()=>D.getElementById('publicProfilePanel')?.scrollIntoView?.({block:'start',behavior:'smooth'}))};
   W.publicProgressSaveProfileV334=async function(){
+    if(telegramView)return;
     const button=D.getElementById('ppProfileSave'),value=id=>String(D.getElementById(id)?.value||'').trim();try{
       if(!api||!shareHash)throw new Error('Сервис записи ещё загружается');const payload={name:value('ppProfileName'),sex:value('ppProfileSex'),height:value('ppProfileHeight'),birthDate:value('ppProfileBirth'),targetWeight:value('ppProfileTargetWeight')};if(!payload.name)throw new Error('Укажи имя');
       if(button){button.disabled=true;button.textContent='Сохраняю…'}const result=await api.rpc('update_offline_progress_profile_v334',{p_token_hash:shareHash,p_payload:payload});if(result.error)throw result.error;if(!result.data?.data)throw new Error('Не удалось обновить профиль');data=result.data.data;actorSource=sourceKey(result.data.viewer_source);profileOpen=false;render(result.data.updated_at)
@@ -161,11 +165,13 @@
   };
   W.publicProgressSaveProfileV333=W.publicProgressSaveProfileV334;
   W.publicProgressDeleteMeasurementV334=async function(entryId){
+    if(telegramView)return;
     if(!entryId||!api||!shareHash)return;if(!W.confirm('Удалить запись?\n\nВес, обхваты и заметка этой даты будут удалены.'))return;
     try{const result=await api.rpc('delete_offline_progress_measurement_v334',{p_token_hash:shareHash,p_entry_id:entryId});if(result.error)throw result.error;if(!result.data?.data)throw new Error('Не удалось удалить запись');data=result.data.data;actorSource=sourceKey(result.data.viewer_source);render(result.data.updated_at)}catch(error){const message=String(error?.message||'Не удалось удалить запись').replace(/^.*?:\s*/,'');W.alert?W.alert(message):alert(message)}
   };
   W.publicProgressE1rmV328=function(){const value=e1rm(D.getElementById('ppEntryWeight')?.value,D.getElementById('ppEntryReps')?.value),out=D.getElementById('ppEntryE1rm');if(out)out.textContent=value==null?'—':`≈ ${fmt(value)} кг`};
   W.publicProgressSubmitV328=async function(kind){
+    if(telegramView)return;
     const button=D.getElementById('ppEntrySubmit');try{
       if(!api||!shareHash)throw new Error('Сервис записи ещё загружается');
       const value=id=>String(D.getElementById(id)?.value||'').trim(),date=value('ppEntryDate')||today(),note=value('ppEntryNote');let payload;
@@ -191,8 +197,35 @@
   };
   W.publicProgressChartPointV326=W.publicProgressWeightPointV327;
 
+  function viewControls(){return `<nav class="pp-portal-nav" aria-label="Разделы прогресса"><a href="#ppMeasurements" onclick="return publicProgressSection(event,'ppMeasurements')">Замеры</a><a href="#ppStrength" onclick="return publicProgressSection(event,'ppStrength')">Силовые</a><a href="#ppNutrition" onclick="return publicProgressSection(event,'ppNutrition')">Питание</a></nav><div class="pp-view-tools"><div><b>Уведомления</b><small>${notifyEnabled?'Новые записи приходят в Telegram':'Новые записи без уведомлений'}</small></div><button type="button" onclick="publicProgressViewSettings()">${notifyEnabled?'Выключить':'Включить'}</button></div><div class="pp-view-links"><button type="button" onclick="publicProgressRefresh()">Обновить</button><a href="https://t.me/unvrsl_fit_bot?startapp" onclick="return publicProgressFullApp(event)">Полная версия ›</a></div>`;}
+  W.publicProgressSection=(e,id)=>{e.preventDefault();D.getElementById(id)?.scrollIntoView?.({behavior:'smooth',block:'start'});return false};
+  W.publicProgressFullApp=e=>{if(W.Telegram?.WebApp?.initData){e.preventDefault();const u=new URL('index.html',W.location.href);u.search='?telegram=1&full=1';u.hash='';W.location.assign(u.href);return false}return true};
+  async function viewRequest(action,notify=false){
+    if(viewBusy)return;viewBusy=true;
+    try{
+      const r=await bounded(fetch('https://fibvmnkxvhthqopwknfv.supabase.co/functions/v1/unvrsl-offline-progress-view',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,launch,initData,notify,consent:action==='activate'})}),12000);
+      const b=await r.json();if(!r.ok||b.error)throw Error(b.error||'service_unavailable');
+      if(b.activation_required){root.innerHTML='<section class="pp-panel pp-view-activate"><div class="pp-kicker">UNVRSL FIT</div><h2>Твой личный прогресс</h2><p>Привяжи этот Telegram-аккаунт к карточке, чтобы смотреть результаты тренера. Доступ только на чтение.</p><label><input id="ppNotifyConsent" type="checkbox"> Получать уведомления о новых силовых результатах, весе и замерах в Telegram</label><button class="pp-primary" onclick="publicProgressActivate()">Открыть личный кабинет</button></section>';return}
+      if(!b.data)throw Error('link_invalid');
+      data=b.data;notifyEnabled=b.notify_enabled===true;shareHash='telegram:'+launch;render(b.updated_at);
+    }catch(e){data=null;fail(e.message==='link_invalid'?'Ссылка отозвана, истекла или уже привязана к другому Telegram.':e.message==='invalid_telegram_proof'?'Закрой и заново открой ссылку в Telegram.':'Не удалось загрузить прогресс. Проверь подключение.',e.message==='link_invalid')}
+    finally{viewBusy=false;W.__unvrslProgressFinish?.()}
+  }
+  async function requestNotificationPermission(wanted){if(!wanted)return false;const app=W.Telegram?.WebApp;if(app?.initDataUnsafe?.user?.allows_write_to_pm===true)return true;if(!app?.requestWriteAccess)return false;return new Promise(resolve=>{let done=false;const finish=v=>{if(done)return;done=true;W.clearTimeout(timer);resolve(v===true)};const timer=W.setTimeout(()=>finish(false),30000);try{app.requestWriteAccess(finish)}catch{finish(false)}})}
+  W.publicProgressActivate=async()=>{const wanted=!!D.getElementById('ppNotifyConsent')?.checked;const notify=await requestNotificationPermission(wanted);await viewRequest('activate',notify)};
+  W.publicProgressViewSettings=async()=>{const notify=await requestNotificationPermission(!notifyEnabled);await viewRequest('settings',notify)};
+  W.publicProgressRefresh=()=>viewRequest('read');
+  function telegramCredentials(){
+    const p=new URLSearchParams(W.location.search),h=new URLSearchParams(W.location.hash.replace(/^#/,''));initData=W.Telegram?.WebApp?.initData||h.get('tgWebAppData')||p.get('tgWebAppData')||'';launch=new URLSearchParams(initData).get('start_param')||'';
+    return /^ufp_[A-Za-z0-9_-]{43}$|^ufpv_[a-f0-9]{32}$/.test(launch);
+  }
   (async()=>{
     try{
+      if(telegramView){
+        if(!telegramCredentials())return fail('Открой персональную ссылку непосредственно в Telegram.',true);
+        W.Telegram?.WebApp?.ready?.();W.Telegram?.WebApp?.expand?.();
+        return await viewRequest('read');
+      }
       const token=new URLSearchParams(W.location.hash.replace(/^#/, '')).get('t')||'';
       if(!/^[A-Za-z0-9_-]{40,80}$/.test(token))return fail();
       if(W.UNVRSL_PUBLIC_SUPABASE_READY)await bounded(W.UNVRSL_PUBLIC_SUPABASE_READY,14000);
