@@ -1,0 +1,44 @@
+/* Telegram settings – scoped so workout inputs and other sheets remain unchanged. */
+html body #sheet .tg-settings{display:flex;flex-direction:column;gap:12px;width:100%;min-width:0;max-width:100%;padding:2px 0 6px;box-sizing:border-box;font-size:14px;line-height:1.35;color:var(--text)}
+html body #sheet .tg-settings *{box-sizing:border-box;min-width:0}
+html body #sheet .tg-settings .tg-status{display:flex;gap:11px;align-items:center;padding:11px 12px;border:1px solid var(--line);border-radius:16px;background:var(--panel2)}
+html body #sheet .tg-settings .tg-status-icon{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:50%;background:var(--panel);color:var(--text)}
+html body #sheet .tg-settings .tg-linked{color:var(--success,#3eaf78);background:color-mix(in srgb,var(--success,#3eaf78) 12%,var(--panel))}
+html body #sheet .tg-settings .tg-row-copy{display:flex;flex:1;flex-direction:column;gap:3px;overflow-wrap:anywhere}
+html body #sheet .tg-settings .tg-row-copy strong{font-size:14px;font-weight:650;line-height:1.3}
+html body #sheet .tg-settings .tg-row-copy small{color:var(--muted);font-size:12px;line-height:1.3}
+html body #sheet .tg-settings .tg-heading{font-size:11px;line-height:1.3;font-weight:700;letter-spacing:.075em;text-transform:uppercase;color:var(--muted);padding:3px 4px 0;margin-bottom:-6px}
+html body #sheet .tg-settings .tg-group{border-radius:16px;background:var(--panel2);border:1px solid var(--line);padding:0 12px;overflow:hidden}
+html body #sheet .tg-settings label.tg-switch-row{margin:0!important;padding:10px 0!important;min-height:54px!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;color:var(--text)!important;cursor:pointer}
+html body #sheet .tg-settings .tg-switch-row+.tg-switch-row{border-top:1px solid var(--line)}
+html body #sheet .tg-settings .tg-switch{position:relative;display:grid;place-items:center;flex:0 0 44px;width:44px;height:30px}
+html body #sheet .tg-settings :is(.tg-switch,.tg-day){position:relative}
+html body #sheet .tg-settings :is(.tg-switch,.tg-day)>input{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:100%!important;opacity:0!important;margin:0!important;padding:0!important;z-index:1;cursor:pointer}
+html body #sheet .tg-settings .tg-switch i{display:block;width:40px;height:24px;border-radius:999px;background:var(--line);border:1px solid color-mix(in srgb,var(--muted) 32%,transparent);transition:background .15s}
+html body #sheet .tg-settings .tg-switch i:after{content:"";display:block;width:18px;height:18px;border-radius:50%;background:var(--muted);margin:2px;transition:transform .15s,background .15s}
+html body #sheet .tg-settings .tg-switch input:checked+i{background:var(--text);border-color:var(--text)}
+html body #sheet .tg-settings .tg-switch input:checked+i:after{transform:translateX(16px);background:var(--panel)}
+html body #sheet .tg-settings :is(.tg-switch,.tg-day)>input:focus-visible+*{outline:2px solid var(--accent);outline-offset:2px}
+html body #sheet .tg-settings .tg-schedule{padding:11px 0}
+html body #sheet .tg-settings .tg-field-caption,html body #sheet .tg-settings .tg-field>span{display:block;color:var(--muted);font-size:12px;line-height:1.3;font-weight:500;margin:0 0 5px}
+html body #sheet .tg-settings .tg-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;width:100%;margin:0 0 12px}
+html body #sheet .tg-settings label.tg-day{display:grid!important;place-items:center!important;margin:0!important;padding:0!important;width:100%!important;min-width:0!important;height:44px!important;min-height:44px!important;cursor:pointer}
+html body #sheet .tg-settings .tg-day>span{display:grid;place-items:center;border:1px solid var(--line);border-radius:11px;width:100%;height:34px;font-size:12px;font-weight:650;background:var(--panel);color:var(--muted)}
+html body #sheet .tg-settings .tg-day input:checked+span{background:var(--text);border-color:var(--text);color:var(--panel)}
+html body #sheet .tg-settings .tg-field-grid{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:10px;width:100%;max-width:100%}
+html body #sheet .tg-settings label.tg-field{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important}
+html body #sheet .tg-settings .tg-field input{display:block!important;width:100%!important;inline-size:100%!important;min-width:0!important;min-inline-size:0!important;max-width:100%!important;max-inline-size:100%!important;box-sizing:border-box!important;height:44px!important;min-height:44px!important;margin:0!important;padding:8px 10px!important;font-size:16px!important;line-height:1.2!important;border:1px solid var(--line)!important;border-radius:11px!important;background:var(--panel)!important;color:var(--text)!important;-webkit-appearance:none;appearance:none;text-align:left!important}
+html body #sheet .tg-settings input[type=time]::-webkit-date-and-time-value{text-align:left;margin:0;min-width:0;max-width:100%}
+html body #sheet .tg-settings input[type=time]::-webkit-datetime-edit{padding:0;min-width:0}
+html body #sheet .tg-settings .tg-note{font-size:12px;line-height:1.4;color:var(--muted);margin:0;padding:0 2px;overflow-wrap:anywhere}
+html body #sheet .tg-settings .tg-schedule .tg-note{margin-top:8px}
+html body #sheet .tg-settings button.tg-action{display:flex!important;align-items:center!important;justify-content:center!important;min-height:44px!important;height:auto!important;width:100%!important;margin:0!important;padding:9px 10px!important;border-radius:12px!important;font-size:13px!important;font-weight:650!important;line-height:1.3!important;white-space:normal!important;text-align:center!important;background:var(--panel2)!important;color:var(--text)!important;border:1px solid var(--line)!important}
+html body #sheet .tg-settings button.tg-primary{background:var(--text)!important;color:var(--panel)!important;font-size:14px!important;border-color:var(--text)!important}
+html body #sheet .tg-settings .tg-secondary,html body #sheet .tg-settings .tg-bottom{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+html body #sheet .tg-settings button.tg-link{background:transparent!important;color:var(--muted)!important;border-color:transparent!important;font-weight:500!important}
+html body #sheet .tg-settings button.tg-danger{color:var(--error,var(--red))!important}
+html body #sheet .tg-settings label.tg-consent{display:flex!important;align-items:flex-start!important;gap:10px;margin:0!important;padding:12px 0!important;line-height:1.45;font-size:13px}
+html body #sheet .tg-settings .tg-consent input{width:20px!important;height:20px!important;min-height:20px!important;flex:0 0 20px;margin:2px 0!important;accent-color:var(--accent)}
+html body #sheet .tg-settings .tg-consent a{color:inherit;text-decoration:underline}
+@media(max-width:350px){html body #sheet .tg-settings .tg-group{padding-inline:9px}html body #sheet .tg-settings .tg-days{gap:3px}html body #sheet .tg-settings .tg-field-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){html body #sheet .tg-settings .tg-switch i,html body #sheet .tg-settings .tg-switch i:after{transition:none}}
