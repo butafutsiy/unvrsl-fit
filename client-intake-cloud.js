@@ -93,7 +93,8 @@
    say('Анкета сохранена');await W.unvrslIntakeRefresh(false);
   }catch(e){if(err)err.textContent=e?.message==='ADULT_ONLY'?'Анкета доступна с 18 лет.':'Не удалось отправить. Проверь ответы и подключение.';btn.disabled=false;btn.textContent='Отправить анкету тренеру'}finally{submitting=false}
  };
- function counts(rows){return {pending:rows.filter(x=>x.status==='pending').length,new:rows.filter(x=>x.status==='submitted').length,assigned:rows.filter(x=>x.status==='assigned').length}}
+ const countLabel=(value,forms)=>value+' '+forms[new Intl.PluralRules('ru').select(Number(value))];
+ const intakeForms={one:'анкета',few:'анкеты',many:'анкет',other:'анкет'};
  async function readTrainer(){
   if(!online()||!trainer())return [];
   const owner=uid(),r=await c().client.from('unvrsl_client_intakes').select('id,client_id,trainer_id,status,answers,created_at,submitted_at,assigned_at').eq('trainer_id',owner).order('created_at',{ascending:false}).limit(150);
@@ -101,29 +102,57 @@
  }
  const statusLabel=s=>({pending:'Ожидает заполнения',submitted:'Новая анкета',assigned:'Программа назначена'}[s]||'');
  const metric=(label,value)=>'<div class="uf-metric"><span>'+E(label)+'</span><b>'+E(value)+'</b></div>';
+ let trainerRefresh=0;
  W.unvrslTrainerIntakeRefresh=async function(){
-  const target=D.getElementById('unvrslIntakePanel'),ownerTarget=D.getElementById('unvrslOwnerPanel');if(!target||!online()||!trainer())return;
-  const owner=uid();
+  const target=D.getElementById('unvrslIntakePanel'),ownerTarget=D.getElementById('unvrslOwnerPanel');
+  if(!target||!ownerTarget)return;
+  const token=++trainerRefresh,available=online()&&trainer();
+  if(!available||!isOwner())ownerTarget.replaceChildren();
+  else if(!ownerTarget.firstElementChild)ownerTarget.innerHTML=`
+   <button type="button" class="uf-entry uf-owner-entry" onclick="unvrslOwnerDashboard()">
+    <span><b>Центр управления</b><small>Тренеры и приглашения</small></span><i class="uf-arrow" aria-hidden="true"></i>
+   </button>`;
+  if(!available){target.replaceChildren();return}
+  if(target.closest('[hidden]'))return;
+  const owner=uid(),current=()=>token===trainerRefresh&&uid()===owner&&target.isConnected;
   try{
-   const rows=await readTrainer();if(uid()!==owner||!target.isConnected)return;
-   const m=counts(rows);
-   target.innerHTML='<div class="card uf-trainer-panel"><div class="row between"><div><div class="uf-heading">АНКЕТЫ КЛИЕНТОВ</div><div class="title">'+(m.new?m.new+' к составлению программы':'Новые анкеты')+'</div></div><span class="uf-count">'+m.new+'</span></div><div class="uf-metrics">'+metric('Ожидают заполнения',m.pending)+metric('Программы назначены',m.assigned)+'</div>'+B('Открыть анкеты','unvrslTrainerIntakeList()','full')+'</div>';
-  }catch{if(target.isConnected)target.innerHTML='<div class="card"><b>Анкеты клиентов</b><p class="muted small">Не удалось загрузить</p>'+B('Повторить','unvrslTrainerIntakeRefresh()','full')+'</div>'}
-  if(!ownerTarget)return;
-  if(!isOwner()){ownerTarget.innerHTML='';return}
-  try{
-   const r=await c().client.rpc('unvrsl_owner_dashboard');if(r.error||!r.data?.metrics)throw Error('dashboard');
-   if(uid()!==owner||!ownerTarget.isConnected)return;
-   const m=r.data.metrics;
-   ownerTarget.innerHTML='<div class="uf-owner"><div class="uf-owner-kicker">UNVRSL FIT <span>OWNER</span></div><div class="uf-owner-title">Центр управления</div><div class="uf-owner-sub">Тренерская сеть · доступы · клиенты</div><div class="uf-owner-grid">'+metric('Тренеры',m.trainers)+metric('Клиенты сети',m.network_clients)+metric('Мои клиенты',m.own_clients)+metric('Приглашения',m.pending_trainer_invites)+'</div><div class="uf-owner-actions">'+B('＋ Тренер',"unvrslTelegramInviteIssue('trainer')")+B('Управление','unvrslOwnerDashboard()')+'</div></div>';
-  }catch{if(ownerTarget.isConnected)ownerTarget.innerHTML='<div class="card"><b>Центр управления</b><p class="muted small">Не удалось загрузить статистику</p>'+B('Открыть','unvrslOwnerDashboard()','full')+'</div>'}
+   const rows=await readTrainer();if(!current())return;
+   const submitted=rows.filter(x=>x.status==='submitted').length;
+   const pending=rows.filter(x=>x.status==='pending').length;
+   const summary=submitted?countLabel(submitted,intakeForms)+' к разбору':pending?'Ждут заполнения: '+pending:'Новых анкет пока нет';
+   target.innerHTML=`
+    <button type="button" class="uf-entry uf-intake-entry" onclick="unvrslTrainerIntakeList()">
+     <span><b>Анкеты клиентов</b><small>${summary}</small></span>
+     ${submitted?`<span class="uf-count" aria-hidden="true">${submitted}</span>`:''}
+     <i class="uf-arrow" aria-hidden="true"></i>
+    </button>`;
+  }catch{if(current())target.innerHTML=`
+   <button type="button" class="uf-entry uf-intake-entry" onclick="unvrslTrainerIntakeList()">
+    <span><b>Анкеты клиентов</b><small>Не удалось загрузить. Нажми, чтобы повторить</small></span><i class="uf-arrow" aria-hidden="true"></i>
+   </button>`}
  };
  W.unvrslOwnerDashboard=async function(){
   if(!online()||!isOwner())return say('Доступно владельцу');
   const owner=uid();
   try{const r=await c().client.rpc('unvrsl_owner_dashboard');if(r.error||!r.data?.metrics)throw Error('dashboard');if(uid()!==owner)return;
    const m=r.data.metrics,rows=Array.isArray(r.data.trainers)?r.data.trainers:[];
-   modal('<h2>Центр управления</h2>'+wrap('<div class="uf-owner"><div class="uf-owner-kicker">UNVRSL FIT <span>OWNER</span></div><div class="uf-owner-title">Тренерская сеть</div><div class="uf-owner-grid">'+metric('Тренеры',m.trainers)+metric('Клиенты сети',m.network_clients)+metric('Мои клиенты',m.own_clients)+metric('Новые анкеты',m.own_new_intakes)+'</div></div>'+B('＋ Пригласить тренера',"unvrslTelegramInviteIssue('trainer')",'primary full')+B('История приглашений','unvrslTelegramInviteMenu()','full')+B('Мои анкеты','unvrslTrainerIntakeList()','full')+heading('Подключённые тренеры')+group(rows.length?rows.map(t=>'<div class="uf-listrow"><div><b>'+E(t.name)+'</b><small>'+E(t.client_count)+' клиентов · '+E(t.intake_count)+' новых анкет</small></div><span>Активен</span></div>').join(''):'<p class="uf-note">Пока нет подключённых тренеров. Создай первое приглашение.</p>')+'<p class="uf-note">Сводная статистика сети не открывает чужие анкеты, программы и индивидуальные результаты.</p>'));
+   const coachList=rows.map(t=>`
+    <div class="uf-listrow"><div><b>${E(t.name)}</b><small>Клиентов: ${E(t.client_count)} · Новых анкет: ${E(t.intake_count)}</small></div></div>`).join('');
+   modal('<h2>Центр управления</h2>'+wrap(`
+    <section class="uf-owner">
+     <h3>Тренерская сеть</h3>
+     <div class="uf-owner-grid">
+      ${metric('Тренеры',m.trainers)}${metric('Клиенты сети',m.network_clients)}
+      ${metric('Мои клиенты',m.own_clients)}${metric('Активные приглашения',m.pending_trainer_invites)}
+     </div>
+     <div class="uf-owner-actions">
+      ${B('Пригласить тренера',"unvrslTelegramInviteIssue('trainer','owner')",'primary')}${B('Приглашения',"unvrslTelegramInviteMenu('owner')")}
+     </div>
+    </section>
+    <section>
+     <h3>Подключённые тренеры</h3>
+     ${group(coachList||'<p class="uf-note">Тренер появится здесь после принятия приглашения.</p>')}
+    </section>`));
   }catch{say('Не удалось загрузить центр управления')}
  };
  W.unvrslTrainerIntakeList=async function(){
@@ -133,9 +162,17 @@
    const ids=[...new Set(rows.map(r=>r.client_id))];
    let names={};if(ids.length){const p=await c().client.from('profiles').select('id,display_name').in('id',ids);if(!p.error)for(const x of p.data||[])names[x.id]=x.display_name}
    if(uid()!==owner)return;
-   const rank={submitted:0,pending:1,assigned:2};
-   rows.sort((a,b)=>(rank[a.status]??9)-(rank[b.status]??9));
-   modal('<h2>Анкеты клиентов</h2>'+wrap(B('＋ Пригласить клиента',"unvrslTelegramInviteIssue('client')",'primary full')+group(rows.length?rows.map(r=>'<div class="uf-listrow"><div><b>'+E(r.answers?.name||names[r.client_id]||'Клиент')+'</b><small>'+E(statusLabel(r.status))+'</small></div>'+(r.status!=='pending'&&idOk(r.id)?B('Открыть',"unvrslTrainerIntakeOpen('"+r.id+"')",'tiny'):'<span>Ожидание</span>')+'</div>').join(''):'<p class="uf-note">Отправь приглашение клиенту. После заполнения анкета появится здесь.</p>')+B('Обновить','unvrslTrainerIntakeList()','full')));
+   const sections=[['submitted','К разбору'],['pending','Ждут заполнения'],['assigned','Программа назначена']].map(([status,label])=>{
+    const items=rows.filter(row=>row.status===status);
+    if(!items.length)return '';
+    return `<section class="uf-queue-section"><h3>${label} <span>${items.length}</span></h3>${group(items.map(row=>{
+     const name=E(row.answers?.name||names[row.client_id]||'Клиент');
+     return `<div class="uf-listrow"><b>${name}</b>${status!=='pending'&&idOk(row.id)?B('Открыть анкету',"unvrslTrainerIntakeOpen('"+row.id+"')",'tiny'):''}</div>`;
+    }).join(''))}</section>`;
+   }).join('');
+   modal('<h2>Анкеты клиентов</h2>'+wrap(
+    (sections||group('<p class="uf-note">Отправь приглашение в Telegram. Здесь будет видно, кто ещё заполняет анкету и чья уже готова к разбору.</p>'))+
+    B('Пригласить клиента',"unvrslTelegramInviteIssue('client')",'primary full')));
   }catch{say('Не удалось загрузить анкеты')}
  };
  let selected=null;

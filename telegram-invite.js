@@ -35,22 +35,25 @@
   if(!trainer&&!pending)return '';
   return '<div class="section">ПРИГЛАШЕНИЯ</div><div class="settings-card">'+(trainer?'<div class="setting"><div><b>Приглашения в Telegram</b><div class="muted small">Клиенты'+(String(W.cloud?.user?.email||'').toLowerCase()==='butafutsiy@mail.ru'?' и тренеры':'')+'</div></div><button class="btn tiny" onclick="unvrslTelegramInviteMenu()">Открыть</button></div>':'')+(pending?'<div class="setting"><div><b>Полученное приглашение</b><div class="muted small">Подтвердить привязку</div></div><button class="btn tiny" onclick="unvrslTelegramInviteOpen()">Открыть</button></div>':'')+'</div>';
  };
- W.unvrslTelegramInviteMenu=async function(){
+ W.unvrslTelegramInviteMenu=async function(source){
   if(!signed())return W.openCloudAccount?.();
   if(busy)return;
   busy=true;const actor=W.cloud.user.id;
   try{
    const r=await call('list');if(W.cloud?.user?.id!==actor)return;
-   const items=Array.isArray(r.items)?r.items:[];
-   const list=items.length?items.map(item=>{
+   const ownerView=source==='owner'&&r.owner,items=Array.isArray(r.items)?r.items:[];
+   const visible=ownerView?items.filter(item=>item.kind==='trainer'):items;
+   const list=visible.length?visible.map(item=>{
     const state=statusName(item),safeId=String(item.id||'');
-    const revoke=state==='Ожидает принятия'&&/^[a-f0-9-]{36}$/.test(safeId)?'<button class="btn tiny" onclick="unvrslTelegramInviteRevoke(\''+safeId+'\')">Отозвать</button>':'';
+    const revoke=state==='Ожидает принятия'&&/^[a-f0-9-]{36}$/.test(safeId)?'<button class="btn tiny" onclick="unvrslTelegramInviteRevoke(\''+safeId+'\''+(ownerView?",'owner'":'')+')">Отозвать</button>':'';
     return '<div class="setting"><div style="min-width:0;overflow-wrap:anywhere"><b>'+esc(item.kind==='trainer'?'Тренер':'Клиент')+(item.accepted_name?' · '+esc(item.accepted_name):'')+'</b><div class="muted small">'+esc(state)+' · '+esc(dateLabel(item.created_at))+'</div></div>'+revoke+'</div>';
    }).join(''):'<div class="muted small" style="padding:12px">Приглашений пока нет.</div>';
-   sheet('<h2>Приглашения</h2><p class="muted small">Одноразовые ссылки на мини-приложение. Действуют 7 дней.</p>'+button('＋ Пригласить клиента',"unvrslTelegramInviteIssue('client')",true)+(r.owner?button('＋ Пригласить тренера',"unvrslTelegramInviteIssue('trainer')")+'<p class="muted small">Тренер получит собственный кабинет и сможет приглашать своих клиентов.</p>':'')+'<div class="section">ИСТОРИЯ</div><div class="settings-card">'+list+'</div>'+button('Назад','settingsSheet()'));
+   const actions=ownerView?button('Пригласить тренера',"unvrslTelegramInviteIssue('trainer','owner')",true):
+    button('＋ Пригласить клиента',"unvrslTelegramInviteIssue('client')",true)+(r.owner?button('＋ Пригласить тренера',"unvrslTelegramInviteIssue('trainer')"):'');
+   sheet('<h2>'+(ownerView?'Приглашения тренерам':'Приглашения')+'</h2><p class="muted small">Одноразовые ссылки на мини-приложение. Действуют 7 дней.</p>'+actions+'<div class="section">ИСТОРИЯ</div><div class="settings-card">'+list+'</div>'+button('Назад',ownerView?'unvrslOwnerDashboard()':'settingsSheet()'));
   }catch(e){toast(e.message)}finally{busy=false}
  };
- W.unvrslTelegramInviteIssue=async function(kind){
+ W.unvrslTelegramInviteIssue=async function(kind,source){
   if(!signed())return W.openCloudAccount?.();if(busy)return;
   if(kind!=='client'&&kind!=='trainer')return;
   busy=true;const actor=W.cloud.user.id;
@@ -58,7 +61,7 @@
    const r=await call('issue',{kind});if(W.cloud?.user?.id!==actor)return;
    if(!pattern.test(r.token)||r.kind!==kind)throw Error('Ссылка не получена.');
    shareLink=BOT+'?startapp='+r.token;
-   sheet('<h2>'+(kind==='trainer'?'Пригласить тренера':'Пригласить клиента')+'</h2><p class="muted">'+(kind==='trainer'?'После входа и подтверждения приглашения человек получит отдельный тренерский аккаунт.':'После входа и подтверждения приглашения клиент появится в твоём списке «Клиенты».')+'</p><div class="card"><div class="muted small">Одноразовая ссылка · 7 дней</div><input id="tgInviteShareLink" readonly value="'+esc(shareLink)+'" style="box-sizing:border-box;width:100%;min-width:0;max-width:100%;margin-top:8px;font-size:13px" aria-label="Ссылка приглашения" onclick="this.select()"></div>'+button('Отправить в Telegram','unvrslTelegramInviteShare()',true)+button('Скопировать ссылку','unvrslTelegramInviteCopy()')+button('Все приглашения','unvrslTelegramInviteMenu()'));
+   sheet('<h2>'+(kind==='trainer'?'Пригласить тренера':'Пригласить клиента')+'</h2><p class="muted">'+(kind==='trainer'?'После входа и подтверждения приглашения человек получит отдельный тренерский аккаунт.':'После входа и подтверждения приглашения клиент появится в твоём списке «Клиенты».')+'</p><div class="card"><div class="muted small">Одноразовая ссылка · 7 дней</div><input id="tgInviteShareLink" readonly value="'+esc(shareLink)+'" style="box-sizing:border-box;width:100%;min-width:0;max-width:100%;margin-top:8px;font-size:13px" aria-label="Ссылка приглашения" onclick="this.select()"></div>'+button('Отправить в Telegram','unvrslTelegramInviteShare()',true)+button('Скопировать ссылку','unvrslTelegramInviteCopy()')+button('К приглашениям',source==='owner'?"unvrslTelegramInviteMenu('owner')":'unvrslTelegramInviteMenu()'));
   }catch(e){toast(e.message)}finally{busy=false}
  };
  W.unvrslTelegramInviteShare=function(){
@@ -72,10 +75,10 @@
   const input=D.getElementById('tgInviteShareLink');try{input?.focus();input?.select();if(D.execCommand?.('copy'))return toast('Ссылка скопирована')}catch{}
   toast('Выдели и скопируй ссылку вручную.');
  };
- W.unvrslTelegramInviteRevoke=async function(id){
+ W.unvrslTelegramInviteRevoke=async function(id,source){
   if(!signed()||busy||!W.confirm('Отозвать неиспользованное приглашение?'))return;
   busy=true;try{await call('revoke',{id});toast('Приглашение отозвано')}catch(e){toast(e.message)}finally{busy=false}
-  return W.unvrslTelegramInviteMenu();
+  return W.unvrslTelegramInviteMenu(source);
  };
  W.unvrslTelegramInviteOpen=async function(){
   discover();if(!pending||busy||!ready())return;

@@ -5,7 +5,17 @@
  W.intakeToolbarHtml=()=>`<div class="card"><div class="title">Программа по анкете</div><p class="muted small">Клиент заполнит анкету прямо в приложении, а ты получишь ответы в кабинете.</p><div class="coach-actions"><button class="btn primary" onclick="intakeShareLink()">Пригласить в Telegram</button><button class="btn" onclick="unvrslTrainerIntakeList()">Анкеты</button></div></div>`;
  W.intakeShareLink=()=>W.unvrslTelegramInviteIssue?.('client');
  W.intakeDraftBlocked=p=>{if(p?.intakeDraft?.status!=='review')return false;toast('Сначала проверь и утверди черновик в редакторе');return true};
- W.intakeClientActions=()=>{const owner=String(W.cloud?.user?.email||'').toLowerCase()==='butafutsiy@mail.ru';modal(`<div class="sheet-grabber"></div><h2>${owner?'Добавить':'Добавить клиента'}</h2><div class="uf-intake"><div class="uf-group"><b>Онлайн-клиент</b><p class="uf-note">Персональная Telegram-ссылка, регистрация и обязательная анкета в приложении.</p><button class="btn primary full" onclick="trainerCreateClientInvite()">Пригласить клиента</button></div><button class="btn full" onclick="unvrslTrainerIntakeList()">Анкеты клиентов</button>${owner?'<div class="uf-group"><b>Тренерский доступ</b><p class="uf-note">Создай приглашение для нового тренера.</p><button class="btn full" onclick="unvrslTelegramInviteIssue(\'trainer\')">＋ Пригласить тренера</button></div><button class="btn full" onclick="unvrslOwnerDashboard()">Центр управления</button>':''}<button class="btn full" onclick="offlineNewClientSheet()">Добавить офлайн-клиента</button><button class="btn full" onclick="closeModal()">Закрыть</button></div>`);return true};
+ W.intakeClientActions=()=>{
+  modal(`<div class="sheet-grabber"></div><h2>Добавить клиента</h2><div class="uf-intake">
+   <button type="button" class="uf-entry uf-intake-entry" onclick="unvrslTelegramInviteIssue('client')">
+    <span><b>Пригласить в Telegram</b><small>Онлайн-кабинет и анкета для клиента</small></span><i class="uf-arrow" aria-hidden="true"></i>
+   </button>
+   <button type="button" class="uf-entry" onclick="offlineNewClientSheet()">
+    <span><b>Добавить офлайн-клиента</b><small>Профиль, абонемент и расписание</small></span><i class="uf-arrow" aria-hidden="true"></i>
+   </button>
+  </div>`);
+  return true;
+ };
  function details(a){
   const v2=a.schemaVersion===2;
   const equipment=v2?a.equipmentGroups.map(x=>profile.EQUIPMENT[x]):a.equipment.map(x=>api.EQUIPMENT[x]);
