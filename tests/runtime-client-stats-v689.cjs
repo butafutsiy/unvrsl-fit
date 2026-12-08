@@ -1,0 +1,15 @@
+'use strict';
+const assert=require('node:assert/strict');
+const M=require('../trainer-client-progress.js');
+assert.equal(M.duration({started:1000,ended:3601000}),3600000);
+assert.equal(M.duration({finalDurationMs:7200000,started:1,ended:1000000000}),7200000);
+assert.equal(M.duration({started:1000,ended:1000000000}),null);
+assert.equal(M.duration({finalDurationMs:29*3600000}),null);
+assert.equal(M.duration({}),null);
+assert.equal(M.duration({started:1000,ended:1001}),null);
+const mock={"sessions":[{"session":{"date":"2026-12-01"},"done":10,"planned":10,"volume":100,"unknownVolume":0,"duration":3600000,"rpe":8,"effort":[8]},{"session":{"date":"2026-12-08"},"done":5,"planned":5,"volume":50,"unknownVolume":2,"duration":null,"rpe":9,"effort":[9]}],"weightPoints":[],"measurePoints":{},"strength":[]};
+const m=M.periodModel(mock,'7','2026-12-08');
+assert.equal(m.totals.workouts,1);assert.equal(m.totals.durationCount,0);assert.equal(m.totals.duration,null);assert.equal(m.totals.sets,5);
+assert.equal(M.periodModel(mock,'all','2026-12-08').totals.duration,3600000);assert.equal(M.periodModel(mock,'all','2026-12-08').totals.durationCount,1);
+assert.ok(!M.chart([{date:'2026-12-08',value:'12'}],{label:'x'}).includes('NaN'));
+console.log('PASS client statistics duration and period filters');
