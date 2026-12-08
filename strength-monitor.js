@@ -94,7 +94,7 @@
      const current=evidence.length?D.currentStrengthEstimate(evidence,{nowMs:stamp(today)}):null,periods={};
      for(const days of [7,30,90])periods[days]=compare(evidence,shift(today,-days),today,days===7?14:days===30?30:45);
      if(assignment?.plan_id&&assignment.assigned_at){
-       const cycleDate=date(assignment.assigned_at),cycleEvidence=row.points.filter(p=>String(p.planId)===String(assignment.plan_id)&&diff(p.date,cycleDate)>=0).flatMap(p=>p.sets.map(s=>s.evidence).filter(Boolean));
+       const cycleDate=date(assignment.assigned_at),cycleEvidence=row.points.filter(p=>String(p.planId)===String(assignment.plan_id)&&diff(p.date,cycleDate)>=0&&p.sets.some(s=>s.stamp>=Date.parse(assignment.assigned_at))).flatMap(p=>p.sets.map(s=>s.evidence).filter(Boolean));
        const dates=[...new Set(cycleEvidence.map(x=>x.date))].sort();
        periods.cycle=dates.length>=3?compare(cycleEvidence,dates[1],today,30,true):null;
      }
@@ -103,5 +103,24 @@
    }
    return {records:records.sort((a,b)=>b.date.localeCompare(a.date)||b.stamp-a.stamp||a.id.localeCompare(b.id)),series:series.sort((a,b)=>b.lastDate.localeCompare(a.lastDate)||a.name.localeCompare(b.name,'ru')),capped};
  }
- return {scan,normalized,fmt,title,shift,diff};
+ function forWorkout(rows,targetId,D,reg){
+   const all=normalized(rows),target=all.find(s=>s.id===String(targetId));
+   if(!target||D.isRecoveryForAutoweight(target))return [];
+   const end=n(target.ended);if(!(end>0))return [];
+   // Never award a historical workout a record based on a later result.
+   const before=all.filter(s=>s.id===target.id||s.date<target.date||s.date===target.date&&n(s.ended)>0&&n(s.ended)<end);
+   const current=scan(before,D,reg,target.date),previous=scan(before.filter(s=>s.date<target.date),D,reg,shift(target.date,-1));
+   const records=current.records.filter(x=>x.sessionId===target.id);
+   const previousByKey=new Map(previous.series.map(x=>[x.key,x]));
+   for(const x of current.series){
+     const p=x.periods['30'],old=previousByKey.get(x.key)?.periods['30'];
+     if(!p||p.toDate!==target.date||p.pct<5||Math.floor(p.pct/5)<=Math.floor(Math.max(0,old?.pct??0)/5))continue;
+     // A change has to cross a new 5% band; do not congratulate the same
+     // monthly increase again every time another workout is saved.
+     records.push({id:JSON.stringify([target.id,x.key,'growth30']),sessionId:target.id,date:target.date,kind:'growth',title:'Рост расчётной силы за 30 дней',name:x.name,equipmentName:x.equipmentName,label:'+'+fmt(p.pct)+'% · '+fmt(p.from)+' → '+fmt(p.to)+' '+x.estimateUnit,pct:p.pct});
+   }
+   const order={test:0,single:1,growth:2,weight:3,reps:4,estimate:5,effort:6};
+   return records.sort((a,b)=>(order[a.kind]??9)-(order[b.kind]??9)||a.name.localeCompare(b.name,'ru'));
+ }
+ return {scan,forWorkout,normalized,fmt,title,shift,diff};
 });

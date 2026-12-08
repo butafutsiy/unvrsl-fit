@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
+import { strengthForWorkout } from "./strength-runtime.js";
 const app="https://butafutsiy.github.io/unvrsl-fit/?telegram=1";
 const json=(body,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"no-store"}});
 const equal=(a,b)=>{if(typeof a!=="string"||typeof b!=="string"||a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0};
@@ -500,6 +501,58 @@ function smartMessage(key,tone,recipient){
  const groups=tone==="neutral"?(first?neutralStart:neutralMessages):(first?starters:jokes);
  const pool=groups[stage];return pool[hash(key+"|"+recipient)%pool.length];
 }
+
+// Use the same calculations as the trainer UI. One achievement summary inside
+// the existing opted-in completion event, not an additional notification.
+const achievementJokes=["Железо начинает подозревать неладное.","У штанги появились вопросы.","Статистика довольна. Я тоже.","Гантели требуют реванш.","Вот это я понимаю, рабочий день.","Даже придраться не к чему.","Журнал сегодня не зря открывался.","Конфетти в бюджет не вошло. Зато есть рекорд.","Гравитации пришлось несладко.","У железа теперь есть повод для сплетен.","Хорошие новости без драматической музыки.","Сегодня бот просто радуется."];
+const cleanText=(v,max=100)=>String(v??"").replace(/[\x00-\x1f\x7f]/g," ").replace(/\s+/g," ").trim().slice(0,max);
+async function achievementDetails(admin,row,cache){
+ const self=row.kind==="workout_self",trainer=row.kind==="workout";
+ if(!self&&!trainer)return null;
+ const prefix=self?"workout-self:":"workout:";
+ if(!row.event_key.startsWith(prefix))return null;
+ const id=row.event_key.slice(prefix.length);
+ if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id))return null;
+ // Authorize every recipient separately, even if a calculation was cached.
+ const current=await admin.from("workouts").select("id,user_id,trainer_id,plan_id,workout_date,completed_sets,payload").eq("id",id).maybeSingle();
+ const w=current.data;
+ if(current.error||!w||!(w.completed_sets>0)||!w.payload?.ended)return null;
+ if(self&&w.user_id!==row.recipient)return null;
+ if(trainer){
+  if(w.trainer_id!==row.recipient||w.user_id===row.recipient)return null;
+  const rel=await admin.from("trainer_clients").select("status").eq("trainer_id",row.recipient).eq("client_id",w.user_id).eq("status","active").maybeSingle();
+  if(rel.error||!rel.data)return null;
+ }
+ if(!cache.has(id)){
+  const history=await admin.from("workouts").select("id,user_id,plan_id,workout_date,completed_sets,payload").eq("user_id",w.user_id).gt("completed_sets",0).lte("workout_date",w.workout_date).order("workout_date",{ascending:false}).order("id",{ascending:false}).limit(181);
+  if(history.error||!Array.isArray(history.data))return null;
+  const rows=history.data.slice(0,180);
+  if(!rows.some(x=>x.id===id))return null;
+  const items=strengthForWorkout(rows,id);
+  cache.set(id,{items,capped:history.data.length>180});
+ }
+ const result=cache.get(id);if(!result?.items?.length)return null;
+ let name="";
+ if(trainer){
+   const p=await admin.from("profiles").select("display_name").eq("id",w.user_id).maybeSingle();
+   name=cleanText(p.data?.display_name||"Клиент",60);
+ }
+ return {...result,name};
+}
+function achievementMessage(info,tone,recipient,key){
+ if(!info?.items?.length)return null;
+ // Prefer distinct exercise achievements; a test supersedes the same single.
+ const items=[],used=new Set();
+ for(const x of info.items){
+  const k=[x.name,x.equipmentName,x.kind==="single"||x.kind==="test"?"single":x.kind].join("|");
+  if(used.has(k))continue;used.add(k);items.push(x);if(items.length===3)break;
+ }
+ const heading=info.name?info.name+": новые силовые результаты.":"Новые силовые результаты!";
+ const lines=items.map(x=>cleanText(x.name,85)+(x.equipmentName?" ("+cleanText(x.equipmentName,40)+")":"")+"\n"+cleanText(x.title,75)+": "+cleanText(x.label,110));
+ const note=info.capped?"\n\nСравнение по последним 180 занятиям.":"";
+ const ending=info.name||tone==="neutral"?"": "\n\n"+achievementJokes[hash(key+"|"+recipient)%achievementJokes.length];
+ return heading+"\n\n"+lines.join("\n\n")+note+ending;
+}
 async function dispatch(req,admin,token,request=fetch){
  if(req.method!=="POST")return json({error:"method_not_allowed"},405);
  if(!token)return json({error:"configuration_required"},503);
@@ -515,7 +568,7 @@ async function dispatch(req,admin,token,request=fetch){
  const now=()=>new Date().toISOString();
  const pending=await out().select("id,recipient,event_key,kind").eq("status","pending").order("created_at",{ascending:true}).limit(20);
  if(pending.error)return json({error:"queue_failed"},500);
- let sent=0,skipped=0,failed=0;
+ let sent=0,skipped=0,failed=0;const strengthCache=new Map();
  for(const row of pending.data||[]){
   const claim=await out().update({status:"claimed",finished_at:now()}).eq("id",row.id).eq("status","pending").select("id").maybeSingle();
   if(claim.error||!claim.data)continue;
@@ -535,7 +588,10 @@ async function dispatch(req,admin,token,request=fetch){
     if(valid.data!==true){await finish("skipped");skipped++;continue}
    }
    const preview=smartTest?smartMessage("inactivity:"+row.event_key.split(":")[2]+":preview:return:7",l.smart_inactivity_tone,row.recipient):null;
-   const message=completionTest||row.kind==="workout_self"?completionMessage(row.event_key,l.smart_inactivity_tone,row.recipient):smartTest?preview:test?messages.test:row.kind==="inactivity"?smartMessage(row.event_key,l.smart_inactivity_tone,row.recipient):messages[row.kind];if(!message){await finish("skipped");skipped++;continue}
+   let message=completionTest||row.kind==="workout_self"?completionMessage(row.event_key,l.smart_inactivity_tone,row.recipient):smartTest?preview:test?messages.test:row.kind==="inactivity"?smartMessage(row.event_key,l.smart_inactivity_tone,row.recipient):messages[row.kind];if(!test&&(row.kind==="workout_self"||row.kind==="workout")){
+    try{const achievements=await achievementDetails(admin,row,strengthCache);message=achievementMessage(achievements,l.smart_inactivity_tone,row.recipient,row.event_key)||message}catch{console.warn("strength_summary_unavailable")}
+   }
+   if(!message){await finish("skipped");skipped++;continue}
    const response=await request("https://api.telegram.org/bot"+token+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:l.telegram_id,text:message,reply_markup:{inline_keyboard:[[{text:(smartTest||completionTest||row.kind==="inactivity"||row.kind==="workout_self")?"Открыть тренировочный журнал":"Открыть UNVRSL FIT",web_app:{url:app}}]]}}),signal:AbortSignal.timeout(4500)});
    const result=await response.json();
    if(!response.ok||result.ok!==true){await finish("failed");failed++;continue}

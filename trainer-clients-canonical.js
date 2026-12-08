@@ -115,6 +115,7 @@
   }
   function controlToday(){const now=new Date();return [now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-')}
   function renderStrengthMonitor(limit,dateLabel){
+    if(!W.UNVRSLStrengthMonitor)return '<p class="tc-control-note">Силовая аналитика пока недоступна. Обнови приложение.</p>';
     const monitors=control.monitor.filter(x=>control.monitorClient==='all'||x.clientId===control.monitorClient);
     const rec=monitors.flatMap(x=>x.records.map(r=>({...r,clientId:x.clientId,clientName:x.name}))).filter(x=>W.UNVRSLStrengthMonitor.diff(controlToday(),x.date)<=30).sort((a,b)=>b.date.localeCompare(a.date)||b.stamp-a.stamp||a.id.localeCompare(b.id));
     const series=monitors.flatMap(x=>x.series.map(r=>({...r,clientId:x.clientId,clientName:x.name}))).sort((a,b)=>b.lastDate.localeCompare(a.lastDate)||a.name.localeCompare(b.name,'ru'));
@@ -148,7 +149,7 @@
     const dateLabel=x=>x?E(String(x).split('-').reverse().join('.')):'Нет записи';
     const renderSummary=x=>`<article class="tc-summary"><button type="button" class="tc-summary-title" data-client="${E(x.clientId)}"><strong>${E(x.name)}</strong><span>›</span></button><div class="tc-summary-meta">Последняя тренировка: ${dateLabel(x.lastDate)}</div><div class="tc-summary-grid">${metric('Занятий · 7 дней',val(x.countCurrent))}${metric('Подходов · 7 дней',val(x.setsCurrent))}${metric('Восстановление',x.recoveryScore==null?'–':val(x.recoveryScore)+'%')}${metric('Средний RPE',val(x.rpe))}</div><div class="tc-summary-meta">Предыдущая неделя: ${val(x.countPrevious)} занятий · ${val(x.setsPrevious)} подходов<br>Замеры: ${x.measureKnown?dateLabel(x.measureDate):'Нет доступных данных'}${x.checkinDate?' · чек-ин '+dateLabel(x.checkinDate):''}${x.strengthChanges?' · сила ↑ '+x.strengthUp+' / ↓ '+x.strengthDown:''}</div></article>`;
     const renderFeed=x=>`<button type="button" class="tc-feed-row" data-client="${E(x.clientId)}"><span class="tc-feed-icon">${x.kind==='record'?'★':x.kind==='workout'?'✓':'▤'}</span><span class="tc-event-copy"><strong>${E(x.name)}</strong><b>${E(x.title)}</b><small>${E(x.detail)}</small></span><span class="tc-feed-date">${dateLabel(x.date)}</span></button>`;
-    const monitorHtml=renderStrengthMonitor(limit,dateLabel);
+    const monitorHtml=control.view==='strength'?renderStrengthMonitor(limit,dateLabel):'';
     root.innerHTML=`<section class="tc-control" aria-label="Центр контроля">
       <div class="tc-control-head"><div><h2>Центр контроля</h2><p>Клиенты, события и динамика</p></div><button type="button" class="tc-refresh" aria-label="Обновить центр контроля" title="Обновить" onclick="unvrslRefreshOnlineClientsV391()">↻</button></div>
       <div class="tc-control-metrics"><div><strong>${attention}</strong><span>Требуют внимания</span></div><div><strong>${counts('plans')}</strong><span>Анкеты и планы</span></div><div><strong>${visible.length}</strong><span>Открытые события</span></div></div>
@@ -192,14 +193,14 @@
         const history=data[0]?.slice(0,180)??null,checkins=data[1],measures=data[2],strength=[],records=[],capped=data[0]?.length>180;
         let monitorResult=null;
         try{
-          const Dm=W.WorkoutDomain,Sa=W.StrengthAnalytics,reg=typeof workoutRegistry==='undefined'?null:workoutRegistry;
+          const Dm=W.WorkoutDomain,reg=typeof workoutRegistry==='undefined'?null:workoutRegistry;
           if(history&&Dm&&reg){
-            const sessions=history.filter(w=>Array.isArray(w.payload?.ex)&&w.payload.ended&&!w.payload.pendingCompletion).map(w=>({...w.payload,id:String(w.external_id||w.payload.id||w.id),date:w.workout_date,userId:id}));
-            if(Sa)strength.push(...Sa.build(sessions,reg,[],Dm));
             if(W.UNVRSLStrengthMonitor){
               const assignments=data[3]||[],assignment=assignments.length===1?assignments[0]:null;
               monitorResult=W.UNVRSLStrengthMonitor.scan(history,Dm,reg,today,{assignment,capped});
               records.push(...monitorResult.records);
+              // Reuse the same filtered evidence in attention and progress, not the old broader history series.
+              strength.push(...monitorResult.series.filter(x=>x.periods['30']).map(x=>({key:x.key,base:x.name,monthChange:x.periods['30'].pct,estimateDate:x.periods['30'].toDate})));
             }else failed++;
           }
         }catch{failed++}
