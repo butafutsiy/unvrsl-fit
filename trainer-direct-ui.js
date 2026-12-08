@@ -40,7 +40,7 @@
     .tcv3-list{padding:0!important;overflow:hidden}.tcv3-workout{display:block;width:100%;padding:15px 16px;border:0;border-bottom:1px solid #303034;background:transparent;color:inherit;text-align:left;font:inherit;touch-action:manipulation}.tcv3-workout:last-child{border-bottom:0}.tcv3-workout:active{background:#202024}.tcv3-workout-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.tcv3-workout-top b{min-width:0;flex:1;font-size:16px;line-height:1.32;overflow-wrap:anywhere}.tcv3-workout-date{display:flex;align-items:center;gap:8px;white-space:nowrap}.tcv3-chevron{color:#6f7076;font-size:21px;line-height:1}.tcv3-meta{font-size:13px;color:#8e8e93;margin-top:7px;line-height:1.4}
     .tcv3-session-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.tcv3-session-head h2{margin:0;line-height:1.08}.tcv3-session-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:15px 0}.tcv3-session-metric{background:#19191c;border:1px solid #2e3035;border-radius:15px;padding:11px}.tcv3-session-metric span{display:block;color:#8e8e93;font-size:11px}.tcv3-session-metric b{display:block;font-size:19px;margin-top:4px}.tcv3-session-ex{padding:14px 0;border-bottom:1px solid #303034}.tcv3-session-ex:last-child{border-bottom:0}.tcv3-session-ex-name{font-size:16px;font-weight:800;line-height:1.25}.tcv3-set-list{display:grid;gap:7px;margin-top:11px}.tcv3-set-row{display:grid;grid-template-columns:minmax(70px,.8fr) minmax(0,1.5fr);gap:10px;align-items:center;background:#19191c;border:1px solid #2e3035;border-radius:13px;padding:9px 10px}.tcv3-set-row span{color:#8e8e93;font-size:12px}.tcv3-set-values{display:flex;gap:6px 10px;justify-content:flex-end;flex-wrap:wrap;font-size:13px;font-weight:750}.tcv3-set-values i{font-style:normal;white-space:nowrap}.tcv3-session-note{font-size:12px;color:#8e8e93;line-height:1.45;margin-top:7px}
     .tcv3-measure-day{padding:14px 0;border-bottom:1px solid #303034}.tcv3-measure-day:last-child{border-bottom:0}.tcv3-date{font-size:14px;font-weight:800;margin-bottom:10px}.tcv3-measure-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tcv3-measure{background:#19191c;border:1px solid #2e3035;border-radius:14px;padding:10px;min-width:0}.tcv3-measure span{display:block;color:#8e8e93;font-size:11px}.tcv3-measure b{display:block;font-size:17px;margin-top:4px}
-    .tcv3-program{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:center;padding:13px 0;border-bottom:1px solid #303034}.tcv3-program:last-child{border-bottom:0}.tcv3-program .danger{background:#3a1a1a!important;color:#ff6b63!important}.tcv3-program .muted{margin-top:4px}.tcv3-program-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.tcv3-program>div:first-child{min-width:0;overflow-wrap:anywhere}.tcv3-program-actions .btn{flex:1;min-width:0}.tcv3-tabs{grid-template-columns:repeat(4,minmax(0,1fr))!important}.tcv3-tab{min-width:0;font-size:12px!important;padding:11px 3px!important}.tcv3-program-open{background:#2b2c31!important;color:#f5f5f7!important}
+    .tcv3-program{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:center;padding:13px 0;border-bottom:1px solid #303034}.tcv3-program:last-child{border-bottom:0}.tcv3-program .danger{background:var(--panel2)!important;color:var(--danger,#d94b4b)!important}.tcv3-program .muted{margin-top:4px}.tcv3-program-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.tcv3-program>div:first-child{min-width:0;overflow-wrap:anywhere}.tcv3-program-actions .btn{flex:1;min-width:0}.tcv3-tabs{grid-template-columns:repeat(5,minmax(0,1fr))!important;background:var(--panel2);border-color:var(--line);margin:10px 0 14px}.tcv3-tab{color:var(--muted)}.tcv3-tab.on{background:var(--text);color:var(--panel)}.tcv3-tab{min-width:0;font-size:12px!important;padding:11px 3px!important}.tcv3-program-open{background:var(--panel2)!important;color:var(--text)!important}
     .tcv3-program-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:18px}.tcv3-program-head .section{margin:0}.tcv3-add{white-space:nowrap}
     .tcv3-plan-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.tcv3-plan-actions{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}.tcv3-plan-weeks{display:flex;gap:7px;overflow:auto;padding:3px 1px 8px;scrollbar-width:none}.tcv3-plan-weeks::-webkit-scrollbar{display:none}.tcv3-plan-week{min-width:48px;padding:10px 12px;border-radius:13px;background:#19191c;border:1px solid #303034;color:#9b9ba0;font-weight:750}.tcv3-plan-week.on{background:var(--accent,var(--green,#30d158));color:#07110a;border-color:transparent}.tcv3-plan-day{padding:14px 0;border-bottom:1px solid #303034}.tcv3-plan-day:last-child{border-bottom:0}.tcv3-plan-day-name{font-size:17px;font-weight:800;margin-bottom:8px}.tcv3-plan-ex{padding:9px 0}.tcv3-plan-ex+.tcv3-plan-ex{border-top:1px solid #28282c}.tcv3-plan-ex b{font-size:14px}.tcv3-plan-ex-meta{color:#8e8e93;font-size:12px;line-height:1.45;margin-top:3px}
     #modal:has(.tcv3-client-header) .modal-close-bar{display:none!important}
@@ -48,7 +48,7 @@
     .tcv3-client-header{position:sticky;top:-22px;z-index:3;margin:-22px -18px 14px;padding:14px 18px;background:var(--panel);border-bottom:1px solid var(--line);border-radius:24px 24px 0 0}
     .tcv3-client-header .sheet-grabber{margin:0 auto 12px!important}
     #modal .tcv3-head>div{min-width:0;flex:1}
-    #modal .tcv3-name{font-size:22px!important;line-height:1.2!important;font-weight:800;letter-spacing:-.4px}
+    #modal .tcv3-name{font-size:20px!important;line-height:1.2!important;font-weight:800;letter-spacing:-.4px}
     #modal .tcv3-client-header .tcv262-trainer{font-size:12px!important;margin-top:5px!important;font-weight:500!important}
     #modal .tcv3-close[data-modal-close-source]{display:grid!important;place-items:center;flex:0 0 44px;width:44px;height:44px;padding:0;font-size:20px;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:14px}
     #modal:has(.tcv3-client-header) .metric{padding:13px 14px;border-radius:18px}
@@ -60,6 +60,7 @@
     #modal .tcv3-meta{font-size:12px!important;margin-top:4px}
     #modal .tcv3-session-head>div{min-width:0;flex:1}
     #modal .tcv3-session-head h2{font-size:21px!important;line-height:1.25!important;overflow-wrap:anywhere}
+    #modal .tcv3-session-metric,#modal .tcv3-set-row,#modal .tcv3-measure,#modal .tcv3-plan-week{background:var(--panel2);border-color:var(--line);color:var(--text)}#modal .tcv3-session-ex,#modal .tcv3-workout,#modal .tcv3-program,#modal .tcv3-plan-day,#modal .tcv3-plan-ex+.tcv3-plan-ex{border-color:var(--line)}#modal .tcv3-workout:active{background:var(--panel2)}#modal .tcv3-tab{font-size:clamp(10px,2.9vw,12px)!important;min-height:44px}#modal .tcv3-workout{padding:12px}#modal .tcv3-workout-date{margin-top:4px}#modal .tcv3-client-header{padding-bottom:10px}
     @media(max-width:350px){.tcv3-tab{font-size:11px!important}}
     @media(max-width:390px){.tcv3-name{font-size:26px}.tcv3-measure-grid{grid-template-columns:1fr 1fr}.tcv3-program{grid-template-columns:1fr}.tcv3-program-actions{width:100%}.tcv3-program-actions .btn{flex:1}.tcv3-plan-head{display:block}.tcv3-plan-actions{justify-content:flex-start;margin-top:12px}}
   `;
@@ -88,6 +89,7 @@
     ]);
     if(window.cloud?.user?.id!==trainerId)return null;
     const d={profile:pr.data||null,workouts:A(wo.data),weights:cleanWeights(id,bw.data),measurements:A(bm.data),plans:A(pa.data),errors:[pr,wo,bw,bm,pa].filter(x=>x.error).length};
+    try{const now=new Date(),date=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');if(window.UNVRSLStrengthMonitor&&window.WorkoutDomain&&typeof workoutRegistry!=='undefined')d.monitor=window.UNVRSLStrengthMonitor.scan(d.workouts,window.WorkoutDomain,workoutRegistry,date,{assignment:d.plans.length===1?d.plans[0]:null})}catch{d.monitor=null}
     if(window.TrainerClientProgress521){
       d.progress=window.TrainerClientProgress521.build(d,typeof workoutRegistry==='undefined'?window.WorkoutDomain.registry([]):workoutRegistry,window.WorkoutDomain,window.StrengthAnalytics,id);
       d.workouts=d.progress.sessions.slice().reverse().map(x=>({...x.row,avg_rpe:x.rpe,completed_sets:x.done}));
@@ -108,7 +110,7 @@
     const h=Math.floor(min/60),m=min%60;
     return h?`${h} ч${m?' '+m+' мин':''}`:`${m} мин`;
   }
-  function workoutDuration(s){return Number(s?.finalDurationMs||s?.durationMs)||Math.max(0,Number(s?.ended||0)-Number(s?.started||0))}
+  function workoutDuration(s){return window.TrainerClientProgress521?.duration(s)??null}
   function workoutTonnage(s){
     return window.WorkoutDomain.tonnage(s,typeof workoutRegistry==='undefined'?null:workoutRegistry);
   }
@@ -157,18 +159,19 @@
     return `<div class="card" style="padding-top:0;padding-bottom:0">${d.plans.map(p=>{const t=p.snapshot?.clientTitle||p.snapshot?.program?.name||p.plans?.title||'Программа';return `<div class="tcv3-program"><div><b>${E(t)} · v${p.version||1}</b><div class="muted small">Назначена клиенту</div></div><div class="tcv3-program-actions"><button class="btn tiny" type="button" onclick="trainerClientRenamePlan521('${E(id)}','${E(p.plan_id)}')">Название</button><button class="btn tiny tcv3-program-open" type="button" onclick="trainerClientOpenPlanV3('${E(id)}','${E(p.plan_id)}','${encodeURIComponent(t)}')">Открыть</button><button class="btn tiny danger" type="button" onclick="trainerClientDeletePlanV3('${E(id)}','${E(p.plan_id)}','${encodeURIComponent(t)}')">Удалить</button></div></div>`}).join('')}</div>`;
   }
 
-  const tabs=[['overview','Обзор'],['workouts','Тренировки'],['strength','Силовые'],['measures','Замеры']];
+  const tabs=[['overview','Обзор'],['workouts','Тренировки'],['strength','Силовые'],['measures','Замеры'],['programs','Планы']];
   function bodyHtml(){
     const d=state.data;if(!d)return'';
+    if(state.tab==='programs')return `<div class="tcv3-program-head"><div class="section">Активные программы</div><button class="btn tiny tcv3-add" onclick="trainerAssignProgramSheet('${E(state.clientId)}')">＋ Назначить</button></div>${programsHtml(d,state.clientId)}`;
     if(state.tab==='workouts')return workoutsHtml(d);
     return window.TrainerClientProgress521?window.TrainerClientProgress521.render(d.progress,state.tab,state.progressUi):state.tab==='measures'?measuresHtml(d):workoutsHtml(d);
   }
   function renderSheet(){
     const d=state.data,id=state.clientId;if(!d||!id)return;
-    modal(`<div class="tcv3-client-header"><div class="sheet-grabber"></div><div class="tcv3-head"><div><div class="tcv3-name">${E(d.profile?.display_name||'Клиент')}</div></div><button class="btn tiny tcv3-close" aria-label="Закрыть окно" onclick="closeModal()">✕</button></div></div>${d.errors?`<div class="card"><p class="muted small">Часть данных не загрузилась. Статистика может быть неполной.</p><button class="btn full" onclick="trainerClientDetail('${E(id)}')">Повторить загрузку</button></div>`:''}<div class="tcv3-tabs">${tabs.map(([key,label])=>`<button class="tcv3-tab ${state.tab===key?'on':''}" data-client-tab="${key}" onclick="trainerClientTabV3('${key}')">${label}</button>`).join('')}</div><div id="trainerClientTabBodyV3">${bodyHtml()}</div><div class="tcv3-program-head"><div class="section">ПРОГРАММЫ</div><button class="btn tiny tcv3-add" onclick="trainerAssignProgramSheet('${E(id)}')">＋ Отправить программу</button></div>${programsHtml(d,id)}`);
+    modal(`<div class="tcv3-client-header"><div class="sheet-grabber"></div><div class="tcv3-head"><div><div class="tcv3-name">${E(d.profile?.display_name||'Клиент')}</div></div><button class="btn tiny tcv3-close" aria-label="Закрыть окно" onclick="closeModal()">✕</button></div></div>${d.errors?`<div class="card"><p class="muted small">Часть данных не загрузилась. Статистика может быть неполной.</p><button class="btn full" onclick="trainerClientDetail('${E(id)}')">Повторить загрузку</button></div>`:''}<div class="tcv3-tabs">${tabs.map(([key,label])=>`<button class="tcv3-tab ${state.tab===key?'on':''}" data-client-tab="${key}" onclick="trainerClientTabV3('${key}')">${label}</button>`).join('')}</div><div id="trainerClientTabBodyV3">${bodyHtml()}</div>`);
   }
   window.trainerClientMoreWorkouts521=function(){state.workoutLimit+=30;window.trainerClientTabV3('workouts')};
-  window.trainerClientProgressSelect521=function(key,value){if(!['strengthKey','strengthMetric','measure'].includes(key))return;state.progressUi[key]=value;const body=document.getElementById('trainerClientTabBodyV3');if(body)body.innerHTML=bodyHtml()};
+  window.trainerClientProgressSelect521=function(key,value){if(!['strengthKey','strengthMetric','measure','period','strengthSearch'].includes(key))return;state.progressUi[key]=value;const body=document.getElementById('trainerClientTabBodyV3');if(body)body.innerHTML=bodyHtml()};
 
   function setSummary(s,e){
     const a=A(s);
@@ -268,7 +271,7 @@
 
   window.trainerClientDetail=async function(id){
     const c=window.cloud;if(!c?.client||!c?.user)return typeof toast==='function'&&toast('Войди в аккаунт тренера');
-    const request=++state.request;state.clientId=id;state.tab='overview';state.planView=null;state.progressUi={};state.workoutLimit=30;
+    const request=++state.request;state.clientId=id;state.tab='overview';state.planView=null;state.progressUi={period:'all'};state.workoutLimit=30;
     modal('<div class="sheet-grabber"></div><div class="card muted">Загружаю клиента…</div>');
     const loaded=await loadClient(id);if(request!==state.request||state.clientId!==id)return;state.data=loaded;
     if(!state.data)return modal('<div class="sheet-grabber"></div><div class="card muted">Не удалось загрузить клиента.</div>');
