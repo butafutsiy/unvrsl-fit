@@ -13,6 +13,7 @@
    <button type="button" class="uf-entry" onclick="offlineNewClientSheet()">
     <span><b>Добавить офлайн-клиента</b><small>Профиль, абонемент и расписание</small></span><i class="uf-arrow" aria-hidden="true"></i>
    </button>
+   <button type="button" class="btn full" onclick="unvrslTelegramInviteMenu()">Приглашения клиентам</button>
   </div>`);
   return true;
  };

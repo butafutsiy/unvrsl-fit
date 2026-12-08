@@ -30,10 +30,8 @@
  function statusName(item){if(item.accepted_at)return 'Принято';if(item.revoked_at)return 'Отозвано';return Date.parse(item.expires_at)<=Date.now()?'Истекло':'Ожидает принятия'}
  function dateLabel(v){try{return new Date(v).toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'})}catch{return ''}}
  W.unvrslTelegramInviteSettingsHtml=function(){
-  discover();
-  const trainer=W.cloud?.profile?.role==='trainer'||String(W.cloud?.user?.email||'').toLowerCase()==='butafutsiy@mail.ru';
-  if(!trainer&&!pending)return '';
-  return '<div class="section">ПРИГЛАШЕНИЯ</div><div class="settings-card">'+(trainer?'<div class="setting"><div><b>Приглашения в Telegram</b><div class="muted small">Клиенты'+(String(W.cloud?.user?.email||'').toLowerCase()==='butafutsiy@mail.ru'?' и тренеры':'')+'</div></div><button class="btn tiny" onclick="unvrslTelegramInviteMenu()">Открыть</button></div>':'')+(pending?'<div class="setting"><div><b>Полученное приглашение</b><div class="muted small">Подтвердить привязку</div></div><button class="btn tiny" onclick="unvrslTelegramInviteOpen()">Открыть</button></div>':'')+'</div>';
+  if(!discover())return '';
+  return '<div class="section">ПРИГЛАШЕНИЯ</div><div class="settings-card"><div class="setting"><div><b>Полученное приглашение</b><div class="muted small">Подтвердить привязку</div></div><button class="btn tiny" onclick="unvrslTelegramInviteOpen()">Открыть</button></div></div>';
  };
  W.unvrslTelegramInviteMenu=async function(source){
   if(!signed())return W.openCloudAccount?.();
@@ -42,15 +40,15 @@
   try{
    const r=await call('list');if(W.cloud?.user?.id!==actor)return;
    const ownerView=source==='owner'&&r.owner,items=Array.isArray(r.items)?r.items:[];
-   const visible=ownerView?items.filter(item=>item.kind==='trainer'):items;
+   const visible=items.filter(item=>item.kind===(ownerView?'trainer':'client'));
    const list=visible.length?visible.map(item=>{
     const state=statusName(item),safeId=String(item.id||'');
     const revoke=state==='Ожидает принятия'&&/^[a-f0-9-]{36}$/.test(safeId)?'<button class="btn tiny" onclick="unvrslTelegramInviteRevoke(\''+safeId+'\''+(ownerView?",'owner'":'')+')">Отозвать</button>':'';
     return '<div class="setting"><div style="min-width:0;overflow-wrap:anywhere"><b>'+esc(item.kind==='trainer'?'Тренер':'Клиент')+(item.accepted_name?' · '+esc(item.accepted_name):'')+'</b><div class="muted small">'+esc(state)+' · '+esc(dateLabel(item.created_at))+'</div></div>'+revoke+'</div>';
    }).join(''):'<div class="muted small" style="padding:12px">Приглашений пока нет.</div>';
    const actions=ownerView?button('Пригласить тренера',"unvrslTelegramInviteIssue('trainer','owner')",true):
-    button('＋ Пригласить клиента',"unvrslTelegramInviteIssue('client')",true)+(r.owner?button('＋ Пригласить тренера',"unvrslTelegramInviteIssue('trainer')"):'');
-   sheet('<h2>'+(ownerView?'Приглашения тренерам':'Приглашения')+'</h2><p class="muted small">Одноразовые ссылки на мини-приложение. Действуют 7 дней.</p>'+actions+'<div class="section">ИСТОРИЯ</div><div class="settings-card">'+list+'</div>'+button('Назад',ownerView?'unvrslOwnerDashboard()':'settingsSheet()'));
+    button('Пригласить клиента',"unvrslTelegramInviteIssue('client')",true);
+   sheet('<h2>'+(ownerView?'Приглашения тренерам':'Приглашения клиентам')+'</h2><p class="muted small">Одноразовые ссылки на мини-приложение. Действуют 7 дней.</p>'+actions+'<div class="section">ИСТОРИЯ</div><div class="settings-card">'+list+'</div>'+button('Назад',ownerView?'unvrslOwnerDashboard()':'intakeClientActions()'));
   }catch(e){toast(e.message)}finally{busy=false}
  };
  W.unvrslTelegramInviteIssue=async function(kind,source){
