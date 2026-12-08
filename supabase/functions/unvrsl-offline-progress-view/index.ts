@@ -1,0 +1,38 @@
+import { createClient } from "npm:@supabase/supabase-js@2.49.4";
+const cors={"Access-Control-Allow-Origin":"https://butafutsiy.github.io","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Cache-Control":"no-store","Vary":"Origin"};
+const json=(body,status=200)=>Response.json(body,{status,headers:cors});
+const enc=new TextEncoder();
+const hex=b=>Array.from(new Uint8Array(b),n=>n.toString(16).padStart(2,"0")).join("");
+const eq=(a,b)=>{if(typeof a!=="string"||typeof b!=="string"||a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0};
+async function hmac(key,body){const k=await crypto.subtle.importKey("raw",typeof key==="string"?enc.encode(key):key,{name:"HMAC",hash:"SHA-256"},false,["sign"]);return crypto.subtle.sign("HMAC",k,enc.encode(body))}
+async function validate(raw,token,now=Math.floor(Date.now()/1000)){
+ if(typeof raw!=="string"||raw.length<20||raw.length>16384)return null;
+ const p=new URLSearchParams(raw);const keys=[...p.keys()];if(new Set(keys).size!==keys.length)return null;
+ const hash=p.get("hash"),stamp=Number(p.get("auth_date"));if(!hash||!/^[a-f0-9]{64}$/.test(hash)||!Number.isSafeInteger(stamp)||stamp>now+30||now-stamp>300)return null;
+ const check=[...p.entries()].filter(([k])=>k!=="hash").sort(([a],[b])=>a<b?-1:a>b?1:0).map(([k,v])=>k+"="+v).join("\n");
+ if(!eq(hex(await hmac(await hmac("WebAppData",token),check)),hash))return null;
+ let user;try{user=JSON.parse(p.get("user")||"null")}catch{return null}
+ if(!Number.isSafeInteger(user?.id)||user.id<=0||user.is_bot===true)return null;
+ return {telegram_id:user.id,hash,start_param:p.get('start_param'),expires_at:new Date((stamp+330)*1000).toISOString()};
+}
+const opts={auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}};
+async function handler(req,admin,bot){
+ if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
+ if(req.method!=="POST")return json({error:"method_not_allowed"},405);
+ try{
+ const b=await req.json();
+ if(!["read","activate","settings"].includes(b?.action))return json({error:"invalid_action"},400);
+ const proof=await validate(b.initData,bot);
+ if(!proof||proof.start_param!==b.launch)return json({error:"invalid_telegram_proof"},401);
+ if(b.action==="activate"&&b.consent!==true)return json({error:"consent_required"},400);
+ let hash=null,id=null;
+ if(/^ufp_[A-Za-z0-9_-]{43}$/.test(b.launch))hash=hex(await crypto.subtle.digest("SHA-256",enc.encode(b.launch.slice(4))));
+ else if(/^ufpv_[a-f0-9]{32}$/.test(b.launch)){const x=b.launch.slice(5);id=x.slice(0,8)+"-"+x.slice(8,12)+"-"+x.slice(12,16)+"-"+x.slice(16,20)+"-"+x.slice(20)}
+ else return json({error:"link_invalid"},404);
+ const result=await admin.rpc("unvrsl_offline_view_access",{p_hash:hash,p_id:id,p_tg:proof.telegram_id,p_action:b.action,p_notify:b.notify===true});
+ if(result.error)return json({error:"service_unavailable"},503);
+ if(!result.data)return json({error:"link_invalid"},404);
+ return json(result.data);
+ }catch{return json({error:"service_unavailable"},503)}
+}
+Deno.serve(req=>{const url=Deno.env.get("SUPABASE_URL"),key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),token=Deno.env.get("TELEGRAM_BOT_TOKEN");if(!url||!key||!token)return json({error:"configuration_required"},503);return handler(req,createClient(url,key,opts),token)});
