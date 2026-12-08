@@ -7,11 +7,8 @@ function coachInviteLink(token){const u=new URL(location.origin+location.pathnam
 async function trainerCreateClientInvite(){
   if(!cloud?.user)return cloudAccountSheet();
   if(typeof trainerIsTrainer==='function'&&!trainerIsTrainer())return toast('Доступно только тренеру');
-  const token=(crypto.randomUUID?.()||('c'+Date.now()+Math.random())).replaceAll('-','');
-  const r=await cloud.client.from('trainer_invites').insert({token,trainer_id:cloud.user.id,max_uses:1}).select().single();
-  if(r.error)return alert(r.error.message);
-  const link=coachInviteLink(token);
-  modal(`<div class="sheet-grabber"></div><h2>Пригласить клиента</h2><div class="muted">Отправь эту ссылку клиенту. Сначала он добавится к тебе, а программу ты назначишь ему уже из своего тренерского аккаунта.</div><div class="share-link">${esc(link)}</div><button class="btn primary full" onclick="trainerCopyLink('${encodeURIComponent(link)}')">Скопировать ссылку</button>${navigator.share?`<button class="btn full" style="margin-top:10px" onclick="navigator.share({title:'UNVRSL FIT · приглашение тренера',url:'${link}'})">Поделиться</button>`:''}`)
+  if(typeof window.unvrslTelegramInviteIssue!=='function')return toast('Обнови приложение');
+  return window.unvrslTelegramInviteIssue('client');
 }
 
 async function previewCoachInvite(){
