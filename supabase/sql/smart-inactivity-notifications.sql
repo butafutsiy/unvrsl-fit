@@ -53,9 +53,9 @@ with eligible as (
   ) h
   where (e.smart_inactivity_paused_until is null or e.local_now::date>e.smart_inactivity_paused_until)
     and (not p_window or (
-      e.local_now::time >= greatest(e.reminder_time,time '09:00')
+      e.local_now::time >= least(time '20:00',greatest(e.reminder_time,time '09:00'))
       and e.local_now::time < least(
-        greatest(e.reminder_time,time '09:00') + interval '1 hour',time '21:00')
+        least(time '20:00',greatest(e.reminder_time,time '09:00')) + interval '1 hour',time '21:00')
     ))
 ), due as (
   select a.*, case when a.gap_count>=3 then greatest(3,least(8,ceil(a.typical_gap)::int+1)) else 3 end as first_day,
