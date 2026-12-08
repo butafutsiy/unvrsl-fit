@@ -32,9 +32,9 @@ async function handler(req,admin,anon,token){
   const u=await admin.auth.getUser(jwt);if(u.error||!u.data?.user?.id)return json({error:"auth_required"},401);user=u.data.user;
  }
  const links=()=>admin.from("unvrsl_telegram_links");
- const columns="user_id,telegram_id,linked_at,notification_enabled,notify_programs,notify_workouts,reminder_days,reminder_time,reminder_tz";
+ const columns="user_id,telegram_id,linked_at,notification_enabled,notify_programs,notify_workouts,reminder_days,reminder_time,reminder_tz,smart_inactivity_enabled,smart_inactivity_since,smart_inactivity_tone,smart_inactivity_paused_until";
  const current=async id=>{const r=await links().select(columns).eq("user_id",id).maybeSingle();if(r.error)throw Error("lookup_failed");return r.data};
- const safe=l=>l?{linked:true,linked_at:l.linked_at,notification_enabled:l.notification_enabled,notify_programs:l.notify_programs,notify_workouts:l.notify_workouts,reminder_days:l.reminder_days,reminder_time:l.reminder_time,reminder_tz:l.reminder_tz}:{linked:false};
+ const safe=l=>l?{linked:true,linked_at:l.linked_at,notification_enabled:l.notification_enabled,notify_programs:l.notify_programs,notify_workouts:l.notify_workouts,reminder_days:l.reminder_days,reminder_time:l.reminder_time,reminder_tz:l.reminder_tz,smart_inactivity_enabled:l.smart_inactivity_enabled,smart_inactivity_tone:l.smart_inactivity_tone,smart_inactivity_paused_until:l.smart_inactivity_paused_until}:{linked:false};
  if(action==="status")return json(safe(await current(user.id)));
  if(action==="unlink"){
   const r=await links().delete().eq("user_id",user.id);if(r.error)throw Error("unlink_failed");
@@ -46,13 +46,18 @@ async function handler(req,admin,anon,token){
   const days=body.reminder_days,time=body.reminder_time,tz=body.reminder_tz;
   if(typeof body.notification_enabled!=="boolean"||typeof body.notify_programs!=="boolean"||typeof body.notify_workouts!=="boolean"||!Array.isArray(days)||days.length>7||days.some(d=>!Number.isInteger(d)||d<1||d>7)||typeof time!=="string"||!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(time)||typeof tz!=="string"||tz.length>80||!(/^[A-Za-z0-9_+/-]+$/.test(tz)))return json({error:"invalid_settings"},400);
   try{new Intl.DateTimeFormat("en",{timeZone:tz}).format()}catch{return json({error:"invalid_timezone"},400)}
-  const r=await links().update({notification_enabled:body.notification_enabled,notify_programs:body.notify_programs,notify_workouts:body.notify_workouts,reminder_days:[...new Set(days)],reminder_time:time,reminder_tz:tz}).eq("user_id",user.id).select(columns).single();
+  const smart=body.smart_inactivity_enabled===undefined?l.smart_inactivity_enabled:body.smart_inactivity_enabled;
+  const tone=body.smart_inactivity_tone===undefined?l.smart_inactivity_tone:body.smart_inactivity_tone;
+  const pause=body.smart_inactivity_paused_until===undefined?l.smart_inactivity_paused_until:body.smart_inactivity_paused_until;
+  if(typeof smart!=="boolean"||!["humor","neutral"].includes(tone)||(pause!==null&&(typeof pause!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(pause)||!Number.isFinite(Date.parse(pause))||new Date(pause).toISOString().slice(0,10)!==pause)))return json({error:"invalid_settings"},400);
+  const since=smart&&body.notification_enabled?(l.smart_inactivity_enabled&&l.notification_enabled&&l.smart_inactivity_since?l.smart_inactivity_since:new Date().toISOString()):null;
+  const r=await links().update({notification_enabled:body.notification_enabled,notify_programs:body.notify_programs,notify_workouts:body.notify_workouts,reminder_days:[...new Set(days)],reminder_time:time,reminder_tz:tz,smart_inactivity_enabled:smart,smart_inactivity_since:since,smart_inactivity_tone:tone,smart_inactivity_paused_until:pause}).eq("user_id",user.id).select(columns).single();
   if(r.error)throw Error("settings_failed");return json(safe(r.data));
  }
  if(action==="test"){
   const l=await current(user.id);if(!l?.notification_enabled)return json({error:"notifications_disabled"},409);
   const minute=Math.floor(Date.now()/60000);
-  const r=await admin.from("unvrsl_telegram_outbox").insert({recipient:user.id,event_key:"test:"+minute,kind:"reminder"});
+  const r=await admin.from("unvrsl_telegram_outbox").insert({recipient:user.id,event_key:(body.smart===true?"test:smart:":"test:")+minute,kind:"reminder"});
   if(r.error&&r.error.code!=="23505")throw Error("test_failed");return json({ok:true,queued:true});
  }
  const proof=await validate(body.initData,token);if(!proof)return json({error:"invalid_telegram_proof"},401);
