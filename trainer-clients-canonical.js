@@ -249,7 +249,7 @@
       }
       const showDetails=mode!=='attention'||inside.length>0;
       return `<article class="card clients-online-row clients-action-row tc-client-row" data-person-id="${E(id)}">
-        <button type="button" class="client-card" data-client-id="${E(id)}" onclick="trainerClientDetail(this.dataset.clientId)"><div class="uca-name-row">${W.UNVRSLClientAvatars?.badge(row.avatar_key,name)||''}<span><b>${E(name)}</b></span></div>${identity?'<div class="catalog-meta">'+E(identity)+'</div>':''}<div class="clients-row-status"><span class="clients-status${review?' needs-review':''}">${status}</span>${notice?'<span class="tc-client-event-count">Событий: '+notice+'</span>':''}</div><div class="catalog-meta">${detail}</div></button>
+        <button type="button" class="client-card" data-client-id="${E(id)}" onclick="trainerClientDetail(this.dataset.clientId)"><span class="uca-name-row">${W.UNVRSLClientAvatars?.badge(row.avatar_key,name)||''}<span class="uca-client-copy"><b>${E(name)}</b></span></span>${identity?'<div class="catalog-meta">'+E(identity)+'</div>':''}<div class="clients-row-status"><span class="clients-status${review?' needs-review':''}">${status}</span>${notice?'<span class="tc-client-event-count">Событий: '+notice+'</span>':''}</div><div class="catalog-meta">${detail}</div></button>
         ${clientActionsButton('online',id,name)}
         ${review?`<button type="button" class="btn clients-review-action" data-intake-id="${E(row.intake_id)}" onclick="unvrslTrainerIntakeOpen(this.dataset.intakeId)">Открыть анкету</button>`:''}
         ${preview?`<div class="tc-client-mode-preview">${preview}</div>`:''}
