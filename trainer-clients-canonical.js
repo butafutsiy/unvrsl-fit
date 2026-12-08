@@ -93,8 +93,8 @@
       <div class="tc-control-filters" role="group" aria-label="Фильтр событий">${filters.map(([k,label])=>`<button type="button" data-filter="${k}" aria-pressed="${control.filter===k}" class="${control.filter===k?'on':''}">${label} <small>${counts(k)}</small></button>`).join('')}</div>
       ${control.loading?'<p class="tc-control-note" role="status">Проверяю историю тренировок…</p>':''}
       ${control.failed?'<p class="tc-control-note" role="status">Часть данных не загрузилась. Список событий может быть неполным.</p>':''}
-      <div class="tc-control-list">${items.slice(0,12).map(e=>`<article class="tc-event"><button type="button" class="tc-event-main" data-open="${E(e.id)}"><span class="tc-event-dot p${e.priority}" aria-hidden="true"></span><span class="tc-event-copy"><strong>${E(e.name)}</strong><b>${E(e.title)}</b><small>${E(e.detail)}</small></span><span class="tc-event-arrow" aria-hidden="true">›</span></button><div class="tc-event-actions"><button type="button" data-snooze="${E(e.id)}">На завтра</button><button type="button" data-done="${E(e.id)}">Обработано</button></div></article>`).join('')||(!control.loading?'<p class="tc-control-note">'+(control.failed?'Нет доступных событий по этому фильтру.':'Нет открытых событий по этому фильтру.')+'</p>':'')}</div>
-      ${items.length>12?'<button type="button" class="tc-control-more">Показать ещё '+(items.length-12)+'</button>':''}
+      <div class="tc-control-list">${items.slice(0,5).map(e=>`<article class="tc-event"><button type="button" class="tc-event-main" data-open="${E(e.id)}"><span class="tc-event-dot p${e.priority}" aria-hidden="true"></span><span class="tc-event-copy"><strong>${E(e.name)}</strong><b>${E(e.title)}</b><small>${E(e.detail)}</small></span><span class="tc-event-arrow" aria-hidden="true">›</span></button><div class="tc-event-actions"><button type="button" data-snooze="${E(e.id)}">На завтра</button><button type="button" data-done="${E(e.id)}">Обработано</button></div></article>`).join('')||(!control.loading?'<p class="tc-control-note">'+(control.failed?'Нет доступных событий по этому фильтру.':'Нет открытых событий по этому фильтру.')+'</p>':'')}</div>
+      ${items.length>5?'<button type="button" class="tc-control-more">Показать ещё '+(items.length-5)+'</button>':''}
       ${suppressed?'<button type="button" class="tc-control-restore">Вернуть отложенные и обработанные · '+suppressed+'</button>':''}
       <p class="tc-control-foot">По записанным тренировкам и чек-инам. Отметки сохраняются на этом устройстве.</p>
     </section>`;
@@ -105,11 +105,12 @@
     }
     bind();
     root.querySelector('.tc-control-restore')?.addEventListener('click',()=>{if(control.owner!==W.cloud?.user?.id)return;if(writeControl(control.owner,{}))renderControl()});
-    root.querySelector('.tc-control-more')?.addEventListener('click',e=>{const list=root.querySelector('.tc-control-list');list.insertAdjacentHTML('beforeend',items.slice(12).map(x=>`<article class="tc-event"><button type="button" class="tc-event-main" data-open="${E(x.id)}"><span class="tc-event-dot p${x.priority}"></span><span class="tc-event-copy"><strong>${E(x.name)}</strong><b>${E(x.title)}</b><small>${E(x.detail)}</small></span><span class="tc-event-arrow">›</span></button><div class="tc-event-actions"><button type="button" data-snooze="${E(x.id)}">На завтра</button><button type="button" data-done="${E(x.id)}">Обработано</button></div></article>`).join(''));e.currentTarget.remove();bind()});
+    root.querySelector('.tc-control-more')?.addEventListener('click',e=>{const list=root.querySelector('.tc-control-list');list.insertAdjacentHTML('beforeend',items.slice(5).map(x=>`<article class="tc-event"><button type="button" class="tc-event-main" data-open="${E(x.id)}"><span class="tc-event-dot p${x.priority}"></span><span class="tc-event-copy"><strong>${E(x.name)}</strong><b>${E(x.title)}</b><small>${E(x.detail)}</small></span><span class="tc-event-arrow">›</span></button><div class="tc-event-actions"><button type="button" data-snooze="${E(x.id)}">На завтра</button><button type="button" data-done="${E(x.id)}">Обработано</button></div></article>`).join(''));e.currentTarget.remove();bind()});
   }
   async function loadControl(rows,c,owner,current){
     if(!W.UNVRSLTrainerControl||!current())return;
     if(control.owner!==owner){control.filter='all';control.events=[]}
+    const activeIds=new Set(rows.map(row=>row.client_id));control.events=control.events.filter(e=>activeIds.has(e.clientId));
     Object.assign(control,{owner,loading:true,failed:0,ready:false});renderControl();
     const events=[],today=controlToday();let next=0,failed=0;
     async function worker(){
