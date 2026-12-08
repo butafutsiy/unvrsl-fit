@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
@@ -70,6 +71,22 @@ jobs:
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
           path: dist
+      - name: Wait for uploaded Pages artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_NAME: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          for attempt in $(seq 1 24); do
+            if gh api --method GET "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" -f name="$ARTIFACT_NAME" -F per_page=100 \
+              | jq -e --arg name "$ARTIFACT_NAME" 'any(.artifacts[]; .expired == false and .name == $name)' >/dev/null; then
+              echo "Pages artifact is visible: $ARTIFACT_NAME"
+              exit 0
+            fi
+            echo "Waiting for Pages artifact metadata ($attempt/24)"
+            sleep 5
+          done
+          echo '::error::Uploaded Pages artifact was not visible through GitHub API.'
+          exit 1
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
