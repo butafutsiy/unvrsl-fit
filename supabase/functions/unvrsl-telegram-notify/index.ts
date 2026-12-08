@@ -553,6 +553,40 @@ function achievementMessage(info,tone,recipient,key){
  const ending=info.name||tone==="neutral"?"": "\n\n"+achievementJokes[hash(key+"|"+recipient)%achievementJokes.length];
  return heading+"\n\n"+lines.join("\n\n")+note+ending;
 }
+const offlinePhrases={
+ record:["Новый личный рекорд! Отличная работа.","Есть чем гордиться: твой результат стал лучше.","Новый максимум в журнале. Так держать!","Вот это результат! Тренер зафиксировал новый рекорд.","Сегодня есть повод порадоваться. Новый личный рекорд!","Ещё один шаг вперёд. Твой рекорд обновлён.","Отличная новость: в журнале новый лучший результат.","Ты превзошёл свой прежний результат. Поздравляю!","Прогресс в цифрах. Новый рекорд уже в твоём профиле.","Железо сегодня не осталось без внимания. Новый рекорд!","Результат вырос. Хорошая работа!","Новый рекорд сохранён. Вот ради таких записей и нужен журнал."],
+ strength:["Тренер добавил твой силовой результат.","Ещё один подход в твоей истории. Результат сохранён.","Твой журнал пополнился новой записью.","Хорошая работа! Тренер записал твой результат.","Свежий результат уже в личном кабинете.","Новая запись в силовых. Продолжай в своём темпе.","Сохранил результат. Теперь есть с чем сравнить следующую тренировку.","Тренер обновил твои силовые показатели."],
+ weight:["Тренер внёс новую запись веса.","Новая точка на графике веса уже в кабинете.","Вес обновлён. Теперь в истории на одну запись больше.","Свежие данные о весе сохранены.","Тренер обновил твой вес. Загляни в динамику.","Новая запись веса уже в твоём профиле."],
+ measurement:["Тренер обновил твои замеры.","Свежие замеры уже в кабинете.","Добавлена новая запись измерений тела.","Тренер внёс новые данные. Можно посмотреть динамику.","История замеров пополнилась.","Твои замеры сохранены в личном кабинете."]
+};
+const offlineNumber=v=>v==null||v===""?null:Number.isFinite(Number(v))&&Number(v)>0?Number(v):null;
+function offlineRecord(e,history){
+ if(!e||e.is_deload!==false||!e.exercise_key||!e.measured_at||!e.created_at)return [];
+ const w=offlineNumber(e.weight_kg),r=offlineNumber(e.reps),estimate=offlineNumber(e.e1rm);
+ if(!w||!r||!Number.isInteger(r)||r>30)return [];
+ // Never call a historical insertion a current PR if newer workout dates already exist.
+ const prior=history.filter(x=>x.id!==e.id&&x.exercise_key===e.exercise_key&&x.is_deload===false&&x.created_at&&(x.created_at<e.created_at||x.created_at===e.created_at&&String(x.id)<String(e.id)));
+ if(prior.some(x=>x.measured_at>e.measured_at))return [];
+ const comparable=prior.filter(x=>x.measured_at&&x.measured_at<=e.measured_at&&offlineNumber(x.weight_kg)&&Number.isInteger(offlineNumber(x.reps))&&Number(x.reps)<=30);
+ if(!comparable.length)return [];
+ const max=(rows,key)=>{const a=rows.map(x=>offlineNumber(x[key])).filter(x=>x!=null);return a.length?Math.max(...a):null};
+ const result=[],add=(kind,title,from,to,unit)=>{if(from!=null&&to!=null&&to>from+1e-6)result.push({kind,title,from,to,unit})};
+ if(r===1)add("single","Лучший одиночный подход",max(comparable.filter(x=>Number(x.reps)===1),"weight_kg"),w,"кг");
+ if(!result.length)add("weight","Максимальный рабочий вес",max(comparable,"weight_kg"),w,"кг");
+ add("reps","Повторения с этим весом",max(comparable.filter(x=>Math.abs(Number(x.weight_kg)-w)<1e-6),"reps"),r,"повт.");
+ add("estimate","Расчётный 1ПМ",max(comparable,"e1rm"),estimate,"кг");
+ return result;
+}
+async function offlineRecordDetails(admin,l,e){
+ if(e.is_deload!==false||!e.exercise_key)return [];
+ const history=[];
+ for(let offset=0;offset<5000;offset+=500){
+  const res=await admin.from("offline_client_strengths").select("id,exercise_key,weight_kg,reps,e1rm,measured_at,created_at,is_deload").eq("trainer_id",l.trainer_id).eq("offline_client_id",l.offline_client_id).eq("exercise_key",e.exercise_key).eq("is_deload",false).lte("created_at",e.created_at).order("created_at",{ascending:true}).order("id",{ascending:true}).range(offset,offset+499);
+  if(res.error)return [];
+  history.push(...(res.data||[]));if((res.data||[]).length<500)return offlineRecord(e,history);
+ }
+ return []; // no record claims when history exceeds the bounded scan
+}
 async function offlineProgressDispatch(admin,token,request){
  const out=()=>admin.from("offline_progress_view_outbox"),now=()=>new Date().toISOString();
  const pending=await out().select("id,link_id,entry_id,kind,telegram_id").eq("status","pending").order("created_at",{ascending:true}).limit(12);
@@ -574,11 +608,16 @@ async function offlineProgressDispatch(admin,token,request){
    if(recent.error)throw Error("rate_limit_query_failed");
    if((recent.count||0)>=4){await out().update({status:"pending",finished_at:null}).eq("id",row.id).eq("status","claimed");continue}
    const strength=row.kind==="strength";
-   const entry=await admin.from(strength?"offline_client_strengths":"offline_client_measurements").select(strength?"exercise_name,weight_kg,reps,e1rm,measured_at,entry_source":"weight_kg,measurements,measure_date,entry_source").eq("id",row.entry_id).eq("offline_client_id",l.offline_client_id).eq("trainer_id",l.trainer_id).maybeSingle();
+   const entry=await admin.from(strength?"offline_client_strengths":"offline_client_measurements").select(strength?"id,exercise_key,exercise_name,weight_kg,reps,e1rm,measured_at,created_at,is_deload,entry_source":"weight_kg,measurements,measure_date,entry_source").eq("id",row.entry_id).eq("offline_client_id",l.offline_client_id).eq("trainer_id",l.trainer_id).maybeSingle();
    if(entry.error)throw Error("entry_query_failed");
    const e=entry.data;if(!e||e.entry_source!=="trainer"){await finish("skipped");skipped++;continue}
    const date=String(strength?e.measured_at:e.measure_date).split("-").reverse().join(".");
-   let message=strength?"Тренер записал твой силовой результат.\n\n"+cleanText(e.exercise_name,100)+"\n"+num(e.weight_kg)+" кг × "+num(e.reps)+(e.e1rm>0?"\nРасчётный 1ПМ: "+num(e.e1rm)+" кг":""):"Тренер обновил твои замеры.\n\n"+(e.weight_kg>0?"Вес: "+num(e.weight_kg)+" кг\n":"")+Object.entries({chest:"Грудь",waist:"Талия",abdomen:"Живот",hips:"Ягодицы",thigh:"Бедро",arm:"Рука",calf:"Икра"}).filter(([k])=>Number(e.measurements?.[k])>0).map(([k,label])=>label+": "+num(e.measurements[k])+" см").join("\n");
+   let records=[];if(strength){try{records=await offlineRecordDetails(admin,l,e)}catch{records=[]}}
+   const hasMeasures=!strength&&Object.values(e.measurements||{}).some(v=>offlineNumber(v)!=null);
+   const phraseKey=strength?(records.length?"record":"strength"):hasMeasures?"measurement":"weight";
+   const pool=offlinePhrases[phraseKey],heading=pool[hash(row.id+"|"+row.telegram_id)%pool.length];
+   const changes=records.map(x=>x.title+": "+num(x.from)+" → "+num(x.to)+" "+x.unit);
+   let message=strength?heading+"\n\n"+cleanText(e.exercise_name,100)+"\n"+num(e.weight_kg)+" кг × "+num(e.reps)+(e.is_deload?"\nРазгрузочный подход":!records.some(x=>x.kind==="estimate")&&e.e1rm>0?"\nРасчётный 1ПМ: "+num(e.e1rm)+" кг":"")+(changes.length?"\n\n"+changes.join("\n"):""):heading+"\n\n"+(e.weight_kg>0?"Вес: "+num(e.weight_kg)+" кг\n":"")+Object.entries({chest:"Грудь",waist:"Талия",abdomen:"Живот",hips:"Ягодицы",thigh:"Бедро",arm:"Рука",calf:"Икра"}).filter(([k])=>Number(e.measurements?.[k])>0).map(([k,label])=>label+": "+num(e.measurements[k])+" см").join("\n");
    message=message.trim()+"\n\nДата записи: "+date;
    const launch="ufpv_"+l.id.replace(/-/g,"");
    const response=await request("https://api.telegram.org/bot"+token+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:l.telegram_id,text:message,reply_markup:{inline_keyboard:[[{text:"Мой прогресс",url:"https://t.me/unvrsl_fit_bot?startapp="+launch}]]}}),signal:AbortSignal.timeout(4500)});
