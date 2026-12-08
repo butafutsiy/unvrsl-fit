@@ -338,7 +338,10 @@
       .np600-base{margin-top:13px}
       .np600-goal-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:5px;border-radius:15px;background:var(--panel2);margin-top:15px}
       .np600-tab{padding:11px 3px;font-size:12px;font-weight:700;border-radius:11px}
-      .np600-tab[aria-pressed=true]{background:var(--accent);color:#fff}
+      .np600-tab[aria-pressed=true]{background:var(--action,var(--accent));color:var(--action-text,var(--accent-ink))}
+      html body #sheet .np612-form .np600-tab{min-width:0;min-height:44px;white-space:normal;line-height:1.2;color:var(--text)!important;background:transparent!important;border:1px solid transparent;box-shadow:none}
+      html body #sheet .np612-form .np600-tab[aria-pressed="true"]{background:var(--action,var(--accent))!important;color:var(--action-text,var(--accent-ink))!important;border-color:var(--line)}
+      html body #sheet .np612-form .np600-tab:focus-visible{outline:2px solid var(--text);outline-offset:2px}
       .np600-calorie{display:flex;flex-direction:column;gap:3px;margin:15px 0 12px}
       .np600-calorie small{font-size:10px;color:var(--muted);font-weight:700}
       .np600-calorie strong{font-size:28px;line-height:1.2;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
