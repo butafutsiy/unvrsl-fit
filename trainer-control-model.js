@@ -113,5 +113,16 @@
      return order||name(a,b);
    });
  }
- return {build,threshold,elapsed,visible,stats,feed,dateOffset,clientViews,sortClients,sorts};
+ function weeklyReport(view,today){
+   const s=view?.stats;if(!s||!s.coverage||s.countCurrent==null||s.countPrevious==null||s.setsCurrent==null||s.setsPrevious==null)return null;
+   const start=dateOffset(today,-6);
+   const fmt=v=>String(v).replace('.',',');
+   const lines=['UNVRSL FIT · Итоги за 7 дней',start+' – '+today,'','Клиент: '+view.name,'Тренировки: '+s.countCurrent+' (ранее '+s.countPrevious+')','Подходы: '+s.setsCurrent+' (ранее '+s.setsPrevious+')'];
+   if(s.rpe!=null)lines.push('Средний RPE: '+fmt(s.rpe));
+   if(s.recoveryScore!=null&&s.recoveryAge!=null&&s.recoveryAge<7)lines.push('Последний чек-ин: '+s.recoveryScore+'%');
+   const records=(view.records||[]).filter(x=>Number.isFinite(day(x.date))&&elapsed(today,x.date)<=6&&day(x.date)<=day(today));
+   if(records.length){lines.push('','Лучшие результаты за неделю:');for(const r of records.slice(0,5))lines.push('• '+r.name+' · '+r.label);}
+   lines.push('','Данные по сохранённым тренировкам.');return lines.join('\n');
+ }
+ return {build,threshold,elapsed,visible,stats,feed,dateOffset,clientViews,sortClients,sorts,weeklyReport};
 });

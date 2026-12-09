@@ -53,7 +53,7 @@
     return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-01`
   }
   function finance(kind){
-    const from=periodStart(kind),rows=cache.events.filter(row=>row.event_type==='completed'&&row.session_date>=from);
+    const from=periodStart(kind),rows=cache.events.filter(row=>row.event_type==='completed'&&row.session_date>=from&&row.session_date<=localDate(new Date()));
     return{count:rows.length,cents:rows.reduce((sum,row)=>sum+Number(row.revenue_cents||0),0)}
   }
 
@@ -121,7 +121,7 @@
 
   function metricsHtml(){
     const today=finance('today'),week=finance('week'),month=finance('month');
-    return `<section class="offline-finance"><article><span>Сегодня</span><b>${today.count} зан.</b><small>${money(today.cents)}</small></article><article><span>Неделя</span><b>${week.count} зан.</b><small>${money(week.cents)}</small></article><article><span>Месяц</span><b>${month.count} зан.</b><small>${money(month.cents)}</small></article></section>`
+    return `<div class="muted small" style="margin:10px 2px 0">Начислено за проведённые занятия</div><section class="offline-finance"><article><span>Сегодня</span><b>${today.count} зан.</b><small>${money(today.cents)}</small></article><article><span>Неделя</span><b>${week.count} зан.</b><small>${money(week.cents)}</small></article><article><span>Месяц</span><b>${month.count} зан.</b><small>${money(month.cents)}</small></article></section>`
   }
 
   function clientCard(client){
@@ -139,8 +139,16 @@
     return rows.map(clientCard).join('')||'<div class="card muted" role="status">Клиенты по запросу и фильтру не найдены.</div>';
   }
 
+  function trainerBriefHtml(){
+    const todayRows=occurrenceRows(weekday(new Date())).filter(r=>r.client&&r.status!=='moved-away');
+    const pending=todayRows.filter(r=>r.status!=='skipped'&&!eventForOccurrence(r.slot.id,r.originalDate));
+    const done=todayRows.filter(r=>eventForOccurrence(r.slot.id,r.originalDate));
+    const low=cache.clients.filter(c=>c.sessions_remaining!=null&&Number(c.sessions_remaining)<=2).sort((a,b)=>Number(a.sessions_remaining)-Number(b.sessions_remaining)||String(a.display_name).localeCompare(String(b.display_name),'ru'));
+    const metric=(label,value)=>'<div style="min-width:0;background:var(--panel2);border-radius:12px;padding:10px"><small class="muted">'+label+'</small><b style="display:block;font-size:21px;margin-top:3px">'+value+'</b></div>';
+    return '<section class="card" style="padding:13px;border-color:var(--line);background:var(--panel)"><div class="row between"><b>Сегодня · офлайн</b><button type="button" class="btn tiny" data-brief-today>Расписание ›</button></div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0">'+metric('Запланировано',todayRows.length)+metric('Проведено',done.length)+metric('Ожидают',pending.length)+'</div><div class="row between"><b>Абонементы ≤ 2</b><span class="muted small">'+low.length+'</span></div>'+(low.length?low.slice(0,4).map(c=>'<button type="button" data-brief-client="'+E(c.id)+'" style="display:flex;justify-content:space-between;gap:8px;width:100%;padding:10px 0;text-align:left;border-bottom:1px solid var(--line);overflow-wrap:anywhere"><span>'+E(c.display_name)+'</span><b>'+E(c.sessions_remaining)+' ›</b></button>').join('')+'<button type="button" class="btn full" data-brief-low style="margin-top:8px">Показать все · '+low.length+'</button>':'<p class="muted small">Нет клиентов с малым остатком.</p>')+'</section>';
+  }
   function renderOfflinePane(root){
-    root.innerHTML=`${scheduleHtml()}${metricsHtml()}
+    root.innerHTML=`${trainerBriefHtml()}${scheduleHtml()}${metricsHtml()}
       <div class="section">ОФЛАЙН-КЛИЕНТЫ</div>
       ${cache.clients.length?`<div class="clients-search"><input type="search" aria-label="Поиск офлайн-клиентов" placeholder="Имя клиента" value="${E(clientSearch)}" autocomplete="off"></div>
       <div class="clients-tools offline-list-filters">
@@ -150,6 +158,11 @@
       <div id="offlineClientList">${clientListHtml()}</div>`;
     const list=root.querySelector('#offlineClientList');
     const update=()=>{list.innerHTML=clientListHtml()};
+    const owner=listOwner;
+    const current=()=>owner===W.cloud?.user?.id&&root.isConnected;
+    root.querySelector('[data-brief-today]')?.addEventListener('click',()=>{if(!current())return;W.offlineSelectWeekdayV390(weekday(new Date()));root.querySelector('.offline-schedule-card')?.scrollIntoView?.({block:'start',behavior:'smooth'})});
+    root.querySelectorAll('[data-brief-client]').forEach(b=>b.onclick=()=>{if(current())W.offlineClientDetail?.(b.dataset.briefClient)});
+    root.querySelector('[data-brief-low]')?.addEventListener('click',()=>{if(!current())return;lowBalanceOnly=true;sortBalance=true;clientSearch='';const input=root.querySelector('input[type="search"]');if(input)input.value='';root.querySelector('[data-balance-filter]')?.setAttribute('aria-pressed','true');root.querySelector('[data-balance-sort]')?.setAttribute('aria-pressed','true');update();list.scrollIntoView?.({block:'start',behavior:'smooth'})});
     root.querySelector('input[type="search"]')?.addEventListener('input',event=>{clientSearch=event.target.value;update()});
     root.querySelector('[data-balance-filter]')?.addEventListener('click',event=>{
       lowBalanceOnly=!lowBalanceOnly;event.currentTarget.setAttribute('aria-pressed',String(lowBalanceOnly));update();
