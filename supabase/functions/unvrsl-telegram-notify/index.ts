@@ -780,7 +780,9 @@ async function offlinePilotDispatch(admin,token,request){
     message=(today?"Сегодня тренировка в ":"Тренировка "+dateFormat.format(new Date(row.session_start))+" в ")+when+"."+(current?.tone==="neutral"?"":today?"\n\n"+choose("before"):"\n\nГантели уже внесли встречу в свой календарь.");
    }else if(row.kind==="after"){
     const day=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Irkutsk",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(row.session_start));
-    const e=await admin.from("offline_session_events").select("id").eq("trainer_id",l.trainer_id).eq("offline_client_id",l.offline_client_id).eq("event_type","completed").eq("session_date",day).limit(1);
+    let eventQuery=admin.from("offline_session_events").select("id").eq("trainer_id",l.trainer_id).eq("offline_client_id",l.offline_client_id).eq("event_type","completed").eq("session_date",day);
+    if(row.source==="schedule"){const time=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Irkutsk",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date(row.session_start));eventQuery=eventQuery.eq("scheduled_time",time)}
+    const e=await eventQuery.limit(1);
     if(e.error)throw Error("pilot_attendance_query_failed");
     message=current?.tone==="neutral"?(e.data?.length?"Тренировка отмечена. Хорошего восстановления!":"Как прошло занятие? Если оно состоялось, можешь добавить результаты."):choose(e.data?.length?"afterConfirmed":"afterUnconfirmed");
    }else if(row.kind==="inactivity"&&current){
