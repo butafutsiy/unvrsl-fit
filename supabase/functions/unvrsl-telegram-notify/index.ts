@@ -745,14 +745,23 @@ const offlinePilotPhrases={
 };
 async function offlinePilotDispatch(admin,token,request){
  const out=()=>admin.from("offline_notification_pilot"),now=new Date(),iso=now.toISOString(),stats={sent:0,skipped:0,failed:0};
- const pending=await out().select("id,link_id,telegram_id,kind,due_at,expires_at,session_start").eq("status","pending").lte("due_at",iso).order("due_at",{ascending:true}).limit(5);
+ const due=await admin.rpc("offline_notification_due_v705",{p_now:iso});
+ const candidateKey=x=>[x.link_id,x.kind,Date.parse(x.due_at),x.session_start?Date.parse(x.session_start):0,String(x.telegram_id)].join("|");
+ const live=new Map((due.data||[]).map(x=>[candidateKey(x),x]));
+ if(!due.error&&due.data?.length){
+  const enqueue=await out().upsert(due.data.map(({tone,...x})=>({...x,source:"schedule"})),{onConflict:"link_id,kind,due_at",ignoreDuplicates:true});
+  if(enqueue.error)console.warn("offline_schedule_enqueue_failed",enqueue.error.code);
+ }
+ const pending=await out().select("id,link_id,telegram_id,kind,due_at,expires_at,session_start,source,reason").eq("status","pending").lte("due_at",iso).order("due_at",{ascending:true}).limit(5);
  if(pending.error)return {...stats,failed:1};
  for(const row of pending.data||[]){
+  if(row.source==="schedule"&&due.error)continue;
+  const current=row.source==="schedule"?live.get(candidateKey(row)):null;
   const claim=await out().update({status:"claimed",finished_at:iso}).eq("id",row.id).eq("status","pending").select("id").maybeSingle();
   if(claim.error||!claim.data)continue;
   const finish=async status=>{await out().update({status,finished_at:new Date().toISOString()}).eq("id",row.id).eq("status","claimed");stats[status]++};
   try{
-   if(Date.parse(row.expires_at)<=Date.now()){await finish("skipped");continue}
+   if(Date.parse(row.expires_at)<=Date.now()||(row.source==="schedule"&&!current)){await finish("skipped");continue}
    const r=await admin.from("offline_progress_view_links").select("id,trainer_id,offline_client_id,telegram_id,notify_enabled,revoked_at,expires_at").eq("id",row.link_id).maybeSingle(),l=r.data;
    if(r.error)throw Error("pilot_link_query_failed");
    if(!l||l.revoked_at||!l.notify_enabled||String(l.telegram_id)!==String(row.telegram_id)||(l.expires_at!=="infinity"&&!(Date.parse(l.expires_at)>Date.now()))){await finish("skipped");continue}
@@ -766,12 +775,19 @@ async function offlinePilotDispatch(admin,token,request){
     const when=new Intl.DateTimeFormat("ru-RU",{timeZone:"Asia/Irkutsk",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(row.session_start));
     const remaining=Math.ceil((Date.parse(row.session_start)-Date.now())/60000);
     if(remaining<=0){await finish("skipped");continue}
-    message="Сегодня тренировка в "+when+".\n\n"+choose("before");
+    const dateFormat=new Intl.DateTimeFormat("ru-RU",{timeZone:"Asia/Irkutsk",day:"2-digit",month:"2-digit"});
+    const today=dateFormat.format(now)===dateFormat.format(new Date(row.session_start));
+    message=(today?"Сегодня тренировка в ":"Тренировка "+dateFormat.format(new Date(row.session_start))+" в ")+when+"."+(current?.tone==="neutral"?"":today?"\n\n"+choose("before"):"\n\nГантели уже внесли встречу в свой календарь.");
    }else if(row.kind==="after"){
     const day=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Irkutsk",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(row.session_start));
     const e=await admin.from("offline_session_events").select("id").eq("trainer_id",l.trainer_id).eq("offline_client_id",l.offline_client_id).eq("event_type","completed").eq("session_date",day).limit(1);
     if(e.error)throw Error("pilot_attendance_query_failed");
-    message=choose(e.data?.length?"afterConfirmed":"afterUnconfirmed");
+    message=current?.tone==="neutral"?(e.data?.length?"Тренировка отмечена. Хорошего восстановления!":"Как прошло занятие? Если оно состоялось, можешь добавить результаты."):choose(e.data?.length?"afterConfirmed":"afterUnconfirmed");
+   }else if(row.kind==="inactivity"&&current){
+    const reason=current.reason;
+    const prefix=reason==="both"?"Давно нет отметок о тренировках и новых результатов.":reason==="training"?"Давно нет отметок о проведённых тренировках.":"Давно нет новых замеров или силовых результатов.";
+    const jokes=["Журнал подал заявку в шоу «Жди меня».","В отделе статистики пока тихо. Даже чай успел остыть.","Я проверил журнал. Потом ещё раз. Вдруг пропустил сюжетный поворот.","Графики взяли творческий отпуск. Свежие записи приветствуются.","Тренировки могли быть. Я же бот, а не свидетель.","У журнала режим ожидания. Если есть новости, он на месте.","Статистика ждёт следующую серию. Без спешки.","Гантели молчат. Журнал тоже. Вот и весь выпуск новостей."];
+    message=prefix+(current.tone==="neutral"?" Если есть свежие данные, добавь их, когда удобно.":"\n\n"+jokes[(hash(row.link_id)+(earlier.count||0))%jokes.length]);
    }else if(row.kind==="inactivity"){
     const since=new Date(Date.now()-7*86400000).toISOString();
     const [m,s]=await Promise.all([
@@ -828,6 +844,7 @@ async function dispatch(req,admin,token,request=fetch){
    let message=completionTest||row.kind==="workout_self"?completionMessage(row.event_key,l.smart_inactivity_tone,row.recipient):smartTest?preview:test?messages.test:row.kind==="inactivity"?smartMessage(row.event_key,l.smart_inactivity_tone,row.recipient):messages[row.kind];if(!test&&(row.kind==="workout_self"||row.kind==="workout")){
     try{const achievements=await achievementDetails(admin,row,strengthCache);message=achievementMessage(achievements,l.smart_inactivity_tone,row.recipient,row.event_key)||message}catch{console.warn("strength_summary_unavailable")}
    }
+   if(row.kind==="reminder"&&!test&&l.smart_inactivity_tone!=="neutral"){const pool=offlinePilotPhrases.before;message=messages.reminder+"\n\n"+pool[hash(row.event_key+"|"+row.recipient)%pool.length]}
    if(!message){await finish("skipped");skipped++;continue}
    const response=await request("https://api.telegram.org/bot"+token+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:l.telegram_id,text:message,reply_markup:{inline_keyboard:[[{text:(smartTest||completionTest||row.kind==="inactivity"||row.kind==="workout_self")?"Открыть тренировочный журнал":"Открыть UNVRSL FIT",web_app:{url:app}}]]}}),signal:AbortSignal.timeout(4500)});
    const result=await response.json();
