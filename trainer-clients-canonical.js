@@ -16,6 +16,7 @@
   const daysAgo=value=>value?Math.floor((Date.now()-Date.parse(`${String(value).slice(0,10)}T12:00:00`))/86400000):999;
   const checkinScore=row=>{
     if(!row)return null;
+    if(typeof W.UNVRSLCheckinScore==='function')return W.UNVRSLCheckinScore(row);
     const [sleep,energy,stress,soreness,appetite]=['sleep','energy','stress','soreness','appetite'].map(k=>Number(row[k]));
     if(![sleep,energy,stress,soreness,appetite].every(x=>Number.isInteger(x)&&x>=1&&x<=5))return null;
     return Math.max(0,Math.min(100,Math.round((sleep+energy+(6-stress)+(6-soreness)+appetite)/25*100)));
@@ -34,7 +35,7 @@
         <button type="button" id="clientsOnlineTab" class="on" data-tab="online" role="tab" aria-selected="true" aria-controls="onlineClientsPane" onclick="offlineSwitchTab('online')">Онлайн</button>
         <button type="button" id="clientsOfflineTab" data-tab="offline" role="tab" aria-selected="false" aria-controls="offlineClientsPane" tabindex="-1" onclick="offlineSwitchTab('offline')">Офлайн</button>
       </div>
-      <div id="unvrslOwnerPanel"></div>
+      <div id="unvrslOwnerPanel"></div><button type="button" class="btn full" style="margin:8px 0" onclick="UNVRSLFeedback.openTrainer('all',null)">Обратная связь · все клиенты</button>
       <div class="clients-tools">
         <button type="button" class="btn" id="clientsInviteHistory" onclick="unvrslTelegramInviteMenu('clients')">Приглашения</button>
         <button type="button" class="btn" onclick="unvrslOpenClientArchive()">Архив клиентов</button>
@@ -172,7 +173,7 @@
         const row=rows[next++],id=row.client_id;
         const results=await Promise.allSettled([
           c.client.from('workouts').select('id,user_id,external_id,plan_id,workout_date,avg_rpe,completed_sets,total_sets,payload').eq('user_id',id).gt('completed_sets',0).lte('workout_date',today).order('workout_date',{ascending:false}).order('id',{ascending:false}).limit(181),
-          c.client.from('checkins').select('id,user_id,checkin_date,sleep,energy,stress,soreness,appetite').eq('user_id',id).lte('checkin_date',today).order('checkin_date',{ascending:false}).limit(20),
+          c.client.from('checkins').select('id,user_id,checkin_date,sleep,energy,stress,soreness,appetite,recovery,mood,motivation').eq('user_id',id).lte('checkin_date',today).order('checkin_date',{ascending:false}).limit(20),
           c.client.from('body_measurements').select('measure_date').eq('user_id',id).lte('measure_date',today).order('measure_date',{ascending:false}).limit(1),
           c.client.from('plan_assignments').select('plan_id,assigned_at').eq('trainer_id',owner).eq('client_id',id).eq('status','active').limit(2)
         ]);

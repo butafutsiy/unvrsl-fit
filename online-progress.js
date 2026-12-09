@@ -35,45 +35,7 @@
     return{value};
   }
 
-  const baseOpen=window.openWeeklyCheckin;
-  if(typeof baseOpen==='function'){
-    window.openWeeklyCheckin=async function(){
-      await baseOpen.apply(this,arguments);
-      const sheet=document.getElementById('sheet');if(!sheet||sheet.querySelector('.online-measure-block'))return;
-      let last=null;try{if(typeof loadMyCheckin==='function')last=await loadMyCheckin(true)}catch(e){}
-      const today=typeof checkinToday==='function'?checkinToday():new Date().toISOString().slice(0,10);
-      const same=last&&last.checkin_date===today;
-      const current=same&&last.measurements?last.measurements:{};
-      const fields=MEASURES.map(([key,label])=>{
-        const previous=num(last&&last.measurements?last.measurements[key]:null);
-        const placeholder=!same&&previous?'Последний: '+fmt(previous):'—';
-        const value=current[key]!=null?current[key]:'';
-        return '<div class="field"><label>'+label+', см</label><input id="ciM_'+key+'" type="number" inputmode="decimal" step="0.1" value="'+value+'" placeholder="'+placeholder+'"></div>';
-      }).join('');
-      const block=document.createElement('div');block.className='online-measure-block';
-      block.innerHTML='<div class="section">ЗАМЕРЫ ТЕЛА</div><div class="muted small">Необязательно. Клиент заполняет сам раз в неделю в одинаковых условиях.</div><div class="online-measure-grid">'+fields+'</div>';
-      const note=document.getElementById('ciNote');
-      const anchor=note?note.closest('.field'):sheet.querySelector('.btn.primary');
-      if(anchor)anchor.before(block);else sheet.appendChild(block);
-    };
-    try{openWeeklyCheckin=window.openWeeklyCheckin}catch(e){}
-  }
-
-  const baseSave=window.saveWeeklyCheckin;
-  if(typeof baseSave==='function'){
-    window.saveWeeklyCheckin=async function(){
-      const read=readMeasurements();if(read.error)return toast(read.error);
-      const measurements=read.value||{};
-      await baseSave.apply(this,arguments);
-      if(!cloud||!cloud.user||!cloud.client)return;
-      const date=typeof checkinToday==='function'?checkinToday():new Date().toISOString().slice(0,10);
-      const r=await cloud.client.from('checkins').update({measurements,updated_at:new Date().toISOString()}).eq('user_id',cloud.user.id).eq('checkin_date',date);
-      if(r.error){console.warn('online measurements',r.error);return}
-      try{if(typeof loadMyCheckin==='function')await loadMyCheckin(true)}catch(e){}
-    };
-    try{saveWeeklyCheckin=window.saveWeeklyCheckin}catch(e){}
-  }
-
+  // Check-in form and measurements now save together in checkin.js.
   function spark(points){
     if(!points||!points.length)return'';
     const a=points.slice(-12),W=260,H=42,L=2,R=2,T=4,B=4;

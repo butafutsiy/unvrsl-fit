@@ -19,6 +19,16 @@
     .rq227-actions{margin-top:16px}.rq227-start{min-height:54px;font-size:18px!important;border-radius:18px!important}.rq227-start:disabled{opacity:.45}.rq227-plan{min-height:52px;margin-top:10px!important;font-size:17px!important;border-radius:18px!important;background:#303034!important}.rq227-note{color:#777;font-size:11px;line-height:1.4;margin:10px 3px 0}
     @media(max-width:520px){.rq227{padding:0 0 2px}.rq227 .sheet-grabber{margin-bottom:8px}.rq227 h2{font-size:26px!important;margin:0 0 5px!important}.rq227-sub{font-size:14px;margin-bottom:13px}.rq227-rows{gap:10px}.rq227-row{grid-template-columns:110px minmax(0,1fr);gap:7px}.rq227-label{font-size:13.5px;letter-spacing:-.35px;white-space:nowrap}.rq227-scale{gap:5px}.rq227-score{height:41px;border-radius:13px;font-size:15px}.rq227-scale-ends{font-size:9px;margin-top:3px}.rq227-result{margin:13px 0 11px;padding:12px 13px;border-radius:17px;gap:8px}.rq227-result b{font-size:15px}.rq227-result span{font-size:12px;margin-top:3px}.rq227-badge{min-width:52px;padding:8px 9px;font-size:14px}.rq227-manual-title{font-size:12px;margin:2px 2px 7px}.rq227-manual{grid-template-columns:repeat(5,1fr);gap:6px}.rq227-manual button{min-height:39px;border-radius:12px;font-size:12px;padding:6px 2px}.rq227-actions{margin-top:12px}.rq227-start{min-height:47px;font-size:16px!important;border-radius:15px!important}.rq227-plan{min-height:45px;margin-top:7px!important;font-size:15px!important;border-radius:15px!important}.rq227-note{font-size:9px;margin-top:7px}}
   `;
+  style.textContent+=`
+    html body .rq227 .rq227-row{grid-template-columns:minmax(0,1fr)!important;gap:6px!important;padding:10px 0;border-bottom:1px solid var(--line)}
+    html body .rq227 .rq227-rows{gap:4px!important}.rq227 .rq227-label{font-size:15px!important;white-space:normal!important;letter-spacing:0!important}
+    html body .rq227 .rq227-score{min-height:44px!important;height:44px!important;background:var(--panel2)!important;color:var(--text)!important;border:1px solid var(--line)!important;border-radius:12px!important}
+    html body .rq227 .rq227-score.on{background:var(--text)!important;color:var(--panel)!important;border-color:var(--text)!important}
+    .rq227 .rq227-scale-ends{font-size:11px!important;color:var(--muted)!important}
+    html body .rq227 .rq227-result{background:var(--panel)!important;border-color:var(--line)!important;border-radius:16px!important}
+    html body .rq227 .rq227-manual button{min-height:44px!important;background:var(--panel2)!important;color:var(--text)!important;border:1px solid var(--line)!important}
+    html body .rq227 .rq227-manual button.on{background:var(--text)!important;color:var(--panel)!important;outline:0!important}
+  `;
   D.head.appendChild(style);
 
   function rememberProgramStart(target){

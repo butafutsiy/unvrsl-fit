@@ -112,7 +112,7 @@
   }
   W.renderWorkoutSummary = function (s) {
     if(!s)return false;
-    currentSession=s;
+    currentSession=s;W.__ufbCompletedSession710=s;
     const r=(currentReport=safeReport(s));
     const volume =
       r.unknownVolumeSets && r.volume === 0
@@ -147,7 +147,7 @@
     const compare=r.comparison
       ?`<p class="muted small">По сравнению с ${esc(r.comparison.date)}: подходы ${r.comparison.setDelta>0?'+':''}${r.comparison.setDelta}${r.comparison.volumeDelta==null?'':`, тоннаж ${r.comparison.volumeDelta>0?'+':''}${r.comparison.volumeDelta} кг`}</p>`
       :'';
-    const html=`<div class="wc392"><div class="row between"><h2>Тренировка завершена</h2><button class="btn" onclick="closeModal()" aria-label="Закрыть">✕</button></div><p class="muted">${esc(r.name)} · ${esc(r.date||'')}</p><div class="wc392-grid">${metrics.map(([label,v])=>`<div><small>${esc(label)}</small><b>${esc(v)}</b></div>`).join('')}</div>${r.unknownVolumeSets?'<p class="muted small">Тоннаж рассчитан только для подходов с известной нагрузкой.</p>':''}${compare}${distribution}<div class="wc392-exercises"><h3>Упражнения</h3>${exerciseHtml||'<p class="muted">Выполненные подходы не найдены.</p>'}</div>${conditioning}<div class="wc392-actions">${shareButton}<button type="button" class="btn full" onclick="closeModal();nav('stats')">К статистике</button></div></div>`;
+    const html=`<div class="wc392"><div class="row between"><h2>Тренировка завершена</h2><button class="btn" onclick="closeModal()" aria-label="Закрыть">✕</button></div><p class="muted">${esc(r.name)} · ${esc(r.date||'')}</p><div class="wc392-grid">${metrics.map(([label,v])=>`<div><small>${esc(label)}</small><b>${esc(v)}</b></div>`).join('')}</div>${r.unknownVolumeSets?'<p class="muted small">Тоннаж рассчитан только для подходов с известной нагрузкой.</p>':''}${compare}${distribution}<div class="wc392-exercises"><h3>Упражнения</h3>${exerciseHtml||'<p class="muted">Выполненные подходы не найдены.</p>'}</div>${conditioning}<div class="wc392-actions">${W.cloud?.user&&s?.ended?`<button type="button" class="btn full" onclick="UNVRSLFeedback.openOnline(window.__ufbCompletedSession710)">Как прошла тренировка?</button>`:''}${shareButton}<button type="button" class="btn full" onclick="closeModal();nav('stats')">К статистике</button></div></div>`;
     return showSummaryModal(html);
   };
   W.openWorkoutSummaryV596=id=>{
