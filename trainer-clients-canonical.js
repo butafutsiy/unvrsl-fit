@@ -173,7 +173,7 @@
         const row=rows[next++],id=row.client_id;
         const results=await Promise.allSettled([
           c.client.from('workouts').select('id,user_id,external_id,plan_id,workout_date,avg_rpe,completed_sets,total_sets,payload').eq('user_id',id).gt('completed_sets',0).lte('workout_date',today).order('workout_date',{ascending:false}).order('id',{ascending:false}).limit(181),
-          c.client.from('checkins').select('id,user_id,checkin_date,sleep,energy,stress,soreness,appetite,recovery,mood,motivation').eq('user_id',id).lte('checkin_date',today).order('checkin_date',{ascending:false}).limit(20),
+          c.client.from('checkins').select('id,user_id,checkin_date,sleep,energy,stress,soreness,appetite,recovery,mood,motivation,training_satisfaction').eq('user_id',id).lte('checkin_date',today).order('checkin_date',{ascending:false}).limit(20),
           c.client.from('body_measurements').select('measure_date').eq('user_id',id).lte('measure_date',today).order('measure_date',{ascending:false}).limit(1),
           c.client.from('plan_assignments').select('plan_id,assigned_at').eq('trainer_id',owner).eq('client_id',id).eq('status','active').limit(2)
         ]);

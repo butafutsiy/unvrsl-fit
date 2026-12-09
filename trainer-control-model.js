@@ -56,7 +56,7 @@
   const coverage=!!valid&&(!capped||!!valid.at(-1)&&elapsed(today,valid.at(-1).workout_date)>=28);
   const ck=Array.isArray(checkins)?[...checkins].filter(x=>Number.isFinite(day(x.checkin_date))&&day(x.checkin_date)<=day(today)).sort((a,b)=>day(b.checkin_date)-day(a.checkin_date)):null;
   const latest=ck?.[0],previous=ck?.find(x=>x.checkin_date!==latest.checkin_date);
-  const recoveryScore=latest?score(latest):null,old=previous&&Boolean(latest?.recovery!=null&&latest?.mood!=null&&latest?.motivation!=null)===Boolean(previous.recovery!=null&&previous.mood!=null&&previous.motivation!=null)?score(previous):null,age=latest?elapsed(today,latest.checkin_date):null;
+  const recoveryScore=latest?score(latest):null,old=previous&&Boolean(latest?.training_satisfaction!=null)===Boolean(previous.training_satisfaction!=null)&&Boolean(latest?.recovery!=null&&latest?.mood!=null&&latest?.motivation!=null)===Boolean(previous.recovery!=null&&previous.mood!=null&&previous.motivation!=null)?score(previous):null,age=latest?elapsed(today,latest.checkin_date):null;
   const rpes=(cur||[]).filter(x=>x.avg_rpe!=null&&x.avg_rpe!==''&&Number.isFinite(Number(x.avg_rpe))&&Number(x.avg_rpe)>0).map(x=>Number(x.avg_rpe));
   const measured=Array.isArray(measures)?measures.find(x=>Number.isFinite(day(x.measure_date))&&day(x.measure_date)<=day(today)):null;
   const strengthChanges=strength.filter(x=>x.monthChange!=null&&Number.isFinite(x.monthChange)&&x.estimateDate&&elapsed(today,x.estimateDate)<=7);
