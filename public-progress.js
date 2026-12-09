@@ -1,6 +1,7 @@
 'use strict';
 (()=>{
-  const W=window,D=document,root=D.getElementById('progressRoot');
+  const W=window,D=document,root=D.getElementById('progressRoot'),PUBLIC_RELEASE='v702';
+  W.__unvrslPublicRelease=PUBLIC_RELEASE;
   const MEASURES=[['chest','Грудь'],['waist','Талия'],['abdomen','Живот'],['hips','Ягодицы'],['thigh','Бедро'],['arm','Рука'],['calf','Икра']];
   const telegramView=new URLSearchParams(W.location.search).get('view')==='telegram',websiteView=new URLSearchParams(W.location.search).get('view')==='website',previewView=new URLSearchParams(W.location.search).get('view')==='preview',readOnly=telegramView||websiteView||previewView;
   let notifyEnabled=false,launch='',initData='',viewBusy=false,entrySaving=false,entryRequest=null;
@@ -119,7 +120,7 @@
     const client=data?.client||{},name=client.name||'Клиент',weights=weightPoints(),lastWeight=weights[weights.length-1]?.value,clientAge=client.age??age(client.birthDate),initial=String(name).trim().charAt(0).toUpperCase()||'К';
     mealContext();
     D.title=`Прогресс ${name} · UNVRSL FIT`;
-    root.innerHTML=`<header class="pp-client-hero"><div class="pp-avatar">${W.UNVRSLClientAvatars?.glyph(client.avatarKey,name)||E(initial)}</div><div class="pp-client-name"><div class="pp-eyebrow">ПРОГРЕСС КЛИЕНТА</div><h1>${E(name)}</h1><p>Обновлено ${E(day(updatedAt||data?.generatedAt))}</p></div>${readOnly?'':'<button type="button" class="pp-edit" onclick="publicProgressProfileV333(true)">Изменить</button>'}</header><div class="pp-facts"><div class="pp-fact"><span>Рост</span><b>${N(client.height)>0?`${fmt(client.height)} см`:'—'}</b></div><div class="pp-fact"><span>Вес</span><b>${lastWeight?`${fmt(lastWeight)} кг`:'—'}</b></div><div class="pp-fact"><span>Возраст</span><b>${clientAge==null?'—':`${clientAge} лет`}</b></div></div>${websiteView?'':actionPanel()+(readOnly?'':profilePanel())+(entryOpen?entryPanel():'')}<div class="pp-record-label">ПРОГРЕСС И ПИТАНИЕ</div>${nutritionPanel()}${weightPanel()}${measurePanel()}<div class="pp-section-head"><div class="pp-record-label">СИЛОВЫЕ</div><h2>Выбранные упражнения</h2></div>${strengthCards()}${readOnly&&!previewView?viewControls():''}<footer class="pp-footer">Личный кабинет · у каждой записи указан автор.</footer>`;
+    root.innerHTML=`<header class="pp-client-hero"><div class="pp-avatar">${W.UNVRSLClientAvatars?.glyph(client.avatarKey,name)||E(initial)}</div><div class="pp-client-name"><div class="pp-eyebrow">ПРОГРЕСС КЛИЕНТА</div><h1>${E(name)}</h1><p>Обновлено ${E(day(updatedAt||data?.generatedAt))}</p></div>${readOnly?'':'<button type="button" class="pp-edit" onclick="publicProgressProfileV333(true)">Изменить</button>'}</header><div class="pp-facts"><div class="pp-fact"><span>Рост</span><b>${N(client.height)>0?`${fmt(client.height)} см`:'—'}</b></div><div class="pp-fact"><span>Вес</span><b>${lastWeight?`${fmt(lastWeight)} кг`:'—'}</b></div><div class="pp-fact"><span>Возраст</span><b>${clientAge==null?'—':`${clientAge} лет`}</b></div></div>${websiteView?'':actionPanel()+(readOnly?'':profilePanel())+(entryOpen?entryPanel():'')}<div class="pp-record-label">ПРОГРЕСС И ПИТАНИЕ</div>${nutritionPanel()}${weightPanel()}${measurePanel()}<div class="pp-section-head"><div class="pp-record-label">СИЛОВЫЕ</div><h2>Выбранные упражнения</h2></div>${strengthCards()}${readOnly&&!previewView?viewControls():''}<footer class="pp-footer">Личный кабинет · у каждой записи указан автор. <small class="pp-release-label">${PUBLIC_RELEASE}</small></footer>`;
     requestAnimationFrame(()=>root.querySelectorAll('[data-pp-scroll-end]').forEach(x=>{x.scrollLeft=x.scrollWidth}))
   }
   function fail(message,invalid=false){
@@ -220,7 +221,7 @@
   }
   (async()=>{
     try{
-      if(previewView){if(W.parent===W)return fail('Предпросмотр доступен из карточки тренера.',true);W.addEventListener('message',event=>{if(event.origin!==W.location.origin||event.source!==W.parent||event.data?.type!=='UNVRSL_CLIENT_PREVIEW_V700'||!event.data?.snapshot?.client)return;data=event.data.snapshot;shareHash='trainer-preview';mealStorageKey='';render(data.generatedAt);W.__unvrslProgressFinish?.()});return;}
+      if(previewView){if(W.parent===W)return fail('Предпросмотр доступен из карточки тренера.',true);W.addEventListener('message',event=>{if(event.origin!==W.location.origin||event.source!==W.parent||!['UNVRSL_CLIENT_PREVIEW_V700','UNVRSL_CLIENT_PREVIEW_V702'].includes(event.data?.type)||!event.data?.snapshot?.client)return;data=event.data.snapshot;shareHash='trainer-preview';mealStorageKey='';render(data.generatedAt);W.__unvrslProgressFinish?.();W.parent.postMessage({type:'UNVRSL_CLIENT_PREVIEW_RENDERED',release:PUBLIC_RELEASE},W.location.origin)});W.parent.postMessage({type:'UNVRSL_CLIENT_PREVIEW_READY',release:PUBLIC_RELEASE},W.location.origin);return;}
       if(websiteView){
         const token=new URLSearchParams(W.location.hash.slice(1)).get('w')||'';
         if(!/^[A-Za-z0-9_-]{43}$/.test(token))return fail('Ссылка недействительна.',true);

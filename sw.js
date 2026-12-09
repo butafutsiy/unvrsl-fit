@@ -1,6 +1,6 @@
 "use strict";
 // Refresh shell for per-session working sets and compact rest timer.
-const SW_RELEASE = "v701",
+const SW_RELEASE = "v702",
   CACHE_PREFIX = "unvrsl-",
   SHELL = `${CACHE_PREFIX}shell-${SW_RELEASE}`,
   MEDIA = `${CACHE_PREFIX}media-stable-v1`;
@@ -71,6 +71,10 @@ self.addEventListener("fetch", (event) => {
   const u = new URL(req.url);
   // Preview navigation and resources must never fall back to the stable shell.
   if (isBeta(u)) return;
+  // Public client pages are live data views. Never substitute a cached shell or stale script.
+  if(u.origin===self.location.origin&&/(?:^|\/)(?:progress\.html|public-progress\.js)$/.test(u.pathname)){
+    event.respondWith(fetch(req,{cache:"no-store"}));return;
+  }
   const trustedMedia =
     u.origin === "https://raw.githubusercontent.com" &&
     u.pathname.startsWith("/hasaneyldrm/exercises-dataset/") &&

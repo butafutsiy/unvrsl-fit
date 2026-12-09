@@ -264,9 +264,15 @@
     const owner=W.cloud?.user?.id;if(!owner||!id)return;let current=state.id===id?state.data:null;
     if(!current?.client)current=await loadDetail(id);
     if(W.cloud?.user?.id!==owner||!current?.client||String(current.client.trainer_id)!==String(owner))return W.toast?.('Клиент недоступен');
-    const payload=snapshot(current),url=new URL('progress.html',W.location.href);url.search='?view=preview&v=700';url.hash='';
-    W.modal?.(`<div class="ofp-preview-wrap"><div class="sheet-grabber"></div><h2>Как видит клиент</h2><p class="muted small">Предпросмотр · данные и доступ клиента не меняются</p><button class="btn full" onclick="offlineClientDetail('${E(id)}')">‹ Назад к карточке</button><iframe id="ofpClientPreview" title="Предпросмотр страницы клиента" referrerpolicy="no-referrer" class="ofp-preview-frame"></iframe></div>`);
-    const frame=D.getElementById('ofpClientPreview');if(!frame)return;frame.addEventListener('load',()=>{if(frame.isConnected&&W.cloud?.user?.id===owner)frame.contentWindow?.postMessage({type:'UNVRSL_CLIENT_PREVIEW_V700',snapshot:payload},url.origin)});frame.src=url.href;
+    const payload=snapshot(current),url=new URL('progress.html',W.location.href);const release=String(W.__unvrslRelease||'v702');url.searchParams.set('view','preview');url.searchParams.set('v',release.replace(/^v/,''));url.searchParams.set('_fresh',String(Date.now()));url.hash='';
+    W.modal?.(`<div class="ofp-preview-wrap"><div class="sheet-grabber"></div><h2>Как видит клиент</h2><p class="muted small" id="ofpPreviewStatus" role="status">Загрузка актуальной страницы · ${E(release)}</p><button class="btn full" onclick="offlineClientDetail('${E(id)}')">‹ Назад к карточке</button><iframe id="ofpClientPreview" title="Предпросмотр страницы клиента" referrerpolicy="no-referrer" class="ofp-preview-frame"></iframe></div>`);
+    const frame=D.getElementById('ofpClientPreview');if(!frame)return;const status=D.getElementById('ofpPreviewStatus');let finished=false,retried=false,timeout;
+    const valid=()=>frame.isConnected&&W.cloud?.user?.id===owner;
+    const cleanup=()=>{W.removeEventListener('message',receive);W.clearTimeout(timeout);observer.disconnect()};
+    const observer=new MutationObserver(()=>{if(!valid())cleanup()});observer.observe(D.body,{childList:true,subtree:true});
+    const retry=()=>{if(!valid()||finished)return cleanup();if(!retried){retried=true;url.searchParams.set('_fresh',String(Date.now()));frame.src=url.href;timeout=W.setTimeout(retry,6500);if(status)status.textContent='Обновляю версию страницы…';return}if(status)status.textContent='Актуальная версия страницы не загрузилась. Закрой и открой предпросмотр повторно.';frame.style.visibility='hidden';cleanup()};
+    const receive=event=>{if(!valid()||event.origin!==url.origin||event.source!==frame.contentWindow)return;if(event.data?.type==='UNVRSL_CLIENT_PREVIEW_READY'){if(event.data.release!==release){W.clearTimeout(timeout);retry();return}frame.contentWindow.postMessage({type:'UNVRSL_CLIENT_PREVIEW_V702',snapshot:payload},url.origin)}else if(event.data?.type==='UNVRSL_CLIENT_PREVIEW_RENDERED'&&event.data.release===release){finished=true;frame.style.visibility='visible';if(status)status.textContent='Предпросмотр · '+release+' · данные клиента не меняются';cleanup()}};
+    frame.style.visibility='hidden';W.addEventListener('message',receive);frame.src=url.href;timeout=W.setTimeout(retry,6500);
   };
   async function syncExistingShare(data){
     const c=W.cloud;if(!c?.client||!c?.user||!data?.client?.id)return;
