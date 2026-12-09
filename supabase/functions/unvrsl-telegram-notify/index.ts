@@ -563,14 +563,223 @@ const completionNeutral=[
  "Занятие в журнале. Желаю хорошего восстановления.",
  "Всё сохранено. Больше ничего делать не нужно."
 ];
-function completionMessage(key,tone,recipient){const pool=tone==="neutral"?completionNeutral:completionHumor;return pool[hash(key+"|"+recipient)%pool.length]}
+const neutralCopy={
+ "onlineReminder": [
+  "Сегодня по плану тренировка. Программа уже в приложении.",
+  "Напоминаю о сегодняшнем занятии. Выбери удобное время.",
+  "В календаре на сегодня тренировка. Можно заранее посмотреть упражнения.",
+  "Сегодня тренировочный день. Начинай, когда будет удобно.",
+  "В плане на сегодня занятие. Загляни в программу перед началом.",
+  "Сегодня запланирована тренировка. Учитывай своё самочувствие.",
+  "В календаре стоит занятие. Твой план доступен в журнале.",
+  "Сегодня можно продолжить тренировочную программу по расписанию."
+ ],
+ "assigned": [
+  "Тренер назначил новую программу. Она уже в приложении.",
+  "У тебя появилась новая тренировочная программа от тренера.",
+  "Новый план занятий готов. Посмотри его перед тренировкой.",
+  "Тренер подготовил программу. Упражнения доступны в кабинете.",
+  "Тебе назначили тренировочный план. Можешь познакомиться с ним заранее.",
+  "Новая программа сохранена в твоём профиле.",
+  "Тренер отправил тебе план занятий. Открой его, когда будет удобно.",
+  "В приложении доступна новая программа от тренера."
+ ],
+ "updated": [
+  "Тренер обновил тренировочный план.",
+  "В программе есть изменения. Посмотри их перед следующим занятием.",
+  "Новая редакция тренировок уже доступна.",
+  "Тренер внёс изменения в программу. Проверь актуальный план.",
+  "Твоя программа обновилась. В кабинете доступна последняя версия.",
+  "Изменения от тренера сохранены в приложении.",
+  "Перед следующей тренировкой загляни в обновлённый план.",
+  "Тренер скорректировал программу занятий."
+ ],
+ "recovery": [
+  "Сегодня по расписанию день восстановления. Хорошего отдыха!",
+  "Вчерашняя тренировка сохранена. Сегодня можно отдохнуть.",
+  "Сегодня свободный от тренировок день. Дай себе время восстановиться.",
+  "В календаре сегодня отдых. Следующее занятие остаётся в плане.",
+  "После вчерашней тренировки запланирован день отдыха.",
+  "Сегодня нет занятия по расписанию. Восстанавливайся в удобном темпе.",
+  "День без тренировки тоже часть программы.",
+  "Сегодня свободный день между занятиями. Отдохни спокойно."
+ ],
+ "before": [
+  "До встречи в зале.",
+  "Хорошей тренировки!",
+  "Можно заранее подготовиться к занятию.",
+  "Напоминаю о времени встречи с тренером.",
+  "Тренер ждёт тебя по расписанию.",
+  "До начала занятия ещё есть время.",
+  "Планируй дорогу к залу в удобном темпе.",
+  "Увидимся на тренировке."
+ ],
+ "afterConfirmed": [
+  "Занятие отмечено тренером. Хорошего отдыха!",
+  "Тренировка подтверждена. Теперь можно восстановиться.",
+  "Сегодняшнее занятие сохранено. Отличная работа.",
+  "В журнале появилась отметка о проведённой тренировке.",
+  "Тренировка состоялась. Отдыхай спокойно.",
+  "Занятие завершено. До следующей встречи в зале.",
+  "Тренер отметил тренировку. Хорошего восстановления.",
+  "Ещё одно проведённое занятие сохранено в истории."
+ ],
+ "afterUnconfirmed": [
+  "Как прошло занятие? Если оно состоялось, можно сохранить результаты.",
+  "Если тренировка прошла, загляни в журнал и добавь результаты.",
+  "Время по расписанию уже прошло. Как всё прошло?",
+  "Удалось сегодня потренироваться? Новые результаты можно записать.",
+  "Если занятие состоялось, желаю хорошего восстановления.",
+  "Как прошла встреча с тренером? Если есть новые данные, внеси их.",
+  "Запланированное время занятия закончилось. Записи можно обновить после тренировки.",
+  "Если тренировка была, результаты можно сохранить в личном кабинете."
+ ],
+ "weeklyWeight": [
+  "Сегодня плановая запись веса. Внеси результат, если удобно.",
+  "Понедельник: время еженедельного замера веса.",
+  "Если сегодня взвешиваешься, сохрани результат в кабинете.",
+  "Напоминаю о плановом замере. Вес можно записать в журнал.",
+  "Новая неделя. Добавь актуальный вес, когда будет удобно.",
+  "Если планируешь взвешивание сегодня, журнал готов к записи.",
+  "Сегодня день еженедельной записи веса. Один замер достаточно.",
+  "Удобно записать сегодняшний вес? Это поможет следить за динамикой."
+ ],
+ "inactivityEnding": [
+  "Если есть свежие данные, добавь их в удобное время.",
+  "Если сейчас перерыв, продолжай записи, когда будет удобно.",
+  "Можно обновить журнал после следующего занятия.",
+  "Если занимались вне приложения, результаты можно сохранить здесь.",
+  "История доступна. Возвращайся к записям в своём темпе.",
+  "Если появились новые результаты, внеси их в кабинет.",
+  "Если график изменился, обсуди его с тренером.",
+  "Продолжить вести журнал можно в любое время."
+ ],
+ "achievementHeading": [
+  "Новые силовые результаты!",
+  "В журнале новый личный рекорд.",
+  "Есть новый лучший результат.",
+  "Личный максимум обновлён.",
+  "Сегодня зафиксирован новый силовой рекорд.",
+  "Отличная новость: новый личный результат.",
+  "Новый рекорд сохранён в тренировочной истории.",
+  "Новые достижения уже в журнале."
+ ],
+ "offlineTrainer": {
+  "record": [
+   "Тренер зафиксировал новый личный рекорд.",
+   "В журнале новый силовой максимум.",
+   "Твой лучший результат обновился.",
+   "Тренер записал новый рекорд.",
+   "Новый личный результат сохранён.",
+   "В истории отмечен новый рекорд.",
+   "Есть улучшение силового показателя.",
+   "Новый лучший результат доступен в кабинете."
+  ],
+  "strength": [
+   "Тренер внёс силовой результат.",
+   "Новая запись упражнения уже в журнале.",
+   "Тренер добавил результат подхода.",
+   "Силовые показатели обновлены.",
+   "Свежий результат сохранён тренером.",
+   "В истории есть новая запись тренировки.",
+   "Тренер записал данные подхода.",
+   "Новый силовой показатель доступен в кабинете."
+  ],
+  "weight": [
+   "Тренер записал новый вес.",
+   "Новый замер веса сохранён тренером.",
+   "График веса обновился.",
+   "Тренер добавил значение веса в журнал.",
+   "Свежая запись веса доступна в кабинете.",
+   "История веса пополнилась.",
+   "Тренер внёс результат взвешивания.",
+   "Вес сохранён в личном кабинете."
+  ],
+  "measurement": [
+   "Тренер записал новые замеры.",
+   "Измерения обновлены тренером.",
+   "В журнале появились свежие замеры.",
+   "Тренер сохранил результаты измерений.",
+   "Новые данные доступны в истории замеров.",
+   "Тренер обновил измерения тела.",
+   "Новые замеры сохранены в кабинете.",
+   "История измерений пополнилась."
+  ]
+ },
+ "offlineSelf": {
+  "record": [
+   "Твой новый личный рекорд сохранён.",
+   "Новый максимум записан в журнал.",
+   "Есть новый лучший силовой результат.",
+   "Записан новый личный рекорд.",
+   "Твой результат улучшился.",
+   "Новый рекорд добавлен в историю.",
+   "Личный максимум обновился.",
+   "Новый силовой рекорд доступен в кабинете."
+  ],
+  "strength": [
+   "Результат подхода сохранён.",
+   "Твой силовой показатель записан.",
+   "Новая запись упражнения в журнале.",
+   "Данные подхода сохранены.",
+   "Твой результат добавлен в историю.",
+   "Запись тренировки обновилась.",
+   "Силовые данные сохранены в кабинете.",
+   "Результат принят. Можно сравнить его с предыдущими."
+  ],
+  "weight": [
+   "Твой вес сохранён.",
+   "Новый замер веса записан.",
+   "График веса получил новую запись.",
+   "Результат взвешивания сохранён.",
+   "В истории веса появилась новая точка.",
+   "Запись веса успешно добавлена.",
+   "Твои данные о весе обновились.",
+   "Новый вес доступен в журнале."
+  ],
+  "measurement": [
+   "Твои замеры сохранены.",
+   "Новая запись измерений добавлена.",
+   "Данные замеров обновились.",
+   "Измерения записаны в журнал.",
+   "Твои свежие замеры доступны в кабинете.",
+   "История замеров получила новую запись.",
+   "Результаты измерений сохранены.",
+   "Запись замеров добавлена в твою историю."
+  ]
+ }
+};
+const beforeNextDayPhrases=[
+ "Тренер уже знает время. У гантелей отдельного календаря нет.",
+ "Спортивную сумку можно собрать заранее. Она не торопится.",
+ "Встреча в зале внесена в план. Спойлеров от тренера не будет.",
+ "Я своё напоминание отправил. До встречи с железом ещё есть время.",
+ "Календарь на этот раз всё предусмотрел.",
+ "До тренировки есть время. Диван пока может не волноваться.",
+ "В расписании встреча с тренером. Я просто почтальон.",
+ "Железо уже на месте. Оно вообще редко куда уходит.",
+ "Бот заранее напомнил. Дальше дело за спортивной сумкой.",
+ "План на месте. Можно спокойно заниматься своими делами до встречи.",
+ "У тренера в календаре есть занятие. У бота – уведомление о нём.",
+ "Пока без подходов, только сообщение о следующей тренировке."
+];
+async function pickPhrase(admin,recipient,event,group,pool){
+ if(!Array.isArray(pool)||!pool.length)return null;
+ try{
+  const r=await admin.rpc("unvrsl_pick_telegram_phrase_v709",{p_recipient:String(recipient),p_event:event,p_group:group,p_pool:[...new Set(pool)]});
+  if(!r.error&&typeof r.data==="string"&&pool.includes(r.data))return r.data;
+ }catch{}
+ console.warn("phrase_rotation_unavailable");
+ return pool[hash(event+"|"+recipient+"|"+group)%pool.length];
+}
+function completionPool(tone){return tone==="neutral"?completionNeutral:completionHumor}
 function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
-function smartMessage(key,tone,recipient){
+function smartPool(key,tone){
  const parts=key.split(":");const stage=Number(parts[4]);
  if(parts.length!==5||parts[0]!=="inactivity"||!["start","return"].includes(parts[3])||!jokes[stage])return null;
  const first=parts[3]==="start";
  const groups=tone==="neutral"?(first?neutralStart:neutralMessages):(first?starters:jokes);
- const pool=groups[stage];return pool[hash(key+"|"+recipient)%pool.length];
+ return groups[stage];
 }
 
 // Use the same calculations as the trainer UI. One achievement summary inside
@@ -636,7 +845,7 @@ async function achievementDetails(admin,row,cache){
  }
  return {...result,name};
 }
-function achievementMessage(info,tone,recipient,key){
+function achievementMessage(info,endingPhrase,headingPhrase){
  if(!info?.items?.length)return null;
  // Prefer distinct exercise achievements; a test supersedes the same single.
  const items=[],used=new Set();
@@ -644,10 +853,10 @@ function achievementMessage(info,tone,recipient,key){
   const k=[x.name,x.equipmentName,x.kind==="single"||x.kind==="test"?"single":x.kind].join("|");
   if(used.has(k))continue;used.add(k);items.push(x);if(items.length===3)break;
  }
- const heading=info.name?info.name+": новые силовые результаты.":"Новые силовые результаты!";
+ const heading=info.name?info.name+"\n"+headingPhrase:headingPhrase;
  const lines=items.map(x=>cleanText(x.name,85)+(x.equipmentName?" ("+cleanText(x.equipmentName,40)+")":"")+"\n"+cleanText(x.title,75)+": "+cleanText(x.label,110));
  const note=info.capped?"\n\nСравнение по последним 180 занятиям.":"";
- const ending=info.name||tone==="neutral"?"": "\n\n"+achievementJokes[hash(key+"|"+recipient)%achievementJokes.length];
+ const ending=endingPhrase?"\n\n"+endingPhrase:"";
  return heading+"\n\n"+lines.join("\n\n")+note+ending;
 }
 const offlinePhrases={
@@ -901,7 +1110,10 @@ async function offlineProgressDispatch(admin,token,request){
    let records=[];if(strength){try{records=await offlineRecordDetails(admin,l,e)}catch{records=[]}}
    const hasMeasures=!strength&&Object.values(e.measurements||{}).some(v=>offlineNumber(v)!=null);
    const phraseKey=strength?(records.length?"record":"strength"):hasMeasures?"measurement":"weight";
-   const pool=(e.entry_source==="client"?offlineSelfPhrases:offlinePhrases)[phraseKey],heading=pool[hash(row.id+"|"+row.telegram_id)%pool.length];
+   const toneResult=await admin.from("offline_notification_rules").select("tone").eq("trainer_id",l.trainer_id).eq("offline_client_id",l.offline_client_id).maybeSingle();
+   const quiet=toneResult.data?.tone==="neutral";
+   const pool=(quiet?(e.entry_source==="client"?neutralCopy.offlineSelf:neutralCopy.offlineTrainer):(e.entry_source==="client"?offlineSelfPhrases:offlinePhrases))[phraseKey];
+   const heading=await pickPhrase(admin,l.telegram_id,"record:"+row.id,"offline:"+e.entry_source+":"+phraseKey,pool);
    const changes=records.map(x=>x.title+": "+num(x.from)+" → "+num(x.to)+" "+x.unit);
    let message=strength?heading+"\n\n"+cleanText(e.exercise_name,100)+"\n"+num(e.weight_kg)+" кг × "+num(e.reps)+(e.is_deload?"\nРазгрузочный подход":!records.some(x=>x.kind==="estimate")&&e.e1rm>0?"\nРасчётный 1ПМ: "+num(e.e1rm)+" кг":"")+(changes.length?"\n\n"+changes.join("\n"):""):heading+"\n\n"+(e.weight_kg>0?"Вес: "+num(e.weight_kg)+" кг\n":"")+Object.entries({chest:"Грудь",waist:"Талия",abdomen:"Живот",hips:"Ягодицы",thigh:"Бедро",arm:"Рука",calf:"Икра"}).filter(([k])=>Number(e.measurements?.[k])>0).map(([k,label])=>label+": "+num(e.measurements[k])+" см").join("\n");
    message=message.trim()+"\n\nДата записи: "+date;
@@ -1310,30 +1522,28 @@ async function offlinePilotDispatch(admin,token,request){
    const c=await admin.from("offline_clients").select("id").eq("id",l.offline_client_id).eq("trainer_id",l.trainer_id).is("archived_at",null).maybeSingle();
    if(c.error)throw Error("pilot_client_query_failed");if(!c.data){await finish("skipped");continue}
    let message="";
-   const earlier=await out().select("id",{count:"exact",head:true}).eq("link_id",row.link_id).eq("kind",row.kind).lt("due_at",row.due_at);
-   if(earlier.error)throw Error("pilot_rotation_query_failed");
-   const choose=key=>{const pool=offlinePilotPhrases[key];return pool[(hash(String(row.link_id)+"|"+key)+(earlier.count||0))%pool.length]};
+   const choose=(key,pool=offlinePilotPhrases[key])=>pickPhrase(admin,l.telegram_id,"schedule:"+row.id,"offline:"+key,pool);
    if(row.kind==="before"){
     const when=new Intl.DateTimeFormat("ru-RU",{timeZone:"Asia/Irkutsk",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(row.session_start));
     const remaining=Math.ceil((Date.parse(row.session_start)-Date.now())/60000);
     if(remaining<=0){await finish("skipped");continue}
     const dateFormat=new Intl.DateTimeFormat("ru-RU",{timeZone:"Asia/Irkutsk",day:"2-digit",month:"2-digit"});
     const today=dateFormat.format(now)===dateFormat.format(new Date(row.session_start));
-    message=(today?"Сегодня тренировка в ":"Тренировка "+dateFormat.format(new Date(row.session_start))+" в ")+when+"."+(current?.tone==="neutral"?"":today?"\n\n"+choose("before"):"\n\nГантели уже внесли встречу в свой календарь.");
+    message=(today?"Сегодня тренировка в ":"Тренировка "+dateFormat.format(new Date(row.session_start))+" в ")+when+".\n\n"+await choose("before",current?.tone==="neutral"?neutralCopy.before:today?offlinePilotPhrases.before:beforeNextDayPhrases);
    }else if(row.kind==="after"){
     const day=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Irkutsk",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(row.session_start));
     let eventQuery=admin.from("offline_session_events").select("id").eq("trainer_id",l.trainer_id).eq("offline_client_id",l.offline_client_id).eq("event_type","completed").eq("session_date",day);
     if(row.source==="schedule"){const time=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Irkutsk",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date(row.session_start));eventQuery=eventQuery.eq("scheduled_time",time)}
     const e=await eventQuery.limit(1);
     if(e.error)throw Error("pilot_attendance_query_failed");
-    message=current?.tone==="neutral"?(e.data?.length?"Тренировка отмечена. Хорошего восстановления!":"Как прошло занятие? Если оно состоялось, можешь добавить результаты."):choose(e.data?.length?"afterConfirmed":"afterUnconfirmed");
+    const key=e.data?.length?"afterConfirmed":"afterUnconfirmed";
+    message=await choose(key,current?.tone==="neutral"?neutralCopy[key]:offlinePilotPhrases[key]);
    }else if(row.kind==="weekly_weight"&&current){
-    message=current.tone==="neutral"?"Сегодня плановая запись веса. Если удобно, взвесься и внеси результат в личный кабинет.":weeklyWeightPhrases[(hash(String(row.link_id)+"|weekly_weight")+(earlier.count||0))%weeklyWeightPhrases.length];
+    message=await choose("weekly_weight",current.tone==="neutral"?neutralCopy.weeklyWeight:weeklyWeightPhrases);
    }else if(row.kind==="inactivity"&&current){
     const reason=current.reason;
     const prefix=reason==="both"?"Давно нет отметок о тренировках и новых результатов.":reason==="training"?"Давно нет отметок о проведённых тренировках.":"Давно нет новых замеров или силовых результатов.";
-    const jokes=notificationExtraPhrases.liveOfflineInactivity;
-    message=prefix+(current.tone==="neutral"?" Если есть свежие данные, добавь их, когда удобно.":"\n\n"+jokes[(hash(row.link_id)+(earlier.count||0))%jokes.length]);
+    message=prefix+"\n\n"+await choose("inactivity",current.tone==="neutral"?neutralCopy.inactivityEnding:notificationExtraPhrases.liveOfflineInactivity);
    }else if(row.kind==="inactivity"){
     const since=new Date(Date.now()-7*86400000).toISOString();
     const [m,s]=await Promise.all([
@@ -1342,7 +1552,7 @@ async function offlinePilotDispatch(admin,token,request){
     ]);
     if(m.error||s.error)throw Error("pilot_activity_query_failed");
     if(m.data?.length||s.data?.length){await finish("skipped");continue}
-    message=choose("inactivity");
+    message=await choose("inactivity");
    }else{await finish("skipped");continue}
    const launch="ufpv_"+l.id.replace(/-/g,"");
    const response=await request("https://api.telegram.org/bot"+token+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:l.telegram_id,text:message,reply_markup:{inline_keyboard:[[{text:"Мой прогресс",url:"https://t.me/unvrsl_fit_bot?startapp="+launch}]]}}),signal:AbortSignal.timeout(4500)});
@@ -1386,20 +1596,31 @@ async function dispatch(req,admin,token,request=fetch){
     if(valid.error)throw Error("inactivity_validation_failed");
     if(valid.data!==true){await finish("skipped");skipped++;continue}
    }
-   const preview=smartTest?smartMessage("inactivity:"+row.event_key.split(":")[2]+":preview:return:7",l.smart_inactivity_tone,row.recipient):null;
    if(row.kind==="recovery"){
     if(!l.notify_recovery||!l.smart_inactivity_enabled){await finish("skipped");skipped++;continue}
     const valid=await admin.rpc("unvrsl_recovery_candidates_v707",{p_recipient:row.recipient,p_now:new Date().toISOString(),p_window:false});
     if(valid.error)throw Error("recovery_validation_failed");
     if(!valid.data?.some(x=>x.event_key===row.event_key)){await finish("skipped");skipped++;continue}
    }
-   let message=completionTest||row.kind==="workout_self"?completionMessage(row.event_key,l.smart_inactivity_tone,row.recipient):smartTest?preview:test?messages.test:row.kind==="inactivity"?smartMessage(row.event_key,l.smart_inactivity_tone,row.recipient):messages[row.kind];if(!test&&(row.kind==="workout_self"||row.kind==="workout")){
-    try{const achievements=await achievementDetails(admin,row,strengthCache);message=achievementMessage(achievements,l.smart_inactivity_tone,row.recipient,row.event_key)||message}catch{console.warn("strength_summary_unavailable")}
-   }
-   if(row.kind==="recovery")message=l.smart_inactivity_tone==="neutral"?"Сегодня по расписанию день восстановления. Отдыхай в своём темпе.":recoveryPhrases[hash(row.event_key+"|"+row.recipient)%recoveryPhrases.length];
-   if(row.kind==="reminder"&&!test&&l.smart_inactivity_tone!=="neutral"){const pool=notificationExtraPhrases.onlineReminder;message=pool[hash(row.event_key+"|"+row.recipient)%pool.length]}
-   if(!test&&(row.kind==="assigned"||row.kind==="updated")&&l.smart_inactivity_tone!=="neutral"){const pool=notificationExtraPhrases[row.kind];message=pool[hash(row.event_key+"|"+row.recipient)%pool.length]}
-   if(!test&&row.kind==="workout"&&message===messages.workout){const pool=notificationExtraPhrases.trainerWorkout;message=pool[hash(row.event_key+"|"+row.recipient)%pool.length]}
+   const pick=(group,pool)=>pickPhrase(admin,l.telegram_id,"online:"+row.id,group,pool);
+   const tone=l.smart_inactivity_tone,quiet=tone==="neutral";
+   let message=null;
+   if(completionTest)message=await pick("online:completion",completionPool(tone));
+   else if(smartTest)message=await pick("online:inactivity",smartPool("inactivity:"+row.event_key.split(":")[2]+":preview:return:7",tone));
+   else if(test)message=messages.test;
+   else if(row.kind==="workout_self"||row.kind==="workout"){
+    let achievements=null;
+    try{achievements=await achievementDetails(admin,row,strengthCache)}catch{console.warn("strength_summary_unavailable")}
+    if(achievements?.items?.length){
+     const heading=await pick("online:achievement-heading",neutralCopy.achievementHeading);
+     const ending=achievements.name||quiet?null:await pick("online:achievement-joke",achievementJokes);
+     message=achievementMessage(achievements,ending,heading);
+    }else message=row.kind==="workout_self"?await pick("online:completion",completionPool(tone)):await pick("online:trainer-workout",notificationExtraPhrases.trainerWorkout);
+   }else if(row.kind==="inactivity")message=await pick("online:inactivity",smartPool(row.event_key,tone));
+   else if(row.kind==="recovery")message=await pick("online:recovery",quiet?neutralCopy.recovery:recoveryPhrases);
+   else if(row.kind==="reminder")message=await pick("online:reminder",quiet?neutralCopy.onlineReminder:notificationExtraPhrases.onlineReminder);
+   else if(row.kind==="assigned"||row.kind==="updated")message=await pick("online:"+row.kind,quiet?neutralCopy[row.kind]:notificationExtraPhrases[row.kind]);
+   else message=messages[row.kind];
    if(!message){await finish("skipped");skipped++;continue}
    const response=await request("https://api.telegram.org/bot"+token+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:l.telegram_id,text:message,reply_markup:{inline_keyboard:[[{text:(smartTest||completionTest||row.kind==="inactivity"||row.kind==="workout_self")?"Открыть тренировочный журнал":"Открыть UNVRSL FIT",web_app:{url:app}}]]}}),signal:AbortSignal.timeout(4500)});
    const result=await response.json();
