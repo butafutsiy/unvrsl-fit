@@ -632,6 +632,51 @@ async function offlineProgressDispatch(admin,token,request){
  }
  return {sent,skipped,failed};
 }
+
+async function offlinePilotDispatch(admin,token,request){
+ const out=()=>admin.from("offline_notification_pilot"),now=new Date(),iso=now.toISOString(),stats={sent:0,skipped:0,failed:0};
+ const pending=await out().select("id,link_id,telegram_id,kind,due_at,expires_at,session_start").eq("status","pending").lte("due_at",iso).order("due_at",{ascending:true}).limit(5);
+ if(pending.error)return {...stats,failed:1};
+ for(const row of pending.data||[]){
+  const claim=await out().update({status:"claimed",finished_at:iso}).eq("id",row.id).eq("status","pending").select("id").maybeSingle();
+  if(claim.error||!claim.data)continue;
+  const finish=async status=>{await out().update({status,finished_at:new Date().toISOString()}).eq("id",row.id).eq("status","claimed");stats[status]++};
+  try{
+   if(Date.parse(row.expires_at)<=Date.now()){await finish("skipped");continue}
+   const r=await admin.from("offline_progress_view_links").select("id,trainer_id,offline_client_id,telegram_id,notify_enabled,revoked_at,expires_at").eq("id",row.link_id).maybeSingle(),l=r.data;
+   if(r.error)throw Error("pilot_link_query_failed");
+   if(!l||l.revoked_at||!l.notify_enabled||String(l.telegram_id)!==String(row.telegram_id)||(l.expires_at!=="infinity"&&!(Date.parse(l.expires_at)>Date.now()))){await finish("skipped");continue}
+   const c=await admin.from("offline_clients").select("id").eq("id",l.offline_client_id).eq("trainer_id",l.trainer_id).is("archived_at",null).maybeSingle();
+   if(c.error)throw Error("pilot_client_query_failed");if(!c.data){await finish("skipped");continue}
+   let message="";
+   if(row.kind==="before"){
+    const when=new Intl.DateTimeFormat("ru-RU",{timeZone:"Asia/Irkutsk",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(row.session_start));
+    const remaining=Math.ceil((Date.parse(row.session_start)-Date.now())/60000);
+    if(remaining<=0){await finish("skipped");continue}
+    message="Сегодня тренировка в "+when+". "+(remaining>=115?"Через два часа встречаемся с железом. ":"Скоро встречаемся с железом. ")+"Гантели уже на месте. До встречи!";
+   }else if(row.kind==="after"){
+    const day=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Irkutsk",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(row.session_start));
+    const e=await admin.from("offline_session_events").select("id").eq("trainer_id",l.trainer_id).eq("offline_client_id",l.offline_client_id).eq("event_type","completed").eq("session_date",day).limit(1);
+    if(e.error)throw Error("pilot_attendance_query_failed");
+    message=e.data?.length?"Тренировка отмечена! Хорошо поработали. Теперь очередь восстановления. Если есть новые результаты, загляни в свой журнал.":"Как прошла сегодняшняя тренировка? Если занималась, можешь добавить результаты в личный кабинет. Гантели передают привет.";
+   }else if(row.kind==="inactivity"){
+    const since=new Date(Date.now()-7*86400000).toISOString();
+    const [m,s]=await Promise.all([
+     admin.from("offline_client_measurements").select("id").eq("trainer_id",l.trainer_id).eq("offline_client_id",l.offline_client_id).gte("created_at",since).limit(1),
+     admin.from("offline_client_strengths").select("id").eq("trainer_id",l.trainer_id).eq("offline_client_id",l.offline_client_id).gte("created_at",since).limit(1)
+    ]);
+    if(m.error||s.error)throw Error("pilot_activity_query_failed");
+    if(m.data?.length||s.data?.length){await finish("skipped");continue}
+    message="В журнале неделю нет новых замеров или силовых результатов. Если есть свежие данные, добавь их, когда удобно. А если отдыхаешь, всё в порядке.";
+   }else{await finish("skipped");continue}
+   const launch="ufpv_"+l.id.replace(/-/g,"");
+   const response=await request("https://api.telegram.org/bot"+token+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:l.telegram_id,text:message,reply_markup:{inline_keyboard:[[{text:"Мой прогресс",url:"https://t.me/unvrsl_fit_bot?startapp="+launch}]]}}),signal:AbortSignal.timeout(4500)});
+   const result=await response.json();await finish(response.ok&&result.ok===true?"sent":"failed");
+  }catch{await finish("failed")}
+ }
+ return stats;
+}
+
 async function dispatch(req,admin,token,request=fetch){
  if(req.method!=="POST")return json({error:"method_not_allowed"},405);
  if(!token)return json({error:"configuration_required"},503);
@@ -678,6 +723,7 @@ async function dispatch(req,admin,token,request=fetch){
   }catch{await finish("failed");failed++}
  }
  const offline=await offlineProgressDispatch(admin,token,request);
- return json({ok:true,sent,skipped,failed,offline});
+ const pilot=await offlinePilotDispatch(admin,token,request);
+ return json({ok:true,sent,skipped,failed,offline,pilot});
 }
 Deno.serve(async req=>{const url=Deno.env.get("SUPABASE_URL"),key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),token=Deno.env.get("TELEGRAM_BOT_TOKEN");if(!url||!key)return json({error:"configuration_required"},503);return dispatch(req,createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}}),token)});
