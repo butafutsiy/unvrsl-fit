@@ -1,9 +1,10 @@
 'use strict';
 (()=>{
-  const W=window,D=document,root=D.getElementById('progressRoot'),PUBLIC_RELEASE='v714';
+  const W=window,D=document,root=D.getElementById('progressRoot'),PUBLIC_RELEASE='v715';
   W.__unvrslPublicRelease=PUBLIC_RELEASE;
   const MEASURES=[['chest','Грудь'],['waist','Талия'],['abdomen','Живот'],['hips','Ягодицы'],['thigh','Бедро'],['arm','Рука'],['calf','Икра']];
   const telegramView=new URLSearchParams(W.location.search).get('view')==='telegram',websiteView=new URLSearchParams(W.location.search).get('view')==='website',previewView=new URLSearchParams(W.location.search).get('view')==='preview',readOnly=telegramView||websiteView||previewView;
+  let feedbackRows=null,feedbackStatus='idle',feedbackReadPromise=null;
   let notifyEnabled=false,launch='',initData='',viewBusy=false,entrySaving=false,entryRequest=null;
   if(readOnly)D.documentElement.dataset.offlinePortal='true';
   let mealState=null,mealStorageKey='',data=null,measureKey='waist',chartId=0,nutritionGoalKey='maintain',nutritionDraft=null,nutritionSettingsOpen=false,api=null,shareHash='',entryMode='measurement',entryOpen=false,profileOpen=false,actorSource='client',flash='';
@@ -116,15 +117,58 @@
   function strengthCards(){const list=groups();if(!list.length)return'<div class="pp-panel pp-empty">Силовых показателей пока нет</div>';return `<div class="pp-strength-grid">${list.map(group=>{const rows=sorted(group.rows,'date'),latest=rows[rows.length-1],series=strengthSeries(rows),delta=change(series.points),history=rows.slice().reverse();return `<article class="pp-strength"><div class="pp-strength-head"><h3>${E(group.name)}</h3>${sourceBadge(latest?.source)}</div><div class="pp-meta">${E(strengthSummary(latest))} · ${E(day(latest?.date))}</div><div class="pp-strength-label"><span>${E(series.label)}</span>${delta==null?'':`<b>${E(signed(delta,series.unit))}</b>`}</div>${chart(series.points,{color:'#30d158',unit:series.unit,label:`${group.name}: ${series.label}`})}<details class="pp-journal"><summary><span>Все записи</span><small>${history.length}</small></summary><div class="pp-journal-list">${history.map(row=>`<article><div class="pp-journal-head"><b>${E(day(row.date))}</b>${sourceBadge(row.source)}</div><p>${E(strengthSummary(row))}</p>${row.note?`<blockquote>${E(row.note)}</blockquote>`:''}</article>`).join('')}</div></details></article>`}).join('')}</div>`}
 
   W.publicProgressStrengthRowsV660=()=>data?A(data.strengths):null;
+  function weeklyMonday(){
+    const d=new Date(new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Irkutsk'})+'T00:00:00Z');
+    d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));return d.toISOString().slice(0,10)
+  }
+  function weeklyCard(){
+    const rows=A(feedbackRows).filter(x=>x.kind==='weekly').sort((a,b)=>String(b.entry_date).localeCompare(String(a.entry_date))),last=rows[0],done=rows.some(x=>x.entry_date===weeklyMonday());
+    const headline=done?'Чек-ин за неделю заполнен':'Как прошла неделя?';
+    const sub=feedbackStatus==='loading'?'Проверяю статус…':feedbackStatus==='error'?'Статус пока недоступен':last?'Последний: '+day(last.entry_date):'5 коротких вопросов';
+    return '<section id="ppWeeklyCard" class="pp-weekly-card" data-done="'+done+'"><div class="pp-weekly-info"><div class="pp-weekly-kicker">Еженедельный чек-ин</div><b>'+E(headline)+'</b><small>'+E(sub)+'</small></div><button type="button" class="ufb-main" onclick="publicFeedbackV710(\'weekly\')">'+(done?'Открыть':'Заполнить')+'</button></section>'
+  }
+  function updateWeeklyCard(){const card=D.getElementById('ppWeeklyCard');if(card)card.outerHTML=weeklyCard()}
+  async function feedbackRequest(action,payload={}){
+    if(previewView){
+      if(action!=='read')throw Error('Предпросмотр: ответы клиента не меняются.');
+      return {feedback:A(data?.previewWeeklyFeedback)}
+    }
+    if(!telegramView)throw Error('Открой личный кабинет в Telegram.');
+    const r=await bounded(fetch('https://fibvmnkxvhthqopwknfv.supabase.co/functions/v1/unvrsl-offline-progress-view',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:action==='read'?'feedback_read':'feedback_submit',launch,initData,payload})}),12000);
+    const b=await r.json();if(!r.ok||b.error)throw Error(b.error==='invalid_telegram_proof'?'Закрой и снова открой кабинет в Telegram.':'Не удалось сохранить или загрузить ответ.');
+    if(!Array.isArray(b.feedback))throw Error('Не удалось получить ответы.');
+    feedbackRows=b.feedback;feedbackStatus='ready';updateWeeklyCard();return b
+  }
+  function loadWeeklyStatus(){
+    if(previewView){feedbackRows=A(data?.previewWeeklyFeedback);feedbackStatus=data?.previewWeeklyKnown===true?'ready':'error';updateWeeklyCard();return}
+    if(!telegramView||feedbackReadPromise)return;
+    feedbackStatus='loading';updateWeeklyCard();
+    feedbackReadPromise=feedbackRequest('read',{}).catch(()=>{feedbackStatus='error';updateWeeklyCard()}).finally(()=>{feedbackReadPromise=null});
+  }
+  function refreshSiteHeader(){
+    const label=D.getElementById('ppSiteDate'),gear=D.getElementById('ppSiteGear');
+    if(label)label.textContent=new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',month:'long',timeZone:'Asia/Irkutsk'}).format(new Date());
+    if(gear)gear.disabled=!data
+  }
+  W.publicCabinetSettingsV715=()=>{
+    if(!data)return;
+    const tools=readOnly?viewControls().replace('<details class="pp-cabinet-settings">','<details class="pp-cabinet-settings" open>'):'<div class="pp-view-tools"><div><b>Данные клиента</b><small>Обновить страницу прогресса</small></div><button type="button" onclick="window.location.reload()">Обновить</button></div>';
+    W.modal?.('<div id="ppCabinetSettingsV715">'+tools+'</div>');
+    const title=D.getElementById('mpPublicTitle');if(title)title.textContent='Настройки';
+    const close=D.querySelector('#mpPublicModal header button');if(close)close.setAttribute('aria-label','Закрыть настройки');
+  };
+  refreshSiteHeader();
   function render(updatedAt){
     const client=data?.client||{},name=client.name||'Клиент',weights=weightPoints(),lastWeight=weights[weights.length-1]?.value,clientAge=client.age??age(client.birthDate),initial=String(name).trim().charAt(0).toUpperCase()||'К';
     mealContext();
     D.title=`Прогресс ${name} · UNVRSL FIT`;
-    root.innerHTML=`<header class="pp-client-hero"><div class="pp-avatar">${W.UNVRSLClientAvatars?.glyph(client.avatarKey,name)||E(initial)}</div><div class="pp-client-name"><div class="pp-eyebrow">ПРОГРЕСС КЛИЕНТА</div><h1>${E(name)}</h1><p>Обновлено ${E(day(updatedAt||data?.generatedAt))}</p></div>${readOnly?'':'<button type="button" class="pp-edit" onclick="publicProgressProfileV333(true)">Изменить</button>'}</header><div class="pp-facts"><div class="pp-fact"><span>Рост</span><b>${N(client.height)>0?`${fmt(client.height)} см`:'—'}</b></div><div class="pp-fact"><span>Вес</span><b>${lastWeight?`${fmt(lastWeight)} кг`:'—'}</b></div><div class="pp-fact"><span>Возраст</span><b>${clientAge==null?'—':`${clientAge} лет`}</b></div></div>${websiteView?'':actionPanel()+(readOnly?'':profilePanel())+(entryOpen?entryPanel():'')}${telegramView||previewView?`<section class="pp-panel ufb-root"><div class="pp-record-label">СВЯЗЬ С ТРЕНЕРОМ</div><button class="ufb-main" onclick="publicFeedbackV710()">Как прошла тренировка?</button><button class="ufb-secondary" onclick="publicFeedbackV710()">Чек-ин, вопросы и перенос занятия</button></section>`:''}<div class="pp-record-label">ПРОГРЕСС И ПИТАНИЕ</div>${nutritionPanel()}${weightPanel()}${measurePanel()}<div class="pp-section-head"><div class="pp-record-label">СИЛОВЫЕ</div><h2>Выбранные упражнения</h2></div>${strengthCards()}${readOnly?viewControls():''}<footer class="pp-footer">Личный кабинет · у каждой записи указан автор. <small class="pp-release-label">${PUBLIC_RELEASE}</small></footer>`;
+    root.innerHTML=`<header class="pp-client-hero"><div class="pp-avatar">${W.UNVRSLClientAvatars?.glyph(client.avatarKey,name)||E(initial)}</div><div class="pp-client-name"><div class="pp-eyebrow">ПРОГРЕСС КЛИЕНТА</div><h1>${E(name)}</h1><p>Обновлено ${E(day(updatedAt||data?.generatedAt))}</p></div>${readOnly?'':'<button type="button" class="pp-edit" onclick="publicProgressProfileV333(true)">Изменить</button>'}</header><div class="pp-facts"><div class="pp-fact"><span>Рост</span><b>${N(client.height)>0?`${fmt(client.height)} см`:'—'}</b></div><div class="pp-fact"><span>Вес</span><b>${lastWeight?`${fmt(lastWeight)} кг`:'—'}</b></div><div class="pp-fact"><span>Возраст</span><b>${clientAge==null?'—':`${clientAge} лет`}</b></div></div>${telegramView||previewView?weeklyCard():''}${websiteView?'':actionPanel()+(readOnly?'':profilePanel())+(entryOpen?entryPanel():'')}${telegramView||previewView?`<section class="pp-panel ufb-root"><div class="pp-record-label">СВЯЗЬ С ТРЕНЕРОМ</div><button class="ufb-main" onclick="publicFeedbackV710()">Как прошла тренировка?</button><button class="ufb-secondary" onclick="publicFeedbackV710()">Вопросы и перенос занятия</button></section>`:''}<div class="pp-record-label">ПРОГРЕСС И ПИТАНИЕ</div>${nutritionPanel()}${weightPanel()}${measurePanel()}<div class="pp-section-head"><div class="pp-record-label">СИЛОВЫЕ</div><h2>Выбранные упражнения</h2></div>${strengthCards()}<footer class="pp-footer">Личный кабинет · у каждой записи указан автор. <small class="pp-release-label">${PUBLIC_RELEASE}</small></footer>`;
+    refreshSiteHeader();
+    if((telegramView||previewView)&&feedbackStatus==='idle')loadWeeklyStatus();
     requestAnimationFrame(()=>root.querySelectorAll('[data-pp-scroll-end]').forEach(x=>{x.scrollLeft=x.scrollWidth}))
   }
   function fail(message,invalid=false){
-    W.__unvrslProgressFinish?.();
+    refreshSiteHeader();W.__unvrslProgressFinish?.();
     const missing=invalid||!message;
     const title=missing?'Прогресс не найден':'Не удалось загрузить прогресс';
     const detail=message||(missing?'Ссылка неверна, устарела или была обновлена тренером.':'Не удалось получить данные. Проверь интернет и повтори попытку.');
@@ -200,7 +244,15 @@
   function viewControls(){return `<details class="pp-cabinet-settings"><summary>Настройки кабинета <span>⌄</span></summary>${websiteView?'<div class="pp-view-tools"><div><b>Личный доступ</b><small>Для уведомлений попроси тренера отправить Telegram-ссылку.</small></div><button type="button" onclick="window.location.reload()">Обновить</button></div>':`<div class="pp-view-tools"><div><b>Уведомления</b><small>${previewView&&data?.previewNotifyKnown!==true?'Статус уведомлений не подтверждён':notifyEnabled?'Новые записи приходят в Telegram':'Новые записи без уведомлений'}</small></div><button type="button" onclick="publicProgressViewSettings()">${notifyEnabled?'Выключить':'Включить'}</button></div><div class="pp-view-links"><button type="button" onclick="publicProgressRefresh()">Обновить</button><a href="https://t.me/unvrsl_fit_bot?startapp" onclick="return publicProgressFullApp(event)">Полная версия ›</a></div>`}</details>`;}
   W.publicProgressSection=(e,id)=>{e.preventDefault();D.getElementById(id)?.scrollIntoView?.({behavior:'smooth',block:'start'});return false};
   W.publicProgressFullApp=e=>{if(previewView){e.preventDefault();W.toast?.('Предпросмотр: переход в полную версию отключён');return false}if(W.Telegram?.WebApp?.initData){e.preventDefault();const u=new URL('index.html',W.location.href);u.search='?telegram=1&full=1';u.hash='';W.location.assign(u.href);return false}return true};
-  W.publicFeedbackV710=()=>{if(previewView){W.modal?.('<div class="ufb-root"><h2>Связь с тренером</h2><p class="ufb-status">Предпросмотр. Ответы не отправляются.</p><button class="ufb-main" onclick="closeModal()">Как прошла тренировка?</button><button class="ufb-secondary" onclick="closeModal()">Еженедельный чек-ин</button><button class="ufb-secondary" onclick="closeModal()">Задать вопрос</button></div>');const title=D.getElementById('mpPublicTitle');if(title)title.textContent='Связь с тренером';return}if(!telegramView)return;W.UNVRSLFeedback.setOfflineRequest(async(action,payload)=>{const r=await bounded(fetch('https://fibvmnkxvhthqopwknfv.supabase.co/functions/v1/unvrsl-offline-progress-view',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:action==='read'?'feedback_read':'feedback_submit',launch,initData,payload})}),12000);const b=await r.json();if(!r.ok||b.error)throw Error(b.error==='invalid_telegram_proof'?'Закрой и снова открой кабинет в Telegram.':'Не удалось сохранить или загрузить ответ.');return b});W.UNVRSLFeedback.openOffline()};
+  W.publicFeedbackV710=(kind)=>{
+    if(!telegramView&&!previewView)return;
+    if(previewView&&kind!=='weekly'){
+      W.modal?.('<div class="ufb-root"><p class="ufb-status">Предпросмотр. Ответы не отправляются.</p><button class="ufb-main" onclick="closeModal()">Как прошла тренировка?</button><button class="ufb-secondary" onclick="publicFeedbackV710(\'weekly\')">Еженедельный чек-ин</button><button class="ufb-secondary" onclick="closeModal()">Задать вопрос</button></div>');
+      const title=D.getElementById('mpPublicTitle');if(title)title.textContent='Связь с тренером';return
+    }
+    W.UNVRSLFeedback.setOfflineRequest(feedbackRequest);
+    if(kind==='weekly')W.UNVRSLFeedback.openOfflineWeekly();else W.UNVRSLFeedback.openOffline()
+  };
   async function viewRequest(action,notify=false){
     if(viewBusy||entrySaving)return;viewBusy=true;
     try{
@@ -208,7 +260,7 @@
       const b=await r.json();if(!r.ok||b.error)throw Error(b.error||'service_unavailable');
       if(b.activation_required){root.innerHTML='<section class="pp-panel pp-view-activate"><div class="pp-kicker">UNVRSL FIT</div><h2>Твой личный прогресс</h2><p>Привяжи этот Telegram-аккаунт к карточке, чтобы смотреть результаты тренера и добавлять свои записи. Записи тренера остаются защищёнными.</p><label><input id="ppNotifyConsent" type="checkbox"> Получать уведомления о новых силовых результатах, весе и замерах в Telegram</label><button class="pp-primary" onclick="publicProgressActivate()">Открыть личный кабинет</button></section>';return}
       if(!b.data)throw Error('link_invalid');
-      data=b.data;notifyEnabled=b.notify_enabled===true;shareHash='telegram:'+launch;render(b.updated_at);
+      data=b.data;notifyEnabled=b.notify_enabled===true;shareHash='telegram:'+launch;render(b.updated_at);if(action==='read'&&feedbackStatus!=='loading')loadWeeklyStatus();if(D.getElementById('ppCabinetSettingsV715'))W.publicCabinetSettingsV715();
     }catch(e){data=null;fail(e.message==='link_invalid'?'Ссылка отозвана или уже привязана к другому Telegram.':e.message==='invalid_telegram_proof'?'Закрой и заново открой ссылку в Telegram.':'Не удалось загрузить прогресс. Проверь подключение.',e.message==='link_invalid')}
     finally{viewBusy=false;W.__unvrslProgressFinish?.()}
   }
@@ -222,7 +274,7 @@
   }
   (async()=>{
     try{
-      if(previewView){if(W.parent===W)return fail('Предпросмотр доступен из карточки тренера.',true);W.addEventListener('message',event=>{if(event.origin!==W.location.origin||event.source!==W.parent||!['UNVRSL_CLIENT_PREVIEW_V700','UNVRSL_CLIENT_PREVIEW_V702'].includes(event.data?.type)||!event.data?.snapshot?.client)return;data=event.data.snapshot;notifyEnabled=event.data.notifyEnabled===true;shareHash='trainer-preview';mealStorageKey='';render(data.generatedAt);W.__unvrslProgressFinish?.();W.parent.postMessage({type:'UNVRSL_CLIENT_PREVIEW_RENDERED',release:PUBLIC_RELEASE},W.location.origin)});W.parent.postMessage({type:'UNVRSL_CLIENT_PREVIEW_READY',release:PUBLIC_RELEASE},W.location.origin);return;}
+      if(previewView){if(W.parent===W)return fail('Предпросмотр доступен из карточки тренера.',true);W.addEventListener('message',event=>{if(event.origin!==W.location.origin||event.source!==W.parent||!['UNVRSL_CLIENT_PREVIEW_V700','UNVRSL_CLIENT_PREVIEW_V702'].includes(event.data?.type)||!event.data?.snapshot?.client)return;data=event.data.snapshot;feedbackStatus='idle';notifyEnabled=event.data.notifyEnabled===true;shareHash='trainer-preview';mealStorageKey='';render(data.generatedAt);W.__unvrslProgressFinish?.();W.parent.postMessage({type:'UNVRSL_CLIENT_PREVIEW_RENDERED',release:PUBLIC_RELEASE},W.location.origin)});W.parent.postMessage({type:'UNVRSL_CLIENT_PREVIEW_READY',release:PUBLIC_RELEASE},W.location.origin);return;}
       if(websiteView){
         const token=new URLSearchParams(W.location.hash.slice(1)).get('w')||'';
         if(!/^[A-Za-z0-9_-]{43}$/.test(token))return fail('Ссылка недействительна.',true);
