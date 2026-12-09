@@ -80,7 +80,7 @@
   }
   const totals=d=>E.round(E.sum([...Object.values(d.eaten||{}).map(m=>m.nutrition),...(d.extra||[]).map(m=>m.nutrition)]));
   const macros=n=>`${fmt(n.k)} ккал · Б ${fmt(n.p)} · Ж ${fmt(n.f)} · У ${fmt(n.c)} г`;
-  function fields(t){return ['k','p','f','c'].map((k,i)=>`<div class="field"><label for="mp-${k}">${['Калории, ккал','Белки, г','Жиры, г','Углеводы, г'][i]}</label><input id="mp-${k}" type="text" min="1" step="1" inputmode="decimal" value="${t?esc(t[k]):''}"></div>`).join('');}
+  function fields(t){return ['k','p','f','c'].map((k,i)=>`<div class="field"><label for="mp-${k}">${['Калории, ккал','Белки, г','Жиры, г','Углеводы, г'][i]}</label><input id="mp-${k}" type="text" min="1" step="1" inputmode="decimal" ${W.UNVRSLMealContext?.trainerGoalsOnly?'readonly aria-readonly="true"':''} value="${t?esc(t[k]):''}"></div>`).join('');}
   const recipeOf=m=>E.catalog.recipes.find(r=>r.id===m.recipeId);
   const unitName=u=>({g:'г',kg:'кг',ml:'мл',l:'л',piece:'шт.',clove:'зубч.',tbsp:'ст. л.',tsp:'ч. л.',pinch:'щеп.',sprig:'вет.',slice:'ломт.'}[u]||u);
   function ingredientRows(m){
@@ -271,7 +271,7 @@
       <div class="mp-section-label">Съедено за день</div><div class="mp-metrics">${metric()}</div>
       ${t?`<div class="mp-remaining"><span>Осталось до цели</span><b>${remainingText(t,eaten,'k')} <small>ккал</small></b></div><div class="mp-remaining-macros">${['p','f','c'].map((k,i)=>`<span class="mp-tag">${['Б','Ж','У'][i]} ${remainingText(t,eaten,k)} г</span>`).join('')}</div>${['k','p','f','c'].some(k=>eaten[k]>E.bounds(t,k)[1])?'<p class="mp-copy">Превышение: '+['k','p','f','c'].filter(k=>eaten[k]>E.bounds(t,k)[1]).map(k=>({k:'калории',p:'белки',f:'жиры',c:'углеводы'})[k]+' +'+fmt(eaten[k]-E.bounds(t,k)[1])+(k==='k'?' ккал':' г')).join(' · ')+'</p>':''}${Math.abs(4*t.p+9*t.f+4*t.c-t.k)>t.k*.1?'<p class="mp-copy">Калории и БЖУ расходятся больше чем на 10%. Проверь цели.</p>':''}`:''}
       <details class="mp-settings"><summary>Цели и предпочтения</summary>
-      <p class="mp-copy">${np?'Цель задана диапазонами из расчёта. Числа ниже нужны для ручной цели; если их не менять, диапазоны сохранятся.':'Задай свои цели или рассчитай КБЖУ по своим данным.'}</p>
+      <p class="mp-copy">${W.UNVRSLMealContext?.trainerGoalsOnly?'КБЖУ рассчитывает тренер. Здесь можно менять только предпочтения и выбирать готовую цель.':np?'Цель задана диапазонами из расчёта. Числа ниже нужны для ручной цели; если их не менять, диапазоны сохранятся.':'Задай свои цели или рассчитай КБЖУ по своим данным.'}</p>
       <div class="mp-fields">${fields(t)}
       <div class="field"><label for="mp-count">Приёмов пищи</label><select id="mp-count">${[3,4,5].map(n=>`<option value="${n}"${prefs.count==n?' selected':''}>${n}</option>`).join('')}</select></div>
       <div class="field"><label for="mp-time">Готовка одного блюда</label><select id="mp-time">${[15,30,45,60].map(n=>`<option value="${n}"${prefs.maxTime==n?' selected':''}>До ${n} минут</option>`).join('')}</select></div></div>
@@ -307,7 +307,7 @@
   }
 
   function readSettings(){
-    let target=E.validateTarget(Object.fromEntries(['k','p','f','c'].map(k=>[k,number(D.getElementById('mp-'+k).value.replace(',','.'))])));
+    let target;if(W.UNVRSLMealContext?.trainerGoalsOnly){const goal=state()?.nutritionPlannerV311?.result?.goals?.[db().protocol];if(!goal)throw Error('Выбери цель из расчёта тренера');target=E.validateTarget(E.fromGoal(goal));}else target=E.validateTarget(Object.fromEntries(['k','p','f','c'].map(k=>[k,number(D.getElementById('mp-'+k).value.replace(',','.'))])));
     const previousTarget=day().target||day().plan?.target||db().target;if(sameValues(previousTarget,target)&&previousTarget.ranges)target={...target,ranges:previousTarget.ranges};
     const preferences={simpleOnly:!D.getElementById('mp-world').checked,count:number(D.getElementById('mp-count').value),maxTime:number(D.getElementById('mp-time').value),exclude:D.getElementById('mp-exclude').value,vegetarian:D.getElementById('mp-vegetarian').checked,allergens:[...D.querySelectorAll('[name="mp-allergen"]:checked')].map(x=>x.value)};
     const current=day();if(current.plan&&Object.keys(current.eaten).length&&preferences.count!==current.plan.meals.length)throw Error('Сначала убери записи съеденных блюд, чтобы изменить число приёмов.');
@@ -430,7 +430,7 @@
         if(action==='generate'&&['k','p','f','c'].some(k=>!D.getElementById('mp-'+k).value)){D.querySelector('.mp-settings').open=true;throw Error('Выбери протокол после расчёта КБЖУ или задай цель в настройках');}
         const {target,preferences}=readSettings();
         const plan=action==='generate'?build(target,preferences,d,undefined,true):d.plan&&d.plan.meals.length===preferences.count?{...d.plan,target}:null;
-        mutate(data=>{if(!sameTarget(data.target,target))data.protocol='manual';data.target=target;data.preferences=preferences;data.days[activeDate]={...d,plan,target:{...target},protocol:data.protocol||'manual',menuStale:false};});
+        mutate(data=>{if(!W.UNVRSLMealContext?.trainerGoalsOnly&&!sameTarget(data.target,target))data.protocol='manual';data.target=target;data.preferences=preferences;data.days[activeDate]={...d,plan,target:{...target},protocol:data.protocol||'manual',menuStale:false};});
       }
       if(action==='swap'){
         const current=d.plan?.meals.find(m=>m.id===b.dataset.id);if(!current||d.eaten[current.id])return;
