@@ -1,0 +1,5 @@
+const test=require('node:test');const assert=require('node:assert/strict');const api=require('../trainer-control-model.js');
+const view={"name":"Тест","stats":{"coverage":true,"countCurrent":3,"countPrevious":2,"setsCurrent":18,"setsPrevious":12,"rpe":8,"recoveryScore":75,"recoveryAge":2},"records":[{"date":"2026-12-09","name":"Жим","label":"80 кг"},{"date":"2026-11-30","name":"Старый","label":"1 кг"},{"date":"2026-12-10","name":"Будущий","label":"1 кг"}]};
+test('weekly report includes only dated current week records',()=>{const r=api.weeklyReport(view,'2026-12-09');assert.match(r,/Тренировки: 3/);assert.match(r,/Жим/);assert.doesNotMatch(r,/Старый|Будущий/);assert.match(r,/Последний чек-ин: 75%/)});
+test('unknown or incomplete coverage does not produce report',()=>{assert.equal(api.weeklyReport(null,'2026-12-09'),null);assert.equal(api.weeklyReport({...view,stats:{...view.stats,coverage:false}},'2026-12-09'),null)});
+test('stale checkin is not represented as current',()=>{assert.doesNotMatch(api.weeklyReport({...view,stats:{...view.stats,recoveryAge:7}},'2026-12-09'),/Последний чек-ин/)});

@@ -129,6 +129,19 @@
     if(control.view!==view){control.onlyRelevant=false;control.expanded=5;directoryExpanded.clear()}
     control.view=view;renderControl();
   }
+  function showWeeklyReport(id){
+    if(directoryOwner!==W.cloud?.user?.id||control.owner!==directoryOwner||!control.ready||control.loading||control.failed)return;
+    const row=viewRows().find(x=>x.id===id),report=W.UNVRSLTrainerControl?.weeklyReport(row,controlToday());
+    if(!report){W.toast?.('Недостаточно данных для отчёта');return}
+    const owner=directoryOwner;
+    W.modal?.('<div class="sheet-grabber"></div><h2>Отчёт за неделю</h2><p class="muted small">Проверь данные перед отправкой клиенту.</p><textarea id="tcWeeklyReport" readonly aria-label="Текст отчёта" style="width:100%;min-height:240px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--panel2);color:var(--text);font:inherit;resize:vertical">'+E(report)+'</textarea><button type="button" class="btn primary full" id="tcCopyReport" style="margin-top:8px">Скопировать отчёт</button>');
+    D.getElementById('tcCopyReport')?.addEventListener('click',async()=>{
+      if(W.cloud?.user?.id!==owner){W.closeModal?.();return}
+      const field=D.getElementById('tcWeeklyReport');if(!field)return;
+      try{await W.navigator.clipboard.writeText(report);W.toast?.('Отчёт скопирован')}
+      catch{field.focus();field.select();W.toast?.('Выделен текст для ручного копирования')}
+    });
+  }
   function renderControl(){
     const root=D.getElementById('trainerControlCenter'),api=W.UNVRSLTrainerControl,pane=D.getElementById('onlineDirectoryPane');
     if(pane)pane.hidden=false;
@@ -140,9 +153,15 @@
     const chips=(pairs,attr,selected)=>`<div class="tc-control-filters" role="group">${pairs.map(([k,label])=>`<button type="button" ${attr}="${k}" aria-pressed="${selected===k}" class="${selected===k?'on':''}">${label}</button>`).join('')}</div>`;
     const filterHtml=control.view==='attention'?chips(filters,'data-filter',control.filter):control.view==='feed'?chips([['all','Все события'],['workout','Тренировки'],['checkin','Чек-ины'],['record','Результаты']],'data-feed-filter',control.feedFilter):control.view==='strength'?chips([['7','7 дней'],['30','30 дней'],['90','90 дней'],['cycle','Цикл']],'data-monitor-period',control.monitorPeriod):'';
     const suppressed=control.events.length-visible.length;
+    const complete=control.ready&&!control.loading&&!control.failed&&control.marksReady;
+    const rows=viewRows(),urgent=visible.filter(e=>e.priority===1).slice(0,3);
+    const active=rows.filter(x=>x.workoutCount>0).length;
+    const known=rows.every(x=>x.workoutCount!=null);
+    const brief=complete?'<div style="display:grid;gap:6px;margin:10px 0;padding:11px;border:1px solid var(--line);border-radius:14px;background:var(--panel)"><div class="row between"><b>Фокус тренера</b><small class="muted">'+(known?active+' / '+rows.length+' тренировались':'Активность неполная')+'</small></div>'+(urgent.length?urgent.map(e=>'<button type="button" data-focus-event="'+E(e.id)+'" style="text-align:left;padding:9px;border-radius:10px;background:var(--panel2);color:var(--text);overflow-wrap:anywhere"><b>'+E(e.name)+'</b> · '+E(e.title)+' ›</button>').join(''):'<span class="muted small">Нет открытых событий высокого приоритета</span>')+'</div>':'';
     root.innerHTML=`<section class="tc-control" aria-label="Центр контроля">
       <div class="tc-control-head"><div><h2>Центр контроля</h2><p>Онлайн-клиенты</p></div><button type="button" class="tc-refresh" aria-label="Обновить центр контроля" onclick="unvrslRefreshOnlineClientsV391(true)">↻</button></div>
       <div class="tc-control-metrics"><button type="button" data-quick-view="clients"><strong>${control.totalClients??'–'}</strong><span>Клиенты</span></button><button type="button" data-quick-view="feed"><strong>${control.weekWorkouts??'–'}</strong><span>Тренировок · 7 дн.</span></button><button type="button" data-quick-view="attention"><strong>${control.ready&&control.marksReady&&!control.failed?attention:'–'}</strong><span>Требуют внимания</span></button></div>
+      ${brief}
       <div class="tc-control-tabs" role="group" aria-label="Режим списка клиентов">${modes.map(([k,label])=>`<button type="button" data-view="${k}" aria-pressed="${control.view===k}" class="${control.view===k?'on':''}">${label}</button>`).join('')}</div>
       ${filterHtml}
       <div class="tc-sortbar"><label><span>Сортировка</span><select data-client-sort>${sortOptions.map(([k,l])=>`<option value="${k}"${k===sortKey?' selected':''}>${l}</option>`).join('')}</select></label>${control.view!=='clients'?`<label class="tc-relevant"><input type="checkbox" data-relevant${control.onlyRelevant?' checked':''}> ${control.view==='attention'?'Только с событиями':control.view==='feed'?'Только с активностью':'Только с данными'}</label>`:''}</div>
@@ -152,6 +171,11 @@
       ${control.view==='attention'&&suppressed?`<button type="button" class="tc-control-restore"${!control.marksReady||control.saving||control.loading?' disabled':''}>Вернуть отложенные и обработанные · ${suppressed}</button>`:''}
       ${control.view==='strength'?'<p class="tc-control-foot">Рост и снижение – по отдельным сопоставимым упражнениям, не общий рейтинг. Рекорды за 30 дней, в пределах последних 180 занятий.</p>':''}
     </section>`;
+    root.querySelectorAll('[data-focus-event]').forEach(b=>b.onclick=()=>{
+      if(control.owner!==W.cloud?.user?.id)return;
+      const e=control.events.find(x=>x.id===b.dataset.focusEvent);if(!e)return;
+      if(e.intakeId&&typeof W.unvrslTrainerIntakeOpen==='function')W.unvrslTrainerIntakeOpen(e.intakeId);else W.trainerClientDetail?.(e.clientId);
+    });
     root.querySelectorAll('[data-view],[data-quick-view]').forEach(b=>b.onclick=()=>changeView(b.dataset.view||b.dataset.quickView));
     root.querySelector('[data-client-sort]')?.addEventListener('change',e=>{control.sortBy[control.view]=e.target.value;renderOnlineDirectory()});
     root.querySelector('[data-relevant]')?.addEventListener('change',e=>{control.onlyRelevant=e.target.checked;renderOnlineDirectory()});
@@ -246,7 +270,7 @@
         inside=(x.records.length?'<h4>Рекорды за 30 дней</h4>'+x.records.map(record).join(''):'')+(series.length?'<h4>Динамика по упражнениям</h4>'+series.map(trend).join(''):'')||'<p class="tc-person-empty">Недостаточно сопоставимой истории.</p>';
       }else{
         inside=s?`<div class="tc-summary-grid">${metric('Тренировок · 7 дн.',fmt(s.countCurrent))}${metric('Подходов · 7 дн.',fmt(s.setsCurrent))}${metric('Восстановление',s.recoveryScore==null?'–':fmt(s.recoveryScore)+'%')}${metric('Средний RPE',fmt(s.rpe))}</div><div class="tc-summary-meta">Предыдущая неделя: ${fmt(s.countPrevious)} занятий · ${fmt(s.setsPrevious)} подходов<br>Замеры: ${s.measureKnown?dateLabel(s.measureDate):'Нет доступных данных'}${s.checkinDate?' · чек-ин '+dateLabel(s.checkinDate):''}</div>`:'<p class="tc-person-empty">'+unknown+'</p>';
-        inside+=`<div class="tc-client-links"><button type="button" data-client-strength="${E(id)}">Силовые показатели ›</button><button type="button" data-client-open="${E(id)}">Карточка клиента ›</button></div>`;
+        inside+=`<div class="tc-client-links"><button type="button" data-client-strength="${E(id)}">Силовые показатели ›</button><button type="button" data-client-open="${E(id)}">Карточка клиента ›</button>${control.ready&&!control.loading&&!control.failed&&api.weeklyReport(x,controlToday())?`<button type="button" data-client-report="${E(id)}">Отчёт за неделю ›</button>`:''}</div>`;
       }
       const showDetails=mode!=='attention'||inside.length>0;
       return `<article class="card clients-online-row clients-action-row tc-client-row" data-person-id="${E(id)}">
@@ -260,6 +284,7 @@
     const stillCurrent=()=>directoryOwner===W.cloud?.user?.id&&control.owner===directoryOwner;
     list.querySelectorAll('details[data-detail-id]').forEach(el=>el.addEventListener('toggle',()=>{if(!el.isConnected||!stillCurrent())return;if(el.open)directoryExpanded.add(el.dataset.detailId);else directoryExpanded.delete(el.dataset.detailId)}));
     list.querySelectorAll('[data-client-strength]').forEach(b=>b.onclick=()=>{if(!stillCurrent())return;const id=b.dataset.clientStrength;control.view='strength';control.onlyRelevant=false;directoryExpanded.add('strength|'+id);renderControl();[...list.querySelectorAll('[data-person-id]')].find(e=>e.dataset.personId===id)?.scrollIntoView?.({block:'nearest',behavior:'smooth'})});
+    list.querySelectorAll('[data-client-report]').forEach(b=>b.onclick=()=>{if(stillCurrent())showWeeklyReport(b.dataset.clientReport)});
     list.querySelectorAll('[data-client-open]').forEach(b=>b.onclick=()=>{if(stillCurrent())W.trainerClientDetail?.(b.dataset.clientOpen)});
     list.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{if(!stillCurrent())return;const e=control.events.find(x=>x.id===b.dataset.open);if(!e)return;if(e.intakeId&&typeof W.unvrslTrainerIntakeOpen==='function')W.unvrslTrainerIntakeOpen(e.intakeId);else W.trainerClientDetail?.(e.clientId)});
     list.querySelectorAll('[data-done],[data-snooze]').forEach(b=>b.onclick=()=>{if(!stillCurrent())return;const e=control.events.find(x=>x.id===(b.dataset.done||b.dataset.snooze));if(e)persistControl([e],b.dataset.done?'done':Date.now()+86400000)});
