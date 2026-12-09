@@ -3,7 +3,7 @@
   if(window.__unvrslReadinessQuestionnaireV227)return;
   window.__unvrslReadinessQuestionnaireV227=true;
   const W=window,D=document,REV=375;
-  const state={values:{sleep:null,energy:null,stress:null,recovery:null},manual:null,lastAuto:0,pendingProgram:null};
+  const state={values:{sleep:null,energy:null,stress:null,recovery:null},manual:null,lastAuto:0,manualOpen:false,pendingProgram:null};
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const num=v=>{const n=Number(v);return Number.isFinite(n)?n:0};
   const fmt=p=>`${p>0?'+':''}${String(p).replace('.',',')}%`;
@@ -28,6 +28,30 @@
     html body .rq227 .rq227-result{background:var(--panel)!important;border-color:var(--line)!important;border-radius:16px!important}
     html body .rq227 .rq227-manual button{min-height:44px!important;background:var(--panel2)!important;color:var(--text)!important;border:1px solid var(--line)!important}
     html body .rq227 .rq227-manual button.on{background:var(--text)!important;color:var(--panel)!important;outline:0!important}
+  `;
+  style.textContent+=`
+    html body .rq227{padding:0 0 3px;container-type:inline-size}
+    html body .rq227 .rq227-sub{font-size:12px!important;margin:0 0 6px!important;line-height:1.3}
+    html body .rq227 .rq227-rows{gap:0!important}
+    html body .rq227 .rq227-row{grid-template-columns:minmax(0,.49fr) minmax(0,1fr)!important;gap:9px!important;padding:7px 0!important;align-items:center}
+    html body .rq227 .rq227-label{font-size:13px!important;line-height:1.2;overflow-wrap:anywhere}
+    html body .rq227 .rq227-scale{gap:4px!important;grid-template-columns:repeat(5,minmax(0,1fr))}
+    html body .rq227 .rq227-score{height:44px!important;min-height:44px!important;min-width:0;padding:0!important;border-radius:10px!important;font-size:14px!important}
+    html body .rq227 .rq227-scale-ends{font-size:10px!important;line-height:1.2;margin:3px 1px 0;gap:4px}
+    html body .rq227 .rq227-result{margin:9px 0!important;padding:10px 12px!important;gap:8px!important;border-radius:13px!important}
+    .rq227 .rq227-result b{font-size:14px!important}.rq227 .rq227-result span{font-size:12px!important;margin-top:3px!important}
+    .rq227 .rq227-badge{min-width:48px;padding:7px 9px;font-size:14px}
+    .rq227 .rq227-adjust{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:0 10px}
+    .rq227 .rq227-adjust summary{min-height:42px;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;font-size:13px;font-weight:700;list-style:none}
+    .rq227 .rq227-adjust summary::-webkit-details-marker{display:none}
+    .rq227 .rq227-adjust summary:after{content:'+';font-size:18px;color:var(--muted)}
+    .rq227 .rq227-adjust[open] summary:after{content:'−'}
+    .rq227 .rq227-adjust .rq227-manual{padding:0 0 9px}
+    .rq227 .rq227-adjust .rq227-note{font-size:11px!important;line-height:1.35;color:var(--muted);margin:0 0 9px}
+    html body .rq227 .rq227-actions{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:7px;margin-top:9px!important}
+    html body .rq227 .rq227-actions button{margin:0!important;min-height:46px!important;font-size:14px!important;border-radius:12px!important;padding:8px 4px!important}
+    html body .rq227 .rq227-plan{background:var(--panel2)!important;color:var(--text)!important;border:1px solid var(--line)!important}
+    @container (max-width:285px){html body .rq227 .rq227-row{grid-template-columns:minmax(0,1fr)!important;gap:4px!important}}
   `;
   D.head.appendChild(style);
 
@@ -75,10 +99,10 @@
   function markup(){
     const r=scoreAndPercent(),chosen=state.manual==null?r.percent:state.manual,ready=r.ready;
     const resultTitle=!ready?'Оцени четыре показателя':chosen===0?'Коррекция по самочувствию':state.manual==null?'Коррекция по самочувствию':'Ручная коррекция';
-    const resultText=!ready?'Оцени четыре показателя: 1 – хуже, 5 – лучше.':state.manual!=null?`Выбрано вручную: ${fmt(chosen)}. Авторасчёт: ${fmt(r.percent)}.`:r.percent===0?'Отлично: 0%. Отклонения: до −10%.':`Готовность ${r.score}/100. Рекомендуемая коррекция ${fmt(r.percent)}.`;
-    return `<div class="rq227" data-te200-flow="readiness" data-rq-rev="${REV}"><div class="sheet-grabber"></div><h2>Подготовка тренировки</h2><div class="rq227-sub">Самочувствие · ${workoutSubtitle()}</div>${hiddenInputs()}<div class="rq227-rows">${metricRow('sleep','Сон','плохо','отлично')}${metricRow('energy','Энергия','низкая','высокая')}${metricRow('stress','Стресс','высокий','низкий')}${metricRow('recovery','Восстановление','плохое','отличное')}</div><div class="rq227-result"><div><b>${resultTitle}</b><span>${resultText}</span></div><div class="rq227-badge">${ready?fmt(chosen):'–'}</div></div><div class="rq227-manual-title">Ручная коррекция, если нужна</div><div class="rq227-manual">${manualButtons()}</div><div class="rq227-actions"><button id="rq227Start" class="btn primary full rq227-start" ${ready?'':'disabled'} onclick="readinessUiStartV227(false)">Начать · ${ready?fmt(chosen):'–'}</button><button class="btn full rq227-plan" onclick="readinessUiStartV227(true)">По плану · 0%</button></div><div class="rq227-note">Автокоррекция не повышает рабочий вес: при хорошем самочувствии остаётся 0%, при снижении готовности – до −10%. Положительную коррекцию можно выбрать только вручную.</div></div>`
+    const resultText=!ready?'Оцени четыре показателя: 1 – хуже, 5 – лучше.':state.manual!=null?`Выбрано вручную: ${fmt(chosen)}. Авторасчёт: ${fmt(r.percent)}.`:r.percent===0?'Отличная готовность. Вес по плану.':`Готовность ${r.score}/100. Рекомендуемая коррекция ${fmt(r.percent)}.`;
+    return `<div class="rq227" data-te200-flow="readiness" data-rq-rev="${REV}"><div class="sheet-grabber"></div><h2>Подготовка тренировки</h2><div class="rq227-sub">Самочувствие · ${workoutSubtitle()}</div>${hiddenInputs()}<div class="rq227-rows">${metricRow('sleep','Сон','плохо','отлично')}${metricRow('energy','Энергия','низкая','высокая')}${metricRow('stress','Стресс','высокий','низкий')}${metricRow('recovery','Восстановление','плохое','отличное')}</div><div class="rq227-result"><div><b>${resultTitle}</b><span>${resultText}</span></div><div class="rq227-badge">${ready?fmt(chosen):'–'}</div></div><details class="rq227-adjust" ${state.manualOpen?'open':''}><summary>Ручная коррекция${state.manual==null?'': ' · '+fmt(state.manual)}</summary><div class="rq227-manual">${manualButtons()}</div><div class="rq227-note">Автокоррекция: от 0% до −10%. Повышение веса – только вручную.</div></details><div class="rq227-actions"><button id="rq227Start" class="btn primary full rq227-start" ${ready?'':'disabled'} onclick="readinessUiStartV227(false)">Начать · ${ready?fmt(chosen):'–'}</button><button class="btn full rq227-plan" onclick="readinessUiStartV227(true)">По плану · 0%</button></div></div>`
   }
-  function rerender(){const sh=D.getElementById('sheet');if(!sh||!sh.querySelector('[data-te200-flow="readiness"]'))return;sh.innerHTML=markup()}
+  function rerender(){const sh=D.getElementById('sheet');if(!sh||!sh.querySelector('[data-te200-flow="readiness"]'))return;const detail=sh.querySelector('.rq227-adjust');if(detail)state.manualOpen=!!detail.open;const top=sh.scrollTop;sh.innerHTML=markup();sh.scrollTop=top}
   W.readinessUiSetV227=(key,value)=>{if(!(key in state.values))return;const display=clamp(Number(value)||1,1,5);state.values[key]=key==='stress'?6-display:display;rerender()};
   W.readinessUiManualV227=p=>{state.manual=Number(p);rerender()};
 
@@ -128,7 +152,7 @@
   if(typeof baseModal==='function'&&!baseModal.__rq227){
     const wrapped=function(html){
       if(typeof html==='string'&&html.includes('data-te200-flow="readiness"')){
-        state.values={sleep:null,energy:null,stress:null,recovery:null};state.manual=null;state.lastAuto=0;
+        state.values={sleep:null,energy:null,stress:null,recovery:null};state.manual=null;state.lastAuto=0;state.manualOpen=false;
         return baseModal.call(this,markup())
       }
       return baseModal.apply(this,arguments)
