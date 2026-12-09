@@ -147,7 +147,7 @@
   }
 
   function nutritionCore(){return W.unvrslNutritionPlannerV311}
-  let nutritionGoal='maintain';
+  let nutritionGoal='maintain',nutritionPreview=null;
   function nutritionReadInputs(){return nutritionCore().readInputs()}
   function nutritionResultHtml(result){return nutritionCore().resultHtml(result,{offline:true,goal:nutritionGoal})}
   function nutritionForm(data){
@@ -156,7 +156,7 @@
   }
   W.offlineNutritionGoalV612=function(key){
     if(!['cut','maintain','gain'].includes(key))return;
-    nutritionGoal=key;W.offlineNutritionRefreshV322(true);
+    nutritionGoal=key;const out=D.getElementById('np311Result');if(out&&nutritionPreview)out.innerHTML=nutritionResultHtml(nutritionPreview);const save=D.getElementById('np612Save');if(save){save.textContent='Сохранить цель: '+NUT_GOALS[key];save.disabled=!nutritionPreview}const note=D.getElementById('np600SaveHint');if(note)note.textContent='Выбранная цель не сохранена.';
   };
   W.offlineNutritionRefreshV322=function(markStale=false){
     const core=nutritionCore(),select=D.getElementById('np311Factor');if(!core||!select)return;
@@ -164,21 +164,29 @@
     const option=select.querySelector('option[value=""]');if(option)option.textContent=`Авто – ×${String(auto.factor).replace('.',',')}`;
     const hint=D.getElementById('np311FactorHint');if(hint)hint.textContent=select.value?`Выбран вручную: ×${String(select.value).replace('.',',')}`:`Авто: ×${String(auto.factor).replace('.',',')}. ${auto.reason}.`;
     const duration=D.getElementById('np600CardioDuration');if(duration)duration.hidden=!(Number(inputs.cardioSessions)>0);
-    const out=D.getElementById('np311Result');
-    if(out)try{out.innerHTML=nutritionResultHtml(core.calculate(inputs))}catch(error){out.innerHTML=`<div class="np311-empty" role="status">${E(error.message)}</div>`}
-    const note=D.getElementById('np600SaveHint');if(note)note.textContent=markStale?'Изменения не сохранены. Назначь выбранную цель клиенту.':'Выбери цель и сохрани её в карточку клиента.';const save=D.getElementById('np612Save');if(save)save.textContent='Сохранить цель: '+NUT_GOALS[nutritionGoal];
+    const out=D.getElementById('np311Result'),save=D.getElementById('np612Save'),note=D.getElementById('np600SaveHint');
+    if(markStale){nutritionPreview=null;if(out)out.innerHTML='<div class="np311-empty" role="status">Параметры изменились. Нажми «Рассчитать КБЖУ».</div>';}
+    if(save){save.textContent='Сохранить цель: '+NUT_GOALS[nutritionGoal];save.disabled=!nutritionPreview}
+    if(note)note.textContent=markStale?'Сначала обнови расчёт.':'Рассчитай КБЖУ, выбери цель и сохрани её.';
+  };
+  W.offlineNutritionPreviewV697=function(){
+    const out=D.getElementById('np311Result'),save=D.getElementById('np612Save'),note=D.getElementById('np600SaveHint');
+    if(!out||!save)return;
+    try{nutritionPreview=nutritionCore().calculate(nutritionReadInputs());out.innerHTML=nutritionResultHtml(nutritionPreview);save.disabled=false;save.textContent='Сохранить цель: '+NUT_GOALS[nutritionGoal];if(note)note.textContent='Расчёт готов. Выбери цель и сохрани её клиенту.';out.scrollIntoView?.({block:'start',behavior:'smooth'})}
+    catch(error){nutritionPreview=null;save.disabled=true;out.innerHTML=`<div class="np311-empty" role="status">${E(error.message)}</div>`;W.toast?.(error.message)}
+
   };
   W.offlineNutritionOpenV322=async function(id){
     let data=state.id===id&&state.data?state.data:null;
     if(!data){W.modal?.('<div class="ofp-loading"><i></i><span>Загружаю данные клиента</span></div>');data=await loadDetail(id);if(data.error||!data.client)return W.alert?.(data.error?.message||'Клиент не найден');state.id=id;state.data=data}
     if(!nutritionCore()?.calculate)return W.toast?.('Калькулятор ещё загружается. Попробуй снова через секунду.');
-    nutritionGoal=savedNutritionGoal(nutritionPlan(data))||'maintain';W.modal?.(nutritionForm(data));setTimeout(()=>W.offlineNutritionRefreshV322(false),0)
+    nutritionGoal=savedNutritionGoal(nutritionPlan(data))||'maintain';nutritionPreview=null;W.modal?.(nutritionForm(data));setTimeout(()=>W.offlineNutritionRefreshV322(false),0)
   };
   W.offlineNutritionCalculateV322=async function(id){
     id=id||state.id;
     const button=D.getElementById('np612Save');try{
       const core=nutritionCore();if(!core?.calculate)throw new Error('Калькулятор ещё не загрузился');
-      const result=core.calculate(nutritionReadInputs()),selectedGoal=nutritionGoal,target=nutritionTarget(result.goals[selectedGoal]);if(!target)throw new Error('Выбери корректную цель');const record={version:REV,inputs:result.inputs,result,selectedGoal,target,updatedAt:iso()},c=W.cloud;
+      if(!nutritionPreview)throw new Error('Сначала рассчитай КБЖУ');const result=core.calculate(nutritionReadInputs()),selectedGoal=nutritionGoal,target=nutritionTarget(result.goals[selectedGoal]);if(!target)throw new Error('Выбери корректную цель');const record={version:REV,inputs:result.inputs,result,selectedGoal,target,updatedAt:iso()},c=W.cloud;
       if(!c?.client||!c?.user)throw new Error('Войди в аккаунт тренера');if(button)button.disabled=true;
       const saved=await c.client.from('offline_clients').update({nutrition_plan:record,updated_at:iso()}).eq('id',id).eq('trainer_id',c.user.id).select('id,nutrition_plan').single();if(saved.error)throw saved.error;
       if(state.id===id&&state.data?.client){
@@ -186,7 +194,7 @@
         try{await syncExistingShare(state.data)}catch(error){console.warn('UNVRSL nutrition share sync',error)}
       }
       if(state.id===id&&button&&D.getElementById('np612Save')===button){renderDetail();W.requestAnimationFrame?.(()=>scrollRecentCharts(D.querySelector('#sheet .ofp-root')))}W.toast?.('Цель «'+NUT_GOALS[selectedGoal]+'» и КБЖУ сохранены')
-    }catch(error){W.toast?.(error?.message||'Проверь данные')}finally{if(button)button.disabled=false}
+    }catch(error){W.toast?.(error?.message||'Проверь данные')}finally{if(button)button.disabled=!nutritionPreview}
   };
 
   function publicRange(value,{min=0,max=10000}={}){

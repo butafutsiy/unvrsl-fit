@@ -260,9 +260,11 @@
         <div class="field"><label>Активность вне зала</label><select id="np311Daily">${Object.entries(ACTIVITY_LABELS).map(([k,v])=>`<option value="${k}"${selected(inputs.dailyActivity,k)}>${v}</option>`).join('')}</select></div>
         <div class="field np311-wide"><label>Коэффициент активности</label><select id="np311Factor"><option value=""${selected(inputs.activityFactor,'')}>Авто – ×${String(auto.factor).replace('.',',')}</option>${[1.2,1.375,1.55,1.725,1.9].map(v=>`<option value="${v}"${selected(inputs.activityFactor,v)}>×${String(v).replace('.',',')} – вручную</option>`).join('')}</select><div class="np311-hint" id="np311FactorHint"></div></div>
       </div>
-      <div id="np600SaveHint" class="np600-subnote">Меняй данные – результат обновляется сразу.</div>
-      <button id="np612Save" class="btn primary full np600-save" onclick="${options.offline?'offlineNutritionCalculateV322()':'calculateNutritionPlannerV311()'}">${options.offline?'Сохранить расчёт клиенту':'Сохранить расчёт'}</button>
-      <div id="np311Result" data-np311-calculated="${result?'1':'0'}">${resultHtml(result,options)}</div></div>
+      ${options.offline?`<button id="np697Calculate" type="button" class="btn primary full np600-save" onclick="offlineNutritionPreviewV697()">Рассчитать КБЖУ</button>
+      <div id="np311Result" data-np311-calculated="${result?'1':'0'}">${resultHtml(result,options)}</div>
+      <div class="np697-save-section"><div id="np600SaveHint" class="np600-subnote" role="status">Выбери цель после расчёта.</div><button id="np612Save" type="button" class="btn primary full np600-save" disabled onclick="offlineNutritionCalculateV322()">Сохранить цель</button></div>`:`<div id="np600SaveHint" class="np600-subnote">Меняй данные – результат обновляется сразу.</div>
+      <button id="np612Save" class="btn primary full np600-save" onclick="calculateNutritionPlannerV311()">Сохранить расчёт</button>
+      <div id="np311Result" data-np311-calculated="${result?'1':'0'}">${resultHtml(result,options)}</div>`}</div>
     `;
   }
 
@@ -335,6 +337,10 @@
       .np600-slider-field input[type=range]{display:block;width:100%;margin:0;accent-color:var(--accent)}
       .np600-subnote{color:var(--muted);font-size:11px;line-height:1.45;margin:9px 2px}
       .np600-save{margin-top:10px}
+      .np697-save-section{margin:18px 0 4px;padding-top:12px;border-top:1px solid var(--line)}
+      .np697-save-section .np600-save{min-height:48px;margin-top:8px}
+      .np697-save-section .np600-save:disabled{opacity:.5}
+      #np311Result{scroll-margin-top:12px}
       .np600-base{margin-top:13px}
       .np600-goal-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:5px;border-radius:15px;background:var(--panel2);margin-top:15px}
       .np600-tab{padding:11px 3px;font-size:12px;font-weight:700;border-radius:11px}
