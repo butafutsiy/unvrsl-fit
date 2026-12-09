@@ -32,9 +32,9 @@ async function handler(req,admin,anon,token){
   const u=await admin.auth.getUser(jwt);if(u.error||!u.data?.user?.id)return json({error:"auth_required"},401);user=u.data.user;
  }
  const links=()=>admin.from("unvrsl_telegram_links");
- const columns="user_id,telegram_id,linked_at,notification_enabled,notify_programs,notify_workouts,reminder_days,reminder_time,reminder_tz,smart_inactivity_enabled,smart_inactivity_since,smart_inactivity_tone,smart_inactivity_paused_until,notify_own_workouts";
+ const columns="user_id,telegram_id,linked_at,notification_enabled,notify_programs,notify_workouts,reminder_days,reminder_time,reminder_tz,smart_inactivity_enabled,smart_inactivity_since,smart_inactivity_tone,smart_inactivity_paused_until,notify_own_workouts,notify_recovery";
  const current=async id=>{const r=await links().select(columns).eq("user_id",id).maybeSingle();if(r.error)throw Error("lookup_failed");return r.data};
- const safe=l=>l?{linked:true,linked_at:l.linked_at,notification_enabled:l.notification_enabled,notify_programs:l.notify_programs,notify_workouts:l.notify_workouts,reminder_days:l.reminder_days,reminder_time:l.reminder_time,reminder_tz:l.reminder_tz,smart_inactivity_enabled:l.smart_inactivity_enabled,smart_inactivity_tone:l.smart_inactivity_tone,smart_inactivity_paused_until:l.smart_inactivity_paused_until,notify_own_workouts:l.notify_own_workouts}:{linked:false};
+ const safe=l=>l?{linked:true,linked_at:l.linked_at,notification_enabled:l.notification_enabled,notify_programs:l.notify_programs,notify_workouts:l.notify_workouts,reminder_days:l.reminder_days,reminder_time:l.reminder_time,reminder_tz:l.reminder_tz,smart_inactivity_enabled:l.smart_inactivity_enabled,smart_inactivity_tone:l.smart_inactivity_tone,smart_inactivity_paused_until:l.smart_inactivity_paused_until,notify_own_workouts:l.notify_own_workouts,notify_recovery:l.notify_recovery}:{linked:false};
  if(action==="status")return json(safe(await current(user.id)));
  if(action==="unlink"){
   const r=await links().delete().eq("user_id",user.id);if(r.error)throw Error("unlink_failed");
@@ -47,13 +47,14 @@ async function handler(req,admin,anon,token){
   if(typeof body.notification_enabled!=="boolean"||typeof body.notify_programs!=="boolean"||typeof body.notify_workouts!=="boolean"||!Array.isArray(days)||days.length>7||days.some(d=>!Number.isInteger(d)||d<1||d>7)||typeof time!=="string"||!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(time)||typeof tz!=="string"||tz.length>80||!(/^[A-Za-z0-9_+/-]+$/.test(tz)))return json({error:"invalid_settings"},400);
   try{new Intl.DateTimeFormat("en",{timeZone:tz}).format()}catch{return json({error:"invalid_timezone"},400)}
   const own=body.notify_own_workouts===undefined?l.notify_own_workouts:body.notify_own_workouts;
-  if(typeof own!=="boolean")return json({error:"invalid_settings"},400);
+  const recovery=body.notify_recovery===undefined?l.notify_recovery:body.notify_recovery;
+  if(typeof own!=="boolean"||typeof recovery!=="boolean")return json({error:"invalid_settings"},400);
   const smart=body.smart_inactivity_enabled===undefined?l.smart_inactivity_enabled:body.smart_inactivity_enabled;
   const tone=body.smart_inactivity_tone===undefined?l.smart_inactivity_tone:body.smart_inactivity_tone;
   const pause=body.smart_inactivity_paused_until===undefined?l.smart_inactivity_paused_until:body.smart_inactivity_paused_until;
   if(typeof smart!=="boolean"||!["humor","neutral"].includes(tone)||(pause!==null&&(typeof pause!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(pause)||!Number.isFinite(Date.parse(pause))||new Date(pause).toISOString().slice(0,10)!==pause)))return json({error:"invalid_settings"},400);
   const since=smart&&body.notification_enabled?(l.smart_inactivity_enabled&&l.notification_enabled&&l.smart_inactivity_since?l.smart_inactivity_since:new Date().toISOString()):null;
-  const r=await links().update({notification_enabled:body.notification_enabled,notify_programs:body.notify_programs,notify_workouts:body.notify_workouts,reminder_days:[...new Set(days)],reminder_time:time,reminder_tz:tz,smart_inactivity_enabled:smart,smart_inactivity_since:since,smart_inactivity_tone:tone,smart_inactivity_paused_until:pause,notify_own_workouts:own}).eq("user_id",user.id).select(columns).single();
+  const r=await links().update({notification_enabled:body.notification_enabled,notify_programs:body.notify_programs,notify_workouts:body.notify_workouts,reminder_days:[...new Set(days)],reminder_time:time,reminder_tz:tz,smart_inactivity_enabled:smart,smart_inactivity_since:since,smart_inactivity_tone:tone,smart_inactivity_paused_until:pause,notify_own_workouts:own,notify_recovery:recovery}).eq("user_id",user.id).select(columns).single();
   if(r.error)throw Error("settings_failed");return json(safe(r.data));
  }
  if(action==="test"){

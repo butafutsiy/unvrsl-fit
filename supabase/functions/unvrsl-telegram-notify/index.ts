@@ -633,6 +633,38 @@ async function offlineProgressDispatch(admin,token,request){
  return {sent,skipped,failed};
 }
 
+const recoveryPhrases=[
+ "Сегодня отдых. Гантели впервые за неделю могут строить собственные планы.",
+ "У мышц сегодня выходной. Я, к сожалению, работаю.",
+ "Тренировка позади. Диван сегодня официально не враг.",
+ "День восстановления. Даже у железа есть время остыть.",
+ "Сегодня можно не встречаться со штангой. Она переживёт.",
+ "У гантелей сегодня санитарный день. У тебя – восстановление.",
+ "Никаких подходов по расписанию. Редкий случай, когда бот не зовёт в зал.",
+ "Сегодня отдых. Не перепутай с новым спортивным проектом.",
+ "Вчера тренировка, сегодня восстановление. Даже мой алгоритм понимает этот баланс.",
+ "Штанга просила передать, что сегодня у неё выходной. У тебя тоже.",
+ "У мышц сегодня свои дела. Не будем им мешать.",
+ "Сегодня гантели не ждут. Наконец-то у нас здоровые отношения.",
+ "В расписании отдых. Да, это тоже часть плана.",
+ "Отдел восстановления приступил к работе. Отдел сарказма пока молчит.",
+ "Сегодня без тренировки. Календарь на твоей стороне.",
+ "Тренажёры сегодня проживут без твоего внимания. Проверим экспериментально.",
+ "Отдыхай. Бот сегодня удивительно непридирчив.",
+ "Железо на месте. Никуда не уйдёт. Сегодня отдых.",
+ "Вчера поработали, сегодня можно выдохнуть. Даже я согласен.",
+ "Гантели взяли паузу в переписке. Воспользуйся моментом.",
+ "Сегодня восстановление. Никаких драматических уведомлений о пропусках.",
+ "В расписании тишина. На этот раз она запланирована.",
+ "День отдыха. Гравитация справится без дополнительной нагрузки.",
+ "Отдых предусмотрен программой. Даже не нужно придумывать оправдание.",
+ "Сегодня у штанги свободный вечер. У тебя, к счастью, тоже.",
+ "Вчера были подходы. Сегодня у журнала выходной.",
+ "Тренировка вчера состоялась. Сегодня мой единственный совет – отдых по плану.",
+ "Бот официально не зовёт в зал. Сохрани этот исторический момент.",
+ "Гантели не обидятся, если сегодня вы не встретитесь.",
+ "Сегодня отдых. Следующая серия спортивного сериала – по расписанию."
+];
 const offlinePilotPhrases={
  "before": [
   "Тренер ждёт. Гантели тоже. Уведомление, как видишь, уже пришло.",
@@ -829,7 +861,7 @@ async function dispatch(req,admin,token,request=fetch){
   if(claim.error||!claim.data)continue;
   const finish=async status=>{await out().update({status,finished_at:now()}).eq("id",row.id).eq("status","claimed")};
   try{
-   const link=await admin.from("unvrsl_telegram_links").select("telegram_id,notification_enabled,notify_programs,notify_workouts,reminder_days,smart_inactivity_enabled,smart_inactivity_tone,notify_own_workouts").eq("user_id",row.recipient).maybeSingle();
+   const link=await admin.from("unvrsl_telegram_links").select("telegram_id,notification_enabled,notify_programs,notify_workouts,reminder_days,smart_inactivity_enabled,smart_inactivity_tone,notify_own_workouts,notify_recovery").eq("user_id",row.recipient).maybeSingle();
    if(link.error)throw Error("link_query_failed");
    const l=link.data,test=row.event_key.startsWith("test:"),smartTest=row.event_key.startsWith("test:smart:"),completionTest=row.event_key.startsWith("test:completion:");
    if(!l?.notification_enabled||((row.kind==="assigned"||row.kind==="updated")&&!l.notify_programs)||(row.kind==="workout"&&!l.notify_workouts)||(row.kind==="workout_self"&&!l.notify_own_workouts)||(row.kind==="reminder"&&!test&&!l.reminder_days?.length)){await finish("skipped");skipped++;continue}
@@ -843,9 +875,16 @@ async function dispatch(req,admin,token,request=fetch){
     if(valid.data!==true){await finish("skipped");skipped++;continue}
    }
    const preview=smartTest?smartMessage("inactivity:"+row.event_key.split(":")[2]+":preview:return:7",l.smart_inactivity_tone,row.recipient):null;
+   if(row.kind==="recovery"){
+    if(!l.notify_recovery||!l.smart_inactivity_enabled){await finish("skipped");skipped++;continue}
+    const valid=await admin.rpc("unvrsl_recovery_candidates_v707",{p_recipient:row.recipient,p_now:new Date().toISOString(),p_window:false});
+    if(valid.error)throw Error("recovery_validation_failed");
+    if(!valid.data?.some(x=>x.event_key===row.event_key)){await finish("skipped");skipped++;continue}
+   }
    let message=completionTest||row.kind==="workout_self"?completionMessage(row.event_key,l.smart_inactivity_tone,row.recipient):smartTest?preview:test?messages.test:row.kind==="inactivity"?smartMessage(row.event_key,l.smart_inactivity_tone,row.recipient):messages[row.kind];if(!test&&(row.kind==="workout_self"||row.kind==="workout")){
     try{const achievements=await achievementDetails(admin,row,strengthCache);message=achievementMessage(achievements,l.smart_inactivity_tone,row.recipient,row.event_key)||message}catch{console.warn("strength_summary_unavailable")}
    }
+   if(row.kind==="recovery")message=l.smart_inactivity_tone==="neutral"?"Сегодня по расписанию день восстановления. Отдыхай в своём темпе.":recoveryPhrases[hash(row.event_key+"|"+row.recipient)%recoveryPhrases.length];
    if(row.kind==="reminder"&&!test&&l.smart_inactivity_tone!=="neutral"){const pool=offlinePilotPhrases.before;message=messages.reminder+"\n\n"+pool[hash(row.event_key+"|"+row.recipient)%pool.length]}
    if(!message){await finish("skipped");skipped++;continue}
    const response=await request("https://api.telegram.org/bot"+token+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:l.telegram_id,text:message,reply_markup:{inline_keyboard:[[{text:(smartTest||completionTest||row.kind==="inactivity"||row.kind==="workout_self")?"Открыть тренировочный журнал":"Открыть UNVRSL FIT",web_app:{url:app}}]]}}),signal:AbortSignal.timeout(4500)});
