@@ -75,7 +75,7 @@
     const xy=clean.map((x,i)=>({x:count===1?w/2:L+i*(w-L-R)/(count-1),y:h-B-(x.value-lo)/range*(h-T-B),...x})),path=xy.map((p,i)=>`${i?'L':'M'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' '),area=`M ${xy[0].x.toFixed(1)} ${h-B} ${path.replace(/^M/,'L')} L ${xy[count-1].x.toFixed(1)} ${h-B} Z`,last=clean[selected];
     const pointsHtml=xy.map((p,i)=>{const text=`${fmt(p.value)} ${unit}`,pw=Math.max(45,text.length*6+12),py=Math.max(4,p.y-28);return`<g class="ofp-graph-point ${i===selected?'on':''}" data-ofp-point="${i}" data-ofp-x="${p.x.toFixed(1)}" role="button" tabindex="0" aria-label="${E(day(p.date))}, ${E(text)}" onclick="offlineProgressChartPointV328('${graphId}',${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();offlineProgressChartPointV328('${graphId}',${i})}"><circle class="ofp-point-hit" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="21"/><rect class="ofp-point-pill" x="${(p.x-pw/2).toFixed(1)}" y="${py.toFixed(1)}" width="${pw.toFixed(1)}" height="20" rx="8"/><text class="ofp-point-value" x="${p.x.toFixed(1)}" y="${(py+14).toFixed(1)}" text-anchor="middle">${E(text)}</text><circle class="ofp-point-dot" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4"/></g>`}).join('');
     const chips=clean.map((p,i)=>`<button type="button" class="ofp-point-chip ${i===selected?'on':''}" data-ofp-chip="${i}" data-date="${E(day(p.date))}" data-value="${E(`${fmt(p.value)} ${unit}`)}" data-source="${E(p.source)}" data-note="${E(p.note)}" onclick="offlineProgressChartPointV328('${graphId}',${i})"><b>${E(fmt(p.value))} ${E(unit)}</b><span>${E(day(p.date))}</span><small>${E(sourceName(p.source))}</small></button>`).join('');
-    return `<div id="${graphId}" class="ofp-chart" role="group" aria-label="${E(label)}"><div class="ofp-chart-focus"><div><span>Выбранная точка</span><b data-ofp-focus-value>${E(fmt(last.value))} ${E(unit)}</b></div><div class="ofp-chart-focus-side"><strong data-ofp-focus-date>${E(day(last.date))}</strong><span data-ofp-focus-source class="ofp-source ${E(last.source)}">${E(sourceName(last.source))}</span></div><p data-ofp-focus-note${last.note?'':' hidden'}>${E(last.note)}</p></div><div class="ofp-chart-canvas" data-ofp-canvas data-ofp-end><svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMinYMid meet" width="${w}" height="${h}" style="width:${w}px;min-width:${w}px;height:${h}px;flex-shrink:0"><defs><linearGradient id="${gradientId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".24"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs><line x1="${L}" y1="${h-B}" x2="${w-R}" y2="${h-B}" stroke="#34343a"/><line x1="${L}" y1="${h/2}" x2="${w-R}" y2="${h/2}" stroke="#29292e" stroke-dasharray="4 5"/><path d="${area}" fill="url(#${gradientId})"/><path d="${path}" fill="none" stroke="${color}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>${pointsHtml}${xy.map(p=>`<text class="ofp-x-label" x="${p.x.toFixed(1)}" y="${h-8}" text-anchor="middle">${E(shortDay(p.date))}</text>`).join('')}</svg></div><div class="ofp-point-scroll" data-ofp-end>${chips}</div></div>`
+    return `<div id="${graphId}" class="ofp-chart" role="group" aria-label="${E(label)}"><div class="ofp-chart-focus"><div><span>Выбранная точка</span><b data-ofp-focus-value>${E(fmt(last.value))} ${E(unit)}</b></div><div class="ofp-chart-focus-side"><strong data-ofp-focus-date>${E(day(last.date))}</strong><span data-ofp-focus-source class="ofp-source ${E(last.source)}">${E(sourceName(last.source))}</span></div><p data-ofp-focus-note${last.note?'':' hidden'}>${E(last.note)}</p></div><div class="ofp-chart-canvas" data-ofp-canvas data-ofp-end><svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMinYMid meet" width="${w}" height="${h}" style="width:${w}px;min-width:${w}px;height:${h}px;flex-shrink:0"><defs><linearGradient id="${gradientId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".24"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs><line x1="${L}" y1="${h-B}" x2="${w-R}" y2="${h-B}" stroke="var(--line)"/><line x1="${L}" y1="${h/2}" x2="${w-R}" y2="${h/2}" stroke="var(--muted)" stroke-opacity=".45" stroke-dasharray="4 5"/><path d="${area}" fill="url(#${gradientId})"/><path d="${path}" fill="none" stroke="${color}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>${pointsHtml}${xy.map(p=>`<text class="ofp-x-label" x="${p.x.toFixed(1)}" y="${h-8}" text-anchor="middle">${E(shortDay(p.date))}</text>`).join('')}</svg></div><div class="ofp-point-scroll" data-ofp-end>${chips}</div></div>`
   }
 
   function strengthSeries(rows){
@@ -133,14 +133,21 @@
     return[['age',0],['height',.05],['weight',.05]].some(([key,tolerance])=>{const a=N(saved[key]),b=N(current[key]);return a!=null&&b!=null&&Math.abs(a-b)>tolerance})
   }
   function calorieRange(goal){return goal?.calories?.length===2?`${kcal(goal.calories[0])}–${kcal(goal.calories[1])}`:'—'}
+  const NUT_GOALS={cut:'Сушка',maintain:'Поддержание',gain:'Набор'};
+  function savedNutritionGoal(plan){const key=plan?.selectedGoal;return Object.hasOwn(NUT_GOALS,key)&&plan?.result?.goals?.[key]?key:null}
+  function nutritionTarget(goal){
+    if(!['calories','protein','fat'].every(key=>Array.isArray(goal?.[key])&&goal[key].length===2&&goal[key].every(v=>N(v)!=null)))return null;
+    const midpoint=(goal.calories[0]+goal.calories[1])/2,p=Math.round((goal.protein[0]+goal.protein[1])/2),f=Math.round((goal.fat[0]+goal.fat[1])/2),c=Math.max(0,Math.round((midpoint-p*4-f*9)/4));
+    return {k:p*4+f*9+c*4,p,f,c}
+  }
   function nutritionCard(data){
-    const id=data?.client?.id,plan=nutritionPlan(data),result=plan?.result,stale=nutritionIsStale(data);
-    if(!result)return `<button type="button" class="ofp-nutrition" onclick="offlineNutritionOpenV322('${E(id)}')"><div class="ofp-nutrition-top"><div><span>ПИТАНИЕ</span><b>Рассчитать КБЖУ</b><small>Формула, активность и три цели</small></div><strong>Рассчитать <i>›</i></strong></div></button>`;
-    return `<button type="button" class="ofp-nutrition" onclick="offlineNutritionOpenV322('${E(id)}')"><div class="ofp-nutrition-top"><div><span>ПИТАНИЕ</span><b>КБЖУ клиента</b><small>${stale?'Вес или данные изменились – пересчитай':`Поддержание: ${kcal(result.tdee)} ккал`}</small></div><strong>${stale?'Обновить':'Открыть'} <i>›</i></strong></div><div class="ofp-nutrition-grid"><span><small>Сушка</small><b>${calorieRange(result.goals?.cut)}</b></span><span><small>Поддержание</small><b>${calorieRange(result.goals?.maintain)}</b></span><span><small>Набор</small><b>${calorieRange(result.goals?.gain)}</b></span></div></button>`
+    const id=data?.client?.id,plan=nutritionPlan(data),result=plan?.result,stale=nutritionIsStale(data),key=savedNutritionGoal(plan),goal=key?result.goals[key]:null,target=goal?nutritionTarget(goal):null;
+    if(!result||!target)return `<button type="button" class="ofp-nutrition ofp-nutrition-assigned" onclick="offlineNutritionOpenV322('${E(id)}')"><div class="ofp-nutrition-top"><div><span>ПИТАНИЕ</span><b>${result?'Выбрать цель питания':'Рассчитать КБЖУ'}</b><small>${result?'Расчёт есть · цель ещё не назначена':'Калории и БЖУ под цель клиента'}</small></div><strong>${result?'Выбрать':'Рассчитать'} <i>›</i></strong></div></button>`;
+    return `<button type="button" class="ofp-nutrition ofp-nutrition-assigned" onclick="offlineNutritionOpenV322('${E(id)}')"><div class="ofp-nutrition-top"><div><span>ПИТАНИЕ · НАЗНАЧЕННАЯ ЦЕЛЬ</span><b>${E(NUT_GOALS[key])}</b><small>${stale?'Данные изменились · пересчитай КБЖУ':'КБЖУ клиента · сохранено'}</small></div><strong>${stale?'Обновить':'Изменить'} <i>›</i></strong></div><div class="ofp-nutrition-calories"><b>${kcal(target.k)}</b><span>ккал / день</span><small>Диапазон ${calorieRange(goal)} ккал</small></div><div class="ofp-nutrition-grid ofp-assigned-macros"><span><small>Белки</small><b>${kcal(target.p)} г</b></span><span><small>Жиры</small><b>${kcal(target.f)} г</b></span><span><small>Углеводы</small><b>${kcal(target.c)} г</b></span></div></button>`
   }
 
   function nutritionCore(){return W.unvrslNutritionPlannerV311}
-  let nutritionGoal='cut';
+  let nutritionGoal='maintain';
   function nutritionReadInputs(){return nutritionCore().readInputs()}
   function nutritionResultHtml(result){return nutritionCore().resultHtml(result,{offline:true,goal:nutritionGoal})}
   function nutritionForm(data){
@@ -149,7 +156,7 @@
   }
   W.offlineNutritionGoalV612=function(key){
     if(!['cut','maintain','gain'].includes(key))return;
-    nutritionGoal=key;W.offlineNutritionRefreshV322(false);
+    nutritionGoal=key;W.offlineNutritionRefreshV322(true);
   };
   W.offlineNutritionRefreshV322=function(markStale=false){
     const core=nutritionCore(),select=D.getElementById('np311Factor');if(!core||!select)return;
@@ -159,26 +166,26 @@
     const duration=D.getElementById('np600CardioDuration');if(duration)duration.hidden=!(Number(inputs.cardioSessions)>0);
     const out=D.getElementById('np311Result');
     if(out)try{out.innerHTML=nutritionResultHtml(core.calculate(inputs))}catch(error){out.innerHTML=`<div class="np311-empty" role="status">${E(error.message)}</div>`}
-    const note=D.getElementById('np600SaveHint');if(note)note.textContent=markStale?'Предпросмотр обновлён. Сохрани расчёт в карточку клиента.':'Изменяй параметры – результат обновляется сразу. Расчёт сохраняется только этому клиенту.';
+    const note=D.getElementById('np600SaveHint');if(note)note.textContent=markStale?'Изменения не сохранены. Назначь выбранную цель клиенту.':'Выбери цель и сохрани её в карточку клиента.';const save=D.getElementById('np612Save');if(save)save.textContent='Сохранить цель: '+NUT_GOALS[nutritionGoal];
   };
   W.offlineNutritionOpenV322=async function(id){
     let data=state.id===id&&state.data?state.data:null;
     if(!data){W.modal?.('<div class="ofp-loading"><i></i><span>Загружаю данные клиента</span></div>');data=await loadDetail(id);if(data.error||!data.client)return W.alert?.(data.error?.message||'Клиент не найден');state.id=id;state.data=data}
     if(!nutritionCore()?.calculate)return W.toast?.('Калькулятор ещё загружается. Попробуй снова через секунду.');
-    nutritionGoal='cut';W.modal?.(nutritionForm(data));setTimeout(()=>W.offlineNutritionRefreshV322(false),0)
+    nutritionGoal=savedNutritionGoal(nutritionPlan(data))||'maintain';W.modal?.(nutritionForm(data));setTimeout(()=>W.offlineNutritionRefreshV322(false),0)
   };
   W.offlineNutritionCalculateV322=async function(id){
     id=id||state.id;
     const button=D.getElementById('np612Save');try{
       const core=nutritionCore();if(!core?.calculate)throw new Error('Калькулятор ещё не загрузился');
-      const result=core.calculate(nutritionReadInputs()),record={version:REV,inputs:result.inputs,result,updatedAt:iso()},c=W.cloud;
+      const result=core.calculate(nutritionReadInputs()),selectedGoal=nutritionGoal,target=nutritionTarget(result.goals[selectedGoal]);if(!target)throw new Error('Выбери корректную цель');const record={version:REV,inputs:result.inputs,result,selectedGoal,target,updatedAt:iso()},c=W.cloud;
       if(!c?.client||!c?.user)throw new Error('Войди в аккаунт тренера');if(button)button.disabled=true;
       const saved=await c.client.from('offline_clients').update({nutrition_plan:record,updated_at:iso()}).eq('id',id).eq('trainer_id',c.user.id).select('id,nutrition_plan').single();if(saved.error)throw saved.error;
       if(state.id===id&&state.data?.client){
         state.data.client.nutrition_plan=saved.data?.nutrition_plan||record;
         try{await syncExistingShare(state.data)}catch(error){console.warn('UNVRSL nutrition share sync',error)}
       }
-      const out=D.getElementById('np311Result');if(out)out.innerHTML=nutritionResultHtml(result);const note=D.getElementById('np600SaveHint');if(note)note.textContent='Расчёт сохранён в карточку клиента.';W.toast?.('КБЖУ клиента сохранено')
+      if(state.id===id&&button&&D.getElementById('np612Save')===button){renderDetail();W.requestAnimationFrame?.(()=>scrollRecentCharts(D.querySelector('#sheet .ofp-root')))}W.toast?.('Цель «'+NUT_GOALS[selectedGoal]+'» и КБЖУ сохранены')
     }catch(error){W.toast?.(error?.message||'Проверь данные')}finally{if(button)button.disabled=false}
   };
 
@@ -196,7 +203,7 @@
     const plan=nutritionPlan(data),result=plan?.result,bmr=N(result?.bmr?.value),factor=N(result?.activity?.factor),tdee=N(result?.tdee),formula=String(result?.bmr?.formula||'').slice(0,80);
     const goals={cut:publicGoal(result,'cut','Сушка'),maintain:publicGoal(result,'maintain','Поддержание'),gain:publicGoal(result,'gain','Набор')};
     if(!(bmr>=500&&bmr<=5000)||![1.2,1.375,1.55,1.725,1.9].includes(factor)||!(tdee>=500&&tdee<=10000)||!formula||Object.values(goals).some(x=>!x))return null;
-    return{updatedAt:String(plan.updatedAt||'').slice(0,32),bmr:Math.round(bmr),formula,activityFactor:factor,tdee:Math.round(tdee),goals}
+    return{updatedAt:String(plan.updatedAt||'').slice(0,32),bmr:Math.round(bmr),formula,activityFactor:factor,tdee:Math.round(tdee),selectedGoal:savedNutritionGoal(plan),goals}
   }
 
   function snapshot(data){
@@ -210,7 +217,7 @@
 
   function weightCard(data){
     const points=weightPoints(data),last=points[points.length-1],delta=change(points),target=N(data?.client?.target_weight_kg),gap=last&&target!=null?+(target-last.value).toFixed(1):null;
-    return `<section class="ofp-panel"><div class="ofp-panel-head"><div><div class="ofp-kicker">ВЕС</div><div class="ofp-panel-value">${last?`${fmt(last.value)} <small>кг</small>`:'Нет записей'}</div></div><div class="ofp-weight-side">${target!=null?`<div class="ofp-goal">Цель <b>${fmt(target)} кг</b>${gap!=null?`<small>${gap===0?'цель достигнута':`${fmt(Math.abs(gap))} кг ${gap>0?'набрать':'снизить'}`}</small>`:''}</div>`:''}${delta==null?'':`<div class="ofp-change neutral">${E(signed(delta,'кг'))}<small>за период</small></div>`}</div></div>${lineChart(points,{color:'var(--accent)',unit:'кг',label:'Динамика веса'})}${measurementJournal(data,'weight')}${!points.length?'<button class="btn primary full" onclick="offlineMeasurementSheet(offlineProgressCurrentIdV321())">Добавить первый замер</button>':''}</section>`
+    return `<section class="ofp-panel"><div class="ofp-panel-head"><div><div class="ofp-kicker">ВЕС</div><div class="ofp-panel-value">${last?`${fmt(last.value)} <small>кг</small>`:'Нет записей'}</div></div><div class="ofp-weight-side">${target!=null?`<div class="ofp-goal">Цель <b>${fmt(target)} кг</b>${gap!=null?`<small>${gap===0?'цель достигнута':`${fmt(Math.abs(gap))} кг ${gap>0?'набрать':'снизить'}`}</small>`:''}</div>`:''}${delta==null?'':`<div class="ofp-change neutral">${E(signed(delta,'кг'))}<small>за период</small></div>`}</div></div>${lineChart(points,{color:'var(--accent-ink)',unit:'кг',label:'Динамика веса'})}${measurementJournal(data,'weight')}${!points.length?'<button class="btn primary full" onclick="offlineMeasurementSheet(offlineProgressCurrentIdV321())">Добавить первый замер</button>':''}</section>`
   }
 
   function measurePanel(data){
@@ -640,6 +647,28 @@
     #sheet .ofp-root .ofp-hero-actions .btn{width:100%;font-size:13px;min-height:44px}
     #sheet .ofp-root .ofp-profile-label{margin:14px 2px 6px;font-size:10px}
     #sheet .ofp-root .ofp-panel{padding:13px;margin:9px 0}
+    html body #sheet .ofp-root .ofp-panel .ofp-panel-head,html body #sheet .ofp-root .ofp-panel .ofp-panel-head>div,html body #sheet .ofp-root .ofp-panel .ofp-weight-side,html body #sheet .ofp-root .ofp-panel .ofp-change{background:transparent!important;box-shadow:none!important;border:0!important}
+    html body #sheet .ofp-root .ofp-panel .ofp-panel-head{align-items:flex-start;gap:12px;padding:0!important;margin:0 0 8px;position:static!important}
+    #sheet .ofp-root .ofp-weight-side{gap:7px;min-width:0}
+    #sheet .ofp-root .ofp-nutrition-assigned{border:1px solid var(--line)!important;background:var(--panel2)!important;color:var(--text)!important;box-shadow:none!important}
+    #sheet .ofp-root .ofp-nutrition-calories{display:flex;flex-wrap:wrap;align-items:baseline;gap:5px 8px;text-align:left;margin:12px 0 0}
+    #sheet .ofp-root .ofp-nutrition-calories b{font-size:30px;font-weight:850;line-height:1.15;letter-spacing:-.7px;color:var(--text);font-variant-numeric:tabular-nums}
+    #sheet .ofp-root .ofp-nutrition-calories span{font-size:12px;color:var(--muted)}
+    #sheet .ofp-root .ofp-nutrition-calories small{flex:0 0 100%;font-size:11px;color:var(--muted)}
+    #sheet .ofp-root .ofp-assigned-macros{gap:6px;margin-top:12px;text-align:left}
+    html body #sheet .ofp-root .ofp-assigned-macros>span{background:var(--panel)!important;border:1px solid var(--line);border-radius:12px;padding:10px 8px}
+    #sheet .ofp-root .ofp-assigned-macros>span:nth-child(1){border-top:3px solid #5277c3}
+    #sheet .ofp-root .ofp-assigned-macros>span:nth-child(2){border-top:3px solid #cc954c}
+    #sheet .ofp-root .ofp-assigned-macros>span:nth-child(3){border-top:3px solid #429a87}
+    #sheet .ofp-root .ofp-assigned-macros b{font-size:16px;white-space:nowrap;font-variant-numeric:tabular-nums}
+    html body #sheet .ofp-root .ofp-chart .ofp-point-pill{fill:var(--panel);stroke:var(--line)}
+    html body #sheet .ofp-root .ofp-chart .ofp-point-value{fill:var(--text)!important}
+    html body #sheet .ofp-root .ofp-chart .ofp-graph-point.on .ofp-point-pill,html body #sheet .ofp-root .ofp-chart .ofp-graph-point:focus .ofp-point-pill{fill:var(--action)!important;stroke:var(--action)!important}
+    html body #sheet .ofp-root .ofp-chart .ofp-graph-point.on .ofp-point-value,html body #sheet .ofp-root .ofp-chart .ofp-graph-point:focus .ofp-point-value{fill:var(--action-text)!important}
+    html body #sheet .ofp-root .ofp-chart .ofp-point-dot{fill:var(--accent-ink);stroke:var(--panel);stroke-width:2}
+    html body #sheet .ofp-root .ofp-chart .ofp-graph-point.on .ofp-point-dot{fill:var(--panel);stroke:var(--accent-ink);stroke-width:3}
+    html body #sheet .ofp-root .ofp-chart .ofp-x-label{fill:var(--muted)}
+    #sheet .ofp-root .ofp-chart-canvas{padding:2px 0 4px;box-sizing:border-box}
     #sheet .ofp-root .ofp-chart-focus{padding:8px 0;border:0;background:transparent;border-radius:0;gap:6px;border-bottom:1px solid var(--line)}
     #sheet .ofp-root .ofp-chart-focus b{font-size:16px}#sheet .ofp-root .ofp-chart-focus-side{gap:3px}
     #sheet .ofp-root .ofp-chart-canvas{display:block;direction:ltr;width:100%;max-width:100%;overflow-x:auto;min-width:0}
