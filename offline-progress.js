@@ -658,6 +658,9 @@
     html body #sheet .ofp-root .ofp-panel .ofp-panel-head,html body #sheet .ofp-root .ofp-panel .ofp-panel-head>div,html body #sheet .ofp-root .ofp-panel .ofp-weight-side,html body #sheet .ofp-root .ofp-panel .ofp-change{background:transparent!important;box-shadow:none!important;border:0!important}
     html body #sheet .ofp-root .ofp-panel .ofp-panel-head{align-items:flex-start;gap:12px;padding:0!important;margin:0 0 8px;position:static!important}
     #sheet .ofp-root .ofp-weight-side{gap:7px;min-width:0}
+    html body #sheet .ofp-root .ofp-panel .ofp-panel-value,html body #sheet .ofp-root .ofp-panel .ofp-panel-value small{background:transparent!important;background-image:none!important;box-shadow:none!important;border:0!important;padding:0!important}
+    html body #sheet .ofp-root .ofp-panel .ofp-panel-value{color:var(--text)!important;font-variant-numeric:tabular-nums}
+    html body #sheet .ofp-root .ofp-panel .ofp-panel-value small{color:var(--muted)!important}
     #sheet .ofp-root .ofp-nutrition-assigned{border:1px solid var(--line)!important;background:var(--panel2)!important;color:var(--text)!important;box-shadow:none!important}
     #sheet .ofp-root .ofp-nutrition-calories{display:flex;flex-wrap:wrap;align-items:baseline;gap:5px 8px;text-align:left;margin:12px 0 0}
     #sheet .ofp-root .ofp-nutrition-calories b{font-size:30px;font-weight:850;line-height:1.15;letter-spacing:-.7px;color:var(--text);font-variant-numeric:tabular-nums}
