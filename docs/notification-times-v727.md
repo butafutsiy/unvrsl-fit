@@ -1,0 +1,2 @@
+# Notification times v727
+All morning scheduled notices and coach morning digest: 09:00 Asia/Irkutsk. Monday initial check-in and optional weight reminder at 09:00; separate follow-up at 21:00 only when check-in missing. No Thursday reminder. Offline pre-session remains three hours; merge with morning if within 30 minutes. No pre-session morning reminder after the session starts. Legacy custom-time online reminder delivery disabled; calendar notice replaces it. Existing opt-outs, quiet hours and trainer evening summary preserved.

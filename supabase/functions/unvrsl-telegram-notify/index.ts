@@ -2168,7 +2168,9 @@ async function dispatch(req,admin,token,request=fetch){
     if(valid.error)throw Error("inactivity_validation_failed");
     if(valid.data!==true){await finish("skipped");skipped++;continue}
    }
-   if(!test&&(row.kind==="reminder"||row.kind==="recovery")){
+   // Fixed calendar morning notices replace legacy custom-time reminder delivery.
+   if(!test&&row.kind==="reminder"){await finish("skipped");skipped++;continue}
+   if(!test&&row.kind==="recovery"){
     const localDate=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Irkutsk",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
     const n=await admin.from("unvrsl_site_notices_v718").select("id").eq("recipient",row.recipient).eq("event_key","client:"+(row.kind==="reminder"?"morning":"recovery")+":"+localDate).limit(1);
     if(!n.error&&n.data?.length){await finish("skipped");skipped++;continue}
