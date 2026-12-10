@@ -39,3 +39,48 @@ html body #progressRoot .spv335-card .spv660-quick small,html body #sheet .ofp-r
 html body #progressRoot .spv335-card .spv660-quick strong,html body #sheet .ofp-root .spv335-card .spv660-quick strong{font-size:15px!important;margin-top:3px;line-height:1.15}
 html body #progressRoot .spv335-card .spv660-chevron,html body #sheet .ofp-root .spv335-card .spv660-chevron{width:14px;height:14px}
 @media(max-width:350px){html body #progressRoot .spv335-card .spv660-overview,html body #sheet .ofp-root .spv335-card .spv660-overview{padding:9px 10px!important;gap:6px}}
+
+/* v725 personal offline dashboard */
+#progressRoot .pp-client-hero{padding-block:12px 14px}
+#progressRoot .pp-facts{margin-bottom:10px}
+#progressRoot .pp725-next,#progressRoot .pp725-activity{margin:10px 0!important}
+.pp725-section-label,.pp725-balance span,.pp725-stats span{font-size:12px;color:var(--muted)}
+.pp725-next-value{font-size:21px;font-weight:800;line-height:1.28;margin:7px 0;overflow-wrap:anywhere}
+.pp725-balance{margin-top:13px;border-top:1px solid var(--line);padding-top:12px}
+.pp725-balance>div:first-child{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pp725-balance b{font-size:15px}
+.pp725-track{height:7px;background:var(--panel2);border-radius:999px;overflow:hidden;margin-top:8px}
+.pp725-track i{height:100%;display:block;background:var(--text);border-radius:inherit}
+.pp725-activity h2{font-size:21px;margin:0 0 16px}
+.pp725-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pp725-stats>div{min-width:0;padding:0 8px;border-right:1px solid var(--line)}
+.pp725-stats>div:first-child{padding-left:0}.pp725-stats>div:last-child{border:0}
+.pp725-stats span,.pp725-stats small,.pp725-stats b{display:block}
+.pp725-stats b{font-size:29px;font-weight:850;margin:5px 0;font-variant-numeric:tabular-nums}
+.pp725-stats small,.pp725-activity p{font-size:11px;color:var(--muted)}
+.pp725-activity p{margin:12px 0 0}
+#progressRoot .pp725-section{margin:9px 0;border:1px solid var(--line);border-radius:18px;background:var(--panel);overflow:hidden}
+.pp725-section>summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 15px;min-height:60px;cursor:pointer}
+.pp725-section>summary::-webkit-details-marker{display:none}
+.pp725-section>summary b,.pp725-section>summary small{display:block}
+.pp725-section>summary b{font-size:15px;font-weight:750}.pp725-section>summary small{font-size:11px;color:var(--muted);margin-top:4px}
+.pp725-section>summary i{font-style:normal;color:var(--muted);font-size:20px;line-height:1}
+.pp725-section[open]>summary i{transform:rotate(180deg)}
+.pp725-section-content{padding:0 10px 10px;min-width:0;border-top:1px solid var(--line)}
+html body #progressRoot .pp725-section-content>.pp-panel{padding:12px!important;margin:8px 0 0!important;border-radius:12px!important}
+.pp725-section-content>.pp-strength-grid{margin-top:8px}
+.pp725-add{color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:11px;font:650 12px system-ui;min-height:40px;padding:7px 10px;cursor:pointer}
+.pp-weight-side>.pp725-add{margin-bottom:8px;white-space:nowrap}
+.pp725-section-content>.pp725-add{margin:10px 0 0;width:100%}
+html body #progressRoot .pp701-graph-point:not(.on) :is(.pp701-point-pill,.pp701-point-value),html body #sheet .ofp-root .ofp-graph-point:not(.on) :is(.ofp-point-pill,.ofp-point-value){opacity:0}
+html body #progressRoot .pp701-point-scroll,html body #sheet .ofp-root .ofp-point-scroll{padding:4px 4px 4px!important;scroll-padding-inline:4px}
+html body #progressRoot .spv660-quick[hidden],html body #sheet .ofp-root .spv660-quick[hidden]{display:none!important}
+html body #progressRoot .spv660-chevron,html body #sheet .ofp-root .spv660-chevron{grid-column:3}
+html body #progressRoot .pp-journal summary::after,html body #sheet .ofp-root .ofp-journal summary::after{color:var(--muted)!important}
+html body #modal.modal:has(#ofpClientPreview){justify-content:flex-start!important}
+html body #modal.modal:has(#ofpClientPreview) #sheet{flex:1 1 0!important;min-height:0!important;height:auto!important;max-height:none!important;overflow:hidden!important;padding:8px 10px 0!important}
+html body #modal.modal:has(#ofpClientPreview) .ofp-preview-wrap{display:flex;flex-direction:column;height:100%;min-height:0;gap:6px}
+html body #modal.modal:has(#ofpClientPreview) .ofp-preview-wrap>button{min-height:40px;padding:7px;font-size:13px}
+html body #modal.modal:has(#ofpClientPreview) .ofp-preview-wrap>p{font-size:11px}
+html body #modal.modal:has(#ofpClientPreview) .ofp-preview-frame{flex:1 1 0;height:auto!important;min-height:0!important;max-height:none!important;border:0;border-radius:0}
+@media(max-width:350px){.pp725-next-value{font-size:18px}.pp725-stats b{font-size:24px}.pp725-section>summary{padding:12px}}

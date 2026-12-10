@@ -27,6 +27,47 @@ async function trainerUsername(admin,trainerId,bot){
   return r.ok&&b.ok===true&&b.result.type==="private"&&String(b.result.id)===String(link.data.telegram_id)&&typeof username==="string"&&/^[A-Za-z][A-Za-z0-9_]{3,31}$/.test(username)?username:null;
  }catch{return null}
 }
+function scheduleNext({today,time,slots=[],exceptions=[],completed=[],days=28}){
+ const day=(date,offset)=>{const d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+offset);return d.toISOString().slice(0,10)};
+ const end=day(today,days),active=new Map(slots.filter(s=>s.is_active).map(s=>[s.id,s])),overrides=new Map(exceptions.map(e=>[e.schedule_slot_id+'|'+e.original_date,e]));
+ const taken=new Set(completed.map(e=>e.schedule_slot_id+'|'+e.session_date+'|'+String(e.scheduled_time||'').slice(0,5)));
+ const candidates=[];
+ function add(s,date,t){t=String(t||'').slice(0,5);if(date<today||date>end||!/^([01]\d|2[0-3]):[0-5]\d$/.test(t)||date===today&&t<=time||taken.has(s.id+'|'+date+'|'+t))return;candidates.push({date,time:t})}
+ for(let i=0;i<=days;i++){const date=day(today,i),weekday=(new Date(date+'T12:00:00Z').getUTCDay()+6)%7+1;for(const s of active.values())if(s.weekday===weekday&&!overrides.has(s.id+'|'+date))add(s,date,s.start_time)}
+ for(const e of exceptions)if(e.exception_type==='move'&&active.has(e.schedule_slot_id)&&e.new_date)add(active.get(e.schedule_slot_id),e.new_date,e.new_time);
+ return candidates.sort((a,b)=>(a.date+' '+a.time).localeCompare(b.date+' '+b.time))[0]||null
+}
+async function cabinetHome(admin,trainerId,clientId){
+ const client=await admin.from('offline_clients').select('sessions_remaining').eq('id',clientId).eq('trainer_id',trainerId).is('archived_at',null).maybeSingle();
+ if(client.error||!client.data)return null;
+ const parts=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Irkutsk',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());
+ const val=t=>parts.find(p=>p.type===t)?.value;
+ const today=val('year')+'-'+val('month')+'-'+val('day'),time=val('hour')+':'+val('minute');
+ const date=new Date(today+'T12:00:00Z'),weekday=(date.getUTCDay()+6)%7;
+ const shift=(n)=>{const d=new Date(date);d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+ const scope=t=>admin.from(t);
+ const count=async from=>{const r=await scope('offline_session_events').select('id',{count:'exact',head:true}).eq('trainer_id',trainerId).eq('offline_client_id',clientId).eq('event_type','completed').gte('session_date',from).lte('session_date',today);return r.error?null:r.count};
+ const [block,slots,week,month,year]=await Promise.all([
+ scope('offline_membership_blocks').select('total_sessions,sessions_remaining').eq('trainer_id',trainerId).eq('offline_client_id',clientId).eq('status','active').order('started_on',{ascending:false}).limit(2),
+ scope('offline_weekly_slots').select('id,weekday,start_time,is_active').eq('trainer_id',trainerId).eq('offline_client_id',clientId).eq('is_active',true),
+ count(shift(-weekday)),count(today.slice(0,7)+'-01'),count(today.slice(0,4)+'-01')
+ ]);
+ const remaining=client.data.sessions_remaining;
+ const active=block.error||block.data?.length!==1?null:block.data[0];
+ const total=active&&active.sessions_remaining===remaining&&active.total_sessions>=remaining?active.total_sessions:null;
+ let next=null,scheduleKnown=!slots.error&&Array.isArray(slots.data)&&slots.data.length<1000;
+ if(scheduleKnown&&slots.data.length){
+  const ids=slots.data.map(s=>s.id),end=shift(28);
+  const [exceptions,completed]=await Promise.all([
+   scope('offline_schedule_exceptions').select('schedule_slot_id,original_date,exception_type,new_date,new_time').eq('trainer_id',trainerId).in('schedule_slot_id',ids).or('and(original_date.gte.'+today+',original_date.lte.'+end+'),and(new_date.gte.'+today+',new_date.lte.'+end+')').limit(1000),
+   scope('offline_session_events').select('schedule_slot_id,session_date,scheduled_time').eq('trainer_id',trainerId).eq('offline_client_id',clientId).eq('event_type','completed').gte('session_date',today).lte('session_date',end).limit(1000)
+  ]);
+  if(exceptions.error||completed.error||exceptions.data?.length>=1000||completed.data?.length>=1000)scheduleKnown=false;
+  else next=scheduleNext({today,time,slots:slots.data,exceptions:exceptions.data||[],completed:completed.data||[]});
+ }
+ return {today,remaining:Number.isInteger(remaining)&&remaining>=0?remaining:null,total,scheduleKnown,next,activity:{week,month,year}};
+}
+
 // Existing access RPC must have authorized this exact cabinet before enriching its response.
 async function withTrainerContact(admin,envelope,access,bot){
  if(!envelope?.data)return envelope;
@@ -39,7 +80,7 @@ async function withTrainerContact(admin,envelope,access,bot){
   const {trainer_id,offline_client_id}=link.data;
   const client=await admin.from("offline_clients").select("id").eq("trainer_id",trainer_id).eq("id",offline_client_id).is("archived_at",null).maybeSingle();
   if(client.error||!client.data)return envelope;
-  envelope.data.trainerTelegram=await trainerUsername(admin,trainer_id,bot);
+  const [username,home]=await Promise.all([trainerUsername(admin,trainer_id,bot),cabinetHome(admin,trainer_id,offline_client_id).catch(()=>null)]);envelope.data.trainerTelegram=username;envelope.data.home=home;
  }catch{}
  return envelope;
 }
@@ -54,7 +95,8 @@ async function handler(req,admin,bot){
   const auth=await admin.auth.getUser(header.slice(7));if(auth.error||!auth.data?.user?.id)return json({error:'unauthorized'},401);
   const id=auth.data.user.id,profile=await admin.from('profiles').select('role').eq('id',id).maybeSingle();
   if(profile.error||profile.data?.role!=='trainer')return json({error:'forbidden'},403);
-  return json({username:await trainerUsername(admin,id,bot)});
+  let home=null;if(typeof b.clientId==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(b.clientId))home=await cabinetHome(admin,id,b.clientId).catch(()=>null);
+  return json({username:await trainerUsername(admin,id,bot),home});
  }
  if(b?.action==="web_read"){
   if(typeof b.token!=="string"||! /^[A-Za-z0-9_-]{43}$/.test(b.token))return json({error:"link_invalid"},404);
