@@ -138,7 +138,7 @@
     const modes=[['clients','Клиенты'],['attention','Внимание'],['feed','Активность'],['strength','Сила']];
     const sortOptions=api.sorts?.[control.view]||[['name','По имени']],sortKey=control.sortBy[control.view]||sortOptions[0][0];
     const chips=(pairs,attr,selected)=>`<div class="tc-control-filters" role="group">${pairs.map(([k,label])=>`<button type="button" ${attr}="${k}" aria-pressed="${selected===k}" class="${selected===k?'on':''}">${label}</button>`).join('')}</div>`;
-    const filterHtml=control.view==='attention'?chips(filters,'data-filter',control.filter):control.view==='feed'?chips([['all','Все события'],['workout','Тренировки'],['checkin','Чек-ины'],['record','Результаты']],'data-feed-filter',control.feedFilter):control.view==='strength'?chips([['7','7 дней'],['30','30 дней'],['90','90 дней'],['cycle','Цикл']],'data-monitor-period',control.monitorPeriod):'';
+    const filterHtml=control.view==='attention'?chips(filters,'data-filter',control.filter):control.view==='feed'?chips([['all','Все события'],['workout','Тренировки'],['checkin','Чек-ины'],['record','Результаты'],['measurement','Замеры']],'data-feed-filter',control.feedFilter):control.view==='strength'?chips([['7','7 дней'],['30','30 дней'],['90','90 дней'],['cycle','Цикл']],'data-monitor-period',control.monitorPeriod):'';
     const suppressed=control.events.length-visible.length;
     root.innerHTML=`<section class="tc-control" aria-label="Центр контроля">
       <div class="tc-control-head"><div><h2>Центр контроля</h2><p>Онлайн-клиенты</p></div><button type="button" class="tc-refresh" aria-label="Обновить центр контроля" onclick="unvrslRefreshOnlineClientsV391(true)">↻</button></div>
@@ -174,7 +174,7 @@
         const results=await Promise.allSettled([
           c.client.from('workouts').select('id,user_id,external_id,plan_id,workout_date,avg_rpe,completed_sets,total_sets,payload').eq('user_id',id).gt('completed_sets',0).lte('workout_date',today).order('workout_date',{ascending:false}).order('id',{ascending:false}).limit(181),
           c.client.from('checkins').select('id,user_id,checkin_date,sleep,energy,stress,soreness,appetite,recovery,mood,motivation,training_satisfaction').eq('user_id',id).lte('checkin_date',today).order('checkin_date',{ascending:false}).limit(20),
-          c.client.from('body_measurements').select('measure_date').eq('user_id',id).lte('measure_date',today).order('measure_date',{ascending:false}).limit(1),
+          c.client.from('body_measurements').select('id,measure_date,created_at,updated_at').eq('user_id',id).lte('measure_date',today).order('measure_date',{ascending:false}).limit(30),
           c.client.from('plan_assignments').select('plan_id,assigned_at').eq('trainer_id',owner).eq('client_id',id).eq('status','active').limit(2)
         ]);
         if(!current())return;
@@ -195,7 +195,7 @@
         }catch{failed++}
         if(monitorResult)monitor.push({clientId:id,name:row.label||row.profile_name||'Клиент',...monitorResult});
         const stats=api.stats(row,history,checkins,measures,today,checkinScore,strength,capped);
-        summaries.push(stats);events.push(...api.build(row,history,checkins,today,checkinScore,{stats,strength}));feed.push(...api.feed(row,history,checkins,today,records));
+        summaries.push(stats);events.push(...api.build(row,history,checkins,today,checkinScore,{stats,strength}));feed.push(...api.feed(row,history,checkins,today,records,measures));
       }
     }
     await Promise.all(Array.from({length:Math.min(3,rows.length)},worker));

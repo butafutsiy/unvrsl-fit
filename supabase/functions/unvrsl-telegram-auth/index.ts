@@ -52,7 +52,7 @@ async function handler(req,admin,anon,token){
   const smart=body.smart_inactivity_enabled===undefined?l.smart_inactivity_enabled:body.smart_inactivity_enabled;
   const tone=body.smart_inactivity_tone===undefined?l.smart_inactivity_tone:body.smart_inactivity_tone;
   const pause=body.smart_inactivity_paused_until===undefined?l.smart_inactivity_paused_until:body.smart_inactivity_paused_until;
-  if(typeof smart!=="boolean"||!["humor","neutral"].includes(tone)||(pause!==null&&(typeof pause!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(pause)||!Number.isFinite(Date.parse(pause))||new Date(pause).toISOString().slice(0,10)!==pause)))return json({error:"invalid_settings"},400);
+  if(typeof smart!=="boolean"||!["humor","neutral","friendly","irony","savage","mix"].includes(tone)||(pause!==null&&(typeof pause!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(pause)||!Number.isFinite(Date.parse(pause))||new Date(pause).toISOString().slice(0,10)!==pause)))return json({error:"invalid_settings"},400);
   const since=smart&&body.notification_enabled?(l.smart_inactivity_enabled&&l.notification_enabled&&l.smart_inactivity_since?l.smart_inactivity_since:new Date().toISOString()):null;
   const r=await links().update({notification_enabled:body.notification_enabled,notify_programs:body.notify_programs,notify_workouts:body.notify_workouts,reminder_days:[...new Set(days)],reminder_time:time,reminder_tz:tz,smart_inactivity_enabled:smart,smart_inactivity_since:since,smart_inactivity_tone:tone,smart_inactivity_paused_until:pause,notify_own_workouts:own,notify_recovery:recovery}).eq("user_id",user.id).select(columns).single();
   if(r.error)throw Error("settings_failed");return json(safe(r.data));

@@ -1,0 +1,3 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict');
+test('client phrases are unique, mode-specific and neutral-safe',async()=>{const {copy,poolFor}=await import('../supabase/functions/unvrsl-telegram-notify/notification-copy-v718.mjs');const rows=Object.values(copy).flat(2);assert.equal(new Set(rows).size,rows.length);assert.equal(rows.length,192);assert.deepEqual(poolFor('morning','friendly'),copy.morning[0]);assert.deepEqual(poolFor('morning','savage'),copy.morning[2]);assert.equal(poolFor('morning','mix').length,12);assert.deepEqual(poolFor('morning','neutral',['plain']),['plain'])});
