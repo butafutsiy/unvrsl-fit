@@ -52,7 +52,9 @@
     const done=new Set(records.map(x=>x.date)),start=monday(today);
     for(let i=0;i<104;i++){let p=[];for(let j=0;j<7;j++){const d=shift(start,-7*i+j);try{if(resolve(d))p.push(key(d))}catch(_){}}planned.push(...p);if(i>0&&(!p.length||!p.every(d=>done.has(d))))break}
    }
-   const markup=html(derive({completed:records,planned,today:key(today)})),old=root.querySelector(':scope > .ul718-card'),checkin=root.querySelector(':scope > .weekly-checkin-card');
+   const model=derive({completed:records,planned,today:key(today)});
+   if(own&&records.length){try{const k='unvrsl:level-seen:'+own,raw=W.localStorage.getItem(k),last=raw===null?null:Number(raw);if(last!==null&&Number.isFinite(last)&&model.level>last)W.toast?.('Новый уровень: '+model.name+'! Персонаж прокачался.');if(last===null||model.level>last)W.localStorage.setItem(k,String(model.level))}catch(_){}}
+   const markup=html(model),old=root.querySelector(':scope > .ul718-card'),checkin=root.querySelector(':scope > .weekly-checkin-card');
    root.querySelectorAll(':scope > .card.streak').forEach(n=>n.remove());
    if(!old||old.dataset.signature!==markup){const t=D.createElement('template');t.innerHTML=markup;const node=t.content.firstElementChild;node.dataset.signature=markup;if(old)old.replaceWith(node);else if(checkin)checkin.after(node);else root.prepend(node)}
    const card=root.querySelector(':scope > .ul718-card');if(checkin&&checkin.nextElementSibling!==card)checkin.after(card);

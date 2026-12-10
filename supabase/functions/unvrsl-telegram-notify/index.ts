@@ -2072,6 +2072,45 @@ async function offlinePilotDispatch(admin,token,request){
  return stats;
 }
 
+
+async function renderSiteNotice(admin,n){
+ if(n.copy_ready||!n.copy_event)return n.body;
+ const pref=await admin.from("unvrsl_telegram_links").select("smart_inactivity_tone").eq("user_id",n.recipient).maybeSingle();
+ const tone=pref.data?.smart_inactivity_tone||"mix";
+ const pool=poolFor(n.copy_event,tone,[n.body]);
+ const message=await pickPhrase(admin,n.recipient,n.event_key,"site:"+n.copy_event,pool)||n.body;
+ await admin.from("unvrsl_site_notices_v718").update({body:message,copy_ready:true}).eq("id",n.id).eq("copy_ready",false);
+ return message;
+}
+async function enqueueSiteNotices(admin){
+ const enqueued=await admin.rpc("unvrsl_enqueue_site_notices_v718");
+ if(enqueued.error){console.warn("site_notice_enqueue_unavailable");return}
+ const q=await admin.from("unvrsl_site_notices_v718").select("id,recipient,event_key,body,copy_event,copy_ready").eq("copy_ready",false).gt("expires_at",new Date().toISOString()).order("created_at").limit(50);
+ for(const n of q.data||[])try{await renderSiteNotice(admin,n)}catch{console.warn("site_notice_copy_unavailable")}
+}
+async function siteNoticeMessage(admin,row,link){
+ const r=await admin.from("unvrsl_site_notices_v718").select("*").eq("recipient",row.recipient).eq("event_key",row.event_key).maybeSingle(),n=r.data;
+ if(r.error||!n||Date.parse(n.expires_at)<=Date.now())return null;
+ const coach=n.category.startsWith("coach_");
+ if(coach&&!link.notify_workouts||!coach&&!link.smart_inactivity_enabled||n.category==="client_recovery"&&!link.notify_recovery)return null;
+ if(n.category==="client_morning"||n.category==="client_recovery"){
+  const [p,c]=await Promise.all([admin.rpc("unvrsl_calendar_plan_v718",{p_user:row.recipient,p_day:n.local_date}),admin.rpc("unvrsl_day_completed_v718",{p_user:row.recipient,p_day:n.local_date})]);
+  if(p.error||c.error||c.data===true||n.category==="client_morning"&&p.data!==true||n.category==="client_recovery"&&p.data===true)return null;
+  const legacyKind=n.category==="client_morning"?"reminder":"recovery";
+  const recent=await admin.from("unvrsl_telegram_outbox").select("id").eq("recipient",row.recipient).eq("kind",legacyKind).eq("status","sent").gte("finished_at",new Date(Date.parse(n.local_date+"T00:00:00+08:00")).toISOString()).limit(1);
+  if(recent.error||recent.data?.length)return null;
+ }
+ if(n.category==="client_weekly"){
+  const start=new Date(n.local_date+"T12:00:00Z");start.setUTCDate(start.getUTCDate()-((start.getUTCDay()+6)%7));const monday=start.toISOString().slice(0,10);
+  const c=await admin.from("checkins").select("id,weight_kg").eq("user_id",row.recipient).gte("checkin_date",monday).lte("checkin_date",n.local_date);
+  const w=await admin.from("bodyweights").select("weight_kg").eq("user_id",row.recipient).gte("measure_date",monday).lte("measure_date",n.local_date);
+  if(c.error||w.error)return null;
+  const checkDone=!!c.data?.length,weightDone=(c.data||[]).some(x=>Number(x.weight_kg)>0)||(w.data||[]).some(x=>Number(x.weight_kg)>0);
+  if(n.copy_event==="weight"&&weightDone||n.copy_event==="weekly_combined"&&(checkDone||weightDone)||n.copy_event.startsWith("weekly_checkin")&&checkDone)return null;
+ }
+ return renderSiteNotice(admin,n);
+}
+
 async function dispatch(req,admin,token,request=fetch){
  if(req.method!=="POST")return json({error:"method_not_allowed"},405);
  if(!token)return json({error:"configuration_required"},503);
@@ -2082,6 +2121,7 @@ async function dispatch(req,admin,token,request=fetch){
  if(new Date().getUTCMinutes()%5===0){
   const enqueue=await admin.rpc("unvrsl_enqueue_inactivity_notifications");
   if(enqueue.error)console.warn("inactivity_enqueue_failed",enqueue.error.code);
+  await enqueueSiteNotices(admin);
  }
  const out=()=>admin.from("unvrsl_telegram_outbox");
  const now=()=>new Date().toISOString();
@@ -2106,6 +2146,12 @@ async function dispatch(req,admin,token,request=fetch){
     if(valid.error)throw Error("inactivity_validation_failed");
     if(valid.data!==true){await finish("skipped");skipped++;continue}
    }
+   if(!test&&(row.kind==="reminder"||row.kind==="recovery")){
+    const localDate=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Irkutsk",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+    const n=await admin.from("unvrsl_site_notices_v718").select("id").eq("recipient",row.recipient).eq("event_key","client:"+(row.kind==="reminder"?"morning":"recovery")+":"+localDate).limit(1);
+    if(!n.error&&n.data?.length){await finish("skipped");skipped++;continue}
+    if(row.kind==="reminder"){const p=await admin.rpc("unvrsl_calendar_plan_v718",{p_user:row.recipient,p_day:localDate});if(!p.error&&p.data!==true){await finish("skipped");skipped++;continue}}
+   }
    if(row.kind==="recovery"){
     if(!l.notify_recovery||!l.smart_inactivity_enabled){await finish("skipped");skipped++;continue}
     const valid=await admin.rpc("unvrsl_recovery_candidates_v707",{p_recipient:row.recipient,p_now:new Date().toISOString(),p_window:false});
@@ -2118,6 +2164,7 @@ async function dispatch(req,admin,token,request=fetch){
    if(completionTest)message=await pick("online:completion",completionPool(tone));
    else if(smartTest)message=await pick("online:inactivity",smartPool("inactivity:"+row.event_key.split(":")[2]+":preview:return:7",tone));
    else if(test)message=messages.test;
+   else if(row.kind==="site_notice")message=await siteNoticeMessage(admin,row,l);
    else if(row.kind==="workout_self"||row.kind==="workout"){
     let achievements=null;
     try{achievements=await achievementDetails(admin,row,strengthCache)}catch{console.warn("strength_summary_unavailable")}
