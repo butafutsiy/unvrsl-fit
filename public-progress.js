@@ -1,6 +1,6 @@
 'use strict';
 (()=>{
-  const W=window,D=document,root=D.getElementById('progressRoot'),PUBLIC_RELEASE='v722';
+  const W=window,D=document,root=D.getElementById('progressRoot'),PUBLIC_RELEASE='v723';
   W.__unvrslPublicRelease=PUBLIC_RELEASE;
   const MEASURES=[['chest','Грудь'],['waist','Талия'],['abdomen','Живот'],['hips','Ягодицы'],['thigh','Бедро'],['arm','Рука'],['calf','Икра']];
   const telegramView=new URLSearchParams(W.location.search).get('view')==='telegram',websiteView=new URLSearchParams(W.location.search).get('view')==='website',previewView=new URLSearchParams(W.location.search).get('view')==='preview',readOnly=telegramView||websiteView||previewView;
@@ -162,11 +162,17 @@
     const close=D.querySelector('#mpPublicModal header button');if(close)close.setAttribute('aria-label','Закрыть настройки');
   };
   refreshSiteHeader();
+  function trainerTelegramFooter(){
+    const username=String(data?.trainerTelegram||'').replace(/^@/,'');
+    if(!/^[A-Za-z][A-Za-z0-9_]{3,31}$/.test(username))return '';
+    return `<a class="pp723-trainer-telegram" href="https://t.me/${E(username)}" target="_blank" rel="noopener noreferrer" onclick="return publicTrainerTelegramV723(event,this.href)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 3 2 11l7 3 3 7 10-18ZM9 14l7-6"/></svg><span><b>Telegram тренера</b><small>@${E(username)}</small></span><span aria-hidden="true">↗</span></a>`;
+  }
+  W.publicTrainerTelegramV723=(event,url)=>{if(previewView){event.preventDefault();return false}if(W.Telegram?.WebApp?.initData&&typeof W.Telegram.WebApp.openTelegramLink==='function'){try{W.Telegram.WebApp.openTelegramLink(url);event.preventDefault();return false}catch(_){}}return true};
   function render(updatedAt){
     const client=data?.client||{},name=client.name||'Клиент',weights=weightPoints(),lastWeight=weights[weights.length-1]?.value,clientAge=client.age??age(client.birthDate),initial=String(name).trim().charAt(0).toUpperCase()||'К';
     mealContext();
     D.title=`Прогресс ${name} · UNVRSL FIT`;
-    root.innerHTML=`<header class="pp-client-hero"><div class="pp-avatar">${W.UNVRSLClientAvatars?.glyph(client.avatarKey,name)||E(initial)}</div><div class="pp-client-name"><div class="pp-eyebrow">ПРОГРЕСС КЛИЕНТА</div><h1>${E(name)}</h1><p>Обновлено ${E(day(updatedAt||data?.generatedAt))}</p></div>${readOnly?'':'<button type="button" class="pp-edit" onclick="publicProgressProfileV333(true)">Изменить</button>'}</header><div class="pp-facts"><div class="pp-fact"><span>Рост</span><b>${N(client.height)>0?`${fmt(client.height)} см`:'—'}</b></div><div class="pp-fact"><span>Вес</span><b>${lastWeight?`${fmt(lastWeight)} кг`:'—'}</b></div><div class="pp-fact"><span>Возраст</span><b>${clientAge==null?'—':`${clientAge} лет`}</b></div></div>${telegramView||previewView?weeklyCard():''}${websiteView?'':actionPanel()+(readOnly?'':profilePanel())+(entryOpen?entryPanel():'')}${telegramView||previewView?`<section class="pp-panel ufb-root"><div class="pp-record-label">СВЯЗЬ С ТРЕНЕРОМ</div><button class="ufb-main" onclick="publicFeedbackV710()">Как прошла тренировка?</button><button class="ufb-secondary" onclick="publicFeedbackV710()">Вопросы и перенос занятия</button></section>`:''}<div class="pp-record-label">ПРОГРЕСС И ПИТАНИЕ</div>${nutritionPanel()}${weightPanel()}${measurePanel()}<div class="pp-section-head"><div class="pp-record-label">СИЛОВЫЕ</div><h2>Выбранные упражнения</h2></div>${strengthCards()}<footer class="pp-footer">Личный кабинет · у каждой записи указан автор. <small class="pp-release-label">${PUBLIC_RELEASE}</small></footer>`;
+    root.innerHTML=`<header class="pp-client-hero"><div class="pp-avatar">${W.UNVRSLClientAvatars?.glyph(client.avatarKey,name)||E(initial)}</div><div class="pp-client-name"><div class="pp-eyebrow">ПРОГРЕСС КЛИЕНТА</div><h1>${E(name)}</h1><p>Обновлено ${E(day(updatedAt||data?.generatedAt))}</p></div>${readOnly?'':'<button type="button" class="pp-edit" onclick="publicProgressProfileV333(true)">Изменить</button>'}</header><div class="pp-facts"><div class="pp-fact"><span>Рост</span><b>${N(client.height)>0?`${fmt(client.height)} см`:'—'}</b></div><div class="pp-fact"><span>Вес</span><b>${lastWeight?`${fmt(lastWeight)} кг`:'—'}</b></div><div class="pp-fact"><span>Возраст</span><b>${clientAge==null?'—':`${clientAge} лет`}</b></div></div>${telegramView||previewView?weeklyCard():''}${websiteView?'':actionPanel()+(readOnly?'':profilePanel())+(entryOpen?entryPanel():'')}<div class="pp-record-label">ПРОГРЕСС И ПИТАНИЕ</div>${nutritionPanel()}${weightPanel()}${measurePanel()}<div class="pp-section-head"><div class="pp-record-label">СИЛОВЫЕ</div><h2>Выбранные упражнения</h2></div>${strengthCards()}${trainerTelegramFooter()}<footer class="pp-footer">Личный кабинет · у каждой записи указан автор. <small class="pp-release-label">${PUBLIC_RELEASE}</small></footer>`;
     refreshSiteHeader();
     if((telegramView||previewView)&&feedbackStatus==='idle')loadWeeklyStatus();
     requestAnimationFrame(()=>root.querySelectorAll('[data-pp-scroll-end]').forEach(x=>{x.scrollLeft=x.scrollWidth}))

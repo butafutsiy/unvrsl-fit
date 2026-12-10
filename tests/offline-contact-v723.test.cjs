@@ -1,0 +1,4 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+test('client contact is at the bottom, old feedback block removed, weekly check-in retained',()=>{const p=read('public-progress.js');assert.doesNotMatch(p,/СВЯЗЬ С ТРЕНЕРОМ/);assert.match(p,/\$\{strengthCards\(\)\}\$\{trainerTelegramFooter\(\)\}<footer/);assert.match(p,/weeklyCard\(\)/);assert.match(p,/https:\/\/t\.me\/\$\{E\(username\)\}/)});
+test('trainer preview identity is authenticated and contact does not expose Telegram ID',()=>{const s=read('supabase/functions/unvrsl-offline-progress-view/index.ts');assert.match(s,/admin\.auth\.getUser\(header\.slice\(7\)\)/);assert.match(s,/profile\.data\?\.role!=='trainer'/);assert.match(s,/envelope\.data\.trainerTelegram=await trainerUsername/);assert.doesNotMatch(s,/envelope\.data\.telegram_id\s*=/)});

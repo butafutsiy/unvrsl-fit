@@ -22,3 +22,6 @@ html body #progressRoot .pp-weight-home .pp-value,html body #sheet .ofp-root .of
 .pp-weight-home .pp701-chart-focus,.ofp-weight-home .ofp-chart-focus{order:1}
 .pp-weight-home .pp701-chart-canvas,.ofp-weight-home .ofp-chart-canvas{order:2}
 @media(max-width:350px){html body #progressRoot :is(.pp-panel,.pp-strength),html body #sheet .ofp-root :is(.ofp-panel,.ofp-strength){padding:14px!important}}
+
+/* Trainer's public Telegram contact, only at the end of the client cabinet. */
+.pp723-trainer-telegram{display:flex;align-items:center;gap:12px;padding:14px 16px;margin:16px 0 8px;min-height:60px;border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--text);text-decoration:none}.pp723-trainer-telegram svg{width:24px;height:24px;flex-shrink:0}.pp723-trainer-telegram>span:nth-child(2){flex:1;min-width:0}.pp723-trainer-telegram b,.pp723-trainer-telegram small{display:block}.pp723-trainer-telegram b{font-size:14px}.pp723-trainer-telegram small{font-size:12px;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}.pp723-trainer-telegram>span:last-child{color:var(--muted)}
