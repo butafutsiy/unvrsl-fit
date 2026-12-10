@@ -2034,7 +2034,8 @@ async function offlinePilotDispatch(admin,token,request){
     const today=dateFormat.format(now)===dateFormat.format(new Date(row.session_start));
     const kind=current?.reason==="before_180"?"before180":"morning";
     const tone=l.notification_preferences?.tone||current?.tone||"humor";
-    message=(today?"Сегодня тренировка в ":"Тренировка "+dateFormat.format(new Date(row.session_start))+" в ")+when+".\n\n"+await choose(kind,poolFor(kind,tone,neutralCopy.before,today?offlinePilotPhrases.before:beforeNextDayPhrases));
+    const legacy=kind==="before180"?[]:today?offlinePilotPhrases.before:beforeNextDayPhrases;
+    message=(today?"Сегодня тренировка в ":"Тренировка "+dateFormat.format(new Date(row.session_start))+" в ")+when+".\n\n"+await choose(kind,poolFor(kind,tone,kind==="before180"?["До тренировки три часа. Можно спокойно собраться."]:neutralCopy.before,legacy));
    }else if(row.kind==="after"){
     const day=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Irkutsk",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(row.session_start));
     let eventQuery=admin.from("offline_session_events").select("id").eq("trainer_id",l.trainer_id).eq("offline_client_id",l.offline_client_id).eq("event_type","completed").eq("session_date",day);
@@ -2109,8 +2110,8 @@ async function siteNoticeMessage(admin,row,link){
  if(coach&&!["coach_morning","coach_evening","coach_workout"].includes(n.category))return null;
  if(n.category==="coach_workout")return link.notify_workouts?await coachWorkoutMessage(admin,row):null;
  if(n.category==="coach_morning"&&!(link.notify_coach_morning??link.notify_workouts)||n.category==="coach_evening"&&!(link.notify_coach_evening??link.notify_workouts))return null;
- const day=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Irkutsk"}).format(new Date());
- if(!coach&&(link.smart_inactivity_paused_until>=day||n.category==="client_morning"&&!(link.notify_morning??link.smart_inactivity_enabled)||n.category==="client_recovery"&&!link.notify_recovery||n.category==="client_measurement"&&!(link.notify_weight??link.smart_inactivity_enabled)))return null;
+ const day=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Irkutsk"}).format(new Date());const hour=Number(new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Irkutsk",hour:"2-digit",hourCycle:"h23"}).format(new Date()));
+ if(!coach&&(hour<7||hour>=22||link.smart_inactivity_paused_until>=day||n.category==="client_morning"&&!(link.notify_morning??link.smart_inactivity_enabled)||n.category==="client_recovery"&&!link.notify_recovery||n.category==="client_measurement"&&!(link.notify_weight??link.smart_inactivity_enabled)))return null;
  if(n.category==="client_morning"||n.category==="client_recovery"){
   const [p,c]=await Promise.all([admin.rpc("unvrsl_calendar_plan_v718",{p_user:row.recipient,p_day:n.local_date}),admin.rpc("unvrsl_day_completed_v718",{p_user:row.recipient,p_day:n.local_date})]);
   if(p.error||c.error||c.data===true||n.category==="client_morning"&&p.data!==true||n.category==="client_recovery"&&p.data===true)return null;
@@ -2160,7 +2161,7 @@ async function dispatch(req,admin,token,request=fetch){
    if(recent.error)throw Error("rate_limit_query_failed");
    if((recent.count||0)>=5){await finish("skipped");skipped++;continue}
    const localDay=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Irkutsk"}).format(new Date());const localHour=Number(new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Irkutsk",hour:"2-digit",hourCycle:"h23"}).format(new Date()));
-   if(!test&&["reminder","recovery","inactivity","workout_self"].includes(row.kind)&&(l.smart_inactivity_paused_until>=localDay||localHour<7||localHour>=22||row.kind==="reminder"&&!(l.notify_morning??l.smart_inactivity_enabled))){await finish("skipped");skipped++;continue}
+   if(!test&&["reminder","recovery","inactivity","workout_self"].includes(row.kind)&&(l.smart_inactivity_paused_until>=localDay||row.kind!=="workout_self"&&(localHour<7||localHour>=22)||row.kind==="reminder"&&!(l.notify_morning??l.smart_inactivity_enabled))){await finish("skipped");skipped++;continue}
    if(row.kind==="inactivity"){
     if(!l.smart_inactivity_enabled){await finish("skipped");skipped++;continue}
     const valid=await admin.rpc("unvrsl_inactivity_event_valid",{p_recipient:row.recipient,p_event_key:row.event_key});
@@ -2171,7 +2172,7 @@ async function dispatch(req,admin,token,request=fetch){
     const localDate=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Irkutsk",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
     const n=await admin.from("unvrsl_site_notices_v718").select("id").eq("recipient",row.recipient).eq("event_key","client:"+(row.kind==="reminder"?"morning":"recovery")+":"+localDate).limit(1);
     if(!n.error&&n.data?.length){await finish("skipped");skipped++;continue}
-    if(row.kind==="reminder"){const p=await admin.rpc("unvrsl_calendar_plan_v718",{p_user:row.recipient,p_day:localDate});if(!p.error&&p.data!==true){await finish("skipped");skipped++;continue}}
+    if(row.kind==="reminder"){const [p,c]=await Promise.all([admin.rpc("unvrsl_calendar_plan_v718",{p_user:row.recipient,p_day:localDate}),admin.rpc("unvrsl_day_completed_v718",{p_user:row.recipient,p_day:localDate})]);if(p.error||c.error||p.data!==true||c.data===true){await finish("skipped");skipped++;continue}}
    }
    if(row.kind==="recovery"){
     if(!l.notify_recovery){await finish("skipped");skipped++;continue}

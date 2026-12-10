@@ -1,6 +1,12 @@
 -- v726: additive preferences; preserve previous opt-outs.
-alter table public.offline_notification_rules add column if not exists morning_enabled boolean not null default true;
-alter table public.offline_notification_rules add column if not exists recovery_enabled boolean not null default true;
+alter table public.offline_notification_rules add column if not exists morning_enabled boolean;
+update public.offline_notification_rules set morning_enabled=(before_minutes is not null) where morning_enabled is null;
+alter table public.offline_notification_rules alter column morning_enabled set default true;
+alter table public.offline_notification_rules alter column morning_enabled set not null;
+alter table public.offline_notification_rules add column if not exists recovery_enabled boolean;
+update public.offline_notification_rules set recovery_enabled=(after_minutes is not null) where recovery_enabled is null;
+alter table public.offline_notification_rules alter column recovery_enabled set default true;
+alter table public.offline_notification_rules alter column recovery_enabled set not null;
 alter table public.offline_notification_rules add column if not exists records_enabled boolean not null default true;
 alter table public.offline_notification_rules add column if not exists paused_until date;
 alter table public.offline_progress_view_links add column if not exists notification_preferences jsonb not null default '{}'::jsonb;
@@ -50,7 +56,7 @@ with cfg as (
 
  select distinct on (o.lid,v.kind,v.due) o.lid,o.tid,v.kind,v.due,o.starts,v.reason,o.tone
  from occ o cross join lateral (values
- ('before'::text,case when o.morning_enabled and public.unvrsl_offline_pref_v726(o.prefs,'morning') then (((o.starts at time zone 'Asia/Irkutsk')::date+time '07:00') at time zone 'Asia/Irkutsk') end,'morning'::text,3),
+ ('before'::text,case when o.morning_enabled and public.unvrsl_offline_pref_v726(o.prefs,'morning') and not (o.before_minutes is not null and public.unvrsl_offline_pref_v726(o.prefs,'before') and (o.starts at time zone 'Asia/Irkutsk')::time>=time '10:00' and (o.starts at time zone 'Asia/Irkutsk')::time<time '10:30') then (((o.starts at time zone 'Asia/Irkutsk')::date+time '07:00') at time zone 'Asia/Irkutsk') end,'morning'::text,3),
  ('before',case when o.before_minutes is not null and public.unvrsl_offline_pref_v726(o.prefs,'before') then o.starts-interval '3 hours' end,'before_180',2),
  ('after',case when public.unvrsl_offline_pref_v726(o.prefs,'after') then o.starts+make_interval(mins=>o.duration_minutes+o.after_minutes) end,null::text,1)
  ) v(kind,due,reason,priority)
