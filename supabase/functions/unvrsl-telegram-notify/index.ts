@@ -1358,7 +1358,7 @@ async function offlineProgressDispatch(admin,token,request){
   if(claim.error||!claim.data)continue;
   const finish=async status=>{await out().update({status,finished_at:now()}).eq("id",row.id).eq("status","claimed")};
   try{
-   const r=await admin.from("offline_progress_view_links").select("id,trainer_id,offline_client_id,telegram_id,notify_enabled,revoked_at,expires_at").eq("id",row.link_id).maybeSingle(),l=r.data;
+   const r=await admin.from("offline_progress_view_links").select("id,trainer_id,offline_client_id,telegram_id,notify_enabled,revoked_at,expires_at,notification_preferences").eq("id",row.link_id).maybeSingle(),l=r.data;
    if(r.error)throw Error("link_query_failed");
    if(!l||l.revoked_at||!l.notify_enabled||String(l.telegram_id)!==String(row.telegram_id)||(l.expires_at!=="infinity"&&!(Date.parse(l.expires_at)>Date.now()))){await finish("skipped");skipped++;continue}
    const client=await admin.from("offline_clients").select("id").eq("id",l.offline_client_id).eq("trainer_id",l.trainer_id).is("archived_at",null).maybeSingle();
@@ -1375,10 +1375,11 @@ async function offlineProgressDispatch(admin,token,request){
    let records=[];if(strength){try{records=await offlineRecordDetails(admin,l,e)}catch{records=[]}}
    const hasMeasures=!strength&&Object.values(e.measurements||{}).some(v=>offlineNumber(v)!=null);
    const phraseKey=strength?(records.length?"record":"strength"):hasMeasures?"measurement":"weight";
-   const toneResult=await admin.from("offline_notification_rules").select("tone").eq("trainer_id",l.trainer_id).eq("offline_client_id",l.offline_client_id).maybeSingle();
-   const quiet=toneResult.data?.tone==="neutral";
+   const toneResult=await admin.from("offline_notification_rules").select("tone,enabled,records_enabled,paused_until").eq("trainer_id",l.trainer_id).eq("offline_client_id",l.offline_client_id).maybeSingle();
+   if(toneResult.error)throw Error("rule_query_failed");const localDay=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Irkutsk"}).format(new Date());if(toneResult.data?.enabled!==true||toneResult.data?.records_enabled===false||toneResult.data?.paused_until>=localDay||l.notification_preferences?.records===false||l.notification_preferences?.pause>=localDay){await finish("skipped");skipped++;continue}
+   const quiet=(l.notification_preferences?.tone||toneResult.data?.tone)==="neutral";
    const neutral=(e.entry_source==="client"?neutralCopy.offlineSelf:neutralCopy.offlineTrainer)[phraseKey],legacy=(e.entry_source==="client"?offlineSelfPhrases:offlinePhrases)[phraseKey];
-   const pool=poolFor(phraseKey,toneResult.data?.tone||"humor",neutral,legacy);
+   const pool=poolFor(phraseKey,l.notification_preferences?.tone||toneResult.data?.tone||"humor",neutral,legacy);
    const heading=await pickPhrase(admin,l.telegram_id,"record:"+row.id,"offline:"+e.entry_source+":"+phraseKey,pool);
    const changes=records.map(x=>x.title+": "+num(x.from)+" → "+num(x.to)+" "+x.unit);
    let message=strength?heading+"\n\n"+cleanText(e.exercise_name,100)+"\n"+num(e.weight_kg)+" кг × "+num(e.reps)+(e.is_deload?"\nРазгрузочный подход":!records.some(x=>x.kind==="estimate")&&e.e1rm>0?"\nРасчётный 1ПМ: "+num(e.e1rm)+" кг":"")+(changes.length?"\n\n"+changes.join("\n"):""):heading+"\n\n"+(e.weight_kg>0?"Вес: "+num(e.weight_kg)+" кг\n":"")+Object.entries({chest:"Грудь",waist:"Талия",abdomen:"Живот",hips:"Ягодицы",thigh:"Бедро",arm:"Рука",calf:"Икра"}).filter(([k])=>Number(e.measurements?.[k])>0).map(([k,label])=>label+": "+num(e.measurements[k])+" см").join("\n");
@@ -2017,8 +2018,8 @@ async function offlinePilotDispatch(admin,token,request){
   if(claim.error||!claim.data)continue;
   const finish=async status=>{await out().update({status,finished_at:new Date().toISOString()}).eq("id",row.id).eq("status","claimed");stats[status]++};
   try{
-   if(Date.parse(row.expires_at)<=Date.now()||(row.source==="schedule"&&!current)){await finish("skipped");continue}
-   const r=await admin.from("offline_progress_view_links").select("id,trainer_id,offline_client_id,telegram_id,notify_enabled,revoked_at,expires_at").eq("id",row.link_id).maybeSingle(),l=r.data;
+   if(row.source!=="schedule"||Date.parse(row.expires_at)<=Date.now()||!current){await finish("skipped");continue}
+   const r=await admin.from("offline_progress_view_links").select("id,trainer_id,offline_client_id,telegram_id,notify_enabled,revoked_at,expires_at,notification_preferences").eq("id",row.link_id).maybeSingle(),l=r.data;
    if(r.error)throw Error("pilot_link_query_failed");
    if(!l||l.revoked_at||!l.notify_enabled||String(l.telegram_id)!==String(row.telegram_id)||(l.expires_at!=="infinity"&&!(Date.parse(l.expires_at)>Date.now()))){await finish("skipped");continue}
    const c=await admin.from("offline_clients").select("id").eq("id",l.offline_client_id).eq("trainer_id",l.trainer_id).is("archived_at",null).maybeSingle();
@@ -2031,8 +2032,8 @@ async function offlinePilotDispatch(admin,token,request){
     if(remaining<=0){await finish("skipped");continue}
     const dateFormat=new Intl.DateTimeFormat("ru-RU",{timeZone:"Asia/Irkutsk",day:"2-digit",month:"2-digit"});
     const today=dateFormat.format(now)===dateFormat.format(new Date(row.session_start));
-    const kind=current?.reason==="before_120"?"before120":"morning";
-    const tone=current?.tone||"humor";
+    const kind=current?.reason==="before_180"?"before180":"morning";
+    const tone=l.notification_preferences?.tone||current?.tone||"humor";
     message=(today?"Сегодня тренировка в ":"Тренировка "+dateFormat.format(new Date(row.session_start))+" в ")+when+".\n\n"+await choose(kind,poolFor(kind,tone,neutralCopy.before,today?offlinePilotPhrases.before:beforeNextDayPhrases));
    }else if(row.kind==="after"){
     const day=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Irkutsk",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(row.session_start));
@@ -2041,19 +2042,19 @@ async function offlinePilotDispatch(admin,token,request){
     const e=await eventQuery.limit(1);
     if(e.error)throw Error("pilot_attendance_query_failed");
     const key=e.data?.length?"afterConfirmed":"afterUnconfirmed";
-    message=await choose(key,key==="afterConfirmed"?poolFor("completion",current?.tone||"humor",neutralCopy[key],offlinePilotPhrases[key]):neutralCopy[key]);
+    message=await choose(key,key==="afterConfirmed"?poolFor("completion",l.notification_preferences?.tone||current?.tone||"humor",neutralCopy[key],offlinePilotPhrases[key]):neutralCopy[key]);
    }else if(row.kind==="weekly_weight"&&current){
     const neutral=current.tone==="neutral";
-    if(current.reason==="weekly_both")message=await choose("weekly_combined",poolFor("weekly_combined",current.tone,weeklyCombinedNeutral,weeklyCombinedPhrases));
-    else if(current.reason==="weekly_checkin_missing")message=await choose("weekly_checkin_missing",poolFor("weekly_checkin_missing",current.tone,["Еженедельный чек-ин пока не заполнен. Заполни его, когда удобно."]));
-    else if(current.reason==="weekly_checkin")message=await choose("weekly_checkin",poolFor("weekly_checkin",current.tone,weeklyCheckinNeutral,weeklyCheckinPhrases));
-    else message=await choose("weekly_weight",poolFor("weight",current.tone,neutralCopy.weeklyWeight,weeklyWeightPhrases));
+    if(current.reason==="weekly_both")message=await choose("weekly_combined",poolFor("weekly_combined",(l.notification_preferences?.tone||current.tone),weeklyCombinedNeutral,weeklyCombinedPhrases));
+    else if(current.reason==="weekly_checkin_missing")message=await choose("weekly_checkin_missing",poolFor("weekly_checkin_missing",(l.notification_preferences?.tone||current.tone),["Еженедельный чек-ин пока не заполнен. Заполни его, когда удобно."]));
+    else if(current.reason==="weekly_checkin")message=await choose("weekly_checkin",poolFor("weekly_checkin",(l.notification_preferences?.tone||current.tone),weeklyCheckinNeutral,weeklyCheckinPhrases));
+    else message=await choose("weekly_weight",poolFor("weight",(l.notification_preferences?.tone||current.tone),neutralCopy.weeklyWeight,weeklyWeightPhrases));
    }else if(row.kind==="recovery"&&current){
-    message=await choose("recovery",poolFor("recovery",current.tone,neutralCopy.recovery,recoveryPhrases));
+    message=await choose("recovery",poolFor("recovery",(l.notification_preferences?.tone||current.tone),neutralCopy.recovery,recoveryPhrases));
    }else if(row.kind==="inactivity"&&current){
     const reason=current.reason;
     const prefix=reason==="both"?"Давно нет отметок о тренировках и новых результатов.":reason==="training"?"Давно нет отметок о проведённых тренировках.":"Давно нет новых замеров или силовых результатов.";
-    message=prefix+"\n\n"+await choose("inactivity",poolFor("inactivity",current.tone,neutralCopy.inactivityEnding,notificationExtraPhrases.liveOfflineInactivity));
+    message=prefix+"\n\n"+await choose("inactivity",poolFor("inactivity",(l.notification_preferences?.tone||current.tone),neutralCopy.inactivityEnding,notificationExtraPhrases.liveOfflineInactivity));
    }else if(row.kind==="inactivity"){
     const since=new Date(Date.now()-7*86400000).toISOString();
     const [m,s]=await Promise.all([
@@ -2107,7 +2108,9 @@ async function siteNoticeMessage(admin,row,link){
  const coach=n.category.startsWith("coach_");
  if(coach&&!["coach_morning","coach_evening","coach_workout"].includes(n.category))return null;
  if(n.category==="coach_workout")return link.notify_workouts?await coachWorkoutMessage(admin,row):null;
- if(coach&&!link.notify_workouts||!coach&&!link.smart_inactivity_enabled||n.category==="client_recovery"&&!link.notify_recovery)return null;
+ if(n.category==="coach_morning"&&!(link.notify_coach_morning??link.notify_workouts)||n.category==="coach_evening"&&!(link.notify_coach_evening??link.notify_workouts))return null;
+ const day=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Irkutsk"}).format(new Date());
+ if(!coach&&(link.smart_inactivity_paused_until>=day||n.category==="client_morning"&&!(link.notify_morning??link.smart_inactivity_enabled)||n.category==="client_recovery"&&!link.notify_recovery||n.category==="client_measurement"&&!(link.notify_weight??link.smart_inactivity_enabled)))return null;
  if(n.category==="client_morning"||n.category==="client_recovery"){
   const [p,c]=await Promise.all([admin.rpc("unvrsl_calendar_plan_v718",{p_user:row.recipient,p_day:n.local_date}),admin.rpc("unvrsl_day_completed_v718",{p_user:row.recipient,p_day:n.local_date})]);
   if(p.error||c.error||c.data===true||n.category==="client_morning"&&p.data!==true||n.category==="client_recovery"&&p.data===true)return null;
@@ -2120,8 +2123,9 @@ async function siteNoticeMessage(admin,row,link){
   const c=await admin.from("checkins").select("id,weight_kg").eq("user_id",row.recipient).gte("checkin_date",monday).lte("checkin_date",n.local_date);
   const w=await admin.from("bodyweights").select("weight_kg").eq("user_id",row.recipient).gte("measure_date",monday).lte("measure_date",n.local_date);
   if(c.error||w.error)return null;
-  const checkDone=!!c.data?.length,weightDone=(c.data||[]).some(x=>Number(x.weight_kg)>0)||(w.data||[]).some(x=>Number(x.weight_kg)>0);
-  if(n.copy_event==="weight"&&weightDone||n.copy_event==="weekly_combined"&&(checkDone||weightDone)||n.copy_event.startsWith("weekly_checkin")&&checkDone)return null;
+  const checkDone=!(link.notify_weekly_checkin??link.smart_inactivity_enabled)||!!c.data?.length,weightDone=!(link.notify_weight??link.smart_inactivity_enabled)||(c.data||[]).some(x=>Number(x.weight_kg)>0)||(w.data||[]).some(x=>Number(x.weight_kg)>0);
+  if(n.copy_event==="weight"&&weightDone||n.copy_event.startsWith("weekly_checkin")&&checkDone||n.copy_event==="weekly_combined"&&checkDone&&weightDone)return null;
+  if(n.copy_event==="weekly_combined"&&(checkDone||weightDone)){const key=checkDone?"weight":"weekly_checkin";return await pickPhrase(admin,row.recipient,row.event_key,"site:"+key,poolFor(key,link.smart_inactivity_tone,[checkDone?"Можно записать вес, если это входит в твой план.":"Еженедельный чек-ин ещё не заполнен."]))}
  }
  return renderSiteNotice(admin,n);
 }
@@ -2148,13 +2152,15 @@ async function dispatch(req,admin,token,request=fetch){
   if(claim.error||!claim.data)continue;
   const finish=async status=>{await out().update({status,finished_at:now()}).eq("id",row.id).eq("status","claimed")};
   try{
-   const link=await admin.from("unvrsl_telegram_links").select("telegram_id,notification_enabled,notify_programs,notify_workouts,reminder_days,smart_inactivity_enabled,smart_inactivity_tone,notify_own_workouts,notify_recovery").eq("user_id",row.recipient).maybeSingle();
+   const link=await admin.from("unvrsl_telegram_links").select("telegram_id,notification_enabled,notify_programs,notify_workouts,reminder_days,smart_inactivity_enabled,smart_inactivity_tone,notify_own_workouts,notify_recovery,smart_inactivity_paused_until,notify_morning,notify_weekly_checkin,notify_weight,notify_achievements,notify_coach_morning,notify_coach_evening").eq("user_id",row.recipient).maybeSingle();
    if(link.error)throw Error("link_query_failed");
    const l=link.data,test=row.event_key.startsWith("test:"),smartTest=row.event_key.startsWith("test:smart:"),completionTest=row.event_key.startsWith("test:completion:");
    if(!l?.notification_enabled||((row.kind==="assigned"||row.kind==="updated")&&!l.notify_programs)||(row.kind==="workout"&&!l.notify_workouts)||(row.kind==="workout_self"&&!l.notify_own_workouts)||(row.kind==="reminder"&&!test&&!l.reminder_days?.length)){await finish("skipped");skipped++;continue}
    const recent=await out().select("id",{count:"exact",head:true}).eq("recipient",row.recipient).eq("status","sent").gte("finished_at",new Date(Date.now()-300000).toISOString());
    if(recent.error)throw Error("rate_limit_query_failed");
    if((recent.count||0)>=5){await finish("skipped");skipped++;continue}
+   const localDay=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Irkutsk"}).format(new Date());const localHour=Number(new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Irkutsk",hour:"2-digit",hourCycle:"h23"}).format(new Date()));
+   if(!test&&["reminder","recovery","inactivity","workout_self"].includes(row.kind)&&(l.smart_inactivity_paused_until>=localDay||localHour<7||localHour>=22||row.kind==="reminder"&&!(l.notify_morning??l.smart_inactivity_enabled))){await finish("skipped");skipped++;continue}
    if(row.kind==="inactivity"){
     if(!l.smart_inactivity_enabled){await finish("skipped");skipped++;continue}
     const valid=await admin.rpc("unvrsl_inactivity_event_valid",{p_recipient:row.recipient,p_event_key:row.event_key});
@@ -2168,7 +2174,7 @@ async function dispatch(req,admin,token,request=fetch){
     if(row.kind==="reminder"){const p=await admin.rpc("unvrsl_calendar_plan_v718",{p_user:row.recipient,p_day:localDate});if(!p.error&&p.data!==true){await finish("skipped");skipped++;continue}}
    }
    if(row.kind==="recovery"){
-    if(!l.notify_recovery||!l.smart_inactivity_enabled){await finish("skipped");skipped++;continue}
+    if(!l.notify_recovery){await finish("skipped");skipped++;continue}
     const valid=await admin.rpc("unvrsl_recovery_candidates_v707",{p_recipient:row.recipient,p_now:new Date().toISOString(),p_window:false});
     if(valid.error)throw Error("recovery_validation_failed");
     if(!valid.data?.some(x=>x.event_key===row.event_key)){await finish("skipped");skipped++;continue}
@@ -2183,7 +2189,7 @@ async function dispatch(req,admin,token,request=fetch){
    else if(row.kind==="workout")message=await coachWorkoutMessage(admin,row);
    else if(row.kind==="workout_self"){
     let achievements=null;
-    try{achievements=await achievementDetails(admin,row,strengthCache)}catch{console.warn("strength_summary_unavailable")}
+    try{if(l.notify_achievements!==false)achievements=await achievementDetails(admin,row,strengthCache)}catch{console.warn("strength_summary_unavailable")}
     if(achievements?.items?.length){
      const heading=await pick("online:achievement-heading",neutralCopy.achievementHeading);
      const ending=achievements.name||quiet?null:await pick("online:achievement-joke",achievementJokes);

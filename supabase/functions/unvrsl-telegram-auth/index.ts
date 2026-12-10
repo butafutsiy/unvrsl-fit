@@ -32,9 +32,9 @@ async function handler(req,admin,anon,token){
   const u=await admin.auth.getUser(jwt);if(u.error||!u.data?.user?.id)return json({error:"auth_required"},401);user=u.data.user;
  }
  const links=()=>admin.from("unvrsl_telegram_links");
- const columns="user_id,telegram_id,linked_at,notification_enabled,notify_programs,notify_workouts,reminder_days,reminder_time,reminder_tz,smart_inactivity_enabled,smart_inactivity_since,smart_inactivity_tone,smart_inactivity_paused_until,notify_own_workouts,notify_recovery";
+ const columns="user_id,telegram_id,linked_at,notification_enabled,notify_programs,notify_workouts,reminder_days,reminder_time,reminder_tz,smart_inactivity_enabled,smart_inactivity_since,smart_inactivity_tone,smart_inactivity_paused_until,notify_own_workouts,notify_recovery,notify_morning,notify_weekly_checkin,notify_weight,notify_achievements,notify_coach_morning,notify_coach_evening";
  const current=async id=>{const r=await links().select(columns).eq("user_id",id).maybeSingle();if(r.error)throw Error("lookup_failed");return r.data};
- const safe=l=>l?{linked:true,linked_at:l.linked_at,notification_enabled:l.notification_enabled,notify_programs:l.notify_programs,notify_workouts:l.notify_workouts,reminder_days:l.reminder_days,reminder_time:l.reminder_time,reminder_tz:l.reminder_tz,smart_inactivity_enabled:l.smart_inactivity_enabled,smart_inactivity_tone:l.smart_inactivity_tone,smart_inactivity_paused_until:l.smart_inactivity_paused_until,notify_own_workouts:l.notify_own_workouts,notify_recovery:l.notify_recovery}:{linked:false};
+ const safe=l=>l?{linked:true,linked_at:l.linked_at,notification_enabled:l.notification_enabled,notify_programs:l.notify_programs,notify_workouts:l.notify_workouts,reminder_days:l.reminder_days,reminder_time:l.reminder_time,reminder_tz:l.reminder_tz,smart_inactivity_enabled:l.smart_inactivity_enabled,smart_inactivity_tone:l.smart_inactivity_tone,smart_inactivity_paused_until:l.smart_inactivity_paused_until,notify_own_workouts:l.notify_own_workouts,notify_recovery:l.notify_recovery,notify_morning:l.notify_morning,notify_weekly_checkin:l.notify_weekly_checkin,notify_weight:l.notify_weight,notify_achievements:l.notify_achievements,notify_coach_morning:l.notify_coach_morning,notify_coach_evening:l.notify_coach_evening}:{linked:false};
  if(action==="status")return json(safe(await current(user.id)));
  if(action==="unlink"){
   const r=await links().delete().eq("user_id",user.id);if(r.error)throw Error("unlink_failed");
@@ -53,8 +53,9 @@ async function handler(req,admin,anon,token){
   const tone=body.smart_inactivity_tone===undefined?l.smart_inactivity_tone:body.smart_inactivity_tone;
   const pause=body.smart_inactivity_paused_until===undefined?l.smart_inactivity_paused_until:body.smart_inactivity_paused_until;
   if(typeof smart!=="boolean"||!["humor","neutral","friendly","irony","savage","mix"].includes(tone)||(pause!==null&&(typeof pause!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(pause)||!Number.isFinite(Date.parse(pause))||new Date(pause).toISOString().slice(0,10)!==pause)))return json({error:"invalid_settings"},400);
+  const prefs={};for(const k of ["notify_morning","notify_weekly_checkin","notify_weight","notify_achievements","notify_coach_morning","notify_coach_evening"]){if(body[k]!==undefined&&typeof body[k]!=="boolean")return json({error:"invalid_settings"},400);prefs[k]=body[k]??l[k]??true;}
   const since=smart&&body.notification_enabled?(l.smart_inactivity_enabled&&l.notification_enabled&&l.smart_inactivity_since?l.smart_inactivity_since:new Date().toISOString()):null;
-  const r=await links().update({notification_enabled:body.notification_enabled,notify_programs:body.notify_programs,notify_workouts:body.notify_workouts,reminder_days:[...new Set(days)],reminder_time:time,reminder_tz:tz,smart_inactivity_enabled:smart,smart_inactivity_since:since,smart_inactivity_tone:tone,smart_inactivity_paused_until:pause,notify_own_workouts:own,notify_recovery:recovery}).eq("user_id",user.id).select(columns).single();
+  const r=await links().update({notification_enabled:body.notification_enabled,notify_programs:body.notify_programs,notify_workouts:body.notify_workouts,reminder_days:[...new Set(days)],reminder_time:time,reminder_tz:tz,smart_inactivity_enabled:smart,smart_inactivity_since:since,smart_inactivity_tone:tone,smart_inactivity_paused_until:pause,notify_own_workouts:own,notify_recovery:recovery,...prefs}).eq("user_id",user.id).select(columns).single();
   if(r.error)throw Error("settings_failed");return json(safe(r.data));
  }
  if(action==="test"){

@@ -72,7 +72,7 @@ async function cabinetHome(admin,trainerId,clientId){
 async function withTrainerContact(admin,envelope,access,bot){
  if(!envelope?.data)return envelope;
  try{
-  let q=admin.from(access.website?"offline_progress_website_links":"offline_progress_view_links").select("trainer_id,offline_client_id").is("revoked_at",null).gt("expires_at",new Date().toISOString());
+  let q=admin.from(access.website?"offline_progress_website_links":"offline_progress_view_links").select(access.website?"trainer_id,offline_client_id":"trainer_id,offline_client_id,notification_preferences").is("revoked_at",null).gt("expires_at",new Date().toISOString());
   if(access.hash)q=q.eq("token_hash",access.hash);else q=q.eq("id",access.id);
   if(!access.website)q=q.eq("telegram_id",access.tg);
   const link=await q.maybeSingle();
@@ -80,7 +80,7 @@ async function withTrainerContact(admin,envelope,access,bot){
   const {trainer_id,offline_client_id}=link.data;
   const client=await admin.from("offline_clients").select("id").eq("trainer_id",trainer_id).eq("id",offline_client_id).is("archived_at",null).maybeSingle();
   if(client.error||!client.data)return envelope;
-  const [username,home]=await Promise.all([trainerUsername(admin,trainer_id,bot),cabinetHome(admin,trainer_id,offline_client_id).catch(()=>null)]);envelope.data.trainerTelegram=username;envelope.data.home=home;
+  const [username,home]=await Promise.all([trainerUsername(admin,trainer_id,bot),cabinetHome(admin,trainer_id,offline_client_id).catch(()=>null)]);envelope.data.trainerTelegram=username;envelope.data.home=home;if(!access.website)envelope.data.notificationPreferences=link.data.notification_preferences||{};
  }catch{}
  return envelope;
 }
@@ -105,7 +105,7 @@ async function handler(req,admin,bot){
   if(r.error)return json({error:"service_unavailable"},503);
   return r.data?json(await withTrainerContact(admin,r.data,{website:true,hash},bot)):json({error:"link_invalid"},404);
  }
- if(!["read","activate","settings","submit","feedback_read","feedback_submit"].includes(b?.action))return json({error:"invalid_action"},400);
+ if(!["read","activate","settings","submit","feedback_read","feedback_submit","notification_preferences"].includes(b?.action))return json({error:"invalid_action"},400);
  const proof=await validate(b.initData,bot);
  if(!proof||proof.start_param!==b.launch)return json({error:"invalid_telegram_proof"},401);
  if(b.action==="activate"&&b.consent!==true)return json({error:"consent_required"},400);
@@ -113,6 +113,20 @@ async function handler(req,admin,bot){
  if(/^ufp_[A-Za-z0-9_-]{43}$/.test(b.launch))hash=hex(await crypto.subtle.digest("SHA-256",enc.encode(b.launch.slice(4))));
  else if(/^ufpv_[a-f0-9]{32}$/.test(b.launch)){const x=b.launch.slice(5);id=x.slice(0,8)+"-"+x.slice(8,12)+"-"+x.slice(12,16)+"-"+x.slice(16,20)+"-"+x.slice(20)}
  else return json({error:"link_invalid"},404);
+ if(b.action==="notification_preferences"){
+  const prefs=b.preferences;if(!prefs||typeof prefs!=="object"||Array.isArray(prefs))return json({error:"invalid_settings"},400);
+  const clean={};for(const k of ["morning","before","after","recovery","checkin","weight","records","inactivity"]){if(typeof prefs[k]!=="boolean")return json({error:"invalid_settings"},400);clean[k]=prefs[k];}
+  if(!["friendly","irony","savage","mix","neutral","trainer"].includes(prefs.tone))return json({error:"invalid_settings"},400);
+  clean.tone=prefs.tone==="trainer"?null:prefs.tone;
+  if(prefs.pause!==null&&(typeof prefs.pause!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(prefs.pause)||!Number.isFinite(Date.parse(prefs.pause))||new Date(prefs.pause).toISOString().slice(0,10)!==prefs.pause))return json({error:"invalid_settings"},400);
+  clean.pause=prefs.pause;
+  const access=await admin.rpc("unvrsl_offline_view_access",{p_hash:hash,p_id:id,p_tg:proof.telegram_id,p_action:"read",p_notify:false});
+  if(access.error||!access.data?.data)return json({error:"link_invalid"},404);
+  let q=admin.from("offline_progress_view_links").update({notification_preferences:clean}).eq("telegram_id",proof.telegram_id).is("revoked_at",null).gt("expires_at",new Date().toISOString());
+  q=hash?q.eq("token_hash",hash):q.eq("id",id);
+  const saved=await q.select("id").maybeSingle();if(saved.error||!saved.data)return json({error:"settings_failed"},400);
+  return json({preferences:clean});
+ }
  if(b.action==="feedback_read"||b.action==="feedback_submit"){
   if(b.action==="feedback_submit"&&(!b.payload||typeof b.payload!=="object"||JSON.stringify(b.payload).length>4096))return json({error:"invalid_feedback"},400);
   const r=await admin.rpc("unvrsl_offline_feedback_v710",{p_hash:hash,p_id:id,p_tg:proof.telegram_id,p_action:b.action==="feedback_read"?"read":"submit",p_payload:b.payload||{}});

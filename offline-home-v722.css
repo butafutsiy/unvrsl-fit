@@ -86,3 +86,5 @@ html body #modal.modal:has(#ofpClientPreview) .ofp-preview-frame{flex:1 1 0;heig
 @media(max-width:350px){.pp725-next-value{font-size:18px}.pp725-stats b{font-size:24px}.pp725-section>summary{padding:12px}}
 
 html body #progressRoot .pp725-section-content>.pp-strength-grid{margin-bottom:0}html body #progressRoot .pp725-section-content .pp-nutrition{box-shadow:none!important}html body #modal.modal:has(#ofpClientPreview) .modal-close-bar{border-radius:0!important}html body #modal.modal:has(#ofpClientPreview) .ofp-preview-wrap>.sheet-grabber{display:none!important}
+
+.pp726-notify{padding:10px 0;display:grid;gap:8px}.pp726-notify h3{margin:8px 0;font-size:15px}.pp726-toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}.pp726-toggle input{width:20px;height:20px;accent-color:var(--text);flex-shrink:0}.pp726-field{display:grid;gap:6px;color:var(--muted);font-size:12px}.pp726-field :is(select,input){min-height:42px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--text);font:inherit}
