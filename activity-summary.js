@@ -20,7 +20,20 @@
   const start=new Date(s.started??s.startedAt).getTime(),end=new Date(s.ended??s.completedAt??s.finishedAt).getTime();
   return start>0&&end>start?Math.max(1,Math.round((end-start)/60000)):0;
  }
- function completedWorkouts(local=[],remote=[],{ownerId=null,deletedIds=[],currentId=null}={}){
+ function workload(s){
+  let sets=0,reps=0,conditioning=0;
+  for(const e of s.ex||s.exercises||[]){
+   for(const set of e.set||e.sets||[]){
+    if(!completedSet(set)||set.skipped||set.warmup===true||set.isWarmup===true||/warmup|warm-up|размин/i.test(String(set.type||set.kind||set.setRole||set.role||'')))continue;
+    sets++;
+    const r=Number(set.actualReps??set.r??set.reps);
+    if(Number.isFinite(r)&&r>0)reps+=Math.min(20,Math.floor(r));
+   }
+  }
+  for(const b of s.conditioning||[])if(b.status==='completed'&&b.result)conditioning++;
+  return {sets,reps,conditioning};
+ }
+ function completedWorkouts(local=[],remote=[],{ownerId=null,deletedIds=[],currentId=null,includeWorkload=false}={}){
   const deleted=new Set(deletedIds.map(String)),map=new Map();
   for(const s of [...remote,...local]){
    if(!s||ownerId&&s.userId&&String(s.userId)!==String(ownerId))continue;
@@ -31,7 +44,7 @@
    // Reconcile identities before checking completion to avoid reviving the cloud copy.
    map.set(identity,{session:s,id:id==null||!String(id)?identity:String(id),date});
   }
-  return [...map.values()].filter(x=>x.date&&completed(x.session)).map(x=>({id:x.id,date:x.date,duration:durationMinutes(x.session)}));
+  return [...map.values()].filter(x=>x.date&&completed(x.session)).map(x=>({id:x.id,date:x.date,duration:durationMinutes(x.session),...(includeWorkload?{workload:workload(x.session)}:{})}));
  }
  function uniqueRecords(records,until){
   const unique=new Map();

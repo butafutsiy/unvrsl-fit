@@ -98,3 +98,5 @@ test('calendar boundaries match an independent UTC day-number oracle',()=>{
   assert.equal(actual.month.delta,count(Date.UTC(year,month,1),Date.UTC(year,month,daysCompared))-actual.month.previous);assert.equal(actual.yearCount,count(Date.UTC(year,0,1),timestamp));
  }
 });
+
+test('XP workload includes actual reps only for completed non-warmup sets',()=>{const w=workout('xp','2026-12-10',{ex:[{set:[{ok:true,r:10,actualReps:8},{ok:true,r:50},{ok:true,r:12,warmup:true},{ok:true,r:9,skipped:true},{ok:false,r:12},{ok:true,seconds:30}]}],conditioning:[{status:'completed',result:{rounds:2}},{status:'pending'}]});assert.deepEqual(A.completedWorkouts([w],[],{includeWorkload:true})[0].workload,{sets:3,reps:28,conditioning:1});assert.equal(A.completedWorkouts([w])[0].workload,undefined)});
