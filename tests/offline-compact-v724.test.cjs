@@ -1,0 +1,4 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+test('all weight history is selected initially and on switching offline clients',()=>{for(const file of ['public-progress.js','offline-progress.js']){const s=read(file);assert.match(s,/let weightPeriod='all'/);assert.doesNotMatch(s,/weightPeriod='3'/)}assert.match(read('offline-progress.js'),/weightOwner=data\?\.client\?\.id;weightPeriod='all'/)});
+test('compact styles target offline folded strength cards without changing their detail content',()=>{const css=read('offline-home-v722.css');assert.match(css,/#progressRoot \.pp-strength\.spv335-card/);assert.match(css,/#sheet \.ofp-root \.ofp-strength\.spv335-card/);assert.match(css,/padding:0!important;margin:0!important/);assert.match(read('strength-progress.js'),/class="spv660-body"/)});
