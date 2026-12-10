@@ -24,3 +24,5 @@ test('both update notices stay absent after loading the published release',async
   assert.equal(notices.length,0);assert.equal(reloads,0);
   assert.equal(await window.applyAppUpdate(),false);
 });
+
+test('client preview release and all cabinet script references match the parent',()=>{const p=read('progress.html'),s=read('public-progress.js');assert.equal(s.match(/PUBLIC_RELEASE\s*=\s*['"](v\d+)['"]/)?.[1],pageRelease);const refs=[...p.matchAll(/public-progress\.js\?v=(\d+)/g)];assert.ok(refs.length>=2);for(const m of refs)assert.equal('v'+m[1],pageRelease);assert.equal('v'+p.match(/unvrsl-level\.js\?v=(\d+)/)?.[1],pageRelease);});
