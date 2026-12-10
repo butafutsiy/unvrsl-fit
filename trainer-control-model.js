@@ -62,11 +62,12 @@
   const strengthChanges=strength.filter(x=>x.monthChange!=null&&Number.isFinite(x.monthChange)&&x.estimateDate&&elapsed(today,x.estimateDate)<=7);
   return {clientId:row.client_id,name:row.label||row.profile_name||'Клиент',countCurrent:cur?.length??null,countPrevious:prev?.length??null,count28:coverage?month?.length??null:null,setsCurrent:sum(cur),setsPrevious:sum(prev),coverage,windowStart:dateOffset(today,-6),lastDate:valid?.[0]?.workout_date??null,usualLimit:valid?.length?threshold(valid):null,recoveryScore,recoveryAge:age,checkinDate:latest?.checkin_date??null,recoveryChange:recoveryScore!=null&&old!=null?recoveryScore-old:null,rpe:rpes.length?Math.round(rpes.reduce((a,b)=>a+b,0)/rpes.length*10)/10:null,measureKnown:Array.isArray(measures),measureDate:measured?.measure_date??null,strengthChanges:strengthChanges.length,strengthUp:strengthChanges.filter(x=>x.monthChange>=5).length,strengthDown:strengthChanges.filter(x=>x.monthChange<=-5).length};
  }
- function feed(row,history,checkins,today,records=[]){
+ function feed(row,history,checkins,today,records=[],measures=[]){
   const result=[],name=row.label||row.profile_name||'Клиент',id=row.client_id;
   const push=(kind,key,date,title,detail,stamp)=>{if(!date||!Number.isFinite(day(date))||day(date)>day(today)||elapsed(today,date)>6)return;result.push({id:id+'|'+kind+'|'+key,clientId:id,name,kind,date,title,detail,stamp:Number.isFinite(Number(stamp))&&Number(stamp)>0?Number(stamp):0})};
   for(const x of history||[])if(Number(x.completed_sets)>0)push('workout',x.id,x.workout_date,'Тренировка сохранена',Number(x.completed_sets)+' подходов'+(x.avg_rpe!=null&&Number(x.avg_rpe)>0?' · RPE '+x.avg_rpe:''),x.payload?.ended);
   for(const x of checkins||[])push('checkin',x.id||x.checkin_date,x.checkin_date,'Заполнен чек-ин','Оценка восстановления',null);
+  for(const x of measures||[])push('measurement',x.id||x.measure_date,x.measure_date,'Добавлены замеры тела','Новые данные в карточке клиента',Date.parse(x.updated_at||x.created_at)||null);
   for(const x of records)push('record',x.id,x.date,x.title||'Лучший результат в загруженной истории',x.name+' · '+x.label,x.stamp);
   return result;
  }
