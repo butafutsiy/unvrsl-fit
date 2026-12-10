@@ -36,7 +36,6 @@ with cfg as (
  from occ o cross join lateral (values
  ('before'::text,case when o.before_minutes is not null then (((o.starts at time zone 'Asia/Irkutsk')::date+time '07:00') at time zone 'Asia/Irkutsk') end,'morning'::text,3),
  ('before',case when o.before_minutes is not null then o.starts-interval '2 hours' end,'before_120',2),
- ('before',case when o.before_minutes is not null then o.starts-interval '30 minutes' end,'before_30',1),
  ('after',o.starts+make_interval(mins=>o.duration_minutes+o.after_minutes),null::text,1)
  ) v(kind,due,reason,priority)
  where v.due is not null and (v.kind<>'before' or (v.due<o.starts and not exists(select 1 from public.offline_session_events e where e.trainer_id=o.trainer_id and e.offline_client_id=o.offline_client_id and e.event_type='completed' and e.session_date=(o.starts at time zone 'Asia/Irkutsk')::date and e.scheduled_time=(o.starts at time zone 'Asia/Irkutsk')::time)))

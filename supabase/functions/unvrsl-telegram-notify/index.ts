@@ -2031,7 +2031,7 @@ async function offlinePilotDispatch(admin,token,request){
     if(remaining<=0){await finish("skipped");continue}
     const dateFormat=new Intl.DateTimeFormat("ru-RU",{timeZone:"Asia/Irkutsk",day:"2-digit",month:"2-digit"});
     const today=dateFormat.format(now)===dateFormat.format(new Date(row.session_start));
-    const kind=current?.reason==="before_120"?"before120":current?.reason==="before_30"?"before30":"morning";
+    const kind=current?.reason==="before_120"?"before120":"morning";
     const tone=current?.tone||"humor";
     message=(today?"Сегодня тренировка в ":"Тренировка "+dateFormat.format(new Date(row.session_start))+" в ")+when+".\n\n"+await choose(kind,poolFor(kind,tone,neutralCopy.before,today?offlinePilotPhrases.before:beforeNextDayPhrases));
    }else if(row.kind==="after"){
@@ -2088,10 +2088,25 @@ async function enqueueSiteNotices(admin){
  const q=await admin.from("unvrsl_site_notices_v718").select("id,recipient,event_key,body,copy_event,copy_ready").eq("copy_ready",false).gt("expires_at",new Date().toISOString()).order("created_at").limit(50);
  for(const n of q.data||[])try{await renderSiteNotice(admin,n)}catch{console.warn("site_notice_copy_unavailable")}
 }
+async function coachWorkoutMessage(admin,row){
+ const id=row.event_key.startsWith("workout:")?row.event_key.slice(8):"";
+ if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id))return null;
+ const r=await admin.from("workouts").select("id,user_id,trainer_id,workout_date,completed_sets,payload").eq("id",id).maybeSingle(),w=r.data;
+ if(r.error||!w||w.trainer_id!==row.recipient||w.user_id===row.recipient||!(w.completed_sets>0)||w.payload?.pendingCompletion===true||["cancelled","canceled","discarded"].includes(w.payload?.status)||!(w.payload?.ended===true||typeof w.payload?.ended==="number"&&w.payload.ended>0||w.payload?.status==="completed"))return null;
+ const rel=await admin.from("trainer_clients").select("status").eq("trainer_id",row.recipient).eq("client_id",w.user_id).eq("status","active").is("archived_at",null).maybeSingle();
+ if(rel.error||!rel.data)return null;
+ const p=await admin.from("profiles").select("display_name").eq("id",w.user_id).maybeSingle();
+ const name=cleanText(p.data?.display_name||"Клиент",80);
+ const date=String(w.workout_date||"").split("-").reverse().join(".");
+ return "Онлайн-тренировка завершена\n"+name+"\nДата: "+date+"\nВыполнено подходов: "+w.completed_sets+"\nРезультаты доступны в приложении.";
+}
+
 async function siteNoticeMessage(admin,row,link){
  const r=await admin.from("unvrsl_site_notices_v718").select("*").eq("recipient",row.recipient).eq("event_key",row.event_key).maybeSingle(),n=r.data;
  if(r.error||!n||Date.parse(n.expires_at)<=Date.now())return null;
  const coach=n.category.startsWith("coach_");
+ if(coach&&!["coach_morning","coach_evening","coach_workout"].includes(n.category))return null;
+ if(n.category==="coach_workout")return link.notify_workouts?await coachWorkoutMessage(admin,row):null;
  if(coach&&!link.notify_workouts||!coach&&!link.smart_inactivity_enabled||n.category==="client_recovery"&&!link.notify_recovery)return null;
  if(n.category==="client_morning"||n.category==="client_recovery"){
   const [p,c]=await Promise.all([admin.rpc("unvrsl_calendar_plan_v718",{p_user:row.recipient,p_day:n.local_date}),admin.rpc("unvrsl_day_completed_v718",{p_user:row.recipient,p_day:n.local_date})]);
@@ -2165,7 +2180,8 @@ async function dispatch(req,admin,token,request=fetch){
    else if(smartTest)message=await pick("online:inactivity",smartPool("inactivity:"+row.event_key.split(":")[2]+":preview:return:7",tone));
    else if(test)message=messages.test;
    else if(row.kind==="site_notice")message=await siteNoticeMessage(admin,row,l);
-   else if(row.kind==="workout_self"||row.kind==="workout"){
+   else if(row.kind==="workout")message=await coachWorkoutMessage(admin,row);
+   else if(row.kind==="workout_self"){
     let achievements=null;
     try{achievements=await achievementDetails(admin,row,strengthCache)}catch{console.warn("strength_summary_unavailable")}
     if(achievements?.items?.length){
