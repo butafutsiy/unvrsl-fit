@@ -42,11 +42,11 @@ begin
  e:=s->'calendarPlans'->p_day::text;
  manual:=e is not null;
  if manual and (e->>'removed'='true' or jsonb_typeof(e)<>'object') then return false; end if;
- if manual and e->>'kind'='builtin' then return role_name='trainer' and coalesce(e->>'code','')<>'' and coalesce(e->>'week','') ~ '^[1-8]$'; end if;
+ if manual and e->>'kind'='builtin' then return coalesce(role_name='trainer',false) and coalesce(e->>'code','')<>'' and coalesce(e->>'week','') ~ '^[1-8]$'; end if;
  if jsonb_typeof(s->'programs')='array' then
   for pr in select value from jsonb_array_elements(s->'programs') loop
    if pr->>'archived'='true' then continue; end if;
-   if role_name is distinct from 'trainer' and not (pr->>'importedFromLink'='true' and coalesce(pr->>'cloudPlanId','')='') and not exists(
+   if role_name is distinct from 'trainer' and not (coalesce(pr->>'importedFromLink','false')='true' and coalesce(pr->>'cloudPlanId','')='') and not exists(
     select 1 from public.plan_assignments a join public.trainer_clients t on t.trainer_id=a.trainer_id and t.client_id=a.client_id and t.status='active' and t.archived_at is null
     where a.client_id=p_user and a.status='active' and a.plan_id::text=pr->>'cloudPlanId'
    ) then continue; end if;
@@ -118,6 +118,23 @@ begin
    and (l.smart_inactivity_paused_until is null or l.smart_inactivity_paused_until<d)
   on conflict(recipient,event_key) do nothing;
  end if;
+ -- Trainer reminder: two hours before an actual, non-cancelled appointment.
+ with slots as (
+  select s.id,s.trainer_id,c.id client_id,c.display_name,s.start_time starts,d as session_date
+  from public.offline_weekly_slots s join public.offline_clients c on c.id=s.offline_client_id and c.trainer_id=s.trainer_id and c.archived_at is null
+  where s.is_active and s.weekday=extract(isodow from d) and not exists(select 1 from public.offline_schedule_exceptions e where e.trainer_id=s.trainer_id and e.schedule_slot_id=s.id and e.original_date=d)
+  union all
+  select s.id,s.trainer_id,c.id,c.display_name,e.new_time,d
+  from public.offline_schedule_exceptions e join public.offline_weekly_slots s on s.id=e.schedule_slot_id and s.trainer_id=e.trainer_id and s.is_active
+  join public.offline_clients c on c.id=s.offline_client_id and c.trainer_id=s.trainer_id and c.archived_at is null
+  where e.exception_type='move' and e.new_date=d
+ )
+ insert into public.unvrsl_site_notices_v718(recipient,event_key,category,title,body,offline_client_id,local_date,expires_at)
+ select s.trainer_id,'coach:upcoming:'||s.id||':'||s.session_date||':'||s.starts,'coach_upcoming','Предстоящее занятие',
+ 'Сегодня в '||to_char(s.starts,'HH24:MI')||' запланирована тренировка: '||regexp_replace(s.display_name,'[[:cntrl:]]',' ','g')||'.',s.client_id,d,p_now+interval '20 minutes'
+ from slots s join public.profiles p on p.id=s.trainer_id and p.role='trainer'
+ where (s.session_date+s.starts) at time zone 'Asia/Irkutsk' between p_now+interval '110 minutes' and p_now+interval '120 minutes'
+ on conflict(recipient,event_key) do nothing;
  if tm>=time '22:00' and tm<time '22:30' then
   with clients as (
    select t.trainer_id,t.client_id,coalesce(nullif(regexp_replace(p.display_name,'[[:cntrl:]]',' ','g'),''),'Клиент') name,
@@ -179,6 +196,8 @@ begin
  insert into public.unvrsl_site_notices_v718(recipient,event_key,category,title,body,copy_event,copy_ready,local_date,expires_at,deliver_telegram)
  select w.user_id,'client:completion:'||w.id,'client_completion','Тренировка завершена','Тренировка завершена. Хорошего восстановления!','completion',false,w.workout_date,p_now+interval '48 hours',false
  from public.workouts w where w.updated_at between p_now-interval '30 minutes' and p_now and w.completed_sets>0 and public.unvrsl_day_completed_v718(w.user_id,w.workout_date)
+ and coalesce(w.payload->>'pendingCompletion','false')<>'true'
+ and coalesce(w.payload->>'status','') not in ('cancelled','canceled','discarded')
  and (case when jsonb_typeof(w.payload->'ended')='number' then (w.payload->>'ended')::numeric>0 else w.payload->'ended'='true'::jsonb or w.payload->>'status'='completed' end)
  on conflict(recipient,event_key) do nothing;
  insert into public.unvrsl_site_notices_v718(recipient,event_key,category,title,body,copy_event,copy_ready,local_date,expires_at)
