@@ -84,3 +84,5 @@ html body #modal.modal:has(#ofpClientPreview) .ofp-preview-wrap>button{min-heigh
 html body #modal.modal:has(#ofpClientPreview) .ofp-preview-wrap>p{font-size:11px}
 html body #modal.modal:has(#ofpClientPreview) .ofp-preview-frame{flex:1 1 0;height:auto!important;min-height:0!important;max-height:none!important;border:0;border-radius:0}
 @media(max-width:350px){.pp725-next-value{font-size:18px}.pp725-stats b{font-size:24px}.pp725-section>summary{padding:12px}}
+
+html body #progressRoot .pp725-section-content>.pp-strength-grid{margin-bottom:0}html body #progressRoot .pp725-section-content .pp-nutrition{box-shadow:none!important}html body #modal.modal:has(#ofpClientPreview) .modal-close-bar{border-radius:0!important}html body #modal.modal:has(#ofpClientPreview) .ofp-preview-wrap>.sheet-grabber{display:none!important}
