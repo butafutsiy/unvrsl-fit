@@ -10,10 +10,10 @@
   const start=monday(new Date(today+'T12:00:00')),done=new Set(completed.map(x=>typeof x==='string'?x:x?.date).filter(k=>valid(k)&&k<=today)),plan=new Set(planned.map(x=>typeof x==='string'?x:x?.date).filter(valid));
   const week=d=>Array.from({length:7},(_,i)=>{const date=key(shift(d,i));return{date,done:done.has(date),planned:plan.has(date),future:date>today}});
   const current=week(start),target=current.filter(d=>d.planned).length,finished=current.filter(d=>d.planned&&d.done).length;
-  let streak=0;if(historyKnown){for(let i=0;i<520;i++){const p=week(shift(start,-7*i)).filter(d=>d.planned);if(p.length&&p.every(d=>d.done)){streak++;continue}if(i===0)continue;break}}
+  let streak=0,activityWeeks=0;for(let i=0;i<520;i++){const days=week(shift(start,-7*i)),p=days.filter(d=>d.planned),active=days.some(d=>d.done);const qualifies=p.length?p.every(d=>d.done):active;if(qualifies){streak++;if(!p.length)activityWeeks++;continue}if(i===0)continue;break}
   const xp=done.size*100;let i=0;while(i+1<levels.length&&levels[i+1][0]<=xp)i++;
   const next=levels[i+1];
-  return {streak,historyKnown,target,done:finished,xp,level:i+1,name:levels[i][1],next:next?.[1]||null,nextXP:next?.[0]||null,remaining:next?next[0]-xp:0,percent:next?Math.round(100*xp/next[0]):100,days:current.map(d=>({...d,status:d.done?'done':!d.planned?'rest':d.future||d.date===today?'planned':'missed'}))};
+  return {streak,historyKnown,activityWeeks,activeDays:current.filter(d=>d.done).length,target,done:finished,xp,level:i+1,name:levels[i][1],next:next?.[1]||null,nextXP:next?.[0]||null,remaining:next?next[0]-xp:0,percent:next?Math.round(100*xp/next[0]):100,days:current.map(d=>({...d,status:d.done?'done':!d.planned?'rest':d.future||d.date===today?'planned':'missed'}))};
  }
  const flame='<svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22c4.4 0 7-3.1 7-7 0-3.5-2.2-6.1-4-7.5.2 2.2-.8 3.8-2 4.5.5-4-1.6-7.1-4-10 .2 3.5-1.2 5.2-2.6 7.3C5 11.4 5 13.3 5 15c0 3.9 2.6 7 7 7Z"/></svg>';
  const dumbbell='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 12h6M3 9v6m18-6v6M6 6h3v12H6zM15 6h3v12h-3z"/></svg>';
@@ -22,7 +22,7 @@
  function html(m){
   if(!m)return '';
   const days=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'],labels={done:'Выполнено',rest:'День отдыха / нет плана',planned:'Запланировано',missed:'Нет отметки о завершении'},glyph={done:'✓',rest:'–',planned:dumbbell,missed:'·'};
-  return '<section class="ul718-card" aria-label="Серия тренировок и уровень"><div class="ul718-head">'+flame+'<div><div class="ul718-muted">Текущая серия</div><strong class="ul718-streak">'+(m.historyKnown?weeks(m.streak):'Нет истории плана')+'</strong><div class="ul718-muted">'+(m.target?('Выполнение плана: '+m.done+' / '+m.target):'На этой неделе нет тренировок в плане')+'</div></div></div><div class="ul718-week">'+m.days.map((d,i)=>'<div><span>'+days[i]+'</span><div class="ul718-day '+d.status+'" title="'+labels[d.status]+'" aria-label="'+days[i]+': '+labels[d.status]+'">'+glyph[d.status]+'</div></div>').join('')+'</div><div class="ul718-divider"></div><div class="ul718-level"><strong>LVL '+m.level+' · '+m.name+'</strong><span>'+num(m.xp)+(m.nextXP?' / '+num(m.nextXP):'')+' XP</span></div><div class="ul718-track" role="progressbar" aria-label="Опыт до следующего уровня" aria-valuenow="'+m.percent+'" aria-valuemin="0" aria-valuemax="100"><div style="width:'+m.percent+'%"></div></div><div class="ul718-muted">'+(m.next?'Следующий уровень: '+m.next+' · '+num(m.remaining)+' XP':'Максимальный уровень')+'</div></section>';
+  return '<section class="ul718-card" aria-label="Серия тренировок и уровень"><div class="ul718-head">'+flame+'<div><div class="ul718-muted">Текущая серия</div><strong class="ul718-streak">'+weeks(m.streak)+'</strong><div class="ul718-muted">'+(m.target?('Выполнение плана: '+m.done+' / '+m.target):('Тренировочных дней на неделе: '+m.activeDays))+'</div></div></div><div class="ul718-week">'+m.days.map((d,i)=>'<div><span>'+days[i]+'</span><div class="ul718-day '+d.status+'" title="'+labels[d.status]+'" aria-label="'+days[i]+': '+labels[d.status]+'">'+glyph[d.status]+'</div></div>').join('')+'</div><div class="ul718-divider"></div><div class="ul718-level"><strong>LVL '+m.level+' · '+m.name+'</strong><span>'+num(m.xp)+(m.nextXP?' / '+num(m.nextXP):'')+' XP</span></div><div class="ul718-track" role="progressbar" aria-label="Опыт до следующего уровня" aria-valuenow="'+m.percent+'" aria-valuemin="0" aria-valuemax="100"><div style="width:'+m.percent+'%"></div></div><div class="ul718-muted">'+(m.next?'Следующий уровень: '+m.next+' · '+num(m.remaining)+' XP':'Максимальный уровень')+'</div></section>';
  }
  function styles(doc){
   if(doc.getElementById('ul718-css'))return;
@@ -47,10 +47,10 @@
    let c;try{c=typeof cloud!=='undefined'?cloud:W.cloud}catch(_){}
    const own=String(c?.user?.id||'')||null,records=W.UNVRSLActivity.completedWorkouts(state.sessions||[],[],{ownerId:own,currentId:state.current?.id});
    const planned=[],today=new Date();today.setHours(12,0,0,0);
-   const resolve=W.calendarPlanForDateV234||W.plannedForDate;
+   const calendar=typeof W.calendarPlanForDateV234==='function'?W.calendarPlanForDateV234:null,resolve=calendar||W.plannedForDate;
    if(typeof resolve==='function'){
     const done=new Set(records.map(x=>x.date)),start=monday(today);
-    for(let i=0;i<104;i++){let p=[];for(let j=0;j<7;j++){const d=shift(start,-7*i+j);try{if(resolve(d))p.push(key(d))}catch(_){}}planned.push(...p);if(i>0&&(!p.length||!p.every(d=>done.has(d))))break}
+    for(let i=0;i<520;i++){const p=[];let active=false;for(let j=0;j<7;j++){const d=shift(start,-7*i+j),k=key(d);if(done.has(k))active=true;try{if(resolve(calendar?k:d))p.push(k)}catch(_){}}planned.push(...p);if(i>0&&(p.length?!p.every(d=>done.has(d)):!active))break}
    }
    const model=derive({completed:records,planned,today:key(today)});
    if(own&&records.length){try{const k='unvrsl:level-seen:'+own,raw=W.localStorage.getItem(k),last=raw===null?null:Number(raw);if(last!==null&&Number.isFinite(last)&&model.level>last)W.toast?.('Новый уровень: '+model.name+'! Персонаж прокачался.');if(last===null||model.level>last)W.localStorage.setItem(k,String(model.level))}catch(_){}}
