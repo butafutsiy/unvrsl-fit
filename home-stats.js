@@ -100,6 +100,7 @@
 
   function localWeights(){return (ownsLocal()?st.bw||[]:[]).map(x=>({d:x.d,v:num(x.w)})).filter(x=>x.d&&x.v!=null&&visibleWeight(x)).sort((a,b)=>a.d.localeCompare(b.d))}
   function workouts(){const c=ensureOwner();return Activity.completedWorkouts(ownsLocal()?st.sessions||[]:[],c.workoutsLoaded?c.workouts:[],{ownerId:window.cloud?.user?.id||st.accountOwnerId||null,deletedIds:st.deletedSessionIds||[],currentId:st.current?.id})}
+  window.homeStatsRecapSource=()=>{const c=ensureOwner();return {records:Activity.completedWorkouts(ownsLocal()?st.sessions||[]:[],c.workoutsLoaded?c.workouts:[],{ownerId:window.cloud?.user?.id||st.accountOwnerId||null,deletedIds:st.deletedSessionIds||[],currentId:st.current?.id,includeWorkload:true,includeSession:true}),partial:!!c.owner&&!c.workoutsLoaded}};
   function weights(){const c=ensureOwner();return c.weightsLoaded?c.weights:localWeights()}
   window.homeStatsBodyweights=()=>weights().map(x=>({...x}));
   function goal(){const c=ensureOwner();return num(c.goal)??(ownsLocal()?num(st.weightGoalKg):null)}
@@ -223,7 +224,7 @@
   function insertHost(root){
     let host=root.querySelector(':scope > .home-stats-v254');
     if(!host){host=document.createElement('div');host.className='home-stats-v254';}
-    const html=heatmapHtml()+weightHtml();
+    const html=(window.UNVRSLWeeklyRecap?.teaser()||'')+heatmapHtml()+weightHtml();
     if(host.__homeStatsHtml!==html){host.innerHTML=html;host.__homeStatsHtml=html}
     const cards=[...root.children].filter(x=>x!==host&&x.classList?.contains('card'));
     const clientMode=isClientMode();

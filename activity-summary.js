@@ -33,7 +33,7 @@
   for(const b of s.conditioning||[])if(b.status==='completed'&&b.result)conditioning++;
   return {sets,reps,conditioning};
  }
- function completedWorkouts(local=[],remote=[],{ownerId=null,deletedIds=[],currentId=null,includeWorkload=false}={}){
+ function completedWorkouts(local=[],remote=[],{ownerId=null,deletedIds=[],currentId=null,includeWorkload=false,includeSession=false}={}){
   const deleted=new Set(deletedIds.map(String)),map=new Map();
   for(const s of [...remote,...local]){
    if(!s||ownerId&&s.userId&&String(s.userId)!==String(ownerId))continue;
@@ -44,7 +44,7 @@
    // Reconcile identities before checking completion to avoid reviving the cloud copy.
    map.set(identity,{session:s,id:id==null||!String(id)?identity:String(id),date});
   }
-  return [...map.values()].filter(x=>x.date&&completed(x.session)).map(x=>({id:x.id,date:x.date,duration:durationMinutes(x.session),...(includeWorkload?{workload:workload(x.session)}:{})}));
+  return [...map.values()].filter(x=>x.date&&completed(x.session)).map(x=>({id:x.id,date:x.date,duration:durationMinutes(x.session),...(includeWorkload?{workload:workload(x.session)}:{}),...(includeSession?{session:x.session}:{})}));
  }
  function uniqueRecords(records,until){
   const unique=new Map();
