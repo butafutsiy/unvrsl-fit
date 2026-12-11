@@ -2126,7 +2126,9 @@ async function siteNoticeMessage(admin,row,link){
   const c=await admin.from("checkins").select("id,weight_kg").eq("user_id",row.recipient).gte("checkin_date",monday).lte("checkin_date",n.local_date);
   const w=await admin.from("bodyweights").select("weight_kg").eq("user_id",row.recipient).gte("measure_date",monday).lte("measure_date",n.local_date);
   if(c.error||w.error)return null;
-  const checkDone=!(link.notify_weekly_checkin??link.smart_inactivity_enabled)||!!c.data?.length,weightDone=!(link.notify_weight??link.smart_inactivity_enabled)||(c.data||[]).some(x=>Number(x.weight_kg)>0)||(w.data||[]).some(x=>Number(x.weight_kg)>0);
+  const relation=await admin.from("trainer_clients").select("client_id").eq("client_id",row.recipient).eq("status","active").is("archived_at",null).limit(1);
+  if(relation.error)return null;
+  const checkDone=!relation.data?.length||!(link.notify_weekly_checkin??link.smart_inactivity_enabled)||!!c.data?.length,weightDone=!(link.notify_weight??link.smart_inactivity_enabled)||(c.data||[]).some(x=>Number(x.weight_kg)>0)||(w.data||[]).some(x=>Number(x.weight_kg)>0);
   if(n.copy_event==="weight"&&weightDone||n.copy_event.startsWith("weekly_checkin")&&checkDone||n.copy_event==="weekly_combined"&&checkDone&&weightDone)return null;
   if(n.copy_event==="weekly_combined"&&(checkDone||weightDone)){const key=checkDone?"weight":"weekly_checkin";return await pickPhrase(admin,row.recipient,row.event_key,"site:"+key,poolFor(key,link.smart_inactivity_tone,[checkDone?"Можно записать вес, если это входит в твой план.":"Еженедельный чек-ин ещё не заполнен."]))}
  }
@@ -2179,6 +2181,8 @@ async function dispatch(req,admin,token,request=fetch){
     if(row.kind==="reminder"){const [p,c]=await Promise.all([admin.rpc("unvrsl_calendar_plan_v718",{p_user:row.recipient,p_day:localDate}),admin.rpc("unvrsl_day_completed_v718",{p_user:row.recipient,p_day:localDate})]);if(p.error||c.error||p.data!==true||c.data===true){await finish("skipped");skipped++;continue}}
    }
    if(row.kind==="recovery"){
+    const weekday=((new Date(new Intl.DateTimeFormat("sv-SE",{timeZone:l.reminder_tz||"Asia/Irkutsk"}).format(new Date())+"T12:00:00Z").getUTCDay()+6)%7)+1;
+    if((l.reminder_days||[]).includes(weekday)){await finish("skipped");skipped++;continue}
     if(!l.notify_recovery){await finish("skipped");skipped++;continue}
     const valid=await admin.rpc("unvrsl_recovery_candidates_v707",{p_recipient:row.recipient,p_now:new Date().toISOString(),p_window:false});
     if(valid.error)throw Error("recovery_validation_failed");

@@ -67,7 +67,7 @@ begin
  -- Monday check-in/weight, Thursday follow-up only for a still missing check-in.
  if extract(isodow from d)=1 and ((tm>=time '09:00' and tm<time '09:30') or (tm>=time '21:00' and tm<time '21:30')) then
   with due as (
-   select s.user_id,coalesce(l.notify_weekly_checkin,l.smart_inactivity_enabled,true) and not exists(select 1 from public.checkins c where c.user_id=s.user_id and c.checkin_date between monday and d) checkin_due,
+   select s.user_id,coalesce(l.notify_weekly_checkin,l.smart_inactivity_enabled,true) and exists(select 1 from public.trainer_clients t where t.client_id=s.user_id and t.status='active' and t.archived_at is null) and not exists(select 1 from public.checkins c where c.user_id=s.user_id and c.checkin_date between monday and d) checkin_due,
    tm<time '12:00' and coalesce(l.notify_weight,l.smart_inactivity_enabled,true) and not exists(select 1 from public.bodyweights b where b.user_id=s.user_id and b.measure_date between monday and d and b.weight_kg>0) and not exists(select 1 from public.checkins c where c.user_id=s.user_id and c.checkin_date between monday and d and c.weight_kg>0) weight_due
    from public.user_app_state s left join public.unvrsl_telegram_links l on l.user_id=s.user_id
    where s.updated_at>=p_now-interval '45 days' and (l.smart_inactivity_paused_until is null or l.smart_inactivity_paused_until<d)
