@@ -100,7 +100,8 @@
    root.querySelectorAll(':scope > .card.streak').forEach(n=>n.remove());
    if(!old||old.dataset.signature!==markup){const t=D.createElement('template');t.innerHTML=markup;const node=t.content.firstElementChild;node.dataset.signature=markup;if(old)old.replaceWith(node);else if(checkin)checkin.after(node);else root.prepend(node)}
    const card=root.querySelector(':scope > .ul718-card');if(checkin&&checkin.nextElementSibling!==card)checkin.after(card);
-   if(card&&W.UNVRSLWeeklyRecap?.teaser){let button=root.querySelector(':scope > .uwr-home-button');if(!button){const t=D.createElement('template');t.innerHTML=W.UNVRSLWeeklyRecap.teaser();button=t.content.firstElementChild}if(card.nextElementSibling!==button)card.after(button)}
+   root.querySelectorAll(':scope > .uwr-home-button').forEach(button=>button.remove());
+   if(card&&W.UNVRSLWeeklyRecap?.teaser&&!card.querySelector(':scope > .uwr-home-button')){const t=D.createElement('template');t.innerHTML=W.UNVRSLWeeklyRecap.teaser();card.append(t.content.firstElementChild)}
 
   }
   function queue(){if(!queued){queued=true;W.requestAnimationFrame(refresh)}}
