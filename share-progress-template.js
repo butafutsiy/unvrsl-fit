@@ -6,6 +6,8 @@
   W.__unvrslShareProgressV263=true;
   W.__unvrslShareProgressV262=true;
 
+  const logoPath="M35,0L56,1L41,52L35,53L15,55L30,3ZM69,0L92,0L77,52L52,53ZM134,0L155,1L141,52L82,53L86,37L96,2L118,1L120,42L130,4L131,1ZM158,0L180,1L172,51L150,52L153,22ZM201,0L224,1L201,52L177,52L197,5ZM229,0L276,0L281,2L284,7L283,17L273,51L267,52L212,52L224,6L226,1ZM304,0L340,0L347,6L347,14L339,39L314,39L319,23L310,23L305,42L303,45L304,48L326,48L329,52L277,52L289,10L296,3ZM358,0L378,1L366,47L364,52L361,52L340,52L354,1ZM450,0L463,1L459,19L457,22L437,23L431,48L449,48L449,51L436,52L405,52L408,37L419,1ZM485,0L492,0L493,2L480,51L464,52L455,52L455,48L467,3L468,1ZM499,0L550,1L545,21L530,23L526,42L522,52L498,52L505,22L492,22L492,17L495,2ZM245,23L238,48L248,48L255,23ZM507,55L523,56L521,56L520,59L506,111L496,112L480,111L495,59L497,56ZM476,56L478,58L462,112L439,112L437,112L438,106L453,57ZM14,57L39,57L29,88L30,90L40,90L42,88L51,57L75,57L70,78L62,103L52,111L5,112L1,107L0,101ZM80,57L139,57L124,111L101,112L101,95L100,73L98,73L88,111L64,112ZM149,57L171,57L169,68L175,57L198,57L182,90L173,112L142,112ZM210,57L270,57L265,64L255,70L258,112L232,112L232,99L230,74L220,111L194,112ZM276,57L332,57L332,64L321,101L314,109L309,112L272,112L266,112L261,104L268,78L292,77L290,90L299,90L305,71L304,69L282,69L276,62ZM338,57L362,57L353,90L377,91L371,111L322,112ZM403,57L447,57L444,69L424,70L416,97L412,112L387,112Z";
+  const effectiveTheme=()=>exportTheme==='auto'?(D.documentElement?.dataset?.theme==='light'?'light':'dark'):exportTheme;
   const N=v=>{if(v===''||v==null)return null;const n=Number(String(v).replace(',','.'));return Number.isFinite(n)?n:null};
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -143,7 +145,8 @@
   function accentColor(){const value=String(W.st?.accent||W.getComputedStyle?.(D.documentElement)?.getPropertyValue('--green')||'#0a84ff').trim();return /^#[0-9a-f]{6}$/i.test(value)?value:'#0a84ff'}
   const storyLayouts=[['poster','Постер','Полная сводка тренировки'],['minimal','Минимал','Компактный стикер поверх фото'],['exercises','Упражнения','Список и лучшие подходы'],['record','Рекорд','Один результат крупным планом'],['tonnage','Тоннаж','Объём в наглядном сравнении'],['progress','Динамика','Изменения и итоги занятия']];
   function recordPicker(s){if(layout!=='record')return '';return `<label class="sp471-record-picker">Упражнение <select aria-label="Упражнение для сторис" onchange="shareProgressExerciseV471(this.value)"><option value="">Автоматически · лучший результат</option>${exerciseRows(s).map(row=>`<option value="${esc(row.key)}" ${recordKey===row.key?'selected':''}>${esc(row.name)}</option>`).join('')}</select></label>`}
-  function markup(s,m){return `<div class="sp264" style="--share-accent:${accentColor()}"><div class="sp264-head"><button class="sp264-close" onclick="closeModal()" aria-label="Закрыть">×</button><h2>UNVRSL FIT</h2><span style="width:42px"></span></div><div class="sp473-controls"><div class="sp471-layouts" aria-label="Вариант сторис">${storyLayouts.map(([id,title])=>`<button type="button" aria-pressed="${layout===id}" onclick="shareProgressLayoutV471('${id}')">${title}</button>`).join('')}</div><div class="sp471-hint">${storyLayouts.find(x=>x[0]===layout)?.[2]||''}</div><div class="sp264-tabs"><button class="${m==='transparent'?'on':''}" onclick="shareProgressModeV264('transparent')">Без фона</button><button class="${m==='background'?'on':''}" onclick="shareProgressModeV264('background')">С фоном</button></div><div class="sp472-design" aria-label="Оформление"><button aria-pressed="${design==='basic'}" onclick="shareProgressDesignV472('basic')">Базовый</button><button aria-pressed="${design==='graphic'}" onclick="shareProgressDesignV472('graphic')">Белая графика</button></div>${recordPicker(s)}${comparisonPicker(s)}</div><div class="sp264-preview"><span>Готовим изображение…</span><img id="sp264Preview" hidden alt="Предпросмотр PNG UNVRSL FIT"></div><div class="sp264-actions"><button id="sp264Save" class="btn full" onclick="shareProgressSaveV264()">Сохранить PNG</button><button id="sp264Share" class="btn primary full" onclick="shareProgressNativeV264()">Поделиться</button><div id="sp264Status" class="sp264-status"></div></div></div>`}
+  function markup(s,m){return `<div class="sp264 sp741" style="--share-accent:${accentColor()}"><h2 class="sp741-title">Поделиться тренировкой</h2><div class="sp473-controls"><div class="sp741-field-row"><label class="sp741-field"><span>Шаблон</span><select aria-label="Шаблон карточки" onchange="shareProgressLayoutV471(this.value)">${storyLayouts.map(([id,title])=>`<option data-layout="${id}" value="${id}" ${layout===id?'selected':''}>${title}</option>`).join('')}</select></label><label class="sp741-field"><span>Тема</span><select aria-label="Цвет карточки" onchange="shareProgressThemeV741(this.value)">${[['auto','Как в приложении'],['light','Белая'],['dark','Чёрная']].map(([id,title])=>`<option data-theme-option="${id}" value="${id}" ${exportTheme===id?'selected':''}>${title}</option>`).join('')}</select></label></div><div class="sp741-field-row sp741-segments"><div class="sp264-tabs" aria-label="Фон"><button type="button" class="${m==='transparent'?'on':''}" aria-pressed="${m==='transparent'}" onclick="shareProgressModeV264('transparent')">Без фона</button><button type="button" class="${m==='background'?'on':''}" aria-pressed="${m==='background'}" onclick="shareProgressModeV264('background')">С фоном</button></div><div class="sp472-design" aria-label="Оформление"><button type="button" aria-pressed="${design==='basic'}" onclick="shareProgressDesignV472('basic')">Минимал</button><button type="button" aria-pressed="${design==='graphic'}" onclick="shareProgressDesignV472('graphic')">Графика</button></div></div>${recordPicker(s)}${comparisonPicker(s)}</div><div class="sp264-preview" data-export-theme="${effectiveTheme()}" data-export-mode="${m}"><span>Готовим изображение…</span><img id="sp264Preview" hidden alt="Предпросмотр PNG UNVRSL FIT"></div><div class="sp264-actions"><button id="sp264Save" class="btn full" onclick="shareProgressSaveV264()">Сохранить</button><button id="sp264Share" class="btn primary full" onclick="shareProgressNativeV264()">Поделиться</button><div id="sp264Status" class="sp264-status" aria-live="polite"></div></div></div>`}
+
 
   function roundRect(ctx,x,y,w,h,r,fill,stroke){ctx.beginPath();ctx.roundRect(x,y,w,h,r);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke()}}
   function wrapLines(ctx,text,maxWidth){const words=String(text||'').split(/\s+/),lines=[];let line='';for(const word of words){const test=line?line+' '+word:word;if(ctx.measureText(test).width>maxWidth&&line){lines.push(line);line=word}else line=test}if(line)lines.push(line);return lines}
@@ -216,6 +219,10 @@
     left=Math.max(0,left-4);top=Math.max(0,top-4);right=Math.min(cw-1,right+4);bottom=Math.min(ch-1,bottom+4);
     storyArtworkBounds[c.kind]={x:(c.cell%2)*cw+left,y:Math.floor(c.cell/2)*ch+top,w:right-left+1,h:bottom-top+1};
   }
+  function themedArtwork(ctx,image,...args){
+    if(effectiveTheme()!=='light'){ctx.drawImage(image,...args);return}
+    ctx.save();if('filter' in ctx)ctx.filter='invert(1)';ctx.drawImage(image,...args);ctx.restore();
+  }
   function drawComparisonArtwork(ctx,c,cx,cy,w,h){
     if(c.emptyBar){
       ctx.save();ctx.translate(cx,cy);ctx.strokeStyle='#f5f5f7';ctx.fillStyle='#f5f5f7';ctx.lineWidth=2;
@@ -227,13 +234,13 @@
     const cw=(image.naturalWidth||image.width)/2,ch=(image.naturalHeight||image.height)/3;
     const crop=storyArtworkBounds[c.kind]||{x:(c.cell%2)*cw,y:Math.floor(c.cell/2)*ch,w:cw,h:ch};
     const scale=Math.min(w/crop.w,h/crop.h),dw=crop.w*scale,dh=crop.h*scale;
-    ctx.drawImage(image,crop.x,crop.y,crop.w,crop.h,cx-dw/2,cy-dh/2,dw,dh);
+    themedArtwork(ctx,image,crop.x,crop.y,crop.w,crop.h,cx-dw/2,cy-dh/2,dw,dh);
   }
   function drawStoryArtwork(ctx,kind,cx,cy,scale=1){
-    ctx.save();ctx.translate(cx,cy);ctx.scale(scale,scale);ctx.strokeStyle='#f5f5f7';ctx.fillStyle='#f5f5f7';ctx.lineWidth=3;ctx.lineJoin='round';ctx.lineCap='round';
-    if(storyArtwork[kind]){const image=storyArtwork[kind],w=kind==='plates'?300:760,h=w*(image.naturalHeight||image.height)/(image.naturalWidth||image.width);ctx.drawImage(image,-w/2,-h/2,w,h);ctx.restore();return}
+    ctx.save();ctx.translate(cx,cy);ctx.scale(scale,scale);const artInk=effectiveTheme()==='light'?'#18181b':'#f5f5f7';ctx.strokeStyle=artInk;ctx.fillStyle=artInk;ctx.lineWidth=3;ctx.lineJoin='round';ctx.lineCap='round';
+    if(storyArtwork[kind]){const image=storyArtwork[kind],w=kind==='plates'?300:760,h=w*(image.naturalHeight||image.height)/(image.naturalWidth||image.width);themedArtwork(ctx,image,-w/2,-h/2,w,h);ctx.restore();return}
     const line=p=>{ctx.beginPath();p.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke()};
-    const rect=(x,y,w,h,r=5)=>roundRect(ctx,x,y,w,h,r,null,'#f5f5f7');
+    const rect=(x,y,w,h,r=5)=>roundRect(ctx,x,y,w,h,r,null,artInk);
     const circle=(x,y,r)=>{ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke()};
     if(kind==='plates'){
       ctx.save();ctx.scale(.7,1);circle(0,0,145);circle(0,0,123);circle(0,0,34);circle(0,0,19);
@@ -266,13 +273,13 @@
     ctx.restore();
   }
   function buildStickerCanvas(s,variant,style){
-    const d=data(s),graphic=design==='graphic',accent=graphic?'#f5f5f7':accentColor(),count=Math.min(12,d.exercises.length);
-    const height=style==='poster'?1560:style==='minimal'?600:style==='exercises'?Math.max(680,450+count*110+(d.exercises.length>12?70:0)):style==='record'?1000:style==='tonnage'?1040:1120;
+    const d=data(s),graphic=design==='graphic',light=effectiveTheme()==='light',ink=light?'#18181b':'#f5f5f7',muted=light?'#626268':'#a9a9ae',accent=ink,count=Math.min(12,d.exercises.length),posterCount=Math.min(4,d.exercises.length);
+    const height=style==='poster'?860+posterCount*100+(d.exercises.length>4?48:0):style==='minimal'?600:style==='exercises'?Math.max(680,450+count*110+(d.exercises.length>12?70:0)):style==='record'?1000:style==='tonnage'?1040:1120;
     const canvas=D.createElement('canvas');canvas.width=1080;canvas.height=variant==='background'?1920:height;
-    const font=graphic?'Impact,Arial,sans-serif':'Arial,sans-serif';
-    const x=canvas.getContext('2d'),ink='#f5f5f7',muted='#c6c9d0',L=80,R=1000;
+    const font='Arial,sans-serif';
+    const x=canvas.getContext('2d'),line=light?'#18181b35':'#ffffff45',L=80,R=1000;
     if(variant==='background'){
-      x.fillStyle='#101114';x.fillRect(0,0,1080,1920);x.translate(0,(1920-height)/2);
+      x.fillStyle=light?'#ffffff':'#111111';x.fillRect(0,0,1080,1920);x.translate(0,(1920-height)/2);
       x.fillStyle=accent;x.fillRect(L,-28,64,6);
     }
     const text=(value,a,b,size=32,color=ink,weight=500,align='left',width=920)=>{
@@ -282,23 +289,23 @@
       if(x.measureText(str).width>width){while(str.length&&x.measureText(str+'…').width>width)str=str.slice(0,-1);str+='…'}
       x.fillText(str,a,b);x.restore();
     };
-    const separator=y=>{x.fillStyle='#ffffff60';x.fillRect(L,y,R-L,1)};
+    const separator=y=>{x.fillStyle=line;x.fillRect(L,y,R-L,1)};
     const title=(value,y=155,size=48,width=920)=>{x.font=`800 ${size}px ${font}`;let all=wrapLines(x,value,width);while(all.length>2&&size>32){size-=2;x.font=`800 ${size}px ${font}`;all=wrapLines(x,value,width)}const lines=all.slice(0,2);lines.forEach((line,i)=>text(line+(i===1&&all.length>2?'…':''),L,y+i*(size+8),size,ink,800,'left',width));return y+lines.length*(size+8)};
-    const stats=y=>{const values=[[d.time,'ВРЕМЯ'],[String(d.sets),'ПОДХОДОВ'],[String(d.exercises.length),'УПРАЖНЕНИЙ']];values.forEach(([v,k],i)=>{const a=L+i*316;if(i){x.fillStyle='#ffffff60';x.fillRect(a-26,y-40,1,82)}text(v,a,y,46,ink,800,'left',265);text(k,a,y+37,19,muted,600,'left',265)})};
+    const stats=y=>{const values=[[d.time,'ВРЕМЯ'],[String(d.sets),'ПОДХОДОВ'],[String(d.exercises.length),'УПРАЖНЕНИЙ']];values.forEach(([v,k],i)=>{const a=L+i*316;if(i){x.fillStyle=line;x.fillRect(a-26,y-40,1,82)}text(v,a,y,46,ink,800,'left',265);text(k,a,y+37,19,muted,600,'left',265)})};
     const hero=(y,size=134)=>{text(plain(d.tonnage),L,y,size,accent,800,'left',750);text('кг',R,y-4,40,accent,700,'right',120);text('ОБЪЁМ ТРЕНИРОВКИ',L,y+43,21,muted,600)};
     const date=String(s?.date||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);
-    text('UNVRSL FIT',L,72,26,ink,800);text(date?`${date[3]}.${date[2]}.${date[1]}`:d.date,R,72,21,muted,500,'right',430);
+    if(typeof W.Path2D==='function'&&typeof x.scale==='function'){x.save();x.fillStyle=ink;x.translate(L,24);x.scale(.46,.46);x.fill(new W.Path2D(logoPath),'evenodd');x.restore()}else{text('UNVRSL FIT',L,72,36,ink,800)};text(date?`${date[3]}.${date[2]}.${date[1]}`:d.date,R,72,21,muted,500,'right',430);
     if(style==='minimal'){
       title(d.title,155,42);separator(258);hero(402,124);stats(515);
     }else if(style==='poster'){
-      title(d.title,180,64,graphic?680:920);
-      if(graphic)drawStoryArtwork(x,'plates',898,196,.53);
-      separator(335);hero(505,154);stats(652);separator(730);
-      if(d.best){text('ЛУЧШИЙ ПОДХОД',L,798,20,accent,700);text(d.best.name,L,852,37,ink,700,'left',640);text(`${plain(d.best.w)} × ${plain(d.best.reps)}`,R,852,40,accent,800,'right',245);text(`RPE ${d.best.rpe==null?'–':fmt(d.best.rpe)}  ·  RIR ${d.best.rir==null?'–':fmt(d.best.rir)}`,L,897,22,muted)}
-      text('УПРАЖНЕНИЯ',L,966,20,muted,700);
-      d.exercises.slice(0,4).forEach((row,i)=>{const y=1030+i*100;text(String(i+1).padStart(2,'0'),L,y,24,accent,700,'left',60);text(row.name,L+72,y,31,ink,600,'left',550);text(row.best?`${plain(row.best.w)} × ${plain(row.best.reps)}`:'–',R,y,32,ink,700,'right',250);text(`${row.sets.length} подходов`,L+72,y+33,22,muted,500)});
-      if(d.exercises.length>4)text(`Ещё ${d.exercises.length-4} упражнений в журнале`,L+72,1458,23,muted);
-      text('СДЕЛАНО В UNVRSL FIT',L,1520,18,muted,600);
+      title(d.title,149,50,graphic?670:920);
+      if(graphic)drawStoryArtwork(x,'plates',902,150,.36);
+      separator(257);hero(400,132);stats(535);separator(608);
+      if(d.best){text('ЛУЧШИЙ ПОДХОД',L,653,20,muted,700);text(d.best.name,L,702,32,ink,700,'left',625);text(`${plain(d.best.w)} × ${plain(d.best.reps)}`,R,702,36,ink,800,'right',245);text(`RPE ${d.best.rpe==null?'–':fmt(d.best.rpe)}  ·  RIR ${d.best.rir==null?'–':fmt(d.best.rir)}`,L,742,22,muted)}
+      text('УПРАЖНЕНИЯ',L,798,20,muted,700);
+      d.exercises.slice(0,4).forEach((row,i)=>{const y=847+i*100;separator(y-30);text(row.name,L,y,30,ink,600,'left',655);text(row.best?`${plain(row.best.w)} × ${plain(row.best.reps)}`:'–',R,y,31,ink,700,'right',245);text(`${row.sets.length} подходов`,L,y+35,22,muted,500)});
+      if(d.exercises.length>4)text(`Ещё ${d.exercises.length-4} упражнений в журнале`,L, height-65,23,muted);
+      text('SHOW UP. GET STRONGER.',L,height-23,18,muted,600);
     }else if(style==='exercises'){
       title(d.title);text(`${d.time}  ·  ${d.sets} подходов  ·  ${plain(d.tonnage)} кг`,L,295,27,muted,600);separator(330);
       text('УПРАЖНЕНИЯ',L,380,20,muted,600);text('ЛУЧШИЙ ПОДХОД',R,380,20,muted,600,'right',270);
@@ -331,57 +338,44 @@
   function installStoryCss(){
     if(D.getElementById('share-story-v472-style'))return;
     const style=D.createElement('style');style.id='share-story-v472-style';style.textContent=`
-#modal:has(.sp264) .sheet{padding:0!important;height:100dvh!important;max-height:100dvh!important;overflow:hidden!important}
-.sp264{box-sizing:border-box;gap:0;padding:calc(12px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom));height:100%;min-height:0}
-.sp264-head{margin:0 0 15px}.sp264-head h2{order:-1;flex:1;font-size:24px}.sp264-head>span{display:none}.sp264-close{background:#292b30;border-radius:50%}
-.sp264-tabs{grid-template-columns:repeat(2,1fr);background:#25272d;margin:12px 0 8px}
-.sp264-tabs button.on,.sp264-actions .primary{background:var(--share-accent)!important;color:#fff!important}
-.sp264-preview{background:#16181d;border:1px solid #34373f;border-radius:18px;margin:8px 0 12px;padding:12px;flex:1;min-height:0}
-.sp264-preview img{border-radius:0;box-shadow:none;max-height:100%;max-width:100%}.sp264-preview img[hidden]{display:none}
-.sp471-layouts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;flex:none}
-.sp471-layouts button{padding:10px 4px;border:1px solid #393d45;border-radius:12px;font-size:12px;font-weight:700;color:#c6c9d0;background:#22252b}
-.sp471-layouts button[aria-pressed=true]{border-color:var(--share-accent);color:var(--share-accent);background:#252e3b}
-.sp471-hint{flex:none;color:#999ea9;font-size:11px;padding:7px 2px 0}
-.sp472-design{display:flex;gap:6px;flex:none;margin:0 0 4px}.sp472-design button{border-radius:9px;padding:7px 11px;font-size:11px;color:#a9aeb9;border:1px solid transparent}.sp472-design button[aria-pressed=true]{color:var(--share-accent);border-color:var(--share-accent)}
-.sp471-record-picker{flex:none;font-size:11px;color:#aaa;margin:3px 0 6px}.sp471-record-picker select{display:block;width:100%;min-width:0;margin-top:5px;border:1px solid #393d45;border-radius:10px;padding:9px;color:#eee;background:#22252b;font-size:12px}
-.sp264-actions{background:#101114;gap:8px;padding-top:10px}.sp264-actions .btn{font-size:15px;min-height:48px}.sp264-status{font-size:11px;line-height:1.5}
-html[data-theme="light"] .sp471-layouts button{background:#eceef3;color:#626773;border-color:#d8dbe3}html[data-theme="light"] .sp471-layouts button[aria-pressed=true]{color:var(--share-accent);border-color:var(--share-accent);background:#e6efff}
-html[data-theme="light"] .sp472-design button{color:#626773}html[data-theme="light"] .sp472-design button[aria-pressed=true]{color:var(--share-accent)}
-@media(max-height:700px){.sp264-head{margin-bottom:8px}.sp471-layouts button{padding:7px 4px}.sp264-tabs{margin-top:7px}.sp264-preview{margin:4px 0 6px;padding:8px}.sp264-actions .btn{min-height:42px}}
-
-html body #modal.modal:has(.sp264){height:100dvh!important;box-sizing:border-box;flex-direction:column!important;justify-content:flex-start!important;align-items:center!important}
-html body #modal.modal:has(.sp264) #sheet.sheet{display:flex!important;flex-direction:column!important;flex:1 1 0!important;height:auto!important;max-height:none!important;min-height:0!important;margin:0 auto!important;padding:0!important;overflow:hidden!important}
-html body #modal.modal #sheet .sp264{display:flex;flex-direction:column;flex:1 1 0;min-height:0;height:auto!important;margin:0 auto!important;width:100%;padding:12px 16px 0!important;overflow:hidden}
-html body #modal.modal #sheet .sp264-head{display:none!important}
-.sp473-controls{flex:0 1 auto;min-height:0;max-height:40dvh;overflow:auto;padding:0 0 4px;scrollbar-width:thin}
-html body #modal.modal #sheet .sp264-preview{position:relative;display:block;flex:1 1 0!important;min-height:130px!important;padding:0!important;overflow:hidden;margin:8px 0 10px}
-html body #modal.modal #sheet .sp264-preview img{position:absolute;inset:10px;width:calc(100% - 20px)!important;height:calc(100% - 20px)!important;max-width:none!important;max-height:none!important;object-fit:contain!important;object-position:center;box-shadow:none!important}
-.sp264-preview>span{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;color:#a9aeb9}
-html body #modal.modal #sheet .sp264-actions{flex:0 0 auto;position:static;margin:0 -16px!important;padding:10px 16px calc(12px + env(safe-area-inset-bottom))!important}
-.sp473-comparison{margin-top:5px}.sp473-comparison label{display:block;color:#999ea9;font-size:11px;margin-bottom:5px}.sp473-comparison>div{display:flex;gap:6px}.sp473-comparison select{flex:1;width:0;border:1px solid #393d45;border-radius:10px;padding:9px;color:#eee;background:#22252b;font-size:12px}.sp473-comparison button{flex:0 0 38px;border:1px solid #393d45;border-radius:10px;font-size:24px;line-height:1;background:#22252b;color:var(--share-accent)}
-/* Share controls own their layout, independent of global segmented-button styles. */
-html body #modal.modal #sheet .sp264 .sp264-tabs{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;width:100%;gap:6px}
-html body #modal.modal #sheet .sp264 .sp472-design{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:6px;margin:10px 0 8px}
-html body #modal.modal #sheet .sp264 .sp471-layouts button,
-html body #modal.modal #sheet .sp264 .sp264-tabs button,
-html body #modal.modal #sheet .sp264 .sp472-design button,
-html body #modal.modal #sheet .sp264 .sp264-actions button{display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;min-width:0;width:100%;line-height:1.25;white-space:normal}
-html body #modal.modal #sheet .sp264 .sp264-tabs button,
-html body #modal.modal #sheet .sp264 .sp472-design button{min-height:42px;padding:10px 8px}
-html body #modal.modal #sheet .sp264 .sp264-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
-@media(max-height:500px){html body #modal.modal #sheet .sp264-preview{min-height:64px!important}.sp473-controls{max-height:25dvh}.sp264-actions .btn{min-height:36px}}
-html[data-theme="light"] .sp473-comparison select,html[data-theme="light"] .sp473-comparison button{background:#eceef3;border-color:#d8dbe3;color:#343942}
+html body #modal.modal:has(.sp741){height:var(--visible-height,100dvh)!important;box-sizing:border-box;flex-direction:column!important;justify-content:flex-start!important;align-items:center!important;background:var(--bg)!important}
+html body #modal.modal:has(.sp741) #sheet.sheet{display:flex!important;flex-direction:column!important;flex:1 1 0!important;height:auto!important;max-height:none!important;min-height:0!important;margin:0 auto!important;padding:0!important;overflow:hidden!important;background:var(--panel)!important}
+html body #modal.modal #sheet .sp741{display:flex;flex-direction:column;flex:1 1 0;min-height:0;height:auto!important;margin:0 auto!important;width:100%;padding:10px 14px 0!important;overflow:hidden;color:var(--text);background:var(--panel)}
+.sp741-title{margin:0 0 8px;font-size:20px}
+.sp741 .sp473-controls{flex:0 1 auto;min-height:0;max-height:38dvh;overflow:auto;padding:0 0 4px;scrollbar-width:thin}
+.sp741-field-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:8px}
+.sp741-field{display:grid;gap:4px;min-width:0;font-size:11px;color:var(--muted)}
+html body #modal #sheet .sp741 :is(select){box-sizing:border-box;display:block;width:100%;min-width:0;min-height:39px;border:1px solid var(--line)!important;border-radius:11px;background:var(--panel2)!important;color:var(--text)!important;padding:7px 8px;font-size:12px;font-weight:650}
+html body #modal #sheet .sp741 :is(.sp264-tabs,.sp472-design){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:2px;background:var(--panel2)!important;border:1px solid var(--line);border-radius:11px;padding:3px;margin:0!important;min-width:0}
+html body #modal #sheet .sp741 :is(.sp264-tabs,.sp472-design) button{display:flex!important;justify-content:center;align-items:center;min-width:0;min-height:36px;padding:5px 3px!important;font-size:11px;font-weight:650;line-height:1.15;white-space:normal;border:0!important;border-radius:8px;color:var(--muted)!important;background:transparent!important}
+html body #modal #sheet .sp741 :is(.sp264-tabs,.sp472-design) button[aria-pressed=true]{color:var(--panel)!important;background:var(--text)!important}
+html body #modal #sheet .sp741 .sp264-preview{position:relative;display:grid;place-items:center;flex:1 1 0!important;min-height:110px!important;padding:0!important;overflow:hidden;margin:4px 0 9px;border-radius:16px;border:1px solid var(--line);background:var(--panel2)}
+html body #modal #sheet .sp741 .sp264-preview[data-export-theme=dark]{background:#222224}
+html body #modal #sheet .sp741 .sp264-preview[data-export-theme=light]{background:#e8e8eb}
+html body #modal #sheet .sp741 .sp264-preview img{position:absolute;inset:8px;width:calc(100% - 16px)!important;height:calc(100% - 16px)!important;max-width:none!important;max-height:none!important;object-fit:contain!important;object-position:center;border-radius:0;box-shadow:none!important}
+.sp741 .sp264-preview img[hidden]{display:none}
+.sp741 .sp264-preview>span{font-size:12px;color:var(--muted)}
+.sp741 .sp264-preview[data-export-theme=dark]>span{color:#aaa}
+html body #modal #sheet .sp741 .sp264-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;flex:none;position:static;margin:0 -14px!important;padding:8px 14px calc(9px + env(safe-area-inset-bottom))!important;background:var(--panel)!important;border-top:1px solid var(--line)}
+html body #modal #sheet .sp741 .sp264-actions .btn{min-height:44px;font-size:14px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);color:var(--text);padding:8px}
+html body #modal #sheet .sp741 .sp264-actions .primary{background:var(--text)!important;color:var(--panel)!important;border-color:var(--text)!important}
+.sp741 .sp264-status{color:var(--muted);font-size:10px;line-height:1.2;min-height:12px}
+.sp741 .sp471-record-picker,.sp741 .sp473-comparison label{display:block;color:var(--muted);font-size:11px;margin:4px 0}
+.sp741 .sp473-comparison>div{display:flex;gap:6px;min-width:0}
+.sp741 .sp473-comparison button{flex:0 0 39px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:11px;font-size:21px}
+@media(max-height:500px){html body #modal #sheet .sp741 .sp264-preview{min-height:64px!important}.sp741 .sp473-controls{max-height:30dvh}.sp741 .sp264-actions .btn{min-height:36px}}
 `;D.head.appendChild(style)
   }
-  let active=null,mode='transparent',layout='poster',design='basic',recordKey='',comparisonKey='',prepared=null,prepareToken=0,previewUrl=null;
+  let active=null,mode='transparent',layout='poster',design='basic',exportTheme='auto',recordKey='',comparisonKey='',prepared=null,prepareToken=0,previewUrl=null;
   const status=t=>{const e=D.getElementById('sp264Status');if(e)e.textContent=t||''};
   const busy=v=>{for(const id of ['sp264Save','sp264Share']){const b=D.getElementById(id);if(b)b.disabled=!!v}};
-  async function prepareExport(){if(!active)return null;const token=++prepareToken;prepared=null;busy(true);status('Готовим PNG…');try{if(layout==='tonnage'){const c=volumeComparison(tonnage(active));await loadStoryArtwork(c.atlas);if(!storyArtwork[c.atlas]&&typeof Image!=='undefined')throw new Error('Иллюстрация не загрузилась');if(token!==prepareToken)return null;measureComparisonArtwork(c)};if(design==='graphic')await loadStoryArtwork('plates');if(token!==prepareToken)return null;const canvas=buildStoryCanvas(active,mode),blob=await canvasBlob(canvas);if(token!==prepareToken)return null;if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=URL.createObjectURL(blob);const img=D.getElementById('sp264Preview');if(img){img.src=previewUrl;img.hidden=false;img.previousElementSibling?.remove()}prepared={blob,file:new File([blob],`unvrsl-fit-${String(active.date||new Date().toISOString().slice(0,10))}-${layout}-${mode}-${design}-${comparisonKey||'auto'}.png`,{type:'image/png'}),mode,layout,design,recordKey,comparisonKey,id:String(active.id||''),accent:accentColor()};status(`PNG готов · ${canvas.width} × ${canvas.height}`);return prepared}catch(e){console.error('share v264: '+(e?.stack||e));status('Не удалось подготовить изображение');return null}finally{if(token===prepareToken)busy(false)}}
-  const ready=()=>prepared&&prepared.mode===mode&&prepared.layout===layout&&prepared.design===design&&prepared.comparisonKey===comparisonKey&&prepared.recordKey===recordKey&&prepared.id===String(active?.id||'')&&prepared.accent===accentColor()?prepared:null;
+  async function prepareExport(){if(!active)return null;const token=++prepareToken;prepared=null;busy(true);status('Готовим PNG…');try{if(layout==='tonnage'){const c=volumeComparison(tonnage(active));await loadStoryArtwork(c.atlas);if(!storyArtwork[c.atlas]&&typeof Image!=='undefined')throw new Error('Иллюстрация не загрузилась');if(token!==prepareToken)return null;measureComparisonArtwork(c)};if(design==='graphic')await loadStoryArtwork('plates');if(token!==prepareToken)return null;const canvas=buildStoryCanvas(active,mode),blob=await canvasBlob(canvas);if(token!==prepareToken)return null;if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=URL.createObjectURL(blob);const img=D.getElementById('sp264Preview');if(img){img.src=previewUrl;img.hidden=false;img.previousElementSibling?.remove()}prepared={blob,file:new File([blob],`unvrsl-fit-${String(active.date||new Date().toISOString().slice(0,10))}-${layout}-${mode}-${design}-${comparisonKey||'auto'}.png`,{type:'image/png'}),mode,layout,design,recordKey,comparisonKey,id:String(active.id||''),accent:accentColor(),theme:effectiveTheme()};status(`PNG готов · ${canvas.width} × ${canvas.height}`);return prepared}catch(e){console.error('share v264: '+(e?.stack||e));status('Не удалось подготовить изображение');return null}finally{if(token===prepareToken)busy(false)}}
+  const ready=()=>prepared&&prepared.mode===mode&&prepared.layout===layout&&prepared.design===design&&prepared.comparisonKey===comparisonKey&&prepared.recordKey===recordKey&&prepared.id===String(active?.id||'')&&prepared.accent===accentColor()&&prepared.theme===effectiveTheme()?prepared:null;
   function download(blob){const u=URL.createObjectURL(blob),a=D.createElement('a');a.href=u;a.download=`unvrsl-fit-${String(active?.date||new Date().toISOString().slice(0,10))}.png`;a.rel='noopener';D.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
   function nativeShare(file){if(!navigator.share)return null;try{if(navigator.canShare&&!navigator.canShare({files:[file]}))return null;return navigator.share({files:[file]})}catch(_){return null}}
 
-  W.openShareProgressV264=s=>{installCss();installStoryCss();active=s||W.st?.current||null;if(!active)return W.toast?.('Нет данных тренировки');mode='transparent';layout='poster';design='basic';recordKey='';comparisonKey='';prepared=null;prepareToken++;W.modal?.(markup(active,mode));const sh=D.getElementById('sheet');if(sh)sh.scrollTop=0;requestAnimationFrame(()=>prepareExport())};
+  W.openShareProgressV264=s=>{installCss();installStoryCss();active=s||W.st?.current||null;if(!active)return W.toast?.('Нет данных тренировки');mode='background';layout='poster';design='basic';exportTheme='auto';recordKey='';comparisonKey='';prepared=null;prepareToken++;W.modal?.(markup(active,mode));const sh=D.getElementById('sheet');if(sh)sh.scrollTop=0;requestAnimationFrame(()=>prepareExport())};
+  W.shareProgressThemeV741=value=>{if(!['auto','light','dark'].includes(value)||!active)return;exportTheme=value;prepared=null;prepareToken++;const sh=D.getElementById('sheet');if(!sh)return;sh.innerHTML=markup(active,mode);requestAnimationFrame(()=>prepareExport())};
   W.shareProgressModeV264=m=>{if(!['transparent','background'].includes(m)||!active)return;mode=m;prepared=null;prepareToken++;const sh=D.getElementById('sheet');if(!sh)return;sh.innerHTML=markup(active,mode);sh.scrollTop=0;requestAnimationFrame(()=>prepareExport())};
   W.shareProgressLayoutV471=value=>{if(!storyLayouts.some(x=>x[0]===value)||!active)return;layout=value;prepared=null;prepareToken++;const sh=D.getElementById('sheet');if(!sh)return;sh.innerHTML=markup(active,mode);sh.scrollTop=0;requestAnimationFrame(()=>prepareExport())};
   W.shareProgressDesignV472=value=>{if(!['basic','graphic'].includes(value)||!active)return;design=value;prepared=null;prepareToken++;const sh=D.getElementById('sheet');if(sh)sh.innerHTML=markup(active,mode);requestAnimationFrame(()=>prepareExport())};
