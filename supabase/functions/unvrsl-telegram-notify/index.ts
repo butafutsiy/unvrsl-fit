@@ -1,3 +1,4 @@
+import { weeklyRecapText } from "./weekly-recap-runtime.mjs";
 import { poolFor } from "./notification-copy-v718.mjs";
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 import { strengthForWorkout } from "./strength-runtime.mjs";
@@ -2106,6 +2107,16 @@ async function coachWorkoutMessage(admin,row){
 async function siteNoticeMessage(admin,row,link){
  const r=await admin.from("unvrsl_site_notices_v718").select("*").eq("recipient",row.recipient).eq("event_key",row.event_key).maybeSingle(),n=r.data;
  if(r.error||!n||Date.parse(n.expires_at)<=Date.now())return null;
+ if(n.category==="client_weekly_recap"){
+  if(!(link.notify_weekly_recap??link.notify_own_workouts))return null;
+  let day,hour;try{const tz=link.reminder_tz||"Asia/Irkutsk";day=new Intl.DateTimeFormat("sv-SE",{timeZone:tz}).format(new Date());hour=Number(new Intl.DateTimeFormat("en-GB",{timeZone:tz,hour:"2-digit",hourCycle:"h23"}).format(new Date()))}catch{return null}
+  if(day!==n.local_date||hour<9||hour>=22||link.smart_inactivity_paused_until>=day)return null;
+  const start=new Date(day+"T12:00:00Z");if(start.getUTCDay()!==1)return null;start.setUTCDate(start.getUTCDate()-7);const from=start.toISOString().slice(0,10);start.setUTCDate(start.getUTCDate()+6);const until=start.toISOString().slice(0,10);
+  const rows=[];for(let i=0;;i+=500){const w=await admin.from("workouts").select("id,external_id,workout_date,payload").eq("user_id",row.recipient).gte("workout_date",from).lte("workout_date",until).order("id").range(i,i+499);if(w.error)throw Error("weekly_recap_history_failed");rows.push(...(w.data||[]));if((w.data||[]).length<500)break}
+  const message=weeklyRecapText(rows,day);if(!message)return null;
+  await admin.from("unvrsl_site_notices_v718").update({body:message}).eq("recipient",row.recipient).eq("event_key",row.event_key);
+  return message;
+ }
  const coach=n.category.startsWith("coach_");
  if(coach&&!["coach_morning","coach_evening","coach_workout"].includes(n.category))return null;
  if(n.category==="coach_workout")return link.notify_workouts?await coachWorkoutMessage(admin,row):null;
@@ -2146,6 +2157,7 @@ async function dispatch(req,admin,token,request=fetch){
   const enqueue=await admin.rpc("unvrsl_enqueue_inactivity_notifications");
   if(enqueue.error)console.warn("inactivity_enqueue_failed",enqueue.error.code);
   await enqueueSiteNotices(admin);
+  const recap=await admin.rpc("unvrsl_enqueue_weekly_recap_v738");if(recap.error)console.warn("weekly_recap_enqueue_failed",recap.error.code);
  }
  const out=()=>admin.from("unvrsl_telegram_outbox");
  const now=()=>new Date().toISOString();
@@ -2157,7 +2169,7 @@ async function dispatch(req,admin,token,request=fetch){
   if(claim.error||!claim.data)continue;
   const finish=async status=>{await out().update({status,finished_at:now()}).eq("id",row.id).eq("status","claimed")};
   try{
-   const link=await admin.from("unvrsl_telegram_links").select("telegram_id,notification_enabled,notify_programs,notify_workouts,reminder_days,reminder_tz,smart_inactivity_enabled,smart_inactivity_tone,notify_own_workouts,notify_recovery,smart_inactivity_paused_until,notify_morning,notify_weekly_checkin,notify_weight,notify_achievements,notify_coach_morning,notify_coach_evening").eq("user_id",row.recipient).maybeSingle();
+   const link=await admin.from("unvrsl_telegram_links").select("telegram_id,notification_enabled,notify_programs,notify_workouts,reminder_days,reminder_tz,smart_inactivity_enabled,smart_inactivity_tone,notify_own_workouts,notify_recovery,smart_inactivity_paused_until,notify_morning,notify_weekly_checkin,notify_weight,notify_achievements,notify_coach_morning,notify_coach_evening,notify_weekly_recap").eq("user_id",row.recipient).maybeSingle();
    if(link.error)throw Error("link_query_failed");
    const l=link.data,test=row.event_key.startsWith("test:"),smartTest=row.event_key.startsWith("test:smart:"),completionTest=row.event_key.startsWith("test:completion:");
    if(!l?.notification_enabled||((row.kind==="assigned"||row.kind==="updated")&&!l.notify_programs)||(row.kind==="workout"&&!l.notify_workouts)||(row.kind==="workout_self"&&!l.notify_own_workouts)||(row.kind==="reminder"&&!test&&!l.reminder_days?.length)){await finish("skipped");skipped++;continue}

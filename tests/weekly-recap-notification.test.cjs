@@ -1,0 +1,3 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+test('canonical weekly report uses completed unique sessions from prior week',async()=>{const {weeklyRecapText}=await import('../supabase/functions/unvrsl-telegram-notify/weekly-recap-runtime.mjs');const row={id:'a',external_id:'a',workout_date:'2026-12-11',payload:{ended:1,ex:[{set:[{ok:true,r:10},{ok:false,r:12}]}]}};const text=weeklyRecapText([row,row,{...row,external_id:'b',payload:{...row.payload,pendingCompletion:true}},{...row,external_id:'c',workout_date:'2026-12-14'}],'2026-12-14');assert.match(text,/Тренировок: 1/);assert.match(text,/Рабочих подходов: 1/);assert.match(text,/\+57 XP/);assert.equal(weeklyRecapText([],'2026-12-14'),null)});
