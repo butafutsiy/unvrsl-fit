@@ -66,3 +66,8 @@ html body #sheet .tg-settings .tg-account-actions button.tg-action{width:auto!im
 html body #sheet .tg-settings .tg-account-actions svg{flex:0 0 16px;width:16px;height:16px}
 html body #sheet .tg-settings :is(.tg-footer-row,.tg-test-panel summary,.tg-account-actions button):focus-visible{outline:2px solid var(--text);outline-offset:-3px}
 @media(max-width:350px){html body #sheet .tg-settings .tg-account-actions button.tg-action{font-size:11px!important;gap:4px!important}html body #sheet .tg-settings .tg-footer-links .tg-bot-hint{padding-left:12px}}
+
+/* v733: native timezone selector, responsive settings fields. */
+.tg-settings .tg-field select{width:100%;min-width:0;max-width:100%;min-height:44px;box-sizing:border-box;font-size:14px;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:8px 10px}
+.tg-settings .tg-field-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.65fr)}
+.tg-settings .tg-field-grid>*{min-width:0}

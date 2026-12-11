@@ -2110,11 +2110,13 @@ async function siteNoticeMessage(admin,row,link){
  if(coach&&!["coach_morning","coach_evening","coach_workout"].includes(n.category))return null;
  if(n.category==="coach_workout")return link.notify_workouts?await coachWorkoutMessage(admin,row):null;
  if(n.category==="coach_morning"&&!(link.notify_coach_morning??link.notify_workouts)||n.category==="coach_evening"&&!(link.notify_coach_evening??link.notify_workouts))return null;
- const day=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Irkutsk"}).format(new Date());const hour=Number(new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Irkutsk",hour:"2-digit",hourCycle:"h23"}).format(new Date()));
+ const tz=n.category==="client_morning"?(link.reminder_tz||"Asia/Irkutsk"):"Asia/Irkutsk";
+ const day=new Intl.DateTimeFormat("sv-SE",{timeZone:tz}).format(new Date());const hour=Number(new Intl.DateTimeFormat("en-GB",{timeZone:tz,hour:"2-digit",hourCycle:"h23"}).format(new Date()));
  if(!coach&&(hour<7||hour>=22||link.smart_inactivity_paused_until>=day||n.category==="client_morning"&&!(link.notify_morning??link.smart_inactivity_enabled)||n.category==="client_recovery"&&!link.notify_recovery||n.category==="client_measurement"&&!(link.notify_weight??link.smart_inactivity_enabled)))return null;
  if(n.category==="client_morning"||n.category==="client_recovery"){
   const [p,c]=await Promise.all([admin.rpc("unvrsl_calendar_plan_v718",{p_user:row.recipient,p_day:n.local_date}),admin.rpc("unvrsl_day_completed_v718",{p_user:row.recipient,p_day:n.local_date})]);
-  if(p.error||c.error||c.data===true||n.category==="client_morning"&&p.data!==true||n.category==="client_recovery"&&p.data===true)return null;
+  const weekday=((new Date(n.local_date+"T12:00:00Z").getUTCDay()+6)%7)+1;const chosen=(link.reminder_days||[]).includes(weekday);
+  if(p.error||c.error||c.data===true||n.category==="client_morning"&&(day!==n.local_date||(!chosen&&p.data!==true))||n.category==="client_recovery"&&(p.data===true||chosen))return null;
   const legacyKind=n.category==="client_morning"?"reminder":"recovery";
   const recent=await admin.from("unvrsl_telegram_outbox").select("id").eq("recipient",row.recipient).eq("kind",legacyKind).eq("status","sent").gte("finished_at",new Date(Date.parse(n.local_date+"T00:00:00+08:00")).toISOString()).limit(1);
   if(recent.error||recent.data?.length)return null;
@@ -2153,7 +2155,7 @@ async function dispatch(req,admin,token,request=fetch){
   if(claim.error||!claim.data)continue;
   const finish=async status=>{await out().update({status,finished_at:now()}).eq("id",row.id).eq("status","claimed")};
   try{
-   const link=await admin.from("unvrsl_telegram_links").select("telegram_id,notification_enabled,notify_programs,notify_workouts,reminder_days,smart_inactivity_enabled,smart_inactivity_tone,notify_own_workouts,notify_recovery,smart_inactivity_paused_until,notify_morning,notify_weekly_checkin,notify_weight,notify_achievements,notify_coach_morning,notify_coach_evening").eq("user_id",row.recipient).maybeSingle();
+   const link=await admin.from("unvrsl_telegram_links").select("telegram_id,notification_enabled,notify_programs,notify_workouts,reminder_days,reminder_tz,smart_inactivity_enabled,smart_inactivity_tone,notify_own_workouts,notify_recovery,smart_inactivity_paused_until,notify_morning,notify_weekly_checkin,notify_weight,notify_achievements,notify_coach_morning,notify_coach_evening").eq("user_id",row.recipient).maybeSingle();
    if(link.error)throw Error("link_query_failed");
    const l=link.data,test=row.event_key.startsWith("test:"),smartTest=row.event_key.startsWith("test:smart:"),completionTest=row.event_key.startsWith("test:completion:");
    if(!l?.notification_enabled||((row.kind==="assigned"||row.kind==="updated")&&!l.notify_programs)||(row.kind==="workout"&&!l.notify_workouts)||(row.kind==="workout_self"&&!l.notify_own_workouts)||(row.kind==="reminder"&&!test&&!l.reminder_days?.length)){await finish("skipped");skipped++;continue}
