@@ -1,0 +1,1 @@
+Compact record and exercise-list PNG layout: measured title and wrapped exercise names drive canvas height and row spacing; record graphics sit alongside the number instead of occupying a separate row. Transparent PNG is cropped to content; opaque story preserves 1080×1920. No changes to training data calculations.

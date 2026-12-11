@@ -274,9 +274,22 @@
   }
   function buildStickerCanvas(s,variant,style){
     const d=data(s),graphic=design==='graphic',light=effectiveTheme()==='light',ink=light?'#18181b':'#f5f5f7',muted=light?'#626268':'#a9a9ae',accent=ink,count=Math.min(12,d.exercises.length),posterCount=Math.min(4,d.exercises.length);
-    const height=style==='poster'?860+posterCount*100+(d.exercises.length>4?48:0):style==='minimal'?600:style==='exercises'?Math.max(680,450+count*110+(d.exercises.length>12?70:0)):style==='record'?1000:style==='tonnage'?1040:1120;
-    const canvas=D.createElement('canvas');canvas.width=1080;canvas.height=variant==='background'?1920:height;
     const font='Arial,sans-serif';
+    const canvas=D.createElement('canvas');canvas.width=1080;
+    const measure=canvas.getContext('2d');
+    const titleLayout=(value,size,width)=>{measure.font=`800 ${size}px ${font}`;let lines=wrapLines(measure,value,width);while(lines.length>2&&size>32){size-=2;measure.font=`800 ${size}px ${font}`;lines=wrapLines(measure,value,width)}return {size,lines:lines.slice(0,2).map((line,i)=>line+(i===1&&lines.length>2?'…':''))}};
+    const recordRow=style==='record'?d.exercises.find(r=>r.key===recordKey):null;
+    const recordPr=recordRow&&realRecords(s).find(r=>r.key===recordRow.key);
+    const record=recordRow?.best?{hasRealPr:!!recordPr,hero:{exercise:recordRow.name,value:`${fmt(recordRow.best.w)} × ${fmt(recordRow.best.reps)}`,e1:e1rm(recordRow.best)}}:d.record;
+    const recordTitle=style==='record'&&record.hero?titleLayout(record.hero.exercise,54,920):null;
+    const exerciseTitle=style==='exercises'?titleLayout(d.title,48,920):null;
+    measure.font=`600 30px ${font}`;
+    const exerciseLines=style==='exercises'?d.exercises.slice(0,12).map(row=>{const all=wrapLines(measure,row.name,530);return all.slice(0,2).map((line,i)=>line+(i===1&&all.length>2?'…':''))}):[];
+    const exerciseRowsHeight=exerciseLines.reduce((sum,lines)=>sum+(lines.length>1?84:52),0);
+    const exerciseHeader=exerciseTitle?128+(exerciseTitle.lines.length-1)*(exerciseTitle.size+8)+118:0;
+    const recordNameEnd=recordTitle?166+(recordTitle.lines.length-1)*(recordTitle.size+8):166;
+    const height=style==='poster'?860+posterCount*100+(d.exercises.length>4?48:0):style==='minimal'?600:style==='exercises'?exerciseHeader+48+(count?exerciseRowsHeight:52)+(d.exercises.length>12?42:0)+24:style==='record'?record.hero?recordNameEnd+330:350:style==='tonnage'?1040:1120;
+    canvas.height=variant==='background'?1920:height;
     const x=canvas.getContext('2d'),line=light?'#18181b35':'#ffffff45',L=80,R=1000;
     if(variant==='background'){
       x.fillStyle=light?'#ffffff':'#111111';x.fillRect(0,0,1080,1920);x.translate(0,(1920-height)/2);
@@ -307,19 +320,29 @@
       if(d.exercises.length>4)text(`Ещё ${d.exercises.length-4} упражнений в журнале`,L, height-65,23,muted);
       text('SHOW UP. GET STRONGER.',L,height-23,18,muted,600);
     }else if(style==='exercises'){
-      title(d.title);text(`${d.time}  ·  ${d.sets} подходов  ·  ${plain(d.tonnage)} кг`,L,295,27,muted,600);separator(330);
-      text('УПРАЖНЕНИЯ',L,380,20,muted,600);text('ЛУЧШИЙ ПОДХОД',R,380,20,muted,600,'right',270);
-      if(!d.exercises.length)text('Нет выполненных силовых подходов',L,505,30,muted);
-      d.exercises.slice(0,12).forEach((row,i)=>{const y=460+i*110;text(`${row.sets.length} ×`,L,y,29,accent,800,'left',85);x.font=`600 30px ${font}`;const all=wrapLines(x,row.name,530);all.slice(0,2).forEach((line,j)=>text(line+(j===1&&all.length>2?'…':''),L+100,y+j*34,30,ink,600,'left',530));text(row.best?`${plain(row.best.w)} × ${plain(row.best.reps)}`:'–',R,y,31,ink,800,'right',245);separator(y+75)});
-      if(d.exercises.length>12)text(`Ещё ${d.exercises.length-12} упражнений в журнале`,L,460+count*110,25,muted);
+      exerciseTitle.lines.forEach((v,i)=>text(v,L,128+i*(exerciseTitle.size+8),exerciseTitle.size,ink,800,'left',920));
+      const titleEnd=exerciseHeader-118;
+      text(`${d.time}  ·  ${d.sets} подходов  ·  ${plain(d.tonnage)} кг`,L,titleEnd+45,27,muted,600);separator(titleEnd+65);
+      text('УПРАЖНЕНИЯ',L,exerciseHeader-13,20,muted,600);text('ЛУЧШИЙ ПОДХОД',R,exerciseHeader-13,20,muted,600,'right',270);
+      let y=exerciseHeader+35;
+      if(!count){text('Нет выполненных силовых подходов',L,y,30,muted);y+=52}
+      d.exercises.slice(0,12).forEach((row,i)=>{const lines=exerciseLines[i];text(`${row.sets.length} ×`,L,y,29,accent,800,'left',85);lines.forEach((v,j)=>text(v,L+100,y+j*32,30,ink,600,'left',530));text(row.best?`${plain(row.best.w)} × ${plain(row.best.reps)}`:'–',R,y,31,ink,800,'right',245);const step=lines.length>1?84:52;separator(y+step-15);y+=step});
+      if(d.exercises.length>12)text(`Ещё ${d.exercises.length-12} упражнений в журнале`,L,y+5,25,muted);
     }else if(style==='record'){
-      const row=d.exercises.find(r=>r.key===recordKey),pr=row&&realRecords(s).find(r=>r.key===row.key);
-      const r=row?.best?{hasRealPr:!!pr,hero:{exercise:row.name,value:`${fmt(row.best.w)} × ${fmt(row.best.reps)}`,e1:e1rm(row.best)}}:d.record,h=r.hero;
-      text(r.hasRealPr?'НОВЫЙ РЕКОРД':'ЛУЧШИЙ РЕЗУЛЬТАТ',L,173,25,accent,700);
-      if(h){title(h.exercise,259,54);text(h.value,L,525,144,accent,800);text('КГ × ПОВТОРЕНИЯ',L,572,22,muted,600);text(`Расчётный 1ПМ ≈ ${fmt(h.e1)} кг`,L,652,30,ink,600)}
-      else{text('ТРЕНИРОВКА ЗАВЕРШЕНА',L,380,48,ink,800);text('Нет силовых подходов для оценки',L,465,28,muted)}
-      if(graphic)drawStoryArtwork(x,'plates',815,767,.65);
-      separator(900);text(`${d.time}  ·  ${d.sets} рабочих подходов`,L,958,27,muted,600);
+      const r=record,h=r.hero;
+      text(r.hasRealPr?'НОВЫЙ РЕКОРД':'ЛУЧШИЙ РЕЗУЛЬТАТ',L,112,23,muted,700);
+      if(h){
+        recordTitle.lines.forEach((v,i)=>text(v,L,166+i*(recordTitle.size+8),recordTitle.size,ink,800,'left',920));
+        const y=recordNameEnd;
+        text(h.value,L,y+143,126,accent,800,'left',graphic?690:920);
+        text('КГ × ПОВТОРЕНИЯ',L,y+180,22,muted,600);
+        text(`Расчётный 1ПМ ≈ ${fmt(h.e1)} кг`,L,y+231,29,ink,600,'left',graphic?680:920);
+        if(graphic)drawStoryArtwork(x,'plates',890,y+165,.49);
+        separator(height-66);text(`${d.time}  ·  ${d.sets} рабочих подходов`,L,height-25,27,muted,600);
+      }else{
+        text('ТРЕНИРОВКА ЗАВЕРШЕНА',L,176,42,ink,800);text('Нет силовых подходов для оценки',L,222,28,muted);
+        separator(height-66);text(`${d.time}  ·  ${d.sets} рабочих подходов`,L,height-25,27,muted,600);
+      }
     }else if(style==='tonnage'){
       text('СЕГОДНЯ ПОДНЯТО',L,174,25,muted,700);hero(355,148);
       const comparison=volumeComparison(d.tonnage);drawComparisonArtwork(x,comparison,540,610,850,340);

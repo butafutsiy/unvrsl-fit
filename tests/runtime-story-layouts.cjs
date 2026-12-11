@@ -29,7 +29,7 @@ const settle=async()=>{await new Promise(r=>setImmediate(r));for(let i=0;i<100&&
   for(const mode of ['transparent','background']){
    win.shareProgressModeV264(mode);await settle();const c=canvases.at(-1);
    assert.equal(c.width,1080);assert.equal(c.getContext('2d').getImageData(0,0,1,1).data[3],mode==='background'?255:0);
-   if(mode==='background')assert.equal(c.height,1920);else assert.ok(c.height<=1920);
+   if(mode==='background')assert.equal(c.height,1920);else {assert.ok(c.height<=1920);if(layout==='record')assert.ok(c.height<=620,'record is cropped to content');}
    win.shareProgressNativeV264();assert.equal(sent.at(-1).files[0].type,'image/png');assert.match(sent.at(-1).files[0].name,new RegExp(layout+'-'+mode+'-'+design));
    if(mode==='transparent'){const ctx=c.getContext('2d');assert.equal(ctx.getImageData(540,10,1,1).data[3],0,'no top backdrop');assert.equal(ctx.getImageData(10,Math.floor(c.height/2),1,1).data[3],0,'no side backdrop');assert.equal(ctx.shadowBlur,0,'no blurred halo')}
    if(output)fs.writeFileSync(path.join(output,design+'-'+layout+'-'+mode+'.png'),c.toBuffer('image/png'));
@@ -43,7 +43,7 @@ const settle=async()=>{await new Promise(r=>setImmediate(r));for(let i=0;i<100&&
  session.ex.push(...Array.from({length:8},(_,i)=>({n:'Дополнительное упражнение '+i,set:[{w:20,r:10,ok:true}]})));
  win.shareProgressLayoutV471('exercises');await settle();assert.ok(drawn.some(t=>t==='Ещё 5 упражнений в журнале'));
  win.shareProgressLayoutV471('tonnage');await settle();
- const comparisons=[...els.sheet.innerHTML.matchAll(/<option value="([a-z0-9]+)"/g)].map(m=>m[1]);assert.equal(comparisons.length,30);assert.equal(new Set(comparisons).size,30);
+ const comparisons=[...(els.sheet.innerHTML.match(/<select id="sp473Comparison"[^]*?<\/select>/)?.[0]||'').matchAll(/<option value="([a-z0-9]+)"/g)].map(m=>m[1]);assert.equal(comparisons.length,30);assert.equal(new Set(comparisons).size,30);
  session.advancedMetrics={tonnage:10632};
  const beforeRecalculation=drawn.length;win.shareProgressDesignV472('graphic');await settle();
  assert.ok(drawn.slice(beforeRecalculation).includes('20 500'),'saved legacy tonnage cannot override completed sets');
