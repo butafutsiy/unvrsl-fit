@@ -1,12 +1,13 @@
 'use strict';
 (()=>{
-  const W=window,D=document,root=D.getElementById('progressRoot'),PUBLIC_RELEASE='v727';
+  const W=window,D=document,root=D.getElementById('progressRoot'),PUBLIC_RELEASE='v728';
   W.__unvrslPublicRelease=PUBLIC_RELEASE;
   const MEASURES=[['chest','Грудь'],['waist','Талия'],['abdomen','Живот'],['hips','Ягодицы'],['thigh','Бедро'],['arm','Рука'],['calf','Икра']];
   const telegramView=new URLSearchParams(W.location.search).get('view')==='telegram',websiteView=new URLSearchParams(W.location.search).get('view')==='website',previewView=new URLSearchParams(W.location.search).get('view')==='preview',readOnly=telegramView||websiteView||previewView;
   let feedbackRows=null,feedbackStatus='idle',feedbackReadPromise=null;
   let notifyEnabled=false,launch='',initData='',viewBusy=false,entrySaving=false,entryRequest=null;
   if(readOnly)D.documentElement.dataset.offlinePortal='true';
+  if(previewView)D.documentElement.dataset.trainerPreview='true';
   let mealState=null,mealStorageKey='',data=null,measureKey='waist',chartId=0,nutritionGoalKey='maintain',nutritionDraft=null,nutritionSettingsOpen=false,api=null,shareHash='',entryMode='measurement',entryOpen=false,profileOpen=false,actorSource='client',flash='';
   const A=v=>Array.isArray(v)?v:[];
   const N=v=>{if(v===''||v==null)return null;const n=Number(String(v).replace(',','.'));return Number.isFinite(n)?n:null};
