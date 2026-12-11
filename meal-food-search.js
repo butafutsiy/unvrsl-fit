@@ -15,6 +15,14 @@
   }
   function createClient(fetcher=root.fetch?.bind(root),clock=()=>Date.now()){
     const cache=new Map(),requests=[];
+    // Only the UNVRSL endpoint receives session proof; OFF receives product terms alone.
+    async function proxy(query,page,signal){
+      let context=root;try{if(root.parent&&root.parent!==root&&root.parent.location.origin===root.location.origin)context=root.parent}catch(_){}
+      let token='',initData='';try{token=(await context.cloud?.client?.auth?.getSession())?.data?.session?.access_token||''}catch(_){}try{initData=root.Telegram?.WebApp?.initData||''}catch(_){}
+      if(!token&&!initData)return null;if(signal?.aborted)return null;
+      const ctrl=new AbortController(),abort=()=>ctrl.abort();signal?.addEventListener('abort',abort,{once:true});const timer=setTimeout(abort,16000);
+      try{const response=await fetcher('https://fibvmnkxvhthqopwknfv.supabase.co/functions/v1/unvrsl-food-search',{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',signal:ctrl.signal,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({query,page,...(!token&&initData?{initData}:{})})});if(response.status===429){const e=Error('База ограничила запросы. Повтори через минуту.');e.status=429;throw e;}if(!response.ok)return null;const data=await response.json();return Array.isArray(data.products)?data:null;}catch(e){if(signal?.aborted||e.status===429)throw e;return null;}finally{clearTimeout(timer);signal?.removeEventListener('abort',abort)}
+    }
     async function get(url,kind,signal){
       const saved=cache.get(url);if(saved&&clock()-saved.at<3600000)return saved.data;
       const now=clock();while(requests.length&&now-requests[0].at>=60000)requests.shift();
@@ -30,6 +38,9 @@
       async search(query,page=1,signal){query=String(query||'').trim();if(query.length<2||query.length>100)throw Error('Введи от 2 до 100 символов');if(!Number.isInteger(page)||page<1||page>20)throw Error('Некорректная страница');
         if(/^\d{8,14}$/.test(query)){const food=await this.product(query,signal);return {foods:food?[food]:[],more:false};}
         const term=searchQuery(query),params=new URLSearchParams({search_terms:term,action:'process',json:'1',page_size:'20',page:String(page),fields,lc:'ru',app_name:'UNVRSLFIT',app_version:'729'});
+        const proxied=await proxy(term,page,signal);
+        if(proxied){const foods=proxied.products.map(normalize).filter(Boolean);return {foods:foods.sort((a,b)=>Number(b.localMarket)-Number(a.localMarket)||Number(b.complete)-Number(a.complete)),more:page<20&&Number(proxied.count)>page*20};}
+        if(signal?.aborted)throw Error('Поиск отменён');
         const modern=new URLSearchParams({q:term.replace(/[+!(){}\[\]^"~*?:\\/]/g,' '),page_size:'20',page:String(page),fields,langs:'ru,en'});
         const urls=['https://search.openfoodfacts.org/search?'+modern,'https://world.openfoodfacts.org/cgi/search.pl?'+params];
         let last;
@@ -37,12 +48,12 @@
           const d=await get(url,'search',signal),items=d.hits??d.products;
           if(!Array.isArray(items))throw Error('База вернула неожиданный ответ');
           const foods=items.map(x=>normalize(x._source||x)).filter(Boolean);
-          if(!foods.length&&url.includes('search.openfoodfacts.org')&&page===1)continue;
+          if((!foods.length||!foods.some(f=>f.complete))&&url.includes('search.openfoodfacts.org')&&page===1)continue;
           return {foods:foods.sort((a,b)=>Number(b.localMarket)-Number(a.localMarket)||Number(b.complete)-Number(a.complete)),more:page<20&&(Number(d.count)>page*20||Number(d.page_count)>page&&Array.isArray(d.hits))};
         }catch(e){if(signal?.aborted||e.status===429||/Слишком много/.test(e.message))throw e;last=e;}}
         if(last)throw last;return {foods:[],more:false};
       },
-      async product(code,signal){if(!/^\d{4,24}$/.test(String(code)))throw Error('Проверь штрихкод');const d=await get('https://world.openfoodfacts.org/api/v2/product/'+code+'?'+new URLSearchParams({fields,app_name:'UNVRSLFIT',app_version:'498'}),'product',signal);return d.status===0?null:normalize(d.product);}
+      async product(code,signal){if(!/^\d{4,24}$/.test(String(code)))throw Error('Проверь штрихкод');const proxied=await proxy(String(code),1,signal);if(proxied)return normalize(proxied.products[0]);if(signal?.aborted)throw Error('Поиск отменён');const d=await get('https://world.openfoodfacts.org/api/v2/product/'+code+'?'+new URLSearchParams({fields,app_name:'UNVRSLFIT',app_version:'498'}),'product',signal);return d.status===0?null:normalize(d.product);}
     };
   }
   const api={normalize,createClient,searchQuery};if(typeof module==='object'&&module.exports)module.exports=api;else root.UNVRSLFoodSearch=api;
