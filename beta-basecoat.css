@@ -212,7 +212,7 @@ html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .filterchip,
 html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .program-primary-badge{border-radius:999px!important}
 html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .catalog392-thumb{border-radius:50%!important}
 html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #mealPlannerRoot .mp-metrics{
- grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;
+ grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important;
 }
 html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #mealPlannerRoot .mp-metric,
 html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #mealPlannerRoot .mp-summary{
@@ -326,10 +326,12 @@ html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .program-card-fo
 html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #exercises .catalog392-row{border:0!important;border-radius:23px!important;padding:12px!important}
 html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #exercises .catalog392-thumb{width:62px!important;height:62px!important}
 html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #exercises .catalog392-thumb img{width:62px!important;height:62px!important}
-html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #mealPlannerRoot .mp-metric{border-radius:23px!important;padding:15px!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #mealPlannerRoot .mp-metric{border-radius:15px!important;padding:10px 8px!important}
 html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #mealPlannerRoot .mp-track{height:5px!important;border-radius:99px!important}
-html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #mealPlannerRoot .mp-metric small{font-size:13px!important;font-weight:600!important}
-html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #mealPlannerRoot .mp-metric b{font-size:clamp(26px,8vw,36px)!important;letter-spacing:-.05em}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #mealPlannerRoot .mp-metric small{font-size:clamp(11px,3.2vw,13px)!important;font-weight:600!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #mealPlannerRoot .mp-metric b{font-size:clamp(20px,5.8vw,26px)!important;letter-spacing:-.035em}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #mealPlannerRoot .mp-metric.mp-energy{padding:10px 14px!important}
+html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #mealPlannerRoot .mp-energy b{font-size:clamp(26px,7vw,32px)!important}
 html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #unvrsl-startup-v258 .u-progress i{background:var(--action,var(--accent,#bf5af2))!important;box-shadow:none!important}
 @media(min-width:700px){html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .ub-hero-art{width:210px;right:10px}}
 @media(max-width:360px){html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body #start .exercise{padding-inline:10px!important}html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .ub-hero{padding:18px}html:is([data-ui-beta="basecoat"],[data-ui-studio="v646"]) body .ub-ring-layout{gap:7px}}
