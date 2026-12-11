@@ -269,3 +269,23 @@ jobs:
         env:
           UNVRSL_JSDOM: ${{ runner.temp }}/unvrsl-nutrition/node_modules/jsdom
         run: node "${{ matrix.scenario }}"
+
+  story-export-regressions:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install PNG test dependencies
+        run: npm install --prefix "$RUNNER_TEMP/unvrsl-story" --no-audit --no-fund @napi-rs/canvas@0.1.80
+      - name: Verify real PNGs, themes, layouts and file sharing
+        env:
+          UNVRSL_CANVAS: ${{ runner.temp }}/unvrsl-story/node_modules/@napi-rs/canvas
+          UNVRSL_STORY_PREVIEWS: ${{ runner.temp }}/unvrsl-story-proof
+        run: node tests/runtime-story-layouts.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: story-export-proof
+          path: ${{ runner.temp }}/unvrsl-story-proof

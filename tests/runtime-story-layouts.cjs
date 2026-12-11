@@ -39,6 +39,9 @@ const settle=async()=>{await new Promise(r=>setImmediate(r));for(let i=0;i<100&&
  assert.equal(sent.length,24);assert.ok(artworkDraws.length>=4,'generated artwork is loaded and rendered in PNG exports');assert.ok(drawn.some(t=>t.startsWith('Тяга верхнего блока')));assert.ok(drawn.some(t=>t.toLowerCase().includes('сумма нагрузки')));
  assert.ok(!drawn.includes('НОВЫЙ РЕКОРД'),'a first workout must not invent a record');
  win.shareProgressLayoutV471('record');await settle();const beforeSelection=drawn.length;win.shareProgressExerciseV471('жим штанги лежа на наклонной скамье|');await settle();assert.ok(drawn.slice(beforeSelection).some(t=>t.startsWith('Жим штанги лёжа')));
+ win.shareProgressThemeV741('light');await settle();win.shareProgressModeV264('background');await settle();assert.equal(canvases.at(-1).getContext('2d').getImageData(0,0,1,1).data[0],255);
+ win.shareProgressThemeV741('dark');await settle();assert.equal(canvases.at(-1).getContext('2d').getImageData(0,0,1,1).data[0],17);
+ win.shareProgressThemeV741('auto');await settle();
  const last=canvases.length;win.shareProgressLayoutV471('invalid');assert.equal(canvases.length,last);
  session.ex.push(...Array.from({length:8},(_,i)=>({n:'Дополнительное упражнение '+i,set:[{w:20,r:10,ok:true}]})));
  win.shareProgressLayoutV471('exercises');await settle();assert.ok(drawn.some(t=>t==='Ещё 5 упражнений в журнале'));
@@ -53,9 +56,9 @@ const settle=async()=>{await new Promise(r=>setImmediate(r));for(let i=0;i<100&&
   win.shareProgressComparisonV473(kind);await settle();
   for(const mode of ['transparent','background']){
    win.shareProgressModeV264(mode);await settle();const c=canvases.at(-1),ctx=c.getContext('2d');
-   assert.equal(c.width,1080);assert.equal(c.height,mode==='transparent'?1040:1920);
+   assert.equal(c.width,1080);assert.equal(c.height,mode==='transparent'?850:1920);
    assert.equal(ctx.getImageData(0,0,1,1).data[3],mode==='transparent'?0:255);
-   if(mode==='transparent'){const region=ctx.getImageData(80,430,920,365).data;let visible=0;for(let i=3;i<region.length;i+=4)if(region[i]>16)visible++;assert.ok(visible>3000,kind+' illustration is present');assert.equal(ctx.getImageData(80,425,1,1).data[3],0,'no rectangular backdrop');}
+   if(mode==='transparent'){const region=ctx.getImageData(80,320,920,300).data;let visible=0;for(let i=3;i<region.length;i+=4)if(region[i]>16)visible++;assert.ok(visible>3000,kind+' illustration is present');assert.equal(ctx.getImageData(80,319,1,1).data[3],0,'no rectangular backdrop');}
    if(output)fs.writeFileSync(path.join(output,'comparison-'+kind+'-'+mode+'.png'),c.toBuffer('image/png'));
   }
  }

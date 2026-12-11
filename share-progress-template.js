@@ -225,9 +225,9 @@
   }
   function drawComparisonArtwork(ctx,c,cx,cy,w,h){
     if(c.emptyBar){
-      ctx.save();ctx.translate(cx,cy);ctx.strokeStyle='#f5f5f7';ctx.fillStyle='#f5f5f7';ctx.lineWidth=2;
-      roundRect(ctx,-w*.44,-7,w*.88,14,4,'#aeb4be','#f5f5f7');
-      for(const sign of [-1,1]){roundRect(ctx,sign<0?-w*.47:w*.28,-16,w*.19,32,5,'#c7cbd1','#f5f5f7');roundRect(ctx,sign<0?-w*.29:w*.27,-23,w*.02,46,3,'#e4e6e9','#f5f5f7')}
+      ctx.save();ctx.translate(cx,cy);const light=effectiveTheme()==='light',ink=light?'#18181b':'#f5f5f7';ctx.strokeStyle=ink;ctx.fillStyle=ink;ctx.lineWidth=2;
+      roundRect(ctx,-w*.44,-7,w*.88,14,4,light?'#626268':'#aeb4be',ink);
+      for(const sign of [-1,1]){roundRect(ctx,sign<0?-w*.47:w*.28,-16,w*.19,32,5,light?'#828286':'#c7cbd1',ink);roundRect(ctx,sign<0?-w*.29:w*.27,-23,w*.02,46,3,light?'#414145':'#e4e6e9',ink)}
       ctx.restore();return;
     }
     const image=storyArtwork[c.atlas];if(!image)return;
@@ -238,7 +238,7 @@
   }
   function drawStoryArtwork(ctx,kind,cx,cy,scale=1){
     ctx.save();ctx.translate(cx,cy);ctx.scale(scale,scale);const artInk=effectiveTheme()==='light'?'#18181b':'#f5f5f7';ctx.strokeStyle=artInk;ctx.fillStyle=artInk;ctx.lineWidth=3;ctx.lineJoin='round';ctx.lineCap='round';
-    if(storyArtwork[kind]){const image=storyArtwork[kind],w=kind==='plates'?300:760,h=w*(image.naturalHeight||image.height)/(image.naturalWidth||image.width);themedArtwork(ctx,image,-w/2,-h/2,w,h);ctx.restore();return}
+    if(storyArtwork[kind]){const image=storyArtwork[kind],iw=image.naturalWidth||image.width,ih=image.naturalHeight||image.height,fit=Math.min((kind==='plates'?300:760)/iw,(kind==='plates'?300:260)/ih),w=iw*fit,h=ih*fit;themedArtwork(ctx,image,-w/2,-h/2,w,h);ctx.restore();return}
     const line=p=>{ctx.beginPath();p.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke()};
     const rect=(x,y,w,h,r=5)=>roundRect(ctx,x,y,w,h,r,null,artInk);
     const circle=(x,y,r)=>{ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke()};
@@ -288,7 +288,10 @@
     const exerciseRowsHeight=exerciseLines.reduce((sum,lines)=>sum+(lines.length>1?84:52),0);
     const exerciseHeader=exerciseTitle?128+(exerciseTitle.lines.length-1)*(exerciseTitle.size+8)+118:0;
     const recordNameEnd=recordTitle?166+(recordTitle.lines.length-1)*(recordTitle.size+8):166;
-    const height=style==='poster'?860+posterCount*100+(d.exercises.length>4?48:0):style==='minimal'?600:style==='exercises'?exerciseHeader+48+(count?exerciseRowsHeight:52)+(d.exercises.length>12?42:0)+24:style==='record'?record.hero?recordNameEnd+330:350:style==='tonnage'?1040:1120;
+    const mainTitle=titleLayout(d.title,style==='poster'?50:42,920),mainTitleEnd=132+(mainTitle.lines.length-1)*(mainTitle.size+8);
+    const posterRowsStart=mainTitleEnd+325+(d.best?130:0),posterRowsHeight=posterCount*76;
+    const progressStart=mainTitleEnd+101,progressRowsHeight=d.progress.length*94;
+    const height=style==='poster'?posterRowsStart+posterRowsHeight+(d.exercises.length>4?37:0)+64:style==='minimal'?mainTitleEnd+296:style==='exercises'?exerciseHeader+48+(count?exerciseRowsHeight:52)+(d.exercises.length>12?42:0)+24:style==='record'?record.hero?recordNameEnd+330:350:style==='tonnage'?850:progressStart+progressRowsHeight+114;
     canvas.height=variant==='background'?1920:height;
     const x=canvas.getContext('2d'),line=light?'#18181b35':'#ffffff45',L=80,R=1000;
     if(variant==='background'){
@@ -305,20 +308,19 @@
     const separator=y=>{x.fillStyle=line;x.fillRect(L,y,R-L,1)};
     const title=(value,y=155,size=48,width=920)=>{x.font=`800 ${size}px ${font}`;let all=wrapLines(x,value,width);while(all.length>2&&size>32){size-=2;x.font=`800 ${size}px ${font}`;all=wrapLines(x,value,width)}const lines=all.slice(0,2);lines.forEach((line,i)=>text(line+(i===1&&all.length>2?'…':''),L,y+i*(size+8),size,ink,800,'left',width));return y+lines.length*(size+8)};
     const stats=y=>{const values=[[d.time,'ВРЕМЯ'],[String(d.sets),'ПОДХОДОВ'],[String(d.exercises.length),'УПРАЖНЕНИЙ']];values.forEach(([v,k],i)=>{const a=L+i*316;if(i){x.fillStyle=line;x.fillRect(a-26,y-40,1,82)}text(v,a,y,46,ink,800,'left',265);text(k,a,y+37,19,muted,600,'left',265)})};
-    const hero=(y,size=134)=>{text(plain(d.tonnage),L,y,size,accent,800,'left',750);text('кг',R,y-4,40,accent,700,'right',120);text('ОБЪЁМ ТРЕНИРОВКИ',L,y+43,21,muted,600)};
+    const hero=(y,size=112,withArt=false)=>{text(plain(d.tonnage),L,y,size,accent,800,'left',withArt?660:850);text('ОБЪЁМ ТРЕНИРОВКИ · КГ',L,y+36,21,muted,600);if(withArt)drawStoryArtwork(x,'plates',890,y-38,.55)};
+    const mainHeading=()=>mainTitle.lines.forEach((v,i)=>text(v,L,132+i*(mainTitle.size+8),mainTitle.size,ink,800,'left',920));
     const date=String(s?.date||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);
     if(typeof W.Path2D==='function'&&typeof x.scale==='function'){x.save();x.fillStyle=ink;x.translate(L,24);x.scale(.46,.46);x.fill(new W.Path2D(logoPath),'evenodd');x.restore()}else{text('UNVRSL FIT',L,72,36,ink,800)};text(date?`${date[3]}.${date[2]}.${date[1]}`:d.date,R,72,21,muted,500,'right',430);
     if(style==='minimal'){
-      title(d.title,155,42);separator(258);hero(402,124);stats(515);
+      mainHeading();separator(mainTitleEnd+24);hero(mainTitleEnd+148,108,graphic);stats(mainTitleEnd+230);
     }else if(style==='poster'){
-      title(d.title,149,50,graphic?670:920);
-      if(graphic)drawStoryArtwork(x,'plates',902,150,.36);
-      separator(257);hero(400,132);stats(535);separator(608);
-      if(d.best){text('ЛУЧШИЙ ПОДХОД',L,653,20,muted,700);text(d.best.name,L,702,32,ink,700,'left',625);text(`${plain(d.best.w)} × ${plain(d.best.reps)}`,R,702,36,ink,800,'right',245);text(`RPE ${d.best.rpe==null?'–':fmt(d.best.rpe)}  ·  RIR ${d.best.rir==null?'–':fmt(d.best.rir)}`,L,742,22,muted)}
-      text('УПРАЖНЕНИЯ',L,798,20,muted,700);
-      d.exercises.slice(0,4).forEach((row,i)=>{const y=847+i*100;separator(y-30);text(row.name,L,y,30,ink,600,'left',655);text(row.best?`${plain(row.best.w)} × ${plain(row.best.reps)}`:'–',R,y,31,ink,700,'right',245);text(`${row.sets.length} подходов`,L,y+35,22,muted,500)});
-      if(d.exercises.length>4)text(`Ещё ${d.exercises.length-4} упражнений в журнале`,L, height-65,23,muted);
-      text('SHOW UP. GET STRONGER.',L,height-23,18,muted,600);
+      mainHeading();separator(mainTitleEnd+24);hero(mainTitleEnd+148,110,graphic);stats(mainTitleEnd+239);separator(mainTitleEnd+294);
+      if(d.best){const y=mainTitleEnd+324;text('ЛУЧШИЙ ПОДХОД',L,y,20,muted,700);text(d.best.name,L,y+41,32,ink,700,'left',625);text(`${plain(d.best.w)} × ${plain(d.best.reps)}`,R,y+41,36,ink,800,'right',245);text(`RPE ${d.best.rpe==null?'–':fmt(d.best.rpe)}  ·  RIR ${d.best.rir==null?'–':fmt(d.best.rir)}`,L,y+77,22,muted)}
+      if(posterCount)text('УПРАЖНЕНИЯ',L,posterRowsStart-8,20,muted,700);
+      d.exercises.slice(0,4).forEach((row,i)=>{const y=posterRowsStart+34+i*76;text(row.name,L,y,30,ink,600,'left',655);text(row.best?`${plain(row.best.w)} × ${plain(row.best.reps)}`:'–',R,y,31,ink,700,'right',245);text(`${row.sets.length} подходов`,L,y+29,20,muted,500);separator(y+45)});
+      if(d.exercises.length>4)text(`Ещё ${d.exercises.length-4} упражнений в журнале`,L,height-48,23,muted);
+      text('SHOW UP. GET STRONGER.',L,height-16,18,muted,600);
     }else if(style==='exercises'){
       exerciseTitle.lines.forEach((v,i)=>text(v,L,128+i*(exerciseTitle.size+8),exerciseTitle.size,ink,800,'left',920));
       const titleEnd=exerciseHeader-118;
@@ -326,7 +328,7 @@
       text('УПРАЖНЕНИЯ',L,exerciseHeader-13,20,muted,600);text('ЛУЧШИЙ ПОДХОД',R,exerciseHeader-13,20,muted,600,'right',270);
       let y=exerciseHeader+35;
       if(!count){text('Нет выполненных силовых подходов',L,y,30,muted);y+=52}
-      d.exercises.slice(0,12).forEach((row,i)=>{const lines=exerciseLines[i];text(`${row.sets.length} ×`,L,y,29,accent,800,'left',85);lines.forEach((v,j)=>text(v,L+100,y+j*32,30,ink,600,'left',530));text(row.best?`${plain(row.best.w)} × ${plain(row.best.reps)}`:'–',R,y,31,ink,800,'right',245);const step=lines.length>1?84:52;separator(y+step-15);y+=step});
+      d.exercises.slice(0,12).forEach((row,i)=>{const lines=exerciseLines[i];text(`${row.sets.length} ×`,L,y,29,accent,800,'left',85);lines.forEach((v,j)=>text(v,L+100,y+j*32,30,ink,600,'left',530));text(row.best?`${plain(row.best.w)} × ${plain(row.best.reps)}`:'–',R,y,31,ink,800,'right',245);const step=lines.length>1?84:52;if(graphic){const max=Math.max(1,...d.exercises.slice(0,12).map(e=>e.sets.length));x.fillStyle=line;x.fillRect(L,y+9,60,3);x.fillStyle=ink;x.fillRect(L,y+9,60*row.sets.length/max,3)}separator(y+step-15);y+=step});
       if(d.exercises.length>12)text(`Ещё ${d.exercises.length-12} упражнений в журнале`,L,y+5,25,muted);
     }else if(style==='record'){
       const r=record,h=r.hero;
@@ -344,15 +346,14 @@
         separator(height-66);text(`${d.time}  ·  ${d.sets} рабочих подходов`,L,height-25,27,muted,600);
       }
     }else if(style==='tonnage'){
-      text('СЕГОДНЯ ПОДНЯТО',L,174,25,muted,700);hero(355,148);
-      const comparison=volumeComparison(d.tonnage);drawComparisonArtwork(x,comparison,540,610,850,340);
-      separator(803);text('ПРИМЕРНО СТОЛЬКО ВЕСИТ',L,852,21,muted,600);text(comparisonCaption(d.tonnage,comparison),L,914,52,ink,700);
-      text(comparison.detail||`Масса для сравнения ≈ ${plain(comparison.mass)} кг`,L,959,23,muted,400,'left',920);text('Сумма нагрузки всех повторений · массы объектов приблизительные',L,1008,20,muted);
+      text('СЕГОДНЯ ПОДНЯТО',L,125,23,muted,700);hero(259,118);
+      const comparison=volumeComparison(d.tonnage);drawComparisonArtwork(x,comparison,540,470,800,285);
+      separator(628);text('ПРИМЕРНО СТОЛЬКО ВЕСИТ',L,663,21,muted,600);text(comparisonCaption(d.tonnage,comparison),L,721,48,ink,700);
+      text(comparison.detail||`Масса для сравнения ≈ ${plain(comparison.mass)} кг`,L,766,23,muted,400,'left',920);text('Сумма нагрузки всех повторений · массы объектов приблизительные',L,813,20,muted);
     }else{
-      title(d.title);separator(270);text('ДИНАМИКА ТРЕНИРОВКИ',L,326,22,accent,700);
-      d.progress.forEach((item,i)=>{const y=424+i*169;text(item.title,L,y,48,accent,800);text(item.sub,L,y+49,26,muted,500);separator(y+92)});
-      if(graphic)drawStoryArtwork(x,'trend',540,940,.43);
-      else stats(1000);
+      mainHeading();separator(mainTitleEnd+24);text('ДИНАМИКА ТРЕНИРОВКИ',L,mainTitleEnd+65,22,muted,700);
+      d.progress.forEach((item,i)=>{const y=progressStart+28+i*94,offset=graphic?65:0;if(graphic){text(item.icon,L,y,39,ink,700,'left',50)}text(item.title,L+offset,y,39,accent,800,'left',920-offset);text(item.sub,L+offset,y+34,24,muted,500,'left',920-offset);separator(y+48)});
+      stats(progressStart+progressRowsHeight+41);
     }
     return canvas;
   }
@@ -392,7 +393,7 @@ html body #modal #sheet .sp741 .sp264-actions .primary{background:var(--text)!im
   let active=null,mode='transparent',layout='poster',design='basic',exportTheme='auto',recordKey='',comparisonKey='',prepared=null,prepareToken=0,previewUrl=null;
   const status=t=>{const e=D.getElementById('sp264Status');if(e)e.textContent=t||''};
   const busy=v=>{for(const id of ['sp264Save','sp264Share']){const b=D.getElementById(id);if(b)b.disabled=!!v}};
-  async function prepareExport(){if(!active)return null;const token=++prepareToken;prepared=null;busy(true);status('Готовим PNG…');try{if(layout==='tonnage'){const c=volumeComparison(tonnage(active));await loadStoryArtwork(c.atlas);if(!storyArtwork[c.atlas]&&typeof Image!=='undefined')throw new Error('Иллюстрация не загрузилась');if(token!==prepareToken)return null;measureComparisonArtwork(c)};if(design==='graphic')await loadStoryArtwork('plates');if(token!==prepareToken)return null;const canvas=buildStoryCanvas(active,mode),blob=await canvasBlob(canvas);if(token!==prepareToken)return null;if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=URL.createObjectURL(blob);const img=D.getElementById('sp264Preview');if(img){img.src=previewUrl;img.hidden=false;img.previousElementSibling?.remove()}prepared={blob,file:new File([blob],`unvrsl-fit-${String(active.date||new Date().toISOString().slice(0,10))}-${layout}-${mode}-${design}-${comparisonKey||'auto'}.png`,{type:'image/png'}),mode,layout,design,recordKey,comparisonKey,id:String(active.id||''),accent:accentColor(),theme:effectiveTheme()};status(`PNG готов · ${canvas.width} × ${canvas.height}`);return prepared}catch(e){console.error('share v264: '+(e?.stack||e));status('Не удалось подготовить изображение');return null}finally{if(token===prepareToken)busy(false)}}
+  async function prepareExport(){if(!active)return null;const token=++prepareToken;prepared=null;busy(true);status('Готовим PNG…');try{if(layout==='tonnage'){const c=volumeComparison(tonnage(active));await loadStoryArtwork(c.atlas);if(!storyArtwork[c.atlas]&&typeof Image!=='undefined')throw new Error('Иллюстрация не загрузилась');if(token!==prepareToken)return null;measureComparisonArtwork(c)};if(design==='graphic'&&['poster','minimal','record'].includes(layout))await loadStoryArtwork('plates');if(token!==prepareToken)return null;const canvas=buildStoryCanvas(active,mode),blob=await canvasBlob(canvas);if(token!==prepareToken)return null;if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=URL.createObjectURL(blob);const img=D.getElementById('sp264Preview');if(img){img.src=previewUrl;img.hidden=false;img.previousElementSibling?.remove()}prepared={blob,file:new File([blob],`unvrsl-fit-${String(active.date||new Date().toISOString().slice(0,10))}-${layout}-${mode}-${design}-${comparisonKey||'auto'}.png`,{type:'image/png'}),mode,layout,design,recordKey,comparisonKey,id:String(active.id||''),accent:accentColor(),theme:effectiveTheme()};status(`PNG готов · ${canvas.width} × ${canvas.height}`);return prepared}catch(e){console.error('share v264: '+(e?.stack||e));status('Не удалось подготовить изображение');return null}finally{if(token===prepareToken)busy(false)}}
   const ready=()=>prepared&&prepared.mode===mode&&prepared.layout===layout&&prepared.design===design&&prepared.comparisonKey===comparisonKey&&prepared.recordKey===recordKey&&prepared.id===String(active?.id||'')&&prepared.accent===accentColor()&&prepared.theme===effectiveTheme()?prepared:null;
   function download(blob){const u=URL.createObjectURL(blob),a=D.createElement('a');a.href=u;a.download=`unvrsl-fit-${String(active?.date||new Date().toISOString().slice(0,10))}.png`;a.rel='noopener';D.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
   function nativeShare(file){if(!navigator.share)return null;try{if(navigator.canShare&&!navigator.canShare({files:[file]}))return null;return navigator.share({files:[file]})}catch(_){return null}}
