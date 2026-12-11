@@ -1,0 +1,1 @@
+v739: reuses exact SVG path from app header in recap and PNG export; monochrome light/dark palette follows effective app theme; full-width weekly recap button follows the entire streak/level card, including level details. Removed duplicate teaser from home stats. Sheet title uses shared modal header. No changes to history, XP or Telegram delivery.

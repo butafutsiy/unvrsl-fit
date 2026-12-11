@@ -224,7 +224,7 @@
   function insertHost(root){
     let host=root.querySelector(':scope > .home-stats-v254');
     if(!host){host=document.createElement('div');host.className='home-stats-v254';}
-    const html=(window.UNVRSLWeeklyRecap?.teaser()||'')+heatmapHtml()+weightHtml();
+    const html=heatmapHtml()+weightHtml();
     if(host.__homeStatsHtml!==html){host.innerHTML=html;host.__homeStatsHtml=html}
     const cards=[...root.children].filter(x=>x!==host&&x.classList?.contains('card'));
     const clientMode=isClientMode();
