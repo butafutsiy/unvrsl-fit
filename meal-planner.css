@@ -277,3 +277,23 @@
 /* Public dialogs inherit the active document palette, including live theme changes. */
 html[data-theme="light"] .mp-public-modal{background:rgb(0 0 0 / .35)}
 .mp-public-dialog{color:var(--text);border:1px solid var(--line);border-bottom:0}
+
+/* Unified diary and food search, v729. */
+#mealPlannerRoot .mp-main-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;margin:0 0 12px;border:1px solid var(--line);border-radius:14px;background:var(--panel2)}
+#mealPlannerRoot .mp-main-tabs button{min-width:0;width:100%;min-height:44px;padding:7px 3px;border:0;border-radius:10px;font-size:clamp(10px,3vw,13px);white-space:nowrap;color:var(--muted);background:transparent}
+#mealPlannerRoot .mp-unified-search{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;align-items:end;margin:10px 0}
+#mealPlannerRoot .mp-unified-search .mp-product-search{min-width:0;margin:0}
+#mealPlannerRoot .mp-unified-search .btn{min-height:48px;padding-inline:15px}
+#mealPlannerRoot .mp-meal-picker{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:12px 0}
+#mealPlannerRoot .mp-meal-picker>span{grid-column:1/-1;color:var(--muted);font-size:12px}
+#mealPlannerRoot .mp-meal-picker button{min-width:0;min-height:44px;padding:5px 2px;font-size:11px}
+#mealPlannerRoot .mp-meal-picker button[aria-pressed=true]{background:var(--action)!important;color:var(--action-text)!important;border-color:var(--action)!important}
+#mealPlannerRoot .mp-product-filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px 0 6px}
+#mealPlannerRoot .mp-product-filters .btn{flex:none;white-space:nowrap}
+#mealPlannerRoot .mp-product-row{min-width:0;margin:5px 0}
+#mealPlannerRoot .mp-product-card{width:100%;border-radius:13px;gap:3px;padding:10px 12px}
+#mealPlannerRoot .mp-product-card b{line-height:1.3}
+#mealPlannerRoot .mp-diary-add-row{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding-top:5px}
+#mealPlannerRoot .mp-diary-add-row .mp-diary-add{text-align:center;border:1px solid var(--line);background:var(--panel2);border-radius:10px;color:var(--text);min-height:44px}
+#mealPlannerRoot .mp-diary-meal-body{padding-bottom:10px}
+#mp-online-results:not(:empty){border:1px solid var(--line);padding:10px;border-radius:14px;background:var(--panel2)}
