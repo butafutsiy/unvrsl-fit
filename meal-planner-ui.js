@@ -122,11 +122,6 @@
     const foods=E.catalog.foods,entries=Object.entries(foods).filter(([id])=>!id.startsWith('ut-')&&!aliasTargets.has(id));
     if(baseFoodRef!==foods||baseFoodSize!==entries.length||!baseFoodRows){baseFoodRef=foods;baseFoodSize=entries.length;baseFoodRows=entries.map(([id,f])=>({key:'base:'+id,id,name:f.name,raw:f,source:f.nutritionQuality==='label'?'Маркировка':f.nutritionQuality==='legacy-estimate'?'Оценка':'Справочник',sourceInfo:f.sourceInfo,aliases:E.foodText(id)}));}
     const rows=baseFoodRows.slice();
-    const labels=[
-      {id:'label-exponenta-highpro-mango-coconut',name:'Exponenta (Экспонента) High-Pro манго-кокос, 250 г',raw:{k:60,p:12,f:0,c:2.5,category:'dairy',nutritionQuality:'label'},lastGrams:250,aliases:'экспонента exponenta хай про манго кокос протеиновый напиток',sourceInfo:{provider:'Добрянка / Exponenta Delivery',url:'https://dobryanka-rus.ru/goods/napitok-k-m-eksponenta-hay-pro-mango-kokos-obezzh-b-laktozy-250g--302112'}},
-      {id:'label-snickers-original-505',name:'Snickers (Сникерс) оригинальный, 50,5 г',raw:{k:500,p:7.8,f:26,c:58,nutritionQuality:'label'},lastGrams:50.5,aliases:'сникерс snickers шоколадный батончик арахис карамель нуга',sourceInfo:{provider:'Лента · данные маркировки',url:'https://lenta.com/product/batonchik-shokoladnyjj-s-zhar-arahisom-karamelyu-i-nugojj-pokr-mol-shok-rossiya-505g-268466/'}}
-    ];
-    rows.unshift(...labels.map(x=>({...x,key:'base:'+x.id,unit:'g',source:'Маркировка',complete:true})));
     for(const f of db().savedFoods||[])rows.unshift({key:'own:'+f.id,id:'own-'+f.id,name:f.name,raw:f.raw,source:'Мой продукт',savedId:f.id,lastGrams:f.lastGrams,unit:f.unit,sourceInfo:f.sourceInfo});
     const history=Object.keys(db().days).sort().flatMap(date=>db().days[date].extra||[]).filter(e=>e.raw).reverse();
     const counts=new Map(),latest=new Map(),keys=new Set(rows.map(f=>f.key));
