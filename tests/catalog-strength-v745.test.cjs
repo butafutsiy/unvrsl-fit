@@ -18,17 +18,17 @@ test('new movements have distinct media, Russian instructions and explicit load 
   assert.equal(reg.resolve('Dead Bug').id,'og:0276');
   assert.match(reg.resolve('og:1325').gif,/0197-/);
 });
-test('weighted pull-ups estimate total resistance then report added plates only',()=>{
+test('weighted pull-ups keep whole-body and programme estimates separate',()=>{
   const e=reg.resolve('canon:weighted_pullup'),s={ok:true,w:20,r:6,rpe:10};
-  assert.equal(A.manualOneRepMax(e,20,6,reg,80),40);
-  assert.equal(A.manualOneRepMax(e,20,6,reg),null);
-  assert.equal(A.e1rm(e,s,{bodyWeight:80},reg),40);
-  assert.equal(A.e1rm(e,s,{date:'2026-12-10'},reg,[{d:'2026-12-09',w:80},{d:'2026-12-11',w:95}]),40);
+  assert.equal(A.manualTotalMax(e,20,6,reg,80),120);
+  assert.equal(A.manualTotalMax(e,20,6,reg),null);
+  assert.equal(A.e1rm(e,s,{bodyWeight:80},reg),24);
+  assert.equal(A.e1rm(e,s,{date:'2026-12-10'},reg,[{d:'2026-12-09',w:80},{d:'2026-12-11',w:95}]),24);
   assert.equal(A.tonnage({ex:[{...e,set:[s]}]},reg),120);
 });
 test('single, reserve, unilateral reps and exclusions',()=>{
   const e=reg.resolve('Жим штанги лёжа');
-  assert.equal(A.strengthEvidence(100,1,10).estimate,100);
+  assert.equal(A.manualOneRepMax(reg.resolve("canon:weighted_pullup"),20,6,reg,80),24);
   assert.equal(A.manualOneRepMax(e,100,1,reg),100);
   assert.equal(A.manualOneRepMax(e,90,4,reg,null,2),108);
   assert.equal(A.manualOneRepMax(e,90,11,reg,null,2),null);

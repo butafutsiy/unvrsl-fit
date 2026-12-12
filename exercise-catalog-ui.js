@@ -252,9 +252,9 @@
     if (e.resultRule?.e1rm === false || ["time", "distance", "repetitions_only", "bodyweight_only"].includes(type))
       return `<section class="catalog394-estimate"><h3>Результаты</h3><p class="muted small">Для этого упражнения 1ПМ не рассчитывается. Лучший результат смотри в истории ниже.</p></section>`;
     const body = type === "bodyweight_added" || type === "bodyweight_assisted";
-    const suffix=type==="bodyweight_added"?" дополнительно":type==="per_dumbbell"?" на гантель":type==="per_side"?" суммарно":type==="machine_stack"?" на этом тренажёре":"";
+    const suffix=type==="bodyweight_added"?" на поясе":type==="per_dumbbell"?" на гантель":type==="per_side"?" суммарно":type==="machine_stack"?" на этом тренажёре":"";
     const units = type === "per_dumbbell" ? "на одну гантель" : type === "per_side" ? "на одну сторону" : body ? "дополнительный вес" : "рабочий вес";
-    return `<section class="catalog394-estimate"><h3>Разовый максимум</h3><div class="catalog394-max"><span>По истории</span><b>${strength.estimate!=null ? `${strength.estimate.toFixed(1)} кг${suffix}` : "Пока нет данных"}</b></div><p class="muted small">${strength.estimate!=null?`Уверенность – ${esc(strength.confidence)} · тренировок в расчёте – ${strength.currentSessionCount}. Это оценка по рабочим подходам.`:"Запиши рабочий подход и укажи усилие (RPE) или запас повторений (RIR)."}${strength.confirmed?` Выполнено на один повтор – ${strength.confirmed.toFixed(1)} кг${suffix}.`:""}</p><details class="manual745"><summary>Рассчитать вручную</summary><div class="catalog394-fields"><label>Вес, кг <small>${esc(units)}</small><input id="manualMaxWeight" inputmode="decimal" type="text" placeholder="Например, 60" value="${body ? "0" : ""}" oninput="calculateExerciseMaximum('${encodeURIComponent(e.id)}')"></label><label>Повторения <small>1–12${A.legReps(e)?" на ногу":""}</small><input id="manualMaxReps" inputmode="numeric" type="text" placeholder="Например, 8" oninput="calculateExerciseMaximum('${encodeURIComponent(e.id)}')"></label></div>${body ? `<label class="catalog394-body">Масса тела, кг <small>для расчёта эффективной нагрузки</small><input id="manualMaxBody" inputmode="decimal" type="text" placeholder="Укажи фактическую массу" oninput="calculateExerciseMaximum('${encodeURIComponent(e.id)}')"></label>` : ""}<label class="reserve745">Повторений в запасе<select id="manualReserve" onchange="calculateExerciseMaximum('${encodeURIComponent(e.id)}')"><option value="0">0 · до отказа</option><option>1</option><option>2</option><option>3</option></select></label><p class="muted small">Формула Эпли с учётом запаса. До 12 повторений вместе с запасом. Свыше 10 оценка менее точна.</p><p id="manualMaxResult" class="catalog394-result" aria-live="polite">Введи вес и количество повторений</p><p class="muted small">${profile.available?.length?`Доступные веса: ${esc(profile.available.join(" / "))} кг.`:`Шаг оборудования ${esc(profile.step)} кг.`} Ручной расчёт не меняет историю и автовес.</p></details></section>`;
+    return `<section class="catalog394-estimate"><h3>Разовый максимум</h3><div class="catalog394-max"><span>По истории</span><b>${strength.estimate!=null ? `${strength.estimate.toFixed(1)} кг${suffix}` : "Пока нет данных"}</b></div><p class="muted small">${strength.estimate!=null?`Уверенность – ${esc(strength.confidence)} · тренировок в расчёте – ${strength.currentSessionCount}. Это оценка по рабочим подходам.`:"Запиши рабочий подход и укажи усилие (RPE) или запас повторений (RIR)."}${strength.confirmed?` Выполнено на один повтор – ${strength.confirmed.toFixed(1)} кг${suffix}.`:""}</p><details class="manual745"><summary>Рассчитать вручную</summary><div class="catalog394-fields"><label>Вес, кг <small>${esc(units)}</small><input id="manualMaxWeight" inputmode="decimal" type="text" placeholder="Например, 60" value="${body ? "0" : ""}" oninput="calculateExerciseMaximum('${encodeURIComponent(e.id)}')"></label><label>Повторения <small>1–12${A.legReps(e)?" на ногу":""}</small><input id="manualMaxReps" inputmode="numeric" type="text" placeholder="Например, 8" oninput="calculateExerciseMaximum('${encodeURIComponent(e.id)}')"></label></div>${body ? `<label class="catalog394-body">Масса тела, кг <small>необязательно · для оценки общей нагрузки</small><input id="manualMaxBody" inputmode="decimal" type="text" placeholder="Укажи фактическую массу" oninput="calculateExerciseMaximum('${encodeURIComponent(e.id)}')"></label>` : ""}<label class="reserve745">Повторений в запасе<select id="manualReserve" onchange="calculateExerciseMaximum('${encodeURIComponent(e.id)}')"><option value="0">0 · до отказа</option><option>1</option><option>2</option><option>3</option></select></label><p class="muted small">Формула Эпли с учётом запаса. До 12 повторений вместе с запасом. Свыше 10 оценка менее точна.</p><p id="manualMaxResult" class="catalog394-result" aria-live="polite">Введи вес и количество повторений</p><p class="muted small">${profile.available?.length?`Доступные веса: ${esc(profile.available.join(" / "))} кг.`:`Шаг оборудования ${esc(profile.step)} кг.`} Ручной расчёт не меняет историю и автовес.</p></details></section>`;
   }
   W.calculateExerciseMaximum = (token) => {
     const e = workoutRegistry.resolve(decodeURIComponent(token));
@@ -265,8 +265,8 @@
     const body = D.getElementById("manualMaxBody")?.value.trim().replace(",", ".");
     if (weight === "" || reps === "") { output.textContent = "Введи вес и количество повторений"; return; }
     const type = A.loadType(e, workoutRegistry);
-    if (["bodyweight_added", "bodyweight_assisted"].includes(type) && !(Number(body) > 0)) {
-      output.textContent = "Для оценки 1ПМ укажи массу тела";
+    if (body && (!/^\d+(?:\.\d+)?$/.test(body)||!(Number(body)>0))) {
+      output.textContent = "Проверь массу тела";
       return;
     }
     const reserve=Number(D.getElementById("manualReserve")?.value||0);
@@ -274,7 +274,16 @@
       output.textContent="Проверь вес и повторы. Вместе с запасом – до 12.";return;
     }
     const result = A.manualOneRepMax(e, weight, reps, workoutRegistry, body || null,reserve);
-    output.textContent = result == null ? "Проверь вес и повторения (от 1 до 12)" : `Расчётный 1ПМ: ${result.toFixed(1)} кг${type === "per_dumbbell" ? " на гантель" : type === "per_side" ? " общей нагрузки" : type==="bodyweight_added"?` дополнительно · всего ${(Number(body)+result).toFixed(1)} кг` : ""}`;
+    if(type==="bodyweight_added"){
+      const total=A.manualTotalMax(e,weight,reps,workoutRegistry,body,reserve);
+      const kg=v=>v.toLocaleString("ru-RU",{maximumFractionDigits:1});
+      output.textContent=[
+        result>0?`Для программы · +${kg(result)} кг по весу на поясе.`:"",
+        total>0?`С учётом тела · ${kg(total)} кг всего, из них +${kg(total-Number(body))} кг на поясе.`:""
+      ].filter(Boolean).join(" ")||"Укажи массу тела или дополнительный вес и повторы.";
+      return;
+    }
+    output.textContent = result == null ? "Проверь вес и повторения (от 1 до 12)" : `Расчётный 1ПМ: ${result.toLocaleString("ru-RU",{maximumFractionDigits:1})} кг${type === "per_dumbbell" ? " на гантель" : type === "per_side" ? " общей нагрузки" : ""}`;
   };
   W.renderExerciseDetail = renderExerciseDetail = function (input) {
     const e = workoutRegistry.resolve(input) || input,

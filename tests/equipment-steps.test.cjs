@@ -4,7 +4,7 @@ const A=require('../workout-domain');
 const c={window:{}};vm.runInNewContext(fs.readFileSync(require.resolve('../exercise-catalog.js'),'utf8'),c);
 const rows=c.window.UNVRSL_EXERCISES,reg=A.registry(rows),noWeight=t=>['bodyweight_only','time','distance','repetitions_only'].includes(t);
 test('audit every catalog entry: defaults match load and implement; fractional equipment overrides win',()=>{
- assert.equal(rows.length,200);
+ assert.equal(rows.length,248);
  for(const e of rows){
   const expected=noWeight(e.loadType)?0:e.loadType==='bodyweight_added'?2.5:e.loadType==='bodyweight_assisted'?5:e.eq==='dumbbell'?2:e.eq==='kettlebell'?4:['cable','leverage machine','sled machine'].includes(e.eq)?5:2.5;
   assert.equal(A.profile(e,reg).step,expected,e.n);

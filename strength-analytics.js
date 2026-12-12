@@ -24,12 +24,12 @@
 
   // Display estimates use the entered load, independently of prescription estimates.
   function estimate(w,r,type,effort=null){
-    if(['bodyweight_only','bodyweight_assisted','time','distance','repetitions_only'].includes(type)||!Number.isFinite(w)||w<0||!Number.isInteger(r)||r<1||r>12)return null;
+    if(['bodyweight_only','bodyweight_assisted','time','distance','repetitions_only'].includes(type)||!Number.isFinite(w)||w<0||!Number.isInteger(r)||r<1)return null;
     // Graph history retains recovery sets. If actual effort is available,
     // display the same RPE-aware estimate as the strength model, even for
     // deloads; without effort keep legacy Epley chart behaviour.
     const e=Number(effort);
-    const value=r===1&&e===10?w:w*(Number.isFinite(e)&&e>=4&&e<=10?1+(r+10-e)/30:r===1?1:1+r/30);
+    const value=w*(Number.isFinite(e)&&e>=4&&e<=10?1+(r+10-e)/30:r===1?1:1+r/30);
     return Number.isFinite(value)?Math.round(value*10)/10:null;
   }
   const average=values=>values.length?values.reduce((sum,v)=>sum+v,0)/values.length:null;
@@ -54,15 +54,17 @@
           const row=rows.get(key)||{key,familyKey,base:resolved.n||e.n,group:g,type,equipment,equipmentName:s.equipmentSnapshot?.name||(e.equipmentProfile?.id===equipment?e.equipmentProfile.name:'')||equipmentProfiles[equipment]?.name||(equipment?'Оборудование '+equipment:'Оборудование не указано'),points:[],sets:0};
           let p=row.points.at(-1);if(p?.id!==sid){p={id:sid,date,started:session.started,e1:null,maxWeight:0,maxReps:0,sets:0,entries:[],estimateSet:null,deload:!!D.isRecoveryForAutoweight?.(session)||session.deload===true||session.isDeload===true||((!session.programId||session.programId==='__builtin_cycle__')&&['A1','A2','B','C','D'].includes(session.c)&&[4,6].includes(Number(session.w)))};row.points.push(p)}
           const w=D.number(s.w)??0,r=D.number(s.actualReps??s.r),method=D.method(e,s),role=D.setRole(e,s);
-          const effort=D.effortRpe(s),rir=D.number(s.actualRir??s.rir),e1=D.e1rm(recorded,s,session,reg,weights||[]);
+          const effort=D.effortRpe(s),rir=D.number(s.actualRir??s.rir),reps=D.performedReps(recorded,s);
+          const invalid=resolved.resultRule?.e1rm===false||s.fullROM===false||s.techniqueFailed||s.techniqueDangerous||s.pain||s.painReported||s.incomplete||s.partial||s.failedAttempt||s.effortUncertain||s.effortCensored||
+            (effort!=null&&rir!=null&&Math.abs(effort+rir-10)>.5);
+          const e1=invalid?null:estimate(w,reps,type,effort);
           // Shared strength evidence is for the summary only. Chart values
           // remain independent and retain all completed recovery sets.
           const unsafe=!!(s.techniqueFailed||s.techniqueDangerous||s.pain||s.painReported||s.incomplete||s.partial||s.failedAttempt);
-          const resistance=type==='per_dumbbell'?w:D.effectiveLoad(recorded,s,session,reg,weights||[]);
-          const eligible=e1>0&&!unsafe&&!p.deload&&!D.warmup(s)&&!['bodyweight_only','bodyweight_assisted'].includes(type)&&resistance>0&&
-            typeof D.strengthEvidence==='function'?D.strengthEvidence(resistance,D.performedReps(recorded,s),effort,rir):null;
-          const entry={w,r,confirmedSingle:D.performedReps(recorded,s)===1&&effort>=7?(type==="per_side"?resistance:w):null,method,role,rpe:effort,rir,e1,
-            strengthEvidence:eligible?.confidenceWeight>0?{...eligible,estimate:e1}:null};p.entries.push(entry);p.sets++;row.sets++;
+          const eligible=!invalid&&!unsafe&&!p.deload&&!D.warmup(s)&&!['bodyweight_only','bodyweight_assisted'].includes(type)&&w>0&&
+            typeof D.strengthEvidence==='function'?D.strengthEvidence(w,reps,effort,rir):null;
+          const entry={w,r,method,role,rpe:effort,rir,e1,
+            strengthEvidence:eligible?.confidenceWeight>0?eligible:null};p.entries.push(entry);p.sets++;row.sets++;
           if(w>p.maxWeight||(w===p.maxWeight&&r>p.maxReps)){p.maxWeight=w;p.maxReps=r}
           if(e1!=null&&(p.e1==null||e1>p.e1)){p.e1=e1;p.estimateSet=entry}
           rows.set(key,row);
@@ -77,7 +79,7 @@
       const evidence=row.points.flatMap(p=>p.entries.filter(e=>e.strengthEvidence).map(e=>({
         sessionId:p.id,date:p.date,estimate:e.strengthEvidence.estimate,
         confidenceWeight:e.strengthEvidence.confidenceWeight,tier:e.strengthEvidence.tier,
-        confirmedSingle:e.confirmedSingle
+        confirmedSingle:e.r===1&&e.rpe>=7?e.w:null
       })));
       const rolling=D.currentStrengthEstimate?.(evidence,{nowMs:new Date(now).getTime()})??null;
       // A 30-day strength comparison uses a baseline known at the time,

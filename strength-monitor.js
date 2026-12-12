@@ -46,8 +46,7 @@
          set.test=explicitTest&&r===1&&effortValid&&effort===10;
          // Added-load exercises: external-load PRs are valid, but no whole-body strength claim without body mass.
          const estimateWeight=type==='per_side'?D.effectiveLoad(ex,s,session,reg,[]):w;
-         const resistance=type==='bodyweight_added'?D.effectiveLoad(ex,s,session,reg,[]):estimateWeight;
-         const evidence=effortValid&&resistance>0?D.strengthEvidence(resistance,D.performedReps(ex,s),rpe,rir):null;
+         const evidence=type!=='bodyweight_added'&&effortValid&&estimateWeight>0?D.strengthEvidence(estimateWeight,r,rpe,rir):null;
          const estimated=evidence?.tier!=='auxiliary'&&evidence?.confidenceWeight>=.3?D.e1rm(ex,s,session,reg,[]):null;
          if(estimated>0&&!s.effortUncertain&&!s.effortCensored){set.e1=estimated;set.evidence={sessionId:session.id,date:session.date,estimate:estimated,confidenceWeight:evidence.confidenceWeight,tier:evidence.tier,confirmedSingle:r===1?estimateWeight:null}}
          set.effortValid=effortValid;

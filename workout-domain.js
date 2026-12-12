@@ -738,19 +738,23 @@
     const rpe=number(s.actualRpe??s.rpe),rir=number(s.actualRir??s.rir);
     if ((rpe!=null && (rpe<4 || rpe>10)) || (rir!=null && (rir<0 || rir>6)) ||
         (rpe!=null && rir!=null && Math.abs(rpe+rir-10)>.5)) return null;
-    const w=type==="per_dumbbell"?number(s.w??s.weight):effectiveLoad(e,s,session,reg,weights);
-    if (!(w>0)) return null;
-    // Predict on total resistance, report only the additional plates in the journal.
-    const total=estimateMaxFromSet({...s,w},e)??w*(r===1?1:1+r/30);
-    const estimated=total-(type==="bodyweight_added"?bodyWeightAt(session,weights):0);
-    return estimated>0 && Number.isFinite(estimated)?Math.round(estimated*10)/10:null;
+    const w=loadForEstimate(e,s,session,reg,weights);
+    if(!(w>0))return null;
+    const estimated=estimateMaxFromSet({...s,w},e)??w*(r===1?1:1+r/30);
+    return estimated>0&&Number.isFinite(estimated)?Math.round(estimated*10)/10:null;
   }
-  function manualOneRepMax(e, weight, reps, reg, bodyWeight = null, reserve = 0) {
+  // Programmes use external kilograms only. The optional whole-body
+  // calculation is a separate display value and never feeds progression.
+  function manualOneRepMax(e,weight,reps,reg,bodyWeight=null,reserve=0) {
     const r=number(reps),w=number(weight),bw=number(bodyWeight),rir=number(reserve);
-    if (!Number.isInteger(r)||r<1||r>12||w==null||w<0||
-        !Number.isInteger(rir)||rir<0||rir>3||r+rir>12) return null;
-    const session=bw>0?{bodyWeight:bw}:{};
-    return e1rm(e,{w,r,rir,repCounting:'per_leg',ok:true,method:'STANDARD'},session,reg);
+    if(!Number.isInteger(r)||r<1||r>12||w==null||w<0||
+       !Number.isInteger(rir)||rir<0||rir>3||r+rir>12)return null;
+    return e1rm(e,{w,r,rir:rir||null,repCounting:'per_leg',ok:true,method:'STANDARD'},bw>0?{bodyWeight:bw}:{},reg);
+  }
+  function manualTotalMax(e,weight,reps,reg,bodyWeight,reserve=0){
+    const bw=number(bodyWeight),w=number(weight);
+    if(loadType(e,reg)!=='bodyweight_added'||!(bw>0)||w==null||w<0)return null;
+    return manualOneRepMax(e,bw+w,reps,reg,bw,reserve);
   }
   function phase(e, s) {
     if (method(e, s) === "STANDARD") return "";
@@ -1033,10 +1037,7 @@
       if(x.set.techniqueFailed||x.set.techniqueDangerous||x.set.pain||
         x.set.painReported||x.set.incomplete||x.set.partial||x.set.failedAttempt)continue;
       const value=e1rm(x.exercise,x.set,x.session,reg,weights);
-      const resistance=loadType(x.exercise,reg)==='bodyweight_added'
-        ?effectiveLoad(x.exercise,x.set,x.session,reg,weights)
-        :loadForEstimate(x.exercise,x.set,x.session,reg,weights);
-      const evidence=strengthEvidence(resistance,
+      const evidence=strengthEvidence(loadForEstimate(x.exercise,x.set,x.session,reg,weights),
         performedReps(x.exercise,x.set),number(x.set.actualRpe??x.set.rpe),
         number(x.set.actualRir??x.set.rir));
       if(!(value>0)||!(evidence.confidenceWeight>0))continue;
@@ -1469,7 +1470,7 @@
     const output={estimate:null,intensity:null,tier:'excluded',confidenceWeight:0};
     if(deload||!(w>0)||!Number.isInteger(r)||r<1||r>12||effort==null||effort<7||effort>10)return output;
     if(number(rpe)!=null&&number(rir)!=null&&Math.abs(number(rpe)+number(rir)-10)>.5)return output;
-    const value=r===1&&effort===10?w:w*(1+(r+10-effort)/30),intensity=100*w/value;
+    const value=w*(1+(r+10-effort)/30),intensity=100*w/value;
     output.intensity=Math.round(intensity*10)/10;
     if(intensity<70)return output;
     const factor=r<=5?1:r<=8?.8:r<=10?.65:.35;
@@ -1484,7 +1485,7 @@
   function estimateMaxFromSet(s, e = {}) {
     const weight = number(s?.w ?? s?.weight), reps = performedReps(e, s), rpe = effortRpe(s);
     if (!(weight > 0) || !(reps >= 1 && reps <= 20) || !(rpe >= 4 && rpe <= 10)) return null;
-    return reps===1 && rpe===10 ? weight : weight * (1 + (reps + 10 - rpe) / 30);
+    return weight * (1 + (reps + 10 - rpe) / 30);
   }
   function intensityBand(session,e={},s={}) {
     const explicit=number(s.targetPercentage??e.targetPercentage);
@@ -1649,7 +1650,7 @@
     const targetReps=(range.lo+range.hi)/2,kind=String(e.type||reg?.resolve(e)?.type||"").toLowerCase();
     const explicitRange=[set.targetRepMin,set.targetRepMax,set.rMin,set.rMax,e.repMin,e.repMax,e.reps].some(v=>v!=null&&String(v).trim()!=="");
     const compound=exerciseKind(e,reg)!=="isolation";
-    const bodyLoad=["bodyweight_assisted","bodyweight_added"].includes(p.loadType);
+    const bodyLoad=p.loadType==="bodyweight_assisted";
     const currentBodyWeight=number(session.bodyWeight),latestBodyWeight=number(latest[0]?.session.bodyWeight);
     const eligible=method(e,set)==="STANDARD"&&
       ["external_total","machine_stack","per_dumbbell","per_side","bodyweight_added","bodyweight_assisted"].includes(p.loadType)&&
@@ -1668,8 +1669,7 @@
     }):null;
     const analogousMax=analogous?median(analogous.map(x=>e1rm(x.exercise,x.set,x.session,reg)).filter(x=>x>0)):null;
     const prescriptionMax=estimatedOneRepMax==null?null:analogousMax>0?analogousMax*.7+estimatedOneRepMax*.3:estimatedOneRepMax;
-    const addedBody=p.loadType==="bodyweight_added"?currentBodyWeight:0;
-    const projectedEffective=prescriptionMax==null?null:(prescriptionMax+addedBody)*calibration.factor/(1+(targetReps+10-(targetMin+target)/2)/30)-addedBody;
+    const projectedEffective=prescriptionMax==null?null:prescriptionMax*calibration.factor/(1+(targetReps+10-(targetMin+target)/2)/30);
     const effectivePrior=top?loadForEstimate(top.exercise,top.set,top.session,reg):prior;
     const projectedRaw=projectedEffective==null?null:fromEstimateLoad(projectedEffective,e,session,reg);
     let projected=projectedEffective!=null&&projectedEffective>=effectivePrior*.72&&projectedEffective<=effectivePrior*1.32?projectedRaw:null;
@@ -1737,7 +1737,7 @@
     // enforced later, so this never becomes a rolling strength observation.
     const changedRepTask=!!top&&!sameTarget(e,set,top,session);
     const taskOnlyMax=top&&oldRpe>=7&&oldRpe<=10?e1rm(top.exercise,top.set,top.session,reg):null;
-    const safeTaskRebase=!bodyLoad&&projected==null&&strength.estimate==null&&taskOnlyMax>0&&
+    const safeTaskRebase=projected==null&&strength.estimate==null&&taskOnlyMax>0&&
       prior>0&&changedRepTask&&oldReps>range.hi&&targetReps<oldReps&&targetReps<=10&&
       compound&&activeMethod==='STANDARD'&&!weekEight&&!session.testWeek&&
       !session.weeklyLoadProfile?.test;
@@ -2659,6 +2659,7 @@
     setLabel,
     e1rm,
     manualOneRepMax,
+    manualTotalMax,
     history,prepareHistorySessions,historyFromPrepared,prepareRecommendationHistory,
     recommendationSessions,calibrationSession,
     repRange,
