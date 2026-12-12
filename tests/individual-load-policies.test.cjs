@@ -10,11 +10,11 @@ function fixture(id,w=100,equipment={weightStep:2.5},actual={r:10,rpe:9}){
  const session={id:'now',started:Date.UTC(2026,9,24),ex:[e],bodyWeight:95};
  return {e,done,pending,session,rec:()=>A.recommend(e,pending,session,[],reg)};
 }
-test('all 249 real IDs have an explicit, independent audited record',()=>{
- assert.equal(Object.keys(P.definitions).length,249);const counts={};
+test('all 250 real IDs have an explicit, independent audited record',()=>{
+ assert.equal(Object.keys(P.definitions).length,250);const counts={};
  for(const row of catalog){const p=P.definitions[row.id];assert.ok(p,row.id);assert.equal(p.name,row.n);counts[p.status]=(counts[p.status]||0)+1;
   if(p.response){assert.ok(P.validate(p),row.id);const a=P.resolve(row,row),b=P.resolve(row,row);a.response.H1=99;assert.notEqual(b.response.H1,99,row.id);}}
- assert.deepEqual(counts,{nonweighted:31,needs_equipment:191,special_handler:16,review_metadata:11});
+ assert.deepEqual(counts,{nonweighted:31,needs_equipment:192,special_handler:16,review_metadata:11});
 });
 test('every weight-bearing canonical ID uses its own valid policy on actual equipment',()=>{
  for(const row of catalog.filter(r=>P.definitions[r.id].response)){
@@ -159,4 +159,14 @@ test('Pendulum squat uses total plates and keeps history separate from hack squa
  const sessions=[{id:'demo',ended:true,date:'2026-12-12',ex:[{exerciseId:row.id,n:row.n,set:[{w:20,r:10,actualReps:10,ok:true}]}]}];
  assert.equal(A.history(row,sessions,reg)[0].set.w,20);
  assert.equal(A.history('Гакк-присед',sessions,reg).length,0);
+});
+
+test('Seated horizontal leg press keeps stack loads separate from incline and unilateral presses',()=>{
+ const row=reg.resolve('Горизонтальный жим ногами');
+ assert.equal(row.id,'canon:horizontal_leg_press');
+ for(const name of ['Жим ногами сидя','Horizontal Leg Press','Seated Leg Press','custom:'+row.n]) assert.equal(reg.resolve(name),row);
+ assert.equal(A.profile(row,reg).loadType,'machine_stack');
+ const sessions=[{id:'demo',ended:true,date:'2026-12-12',ex:[{exerciseId:row.id,n:row.n,set:[{w:160,r:10,actualReps:10,ok:true}]}]}];
+ assert.equal(A.history(row,sessions,reg)[0].set.w,160);
+ for(const other of ['canon:leg_press','og:2611','og:0740']) assert.equal(A.history(reg.resolve(other),sessions,reg).length,0);
 });

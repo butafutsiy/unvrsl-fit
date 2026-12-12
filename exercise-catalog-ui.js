@@ -127,7 +127,7 @@
           q.every(word=>search.includes(word)) &&
           (equipment === "all" || e.eq === equipment) &&
           (body === "all" ||
-            (body === "new" && e.addedIn===745) ||
+            (body === "new" && e.addedIn>=745) ||
             (body === "favorites" && favorite(e)) ||
             (body === "frequent" && u.has(e.id)) ||
             (body === "recent" &&

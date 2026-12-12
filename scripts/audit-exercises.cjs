@@ -12,9 +12,9 @@ const rows = context.window.UNVRSL_EXERCISES;
 const hasMedia = (value) => Boolean(value) && (value.startsWith("assets/")
   ? fs.existsSync(path.join(root, value.split(/[?#]/)[0]))
   : true);
-// The pendulum squat ships with written coaching until its demonstration is ready.
+// These two movements ship with written coaching until their demonstrations are ready.
 // Keep reporting missing assets and reject broken paths even for this entry.
-const textOnly = e => e.id === "canon:pendulum_squat" &&
+const textOnly = e => ["canon:pendulum_squat", "canon:horizontal_leg_press"].includes(e.id) &&
   e.mediaUnavailable === true && !e.image && !e.gif && !!e.instructions?.ru;
 const fields = {
   id: (e) => e.id,
