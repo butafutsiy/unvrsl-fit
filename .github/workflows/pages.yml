@@ -62,7 +62,8 @@ jobs:
             tests/weekly-recap-ui.test.cjs \
             tests/weekly-missions-v766.test.cjs \
             tests/character-v765.test.cjs \
-            tests/level-layout-v767.test.cjs
+            tests/level-layout-v767.test.cjs \
+            tests/level-layout-v768.test.cjs
       - name: Require complete canonical catalog
         run: |
           node scripts/audit-exercises.cjs --strict

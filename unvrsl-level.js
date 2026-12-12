@@ -181,7 +181,7 @@
  function html(m){
   if(!m)return '';
   const days=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'],labels={done:'Выполнено',rest:'День отдыха / нет плана',planned:'Запланировано',missed:'Нет отметки о завершении'},glyph={done:'✓',rest:'–',planned:dumbbell,missed:'·'};
-  return '<section class="ul718-card" aria-label="Серия тренировок и уровень"><div class="ul718-head">'+flame+'<div><div class="ul718-muted">Текущая серия</div><strong class="ul718-streak">'+weeks(m.streak)+'</strong><div class="ul718-muted">'+(m.target?('Выполнение плана: '+m.done+' / '+m.target):('Тренировочных дней на неделе: '+m.activeDays))+'</div></div></div><div class="ul718-week">'+m.days.map((d,i)=>'<div><span>'+days[i]+'</span><div class="ul718-day '+d.status+'" title="'+labels[d.status]+'" aria-label="'+days[i]+': '+labels[d.status]+'">'+glyph[d.status]+'</div></div>').join('')+'</div><div class="ul718-divider"></div><div class="ul718-level"><strong>LVL '+m.level+' · '+m.name+'</strong><span>'+num(m.xp)+(m.nextXP?' / '+num(m.nextXP):'')+' XP</span></div><div class="ul718-track" role="progressbar" aria-label="Опыт до следующего уровня" aria-valuenow="'+m.percent+'" aria-valuemin="0" aria-valuemax="100"><div style="width:'+m.percent+'%"></div></div><div class="ul718-muted">'+(m.next?'Следующий уровень: '+m.next+' · '+num(m.remaining)+' XP':'Максимальный уровень')+'</div><details class="ul720-details" data-panel="levels"><summary>Опыт и уровни</summary><div class="ul720-meta"><span>Всего заработано</span><strong>'+num(m.lifetimeXP)+' XP</strong><span>Потеряно за перерывы</span><strong>'+num(m.lostXP)+' XP</strong><span>Последний тренировочный день</span><strong>'+num(m.lastAward)+' XP</strong></div>'+(m.nextDecayIn!=null?'<p class="ul718-muted">До снижения уровня без тренировок: '+m.nextDecayIn+' дн.</p>':'')+'<p class="ul718-muted">50 XP за тренировочный день, 5 за рабочий подход, 1 за каждые 5 повторов (до 20 на подход), 10 за завершённый блок кондиционной работы. До 200 XP в день. Если подробностей нет, 100 XP за подтверждённый день. Через 14 дней без занятий теряется уровень, затем ещё один каждые 7 дней.</p><div class="ul720-ranks">'+levels.map(([xp,name],i)=>'<div class="'+(i+1===m.level?'current':'')+'"><span>LVL '+(i+1)+' · '+name+'</span><span>'+num(xp)+' XP</span></div>').join('')+'</div></details>'+recapButton()+missionsHtml(m.profile?.missions)+characterHtml(m.profile)+'</section>';
+  return '<section class="ul718-card" aria-label="Серия тренировок и уровень"><div class="ul718-head">'+flame+'<div><div class="ul718-muted">Текущая серия</div><strong class="ul718-streak">'+weeks(m.streak)+'</strong><div class="ul718-muted">'+(m.target?('Выполнение плана: '+m.done+' / '+m.target):('Тренировочных дней на неделе: '+m.activeDays))+'</div></div></div><div class="ul718-week">'+m.days.map((d,i)=>'<div><span>'+days[i]+'</span><div class="ul718-day '+d.status+'" title="'+labels[d.status]+'" aria-label="'+days[i]+': '+labels[d.status]+'">'+glyph[d.status]+'</div></div>').join('')+'</div><div class="ul718-divider"></div><div class="ul718-level"><strong>LVL '+m.level+' · '+m.name+'</strong><span>'+num(m.xp)+(m.nextXP?' / '+num(m.nextXP):'')+' XP</span></div><div class="ul718-track" role="progressbar" aria-label="Опыт до следующего уровня" aria-valuenow="'+m.percent+'" aria-valuemin="0" aria-valuemax="100"><div style="width:'+m.percent+'%"></div></div><div class="ul718-muted">'+(m.next?'Следующий уровень: '+m.next+' · '+num(m.remaining)+' XP':'Максимальный уровень')+'</div><details class="ul720-details" data-panel="levels"><summary>Опыт и уровни</summary><div class="ul720-meta"><span>Всего заработано</span><strong>'+num(m.lifetimeXP)+' XP</strong><span>Потеряно за перерывы</span><strong>'+num(m.lostXP)+' XP</strong><span>Последний тренировочный день</span><strong>'+num(m.lastAward)+' XP</strong></div>'+(m.nextDecayIn!=null?'<p class="ul718-muted">До снижения уровня без тренировок: '+m.nextDecayIn+' дн.</p>':'')+'<p class="ul718-muted">50 XP за тренировочный день, 5 за рабочий подход, 1 за каждые 5 повторов (до 20 на подход), 10 за завершённый блок кондиционной работы. До 200 XP в день. Если подробностей нет, 100 XP за подтверждённый день. Через 14 дней без занятий теряется уровень, затем ещё один каждые 7 дней.</p><div class="ul720-ranks">'+levels.map(([xp,name],i)=>'<div class="'+(i+1===m.level?'current':'')+'"><span>LVL '+(i+1)+' · '+name+'</span><span>'+num(xp)+' XP</span></div>').join('')+'</div></details>'+recapButton()+characterHtml(m.profile)+missionsHtml(m.profile?.missions)+'</section>';
  }
  function styles(doc){
   if(doc.getElementById('ul718-css'))return;
@@ -201,7 +201,7 @@
 
   /* Compact home overview: two equal-width actions, two equal-width profile tiles.
      Open panels span the card; no cramped half-width detail content. */
-  .ul718-card{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:14px;align-items:start}
+  .ul718-card{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:14px;align-items:start}
   .ul718-card>*{grid-column:1/-1;min-width:0}
   .ul718-card>.ul718-head{gap:10px}.ul718-card>.ul718-head>svg{width:30px;height:30px;flex-basis:30px}
   .ul718-card .ul718-streak{font-size:clamp(21px,6.1vw,30px);margin:0;line-height:1.13}
@@ -211,24 +211,24 @@
   .ul718-card>.ul718-track{height:6px;margin:0}
   .ul718-card>.ul718-muted{font-size:12px}
   .ul718-card>.ul720-details{margin:0;padding:5px 0 2px;border-top:0}.ul718-card>.ul720-details summary{font-size:12px;min-height:32px;display:flex;align-items:center;gap:5px;color:var(--muted);list-style:none}.ul718-card>.ul720-details summary::-webkit-details-marker{display:none}.ul718-card>.ul720-details summary:before{content:'›';font-size:17px}.ul718-card>.ul720-details[open] summary:before{transform:rotate(90deg)}
-  .ul718-card>.uwr-home-button,.ul718-card>.ul767-tile{grid-column:auto;min-width:0;align-self:stretch}
-  .ul718-card[aria-label]>.uwr-home-button{height:auto;min-height:68px;margin:0;padding:10px 8px;display:flex;flex-direction:column;justify-content:center;gap:5px;border-radius:14px;font-size:13px;line-height:1.15;box-shadow:none;background-image:none}
+  .ul718-card>.ul767-tile{grid-column:auto;min-width:0;align-self:stretch}
+  .ul718-card[aria-label]>.uwr-home-button{grid-column:1/-1;width:100%;height:auto;min-height:48px;margin:0 0 3px;padding:12px 10px;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:9px;border-radius:15px;font-size:15px;line-height:1.2}
   .ul718-card[aria-label]>.uwr-home-button>svg{width:18px;height:18px}
   .ul718-card>.uwr-home-button>span{text-align:center}
   .ul718-card>.ul767-tile{margin:0;padding:0;border:1px solid var(--line);border-radius:14px;background:var(--panel2);overflow:hidden}
-  .ul718-card>.ul767-tile>summary{box-sizing:border-box;min-height:66px;padding:10px 11px;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;gap:4px 6px;align-content:center;line-height:1.15}
-  .ul718-card>.ul767-tile>summary .ul767-tile-label{grid-column:1;grid-row:2;font-size:12px;font-weight:650;overflow-wrap:anywhere}
+  .ul718-card>.ul767-tile>summary{box-sizing:border-box;min-height:70px;padding:9px 5px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;gap:3px;align-content:center;justify-items:center;text-align:center;line-height:1.15}
+  .ul718-card>.ul767-tile>summary .ul767-tile-label{grid-column:1;grid-row:2;font-size:11px;font-weight:650;overflow-wrap:normal;max-width:100%}
   .ul718-card>.ul767-tile>summary b{grid-column:1;grid-row:1;font-size:16px;font-weight:800;letter-spacing:-.25px;white-space:normal;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
-  .ul718-card>.ul767-tile>summary:after{grid-column:2;grid-row:1/3;align-self:center;justify-self:end;font-size:18px;font-weight:500}
-  .ul718-card>.ul767-profile>summary b{font-size:14px}
+  .ul718-card>.ul767-tile>summary:after{grid-column:1;grid-row:3;align-self:center;justify-self:center;content:'⌄';font-size:13px;font-weight:500;line-height:1}
+  .ul718-card>.ul767-profile>summary b{font-size:clamp(10px,3.1vw,13px)}
   .ul718-card>.ul767-tile[open]{grid-column:1/-1;padding:0 10px 10px}
   .ul718-card>.ul767-tile[open]>summary{padding-left:0;padding-right:0}
-  .ul718-card:has(>.ul766-quests[open])>.uwr-home-button,
-  .ul718-card:has(>.ul767-profile[open])>.ul767-achievements,
-  .ul718-card:has(>.ul767-achievements[open])>.ul767-profile{grid-column:1/-1}
+  .ul718-card>.ul767-tile[open]>summary:after{content:'⌃'}
+  .ul718-card:has(>.ul767-tile[open])>.ul767-tile:not([open]){grid-column:1/-1}
+  .ul718-card:has(>.ul767-tile[open])>.ul767-tile:not([open])>summary{min-height:44px;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:auto;justify-items:start;text-align:left;padding:8px 10px}.ul718-card:has(>.ul767-tile[open])>.ul767-tile:not([open])>summary .ul767-tile-label{grid-column:1;grid-row:1}.ul718-card:has(>.ul767-tile[open])>.ul767-tile:not([open])>summary b{grid-column:2;grid-row:1}.ul718-card:has(>.ul767-tile[open])>.ul767-tile:not([open])>summary:after{grid-column:3;grid-row:1}
   .ul718-card>.ul767-tile .ul765-stats>div{background:var(--panel)}
   .ul718-card>.ul767-tile .ul765-track{background:var(--line)}
-  @media(max-width:340px){.ul718-card{padding:10px;gap:6px}.ul718-card>.ul767-tile>summary{padding:8px;gap:3px}.ul718-card>.ul767-tile>summary b{font-size:14px}.ul718-card>.ul767-profile>summary b{font-size:12px}.ul718-card>.uwr-home-button{font-size:12px}}
+  @media(max-width:340px){.ul718-card{padding:10px;gap:6px}.ul718-card>.ul767-tile>summary{padding:7px 3px;gap:3px}.ul718-card>.ul767-tile>summary b{font-size:14px}.ul718-card>.ul767-profile>summary b{font-size:10px}.ul718-card>.uwr-home-button{font-size:12px}}
 
   @media(max-width:360px){.ul718-card{padding:14px}.ul718-week{gap:3px}.ul718-day{min-height:38px}.ul718-level strong{font-size:15px}}
   `;doc.head.appendChild(s);

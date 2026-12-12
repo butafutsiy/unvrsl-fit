@@ -1,0 +1,3 @@
+'use strict';
+const {test}=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs'),L=require('../unvrsl-level.js');
+test('three tiles and one full-width recap',()=>{const h=L.html(L.derive({today:'2026-12-12'})),s=fs.readFileSync(require.resolve('../unvrsl-level.js'),'utf8');a.equal((h.match(/class="uwr-home-button"/g)||[]).length,1);a.equal((h.match(/data-panel="(?:profile|achievements|missions)"/g)||[]).length,3);a.match(s,/\.ul718-card\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);a.match(s,/\.ul718-card\[aria-label\]>\.uwr-home-button\{grid-column:1\/-1/);a.match(s,/\.ul718-card>\.ul767-tile\[open\]\{grid-column:1\/-1/)});
