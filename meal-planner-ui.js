@@ -239,6 +239,15 @@
     const w=planned?E.servingWeight(x):null,amount=x.grams?fmt(x.grams)+(x.unit==='ml'?' мл':' г'):w?fmt(w.grams)+' г':fmt(x.servings||1)+' порц.';
     return `<div class="mp-diary-food"><div class="mp-diary-food-info"><b>${esc(x.name)}</b><small>${amount} · Б ${fmt(x.nutrition.p)} · Ж ${fmt(x.nutrition.f)} · У ${fmt(x.nutrition.c)}</small></div><strong>${fmt(x.nutrition.k)}<small> ккал</small></strong><div class="mp-diary-food-actions">${planned?`<button class="btn tiny" data-mp="nutrition-view" data-value="menu" aria-label="Открыть записанное блюдо в меню">›</button>`:`<button class="btn tiny" data-mp="edit-extra" data-id="${esc(x.id)}" aria-label="Изменить порцию">✎</button><button class="btn tiny danger" data-mp="remove" data-id="${esc(x.id)}" aria-label="Удалить запись">×</button>`}</div></div>${!planned&&editingExtraId===x.id?`<div class="mp-ready-edit"><label for="mp-extra-quantity-${esc(x.id)}">Съедено, ${x.grams?(x.unit==='ml'?'мл':'г'):'порций'}</label><input id="mp-extra-quantity-${esc(x.id)}" type="text" inputmode="decimal" value="${x.grams||x.servings||1}"><button class="btn primary" data-mp="save-extra" data-id="${esc(x.id)}">Сохранить</button><button class="btn" data-mp="cancel-extra">Отмена</button></div>`:''}`;
   }
+  function metabolicHTML(d,t){
+    const M=W.UNVRSLMetabolic;if(!M)return '';
+    const st=state(),ctx=W.UNVRSLMealContext;
+    // The nutrition context may be an offline client's synthetic state. Never
+    // use the trainer's personal weight or global graph in that context.
+    const bodyweights=ctx?.getState?(st?.bw||[]):(typeof W.homeStatsBodyweights==='function'?W.homeStatsBodyweights():st?.bw||[]);
+    const model=M.analyze({days:db().days,bodyweights,deleted:st?.deletedBodyweights||[],today:dateNow(),profile:st?.nutritionPlannerV311?.result,target:db().target||t,protocol:db().protocol,trainerLocked:!!ctx?.trainerGoalsOnly});
+    return M.html(model,d,activeDate,dateNow());
+  }
   function diaryHTML(d,t,eaten){
     const entries=diaryEntries(d),groups=[...mealCategories.map(x=>x[2]),...(entries.some(e=>diaryGroup(e.x)==='Другое')?['Другое']:[])];
     const pct=k=>t?Math.max(0,Math.min(100,eaten[k]/Math.max(1,E.bounds(t,k)[1])*100)):0;
@@ -246,6 +255,7 @@
     const exceeded=t&&eaten.k>E.bounds(t,'k')[1];
     return `<div class="mp-diary-head"><div><strong>${esc(protocolTitles[d.protocol||db().protocol]||(t?'Свои КБЖУ':'Дневник питания'))}</strong><small>Фактически съедено</small></div><button class="btn tiny" data-mp="nutrition-view" data-value="menu">Цели и меню ›</button></div>
     <section class="mp-diary-summary"><div class="mp-diary-energy"><div><small>Съедено</small><b>${fmt(eaten.k)}</b></div><div><small>Цель, ккал</small><b>${goal}</b></div><div><small>${exceeded?'Сверх цели':'Осталось'}</small><b>${exceeded?fmt(eaten.k-E.bounds(t,'k')[1]):remaining}</b></div></div><div class="mp-track mp-diary-calorie-track"><i style="width:${pct('k')}%;background:var(--accent)"></i></div><div class="mp-diary-macros">${[['p','Белки','#3685d5'],['f','Жиры','#c78324'],['c','Углеводы','#299b55']].map(([k,label,c])=>`<div style="--mp-color:${c}"><small>${label}</small><b>${fmt(eaten[k])} <small>г</small></b><small>${t?'Цель '+rangeText(t,k)+' г':'Без цели'}</small><div class="mp-track"><i style="width:${pct(k)}%;background:${c}"></i></div></div>`).join('')}</div></section>
+    ${metabolicHTML(d,t)}
     <div class="mp-diary-list">${groups.map(label=>{const rows=entries.filter(e=>diaryGroup(e.x)===label),sum=E.round(E.sum(rows.map(e=>e.x.nutrition))),closed=diaryCollapsed.has(label);return `<section class="mp-diary-meal"><div class="mp-diary-meal-head"><button class="mp-diary-toggle" data-mp="diary-toggle" data-value="${label}" aria-expanded="${!closed}"><span><b>${label}</b><small>${rows.length?rows.length+' записей · Б '+fmt(sum.p)+' · Ж '+fmt(sum.f)+' · У '+fmt(sum.c):'Пока ничего не записано'}</small></span><strong>${fmt(sum.k)} <small>ккал</small></strong><span aria-hidden="true">${closed?'⌄':'⌃'}</span></button>${label==='Другое'?'':`<button class="mp-diary-plus" data-mp="diary-add" data-value="${label}" aria-label="Добавить в ${label}">+</button>`}</div><div class="mp-diary-meal-body"${closed?' hidden':''}>${rows.map(e=>diaryItem(e.x,e.planned)).join('')}${label==='Другое'?'':`<div class="mp-diary-add-row"><button class="mp-diary-add" data-mp="diary-add" data-value="${label}">＋ Продукт</button><button class="mp-diary-add" data-mp="diary-recipe" data-value="${label}">＋ Рецепт</button></div>`}</div></section>`}).join('')}</div>
     ${!entries.length&&diaryEntries(db().days[previousDay(activeDate)]||{}).length?'<button class="btn full" data-mp="diary-copy">Скопировать вчерашний рацион</button>':''}
     ${lastRemoved?.date===activeDate?'<div class="mp-undo" role="status">Запись удалена<button class="btn tiny" data-mp="undo-remove">Вернуть</button></div>':''}
@@ -254,13 +264,14 @@
   function render(capture=true){
     if(capture)captureDrafts();
     const host=D.getElementById('mealPlannerRoot');if(!host)return;
+    const metabolicOpen=!!host.querySelector('[data-metabolic-panel]')?.open;
     if(openedOwner!==owner()){W.closeModal?.();return;}
     host.dataset.date=activeDate;
     const data=db();W.UNVRSLRecipeBuilder?.hydrate(data.customRecipes||[]);const d=day(),prefs={simpleOnly:true,...data.preferences},t=d.target||d.plan?.target||data.target,eaten=totals(d);
     if(productView){host.innerHTML=`<h2 class="mp-title-source">${ingredientSlot?'Ингредиенты':'Продукты'}</h2>${ingredientSlot?'<button class="btn tiny" data-mp="ingredient-back">‹ К составу блюда</button>':navigationHTML()}${dateHTML()}${ingredientSlot?'':`<div class="mp-meal-picker"><span>Добавить в</span>${mealCategories.map(x=>`<button class="btn tiny" data-mp="product-meal" data-value="${x[2]}" aria-pressed="${diarySlot===x[2]}">${x[2]}</button>`).join('')}</div>`}${productsHTML()}<div id="mp-error" role="alert" class="mp-error"></div>`;restoreDrafts();browseProducts();W.refreshModalHeader?.();return;}
     if(catalogView){catalogOpen=true;host.innerHTML=`<h2 class="mp-title-source">Рецепты</h2>${navigationHTML()}${dateHTML()}<p class="mp-copy">Добавь блюдо в план меню или запиши уже съеденную порцию. После выбора вернёшься в дневник за этот день.</p><div class="mp-catalog-page">${catalogHTML()}</div><p class="mp-copy" aria-live="polite">Дневник за ${esc(new Date(activeDate+'T12:00:00').toLocaleDateString('ru-RU'))}: ${macros(eaten)}</p><div id="mp-error" role="alert" class="mp-error"></div>`;browse();W.refreshModalHeader?.();return;}
     if(replacementSlot){const current=d.plan?.meals.find(m=>m.id===replacementSlot);if(current&&!d.eaten[current.id]){host.innerHTML=`<h2 class="mp-title-source">Заменить блюдо</h2><button class="btn tiny" data-mp="replace-back">‹ Назад к меню</button><div class="mp-replace-head"><small>${esc(current.title)}</small><h3>Выбери блюдо</h3><p class="mp-copy">Сейчас: ${esc(current.name)}</p></div><input id="mp-search" type="search" placeholder="Название или продукт" aria-label="Поиск замены" value="${esc(browseQuery)}">${quickSearchHTML('recipes')}<div id="mp-recipes"></div><div id="mp-error" class="mp-error" role="alert"></div>`;browseReplacements();W.refreshModalHeader?.();return;}replacementSlot=null;}
-    if(!menuView){host.innerHTML=`<h2 class="mp-title-source">Питание</h2>${navigationHTML()}${dateHTML()}${diaryHTML(d,t,eaten)}`;W.refreshModalHeader?.();return;}
+    if(!menuView){host.innerHTML=`<h2 class="mp-title-source">Питание</h2>${navigationHTML()}${dateHTML()}${diaryHTML(d,t,eaten)}`;if(metabolicOpen){const panel=host.querySelector('[data-metabolic-panel]');if(panel)panel.open=true;}W.refreshModalHeader?.();return;}
     host.dataset.settingsSnapshot=JSON.stringify({t,prefs});
     const np=state()?.nutritionPlannerV311?.result;
     const metric=()=>['k','p','f','c'].map((k,i)=>`<div class="mp-metric${k==='k'?' mp-energy':''}" style="--mp-color:${['var(--green)','#6899e8','#e0a34e','#b28ae5'][i]}"><small>${['Ккал','Белки','Жиры','Углеводы'][i]}</small><b>${fmt(eaten[k])}</b><span>${t?'Цель '+rangeText(t,k)+(k==='k'?'':' г'):'Нет цели'}</span><div class="mp-track" role="progressbar" aria-label="${['Калории','Белки','Жиры','Углеводы'][i]}" aria-valuenow="${eaten[k]}" aria-valuemin="0" aria-valuemax="${t?E.bounds(t,k)[1]:1}"><i style="width:${Math.min(100,t?eaten[k]/E.bounds(t,k)[1]*100:0)}%"></i></div></div>`).join('');
@@ -396,6 +407,13 @@
     if(openedOwner!==owner()){W.closeModal?.();return;}
     try{
       const action=b.dataset.mp,d=day();
+      if(action==='metabolic-complete'){
+        const M=W.UNVRSLMetabolic;if(!M||activeDate>dateNow())return;
+        const next=M.mark(d,!M.confirmed(d));
+        mutate(data=>{data.days[activeDate]={...d,metabolicComplete:next}});
+        render(false);return;
+      }
+
       if(action==='nutrition-view'){resetOnline();captureDrafts();captureViewPosition();catalogView=b.dataset.value==='recipes';productView=b.dataset.value==='products';menuView=b.dataset.value==='menu';ingredientSlot=null;replacementSlot=null;render(false);restoreViewPosition(b.dataset.value);return;}
       if(action==='diary-toggle'){const label=b.dataset.value;if(diaryCollapsed.has(label))diaryCollapsed.delete(label);else diaryCollapsed.add(label);const box=b.closest('.mp-diary-meal'),body=box?.querySelector('.mp-diary-meal-body');if(body)body.hidden=diaryCollapsed.has(label);b.setAttribute('aria-expanded',String(!diaryCollapsed.has(label)));b.lastElementChild.textContent=diaryCollapsed.has(label)?'⌄':'⌃';return;}
       if(action==='diary-recipe'){resetOnline();captureDrafts();captureViewPosition();diarySlot=b.dataset.value;catalogView=true;menuView=false;productView=false;ingredientSlot=null;browseQuery='';browseType=mealCategories.find(x=>x[2]===diarySlot)?.[0]||'';browseLimit=24;render(false);D.getElementById('sheet')?.scrollTo?.({top:0});return;}
