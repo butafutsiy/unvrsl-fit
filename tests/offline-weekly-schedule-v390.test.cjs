@@ -80,7 +80,7 @@ test('database migration links templates, blocks, facts and idempotent writes',(
 
 test('runtime loads one canonical clients owner before the cloud chain settles',()=>{
   const loader=read('frequent-patch.js'),canonical=read('trainer-clients-canonical.js'),schedule=read('offline-schedule.js');
-  assert.match(loader,/trainer-direct-ui\.js'[\s\S]*offline-progress\.js\?v=\d+[\s\S]*offline-schedule\.js\?v=\d+[\s\S]*trainer-clients-canonical\.js\?v=\d+/);
+  assert.match(loader,/trainer-direct-ui\.js(?:\?v=\d+)?'[\s\S]*offline-progress\.js\?v=\d+[\s\S]*offline-schedule\.js\?v=\d+[\s\S]*trainer-clients-canonical\.js\?v=\d+/);
   for(const legacy of ['offline-clients.js','offline-create-measures.js','trainer-tap-fix.js','clients-action-layout.js'])assert.doesNotMatch(loader,new RegExp(legacy.replace('.', '\\.')));
   assert.match(canonical,/data-clients-owner/);
   assert.match(canonical,/state=\{tab:'online',onlineToken:0,offlineToken:0\}/);

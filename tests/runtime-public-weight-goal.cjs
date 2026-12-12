@@ -12,15 +12,17 @@ async function page(goal,weights=[60,62]){
 }
 (async()=>{
  for(const goal of [80,50,62,20,400]){
-  const dom=await page(goal),d=dom.window.document,line=d.querySelector('.pp-weight-target line');assert.ok(line,'goal '+goal);
-  const y=Number(line.getAttribute('y1'));assert.ok(y>=39&&y<=187,'target stays inside plot');assert.equal(line.getAttribute('y1'),line.getAttribute('y2'));assert.equal(line.getAttribute('stroke-dasharray'),'6 5');
-  assert.match(d.querySelector('.pp-weight-target-label').textContent,new RegExp('Цель '+goal+' кг'));
-  const stats=d.querySelector('.pp-weight-stats').textContent;assert.match(stats,/Минимум60 кг/);assert.match(stats,/Максимум62 кг/);assert.match(stats,/Среднее61 кг/);assert.equal(d.querySelectorAll('.pp-weight-marker').length,2);
+  const dom=await page(goal),d=dom.window.document;
+  const panel=d.querySelector('#publicWeightPanel');
+  assert.equal(panel.querySelector('.pp-weight-goal b').textContent,goal+' кг');
+  assert.equal(panel.querySelector('.pp-weight-goal small').textContent,goal===62?'Достигнута':Math.abs(goal-62)+' кг '+(goal>62?'набрать':'снизить'));
+  assert.deepEqual([...panel.querySelectorAll('[data-pp701-chip]')].map(b=>b.dataset.value),['60 кг','62 кг']);
+  assert.equal(panel.querySelectorAll('[data-pp701-point]').length,2);
   dom.window.close();
  }
- let dom=await page(80,[60]);assert.ok(dom.window.document.querySelector('.pp-weight-target'));assert.equal(dom.window.document.querySelectorAll('.pp-weight-marker').length,1);dom.window.close();
- for(const goal of [null,0,501]){dom=await page(goal);assert.equal(dom.window.document.querySelector('.pp-weight-target'),null);assert.equal(dom.window.document.querySelector('.pp-weight-goal'),null);dom.window.close();}
- dom=await page(80,[]);assert.match(dom.window.document.querySelector('.pp-empty').textContent,/Пока нет данных/);dom.window.close();
+ let dom=await page(80,[60]);assert.equal(dom.window.document.querySelector('.pp-weight-goal b').textContent,'80 кг');assert.equal(dom.window.document.querySelectorAll('#publicWeightPanel [data-pp701-point]').length,1);dom.window.close();
+ for(const goal of [null,0,501]){dom=await page(goal);assert.equal(dom.window.document.querySelector('.pp-weight-goal'),null);dom.window.close();}
+ dom=await page(80,[]);assert.match(dom.window.document.querySelector('#publicWeightPanel .pp701-chart-empty').textContent,/Пока нет данных/);assert.match(dom.window.document.querySelector('.pp-weight-goal').textContent,/Нет замеров/);dom.window.close();
  const appearance=new JSDOM('<meta name="theme-color"><meta name="color-scheme"><select id="pp-theme-mode"><option value="dark">dark</option><option value="light">light</option><option value="system">system</option></select>',{url:'https://fixture.test/',runScripts:'dangerously'}),a=appearance.window;
  let systemLight=false,listener; a.matchMedia=()=>({get matches(){return systemLight;},addEventListener:(type,callback)=>listener=callback});
  const account=JSON.stringify({accountOwnerId:'alice',theme:'dark',privateHistory:['unchanged']});a.localStorage.setItem('unvrsl-fit-v3',account);a.localStorage.setItem('unvrsl-appearance-v1',JSON.stringify({alice:{theme:'light'}}));

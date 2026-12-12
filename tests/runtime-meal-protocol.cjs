@@ -54,13 +54,19 @@ const input={sex:'male',age:25,height:183,weight:95,overweight:false,steps:8000,
   files.forEach(f=>load(w,f));load(w,'public-progress.js');await tick(w);await tick(w);return d;
  }
  let pd=await publicPage('a'.repeat(44),95),p=pd.window;
- assert.ok(p.document.querySelector('.pp-meal-entry'));p.publicProgressNutritionGoalV325('gain');assert.match(p.document.querySelector('.pp-meal-entry').textContent,/Набор/);
+ assert.ok(p.document.querySelector('#publicNutritionPanel'));p.publicNutritionSettingsV699();p.publicProgressNutritionGoalV325('gain');p.publicProgressSaveNutritionV697();assert.match(p.document.querySelector('#publicNutritionPanel').textContent,/Набор/);
  p.publicProgressMealMenuV480();view(p,'menu');assert.equal(p.document.querySelectorAll('.mp-meal').length,0);click(p,'generate');assert.equal(p.document.querySelectorAll('.mp-meal').length,4);assert.match(p.document.querySelector('.mp-protocol').textContent,/Набор/);
  click(p,'eat','meal-0');const sharedState=plain(p.UNVRSLMealContext.getState().mealNutritionV1),hash=crypto.createHash('sha256').update('a'.repeat(44)).digest('hex'),key='unvrsl-meals-share-v1:'+hash;
  assert.equal(JSON.parse(p.localStorage.getItem(key)).protocol,'gain');const storage={[key]:p.localStorage.getItem(key)};pd.window.close();
- pd=await publicPage('a'.repeat(44),95,storage);p=pd.window;assert.match(p.document.querySelector('.pp-meal-entry').textContent,/Набор/);p.publicProgressMealMenuV480();assert.deepEqual(plain(p.UNVRSLMealContext.getState().mealNutritionV1.days),sharedState.days);
- view(p,'menu');set(p,'mp-k',p.UNVRSLMealContext.getState().mealNutritionV1.target.k-100);click(p,'save');assert.equal(p.UNVRSLMealContext.getState().mealNutritionV1.protocol,'manual');assert.match(p.document.querySelector('.pp-meal-entry').textContent,/Свои КБЖУ/);const manualTarget=plain(p.UNVRSLMealContext.getState().mealNutritionV1.target);p.closeModal();p.publicProgressMealMenuV480();assert.deepEqual(plain(p.UNVRSLMealContext.getState().mealNutritionV1.target),manualTarget);pd.window.close();
+ pd=await publicPage('a'.repeat(44),95,storage);p=pd.window;assert.match(p.document.querySelector('#publicNutritionPanel').textContent,/Набор/);p.publicProgressMealMenuV480();assert.deepEqual(plain(p.UNVRSLMealContext.getState().mealNutritionV1.days),sharedState.days);
+ view(p,'menu');
+ const assignedTarget=plain(p.UNVRSLMealContext.getState().mealNutritionV1.target);
+ assert.ok(p.document.getElementById('mp-k').readOnly,'trainer goals are protected in the shared diary');
+ set(p,'mp-k',assignedTarget.k-100);click(p,'save');
+ assert.equal(p.UNVRSLMealContext.getState().mealNutritionV1.protocol,'gain');
+ p.closeModal();p.publicProgressMealMenuV480();
+ assert.deepEqual(plain(p.UNVRSLMealContext.getState().mealNutritionV1.target),assignedTarget);pd.window.close();
  pd=await publicPage('b'.repeat(44),65,storage);p=pd.window;assert.equal(p.UNVRSLMealContext.getState().mealNutritionV1,null);p.publicProgressMealMenuV480();assert.equal(p.UNVRSLMealContext.getState().mealNutritionV1.protocol,'maintain');assert.ok(p.UNVRSLMealContext.getState().mealNutritionV1.target.k<sharedState.target.k);assert.equal(Object.keys(Object.values(p.UNVRSLMealContext.getState().mealNutritionV1.days)[0].eaten).length,0);
- const beforeFailure=plain(p.UNVRSLMealContext.getState().mealNutritionV1);Object.defineProperty(p.Storage.prototype,'setItem',{value:()=>{throw Error('quota')}});p.publicProgressNutritionGoalV325('cut');assert.deepEqual(plain(p.UNVRSLMealContext.getState().mealNutritionV1),beforeFailure);pd.window.close();
+ const beforeFailure=plain(p.UNVRSLMealContext.getState().mealNutritionV1);Object.defineProperty(p.Storage.prototype,'setItem',{value:()=>{throw Error('quota')}});p.publicProgressNutritionGoalV325('cut');p.publicProgressSaveNutritionV697();assert.deepEqual(plain(p.UNVRSLMealContext.getState().mealNutritionV1),beforeFailure);pd.window.close();
  console.log('Protocols: calculator selection, immediate menus, client mount order, consumed/history preservation, reload, rollback, shared-client UI and private-link isolation passed');
 })().catch(e=>{console.error(e);process.exitCode=1});

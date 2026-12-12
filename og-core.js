@@ -65,7 +65,8 @@ function planPage(){
 // cards. Only reuse fields for the identical set object and handler.
 const workoutFieldOwners = new WeakMap();
 function mountWorkoutRows(root,session,markup){
-  const next=document.createElement('template');
+  // Build in the live document so inline change handlers are compiled before reuse.
+  const next=document.createElement('div');
   next.innerHTML=markup;
   const previous=new Map();
   if(root.dataset.mountedWorkout===String(session.id)){
@@ -75,7 +76,7 @@ function mountWorkoutRows(root,session,markup){
   }
   const focused=document.activeElement;
   let restore=null;
-  for(const field of next.content.querySelectorAll('.setrow input[onchange]')){
+  for(const field of next.querySelectorAll('.setrow input[onchange]')){
     const key=field.getAttribute('onchange');
     const indices=key.match(/(?:editWorkoutWeight|editSet)\(\s*(\d+)\s*,\s*(\d+)/);
     if(!indices) continue;
@@ -93,7 +94,7 @@ function mountWorkoutRows(root,session,markup){
     if(input!==focused)input.value=field.value;
     field.replaceWith(input);
   }
-  root.replaceChildren(next.content);
+  root.replaceChildren(...next.childNodes);
   root.dataset.mountedWorkout=String(session.id);
   if(restore && restore.input.isConnected){
     const {input,value,start,end}=restore;

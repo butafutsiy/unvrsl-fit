@@ -168,7 +168,7 @@
   function chooseProduct(food){
     if(!food)return;if(ingredientSlot&&food.unit==='ml')throw Error('Для ингредиента укажи КБЖУ на 100 г: миллилитры нельзя считать граммами');
     if(ingredientSlot){const slot=ingredientSlot;ingredientSlot=null;productView=false;render(false);const editor=D.querySelector(`.mp-composition[data-meal="${slot}"]`);if(!editor)return;let input=[...editor.querySelectorAll('[data-mp-ingredient]')].find(el=>el.dataset.mpIngredient===food.id);if(!input){editor.querySelector('.mp-ingredient-inputs').insertAdjacentHTML('beforeend',ingredientInputHTML({id:food.id,g:0,...(!E.catalog.foods[food.id]?{name:food.name,sourceNutrition:food.raw,...(food.sourceInfo?{sourceInfo:food.sourceInfo}:{})}:{})}));input=[...editor.querySelectorAll('[data-mp-ingredient]')].at(-1);}editor.dataset.dirty='true';D.getElementById('mp-ready-'+slot).value='';editor.closest('details').open=true;compositionPreview(editor);input.focus();return;}
-    selectedProduct=food;setFoodUnit(food.unit);D.getElementById('mp-food-source').innerHTML=sourceHTML(food);const own=D.getElementById('mp-own');own.open=true;own.querySelector('summary').textContent=food.name;D.querySelector('.mp-raw-values').open=food.complete===false;D.getElementById('mp-food-name').value=food.name;for(const k of ['k','p','f','c'])D.getElementById('mp-food-'+k).value=food.raw[k]??'';D.getElementById('mp-food-grams').value=food.lastGrams||100;const pieceInput=D.getElementById('mp-food-piece-weight');if(pieceInput)pieceInput.value=['egg','sr28-01123'].includes(food.id)?50:'';D.getElementById('mp-food-keep').checked=!!food.savedId||!!food.sourceInfo;foodPreview();own.scrollIntoView?.({block:'start',behavior:'smooth'});D.getElementById('mp-food-grams').focus();
+    selectedProduct=food;setFoodUnit(food.unit);D.getElementById('mp-food-source').innerHTML=sourceHTML(food);const own=D.getElementById('mp-own');own.open=true;own.querySelector('summary').textContent=food.name;D.querySelector('.mp-raw-values').open=food.complete===false;D.getElementById('mp-food-name').value=food.name;for(const k of ['k','p','f','c'])D.getElementById('mp-food-'+k).value=food.raw[k]??'';D.getElementById('mp-food-grams').value=food.lastGrams||100;const pieceInput=D.getElementById('mp-food-piece-weight');if(pieceInput)pieceInput.value=['egg','sr28-01123'].includes(food.id)?50:'';D.getElementById('mp-food-keep').checked=!!food.savedId||(!food.key?.startsWith('base:')&&!!food.sourceInfo);foodPreview();own.scrollIntoView?.({block:'start',behavior:'smooth'});D.getElementById('mp-food-grams').focus();
   }
   const collections=[['mine','♡','Мои рецепты'],['breakfast','🍳','Простые завтраки'],['quick','⏱','Ужин до 20 минут'],['protein','💪','Белковые блюда'],['portable','🥪','Взять с собой'],['egg','🥚','Блюда из яиц'],['buckwheat','🌾','С гречкой'],['combinations','＋','Комбинации блюд'],['goal-cut','◉','Сушка'],['goal-maintain','◉','Поддержание'],['goal-gain','◉','Набор']];
   const mealCategories=[['breakfast','🍳','Завтрак'],['lunch','🍲','Обед'],['dinner','🍽','Ужин'],['snack','🍎','Перекус']];
@@ -500,7 +500,9 @@
         mutate(data=>{
           data.days[activeDate]={...d,extra:[...d.extra,entry]};
           if(D.getElementById('mp-food-keep').checked){
-            const existing=(data.savedFoods||[]).find(x=>normalize(x.name)===normalize(name)),saved=(data.savedFoods||[]).filter(x=>x!==existing),id=existing?.id||entry.id;entry.productKey='own:'+id;
+            const existing=(data.savedFoods||[]).find(x=>normalize(x.name)===normalize(name)),saved=(data.savedFoods||[]).filter(x=>x!==existing),id=existing?.id||entry.id;
+            // A saved copy does not change the identity of a catalog entry.
+            if(!productKey.startsWith('base:'))entry.productKey='own:'+id;
             data.savedFoods=[{id,name,raw,lastGrams:grams,unit:foodUnit==='piece'?'g':foodUnit,...(entry.sourceInfo?{sourceInfo:entry.sourceInfo}:{})},...saved].slice(0,100);
           }
         });

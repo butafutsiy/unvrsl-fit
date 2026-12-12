@@ -190,8 +190,8 @@ if (require.main === module) (async () => {
     w.nav("stats");
     assert.equal(w.document.querySelector(".page.active")?.id, "stats");
     result.settingsThemeAndNavigation = true;
-    assert.equal(w.catalogRecords().length, 248);
-    result.catalog = 248;
+    assert.equal(w.catalogRecords().length, 249);
+    result.catalog = 249;
     result.pages = {};
     for (const p of ["home", "exercises", "plan", "start", "stats"]) {
       const times = [];

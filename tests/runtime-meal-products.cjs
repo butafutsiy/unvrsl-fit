@@ -8,7 +8,7 @@ const action=(w,name,id)=>click(w,`[data-mp="${name}"]${id?`[data-id="${id}"]`:'
 const tab=(w,name)=>{if(name==='products'){if(!w.document.querySelector('[data-mp="diary-add"]'))tab(w,'diary');action(w,'diary-add');return;}if(!w.document.querySelector('.mp-main-tabs')&&w.document.querySelector('[data-mp="nutrition-view"][data-value="diary"]'))click(w,'[data-mp="nutrition-view"][data-value="diary"]');click(w,`[data-mp="nutrition-view"][data-value="${name}"]`);};
 const input=(w,id,value)=>{const el=w.document.getElementById(id);assert.ok(el,id);el.value=value;el.dispatchEvent(new w.Event('input',{bubbles:true}));};
 let dom=make(),w=dom.window,E=w.UNVRSLMealEngine;
-assert.equal(w.document.querySelectorAll('.mp-view-tabs button').length,3);assert.equal(w.document.getElementById('mp-own'),null);
+assert.deepEqual([...w.document.querySelectorAll('.mp-main-tabs button')].map(b=>b.dataset.value),['diary','menu','products','recipes']);assert.equal(w.document.getElementById('mp-own'),null);
 tab(w,'menu');action(w,'generate');assert.match(w.document.getElementById('mp-error').textContent,/задай цель/);
 for(const [k,v] of Object.entries({k:2400,p:160,f:80,c:260}))input(w,'mp-'+k,v);
 input(w,'mp-exclude','банан');tab(w,'products');tab(w,'menu');assert.equal(w.document.getElementById('mp-exclude').value,'банан');

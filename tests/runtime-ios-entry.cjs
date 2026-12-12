@@ -41,7 +41,9 @@ const {indexedDB}=require(process.env.UNVRSL_FAKE_IDB||'fake-indexeddb');
   rir.value='2';rir.dispatchEvent(new w.Event('change',{bubbles:true}));
   assert.equal(w.st.current.ex[4].set[0].rir,2);assert.equal(w.st.current.ex[4].set[0].rpe,8);
   rir.blur();await wait(450);
-  assert.ok(!input.isConnected,'deferred render runs when editing finishes');
+  assert.ok(input.isConnected && rir.isConnected,'refresh preserves the same fields for the same set');
+  assert.equal(w.document.querySelectorAll('#start .exercise')[4].querySelector('[data-effort="rir"]').value,'2');
+  assert.equal(JSON.parse(w.localStorage.getItem('unvrsl-active-workout-v4')).owners[w.st.current.userId||'local'].ex[4].set[0].rir,2);
   assert.ok(!w.document.activeElement.matches('input'),'blur does not refocus a replacement input');
 
   // Save the decimal equipment list used in the recording.
