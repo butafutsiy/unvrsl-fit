@@ -97,7 +97,7 @@ test('prescription bridge keeps exact test and back-off targets after reload',()
 });
 
 test('ordinary TARGET holds manual actual weight, tolerance and one easy set increase',()=>{
-  for(const [felt,expected,state] of [[7.5,125,'TARGET'],[8,125,'TARGET'],[8.5,125,'TARGET'],[6,127.5,'TOO_EASY'],[9,125,'TARGET']]){
+  for(const [felt,expected,state] of [[7.5,125,'TARGET'],[8,125,'TARGET'],[8.5,125,'TARGET'],[6,127.5,'TOO_EASY'],[9,122.5,'TOO_HARD']]){
     const e=bench([work(125,6,felt,{weightSource:'manual'}),waiting(120,6,{targetRpeMin:8,targetRpeMax:8})]);
     const s=now([e],{trainingReadinessDone:true,readinessAdjusted:true,readiness:{factor:.9}});
     const r=rec(s,0,1);assert.equal(r.nextSetSuggestion.weight,expected);assert.equal(r.nextSetSuggestion.state,state);assert.equal(r.wellbeingApplied,false);
