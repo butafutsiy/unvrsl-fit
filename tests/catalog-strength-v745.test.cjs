@@ -67,3 +67,21 @@ test('manual calculator synchronizes RPE/RIR and keeps the existing estimate and
   W.calculateExerciseMaximum(token);
   assert.match(fields.manualMaxResult.textContent,/Введи вес/);
 });
+
+test('exercise detail groups by session identity and retains identical working sets',()=>{
+  const source=fs.readFileSync(require.resolve('../exercise-catalog-ui'),'utf8');
+  const start=source.indexOf('  function groupDetailHistory763('),end=source.indexOf('  W.renderExerciseDetail =',start);
+  assert.ok(start>=0&&end>start);
+  const api=vm.runInNewContext(source.slice(start,end)+'\n;({groupDetailHistory763,detailParts763,detailHistoryCard763,detailRecord763})',{A,workoutRegistry:reg,esc:s=>String(s)});
+  const e=reg.resolve('Жим штанги лёжа'),s1={id:'a',date:'2026-10-31'},s2={id:'b',date:'2026-10-31'};
+  const row=(session,w,r,rpe)=>({session,exercise:e,set:{w,r,rpe,ok:true}});
+  const groups=api.groupDetailHistory763([row(s1,70,10,8),row(s1,70,10,8),row(s2,82.5,4,8)]);
+  assert.equal(groups.length,2);
+  assert.equal(groups[0].rows.length,2);
+  assert.equal(groups[1].rows.length,1);
+  assert.equal((api.detailHistoryCard763(groups[0]).match(/70 кг/g)||[]).length,2);
+  assert.match(api.detailHistoryCard763(groups[1]),/82,5 кг/);
+  assert.equal(api.detailParts763('60 сек').load,'60 сек');
+  assert.equal(api.detailParts763('20 кг / гантель × 8 · RIR 2').effort,'RIR 2');
+  assert.equal(api.detailParts763('70 кг × 8').effort,'–');
+});
