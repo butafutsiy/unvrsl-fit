@@ -1558,13 +1558,24 @@
   // Replay one-step forecasts using only earlier sessions. The bounded
   // correction is specific to this equipment, role and target, not a global
   // "strength coefficient". No target session leaks into its own forecast.
+  function returnToTraining(e,s,current,rows,reg) {
+    const now=sessionTime(current);
+    if(!(now>1e11))return {days:null,factor:1,active:false};
+    const last=Math.max(0,...rows.filter(x=>!x.session.isLoadCalibration&&loadComparable(e,x.exercise,reg,s,x.set))
+      .map(x=>sessionTime(x.session)).filter(t=>t>1e11&&t<=now));
+    if(!last)return {days:null,factor:1,active:false};
+    const days=Math.floor((now-last)/86400000);
+    // Conservative only after prolonged absence; never change historical strength.
+    const factor=days>=60?.85:days>=36?.90:days>=22?.95:1;
+    return {days,factor,active:factor<1};
+  }
   function forecastCalibration(e,s,current,rows,reg) {
     const result={factor:1,samples:0,applied:false};
     if(method(e,s)!=='STANDARD'||!['external_total','per_dumbbell','machine_stack'].includes(loadType(e,reg)))return result;
     const groups=new Map();
     for(const x of rows){
       const r=performedReps(x.exercise,x.set),felt=effortRpe(x.set);
-      if(method(x.exercise,x.set)!=='STANDARD'||setRole(x.exercise,x.set)!==setRole(e,s)||!sameTarget(e,s,x,current)||
+      if(isLightEvidence(x.session,x.exercise,x.set)||method(x.exercise,x.set)!=='STANDARD'||setRole(x.exercise,x.set)!==setRole(e,s)||!sameTarget(e,s,x,current)||
         !(r>=3&&r<=10&&felt>=7&&felt<=10)||isRecoveryForAutoweight(x.session)||x.session.readinessAdjusted)continue;
       const age=sessionTime(current)-sessionTime(x.session);
       if(sessionTime(current)>1e11&&(age<0||age>56*86400000))continue;
@@ -2079,18 +2090,25 @@
     const wellbeingFactor=number(session.wellbeing?.factor)!=null?Math.max(.9,Math.min(1,number(session.wellbeing.factor))):session.trainingReadinessDone&&session.readinessAdjusted
       ?Math.min(1,Math.max(.9,number(session.readiness?.factor)??1)):1;
     const hasActual=(session.ex||[]).some(ex=>(ex.set||[]).some(s=>complete(ex,s,reg)&&loadComparable(e,ex,reg,set,s)));
+    const returnPlan=returnToTraining(e,set,session,allHistory,reg);
+    const returnApplied=returnPlan.active&&!hasActual&&!anomalous&&!backoffPreview&&raw>0&&ordinary&&!deload&&!peakRebase;
     const wellbeingApplied=wellbeingFactor!==1&&!hasActual&&!anomalous&&!backoffPreview&&raw>0;
-    if(wellbeingApplied){
+    if(wellbeingApplied||returnApplied){
+      const factor=Math.min(wellbeingApplied?wellbeingFactor:1,returnApplied?returnPlan.factor:1);
       const effective=loadForEstimate(e,{w:raw},session,reg);
-      const adjusted=effective!=null?fromEstimateLoad(effective*wellbeingFactor,e,session,reg):null;
-      if(adjusted!=null){raw=roundWeight(adjusted,p,p.loadType==='bodyweight_assisted'?'up':'down');reason+='; учтено самочувствие перед первым подходом'}
+      const adjusted=effective!=null?fromEstimateLoad(effective*factor,e,session,reg):null;
+      if(adjusted!=null){
+        raw=roundWeight(adjusted,p,p.loadType==='bodyweight_assisted'?'up':'down');
+        if(wellbeingApplied)reason+='; учтено самочувствие перед первым подходом';
+        if(returnApplied){reasonCodes.push('RETURN_TO_TRAINING');reason+='; после длительного перерыва предложен консервативный старт, 1ПМ не изменён'}
+      }
     }
     let conflict=weeklyCorridor && !weeklyApplied && !testWeekSuggestion && !methodRec &&
       (raw<Math.min(weeklyCorridor.min,weeklyCorridor.max)-p.step||raw>Math.max(weeklyCorridor.min,weeklyCorridor.max)+p.step)
       ? 'Процент недели расходится с повторами и целевым усилием; вес подобран по повторам и RPE/RIR' : null;
     if(conflict)reason+=`. ${conflict}`;
     let weight=(ids.length||testWeekSuggestion)&&!anomalous?roundWeight(raw,p,ids.length===1&&projected==null?"down":undefined):raw;
-    if(ordinary&&!weeklyCalculated&&!peakRebase&&!anomalous&&!deload&&!robustRebase&&!(lightPrescription&&weeklyRaw!=null&&eligible)&&prior!=null&&!reasonCodes.includes('INDIVIDUAL_SERIES_POLICY')){
+    if(ordinary&&!returnApplied&&!weeklyCalculated&&!peakRebase&&!anomalous&&!deload&&!robustRebase&&!(lightPrescription&&weeklyRaw!=null&&eligible)&&prior!=null&&!reasonCodes.includes('INDIVIDUAL_SERIES_POLICY')){
       const bounded=boundedProgression(weight,prior,p,changedRepBand);
       if(bounded.limited){weight=bounded.weight;reasonCodes.push('STEP_LIMIT');reason+='; прибавка ограничена доступным шагом и размером изменения';}
       // A rounded sub-step estimate is not itself evidence of progression.
@@ -2173,14 +2191,14 @@
       calculationVersion:p.correctionPolicy?541:469,
       correctionPolicy:p.correctionPolicy,
       reliable,
-      canApply:action!=='stop'&&nextSetSuggestion?.action!=='stop'&&!lightEquipmentConflict&&!backoffPending&&!(ordinary&&p.correctionPolicy?.blocked)&&!(nextSetSuggestion?.policyVersion===541&&['MANUAL_REVIEW','POLICY_REVIEW'].includes(nextSetSuggestion.reasonCode))&&(!set.weightMode||reliable)&&(!weeklyCalculated||weight!=null)&&!requiresEffort&&!['AMRAP','EMOM','AFAP','HIIT'].includes(method(e,set)),
+      canApply:action!=='stop'&&!(returnPlan.active&&!hasActual&&(testAttempt||isolationTest||peakRebase))&&nextSetSuggestion?.action!=='stop'&&!lightEquipmentConflict&&!backoffPending&&!(ordinary&&p.correctionPolicy?.blocked)&&!(nextSetSuggestion?.policyVersion===541&&['MANUAL_REVIEW','POLICY_REVIEW'].includes(nextSetSuggestion.reasonCode))&&(!set.weightMode||reliable)&&(!weeklyCalculated||weight!=null)&&!requiresEffort&&!['AMRAP','EMOM','AFAP','HIIT'].includes(method(e,set)),
       allowedWeightRange:corridor?{min:Math.min(...corridor),max:Math.max(...corridor)}:null,
       calculatedWeight:weeklyCalculated?weight:projected,
       weeklyCalculated:!!weeklyCalculated,
       peakRebase:!!peakRebase,
       profileWarnings:prescription.warnings,
       scope:nextSetSuggestion?'next_set':'next_session',
-      proposalKey:proposalFingerprint([p.correctionPolicy?541:469,session.id,setRole(e,set),range,effortBand,band,set.programW,p,session.readiness,session.readinessAdjusted,series,calibration,currentRows.map(x=>[x.set.w,x.set.actualReps??x.set.r,effortRpe(x.set)]),strength.points.map(x=>[x.session.id,x.value]),set.attemptNumber]),
+      proposalKey:proposalFingerprint([p.correctionPolicy?541:469,session.id,setRole(e,set),range,effortBand,band,set.programW,p,session.readiness,session.readinessAdjusted,returnPlan,series,calibration,currentRows.map(x=>[x.set.w,x.set.actualReps??x.set.r,effortRpe(x.set)]),strength.points.map(x=>[x.session.id,x.value]),set.attemptNumber]),
       raw,
       previous: prior,
       basis:ids.length?{date:sessionDate(latest[0]?.session??strength.source?.session),weight:prior??number(strength.source?.set.w),planned:seed||null,estimatedOneRepMax:baselineFromStandard?Number(strength.estimate.toFixed(1)):latestOneRepMax!=null?Number(latestOneRepMax.toFixed(1)):safeTaskRebase?Number(taskOnlyMax.toFixed(1)):null,descriptiveOnly:safeTaskRebase,sets:latest.map(x=>({weight:number(x.set.w),reps:performedReps(x.exercise,x.set),rpe:effort(x)}))}:null,
@@ -2192,10 +2210,11 @@
       backoffPreview,
       backoffPending,
       wellbeingApplied,
+      returnPlan:{...returnPlan,applied:returnApplied},
       wellbeingResolved:true,
       nextSetSuggestion,
       trend,
-      reason,
+      reason:returnPlan.active&&!hasActual&&(testAttempt||isolationTest||peakRebase)?reason+'; после длительного перерыва сначала нужна повторная калибровка, автоматическая проходка заблокирована':reason,
       confidence,
       sessionIds: ids,
       excludedHistory: excluded,
@@ -2687,7 +2706,7 @@
     loadComparable,equipmentIdentity,recordedEquipment,
     weekProfiles,
     upgradePercentageWeeks,upgradeSessionVolume,allocateWeek,bandPrescription,cycleProfiles,dayRoles,validatePrescription,exerciseKind,applyWeekProfile,generateCycle,fatigueSignals,isRecoveryForAutoweight,isLightEvidence,boundedProgression,
-    strengthEstimate,currentStrengthEstimate,
+    strengthEstimate,currentStrengthEstimate,returnToTraining,
     setDecision,
     effortTarget,
     recommend,
