@@ -1,1 +1,25 @@
 .mt771{display:grid;gap:7px;margin:10px 0;color:var(--text);min-width:0}.mt771-day{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}.mt771-day>div{min-width:0;display:grid;gap:3px}.mt771-day b{font-size:12px}.mt771-day small,.mt771-panel summary small,.mt771-metric small,.mt771-data,.mt771-axis{font-size:11px;color:var(--muted)}.mt771-day button{min-height:44px;white-space:nowrap;flex-shrink:0}.mt771-day button[aria-pressed=true]{background:var(--panel2);color:var(--text)}.mt771-panel{border:1px solid var(--line);border-radius:15px;background:var(--panel);overflow:hidden}.mt771-panel>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:62px;padding:10px 12px;cursor:pointer}.mt771-panel>summary::-webkit-details-marker{display:none}.mt771-panel>summary>span:first-child{display:grid;gap:3px;flex:1;min-width:0}.mt771-panel>summary b{font-size:14px;letter-spacing:.07em}.mt771-panel>summary strong{font-size:13px;white-space:nowrap}.mt771-panel[open]>summary>span:last-child{transform:rotate(180deg)}.mt771-body{padding:10px 12px;border-top:1px solid var(--line)}.mt771-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.mt771-metric{display:grid;gap:5px;padding:10px;background:var(--panel2);border-radius:11px}.mt771-metric strong{font-size:clamp(17px,5vw,24px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.mt771-metric strong small{font-weight:500;white-space:nowrap}.mt771-chart{display:block;width:100%;margin-top:10px;color:var(--text)}.mt771-axis,.mt771-data{display:flex;justify-content:space-between;gap:8px;margin:4px 0 8px;flex-wrap:wrap}.mt771-data{margin-top:12px}.mt771-track{height:5px;border-radius:20px;overflow:hidden;background:var(--panel2)}.mt771-track i{height:100%;display:block;background:var(--text);opacity:.65}.mt771-proposal{display:grid;gap:4px;border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0}.mt771-proposal small{color:var(--muted);font-size:12px}.mt771-proposal strong{font-size:22px}.mt771-proposal p{margin:0}.mt771-body .mp-copy{font-size:11px;line-height:1.5;margin:8px 0}
+
+/* v772: compact nutrition overview. Scope overrides to the actual diary root. */
+#mealPlannerRoot .mt771{display:grid;gap:0;margin:10px 0 8px;padding:0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--panel)}
+#mealPlannerRoot .mt771-panel{border:0;border-radius:0;background:transparent;overflow:visible}
+#mealPlannerRoot .mt771-panel>summary{box-sizing:border-box;min-height:54px;padding:10px 12px;gap:9px;display:flex;align-items:center;font-size:13px;font-weight:600}
+#mealPlannerRoot .mt771-panel>summary b{font-size:13px;letter-spacing:.045em}
+#mealPlannerRoot .mt771-panel>summary small{font-size:11px;line-height:1.3;font-weight:450}
+#mealPlannerRoot .mt771-panel>summary strong{font-size:13px;white-space:nowrap;flex-shrink:0;font-variant-numeric:tabular-nums}
+#mealPlannerRoot .mt771-panel>summary>span:last-child{color:var(--muted);font-size:16px}
+#mealPlannerRoot .mt771-day{box-sizing:border-box;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;padding:7px 12px;gap:8px}
+#mealPlannerRoot .mt771-day>div{gap:2px}
+#mealPlannerRoot .mt771-day button{min-height:44px;font-size:12px;padding:7px 10px;border-radius:10px}
+#mealPlannerRoot .mt771-day small{font-size:11px;line-height:1.3}
+#mealPlannerRoot .mt771-body{padding:10px 12px}
+#mealPlannerRoot .mp-diary-list{gap:7px;margin:8px 0}
+html:root body #mealPlannerRoot .mp-diary-meal{padding:0!important;border-radius:16px!important}
+#mealPlannerRoot .mp-diary-meal-head{padding:7px 11px;gap:7px}
+#mealPlannerRoot .mp-diary-toggle{gap:6px;min-height:44px}
+#mealPlannerRoot .mp-diary-toggle b{font-size:15px}
+#mealPlannerRoot .mp-diary-plus{min-height:44px;min-width:44px}
+#mealPlannerRoot .mp-diary-meal-body{padding:0 10px 7px}
+#mealPlannerRoot .mp-diary-add-row{padding-top:6px;gap:6px}
+#mealPlannerRoot .mp-diary-add-row .mp-diary-add{min-height:44px;font-size:12px;padding:6px}
+@media(max-width:340px){#mealPlannerRoot .mt771-panel>summary,#mealPlannerRoot .mt771-day{padding-left:9px;padding-right:9px}#mealPlannerRoot .mt771-panel>summary small{font-size:10px}}

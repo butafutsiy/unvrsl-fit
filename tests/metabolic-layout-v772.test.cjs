@@ -1,0 +1,4 @@
+'use strict';
+const {test}=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs'),M=require('../metabolic.js');
+test('one combined metabolic card; day completion after analysis summary',()=>{const today='2026-12-12',d={extra:[{id:'a',nutrition:{k:500,p:20,f:15,c:65}}]},h=M.html(M.analyze({today}),d,today,today);a.equal((h.match(/<section class="mt771">/g)||[]).length,1);a.ok(h.indexOf('</details>')<h.indexOf('class="mt771-day"'));a.match(h,/data-mp="metabolic-complete"/);a.match(h,/Завершение дня/)});
+test('diary places metabolic after meal list; scoped styles correct conflicting generic summary and card padding',()=>{const s=fs.readFileSync(require.resolve('../meal-planner-ui.js'),'utf8'),css=fs.readFileSync(require.resolve('../metabolic.css'),'utf8');a.ok(s.indexOf('<div class="mp-diary-list">')<s.indexOf('${metabolicHTML(d,t)}'));a.match(css,/#mealPlannerRoot \.mt771-panel>summary\{/);a.match(css,/\.mp-diary-meal\{padding:0!important/)});

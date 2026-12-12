@@ -230,7 +230,21 @@
   .ul718-card>.ul767-tile .ul765-track{background:var(--line)}
   @media(max-width:340px){.ul718-card{padding:10px;gap:6px}.ul718-card>.ul767-tile>summary{padding:7px 3px;gap:3px}.ul718-card>.ul767-tile>summary b{font-size:14px}.ul718-card>.ul767-profile>summary b{font-size:10px}.ul718-card>.uwr-home-button{font-size:12px}}
 
-  @media(max-width:360px){.ul718-card{padding:14px}.ul718-week{gap:3px}.ul718-day{min-height:38px}.ul718-level strong{font-size:15px}}
+  @media(max-width:360px){.ul718-card{padding:12px}.ul718-week{gap:3px}.ul718-day{min-height:34px}.ul718-level strong{font-size:15px}}
+  /* v772 compact hierarchy, retain full-width recap and accessible tap targets. */
+  #home>.ul718-card{row-gap:5px;column-gap:7px;padding:12px}
+  #home>.ul718-card>.ul718-week{margin:2px 0 3px}
+  #home>.ul718-card>.ul718-divider{margin:1px 0}
+  #home>.ul718-card>.ul718-level{margin-top:2px}
+  #home>.ul718-card>.ul720-details>summary{min-height:44px;padding:0;margin:0;font-size:12px;line-height:1.2}
+  #home>.ul718-card[aria-label]>.uwr-home-button{margin:0 0 2px;min-height:44px;padding:9px 10px;border-radius:13px;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 2px 0 rgba(0,0,0,.18),0 3px 6px rgba(0,0,0,.13)}
+  #home>.ul718-card>.ul767-tile:not([open])>summary{min-height:60px;padding:7px 4px;grid-template-rows:19px minmax(24px,auto) 10px;gap:1px}
+  #home>.ul718-card>.ul767-tile:not([open])>summary .ul767-tile-label{display:flex;align-items:center;justify-content:center;line-height:1.15;font-size:11px}
+  #home>.ul718-card>.ul767-tile:not([open])>summary b{align-self:center;line-height:1.15}
+  #home>.ul718-card>.ul767-profile:not([open])>summary b{font-size:clamp(10px,3vw,13px)}
+  #home>.ul718-card:has(>.ul767-tile[open])>.ul767-tile:not([open])>summary{grid-template-rows:auto;min-height:44px;padding:7px 10px}
+  @media(max-width:340px){#home>.ul718-card{padding:10px;column-gap:5px}#home>.ul718-card>.ul767-tile:not([open])>summary .ul767-tile-label{font-size:10px}}
+
   `;doc.head.appendChild(s);
  }
  function install(W,D){
