@@ -186,3 +186,11 @@ test('SLDR extreme repetition failure stops automatic continuation',()=>{
  n.ex[0].set=[set(100,2,10,{method:'SLDR',plannedReps:8}),set(100,'','',{ok:false,method:'SLDR',plannedReps:8})];
  const r=rec(n,[heavy],1);assert.equal(r.canApply,false);assert.ok(r.reasonCodes.includes('SLDR_STOP'));
 });
+
+test('auto and accept cannot bypass final bounds with a rewritten proposal weight',()=>{
+ const n=now();n.ex[0].weightProfile={max:90};
+ const r=rec(n,[heavy]);const forged={...r,weight:1000,nextSetSuggestion:null,weeklyCalculated:false,peakRebase:false};
+ assert.equal(A.applyAuto(n.ex[0].set[0],forged),true);assert.equal(n.ex[0].set[0].w,90);
+ const target=set(100,'','',{ok:false});
+ assert.equal(A.acceptRecommendation(target,forged),true);assert.equal(target.w,90);
+});
