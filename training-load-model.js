@@ -150,17 +150,24 @@
           const liveBackoffUpdate=A.setRole(ex,set)==='backoff'&&set.weightSource==='auto'&&
             !rec.backoffPending&&rec.canApply!==false&&
             rec.proposalKey!==set.backoffAutoKey&&!set.ok&&!set.skipped&&!set.manualOverride;
+          // Live adjustment only for the immediate next ordinary working set.
+          // Later rows keep the initial plan until their own turn arrives.
+          const immediateNext=(ex.set||[]).find(s=>!s.ok&&!s.skipped&&!A.warmup(s))===set;
+          const useLive=immediateNext&&A.method(ex,set)==='STANDARD'&&A.setRole(ex,set)==='standard'&&
+            !rec.peakRebase&&!!rec.nextSetSuggestion&&rec.canApply!==false;
+          const liveAutoUpdate=useLive&&set.weightSource==='auto'&&set.liveAutoKey!==rec.proposalKey;
           if ((set.weightMode==='auto'||(!set.weightMode&&ex.programWeightMode === "adaptive")) &&
               suggested > 0 && (rec.sessionIds.length > 0 || rec.nextSetSuggestion || rec.strength?.estimate > 0) &&
               set.recommendationDecision?.status !== 'applied' &&
               !set.dismissedRecommendation && !rec.planPreserved &&
-              (!set.autoInitialApplied||livePeakUpgrade||liveBackoffUpdate||recoveryUpgrade||rollingUpgrade)) {
+              (!set.autoInitialApplied||livePeakUpgrade||liveBackoffUpdate||recoveryUpgrade||rollingUpgrade||liveAutoUpdate)) {
             const before = set.w;
             const initialBase=rec.nextSetSuggestion?(ex.set||[]).filter(s=>s.ok&&!s.warmup).at(-1)?.w:null;
-            const initialRec=rec.nextSetSuggestion&&rec.nextSetSuggestion.policyVersion!==541&&A.setRole(ex,set)!=='backoff'?{...rec,weeklyCalculated:false,nextSetSuggestion:null,weight:initialBase}:rec;
+            const initialRec=useLive?{...rec,weeklyCalculated:false,peakRebase:false}:rec.nextSetSuggestion&&rec.nextSetSuggestion.policyVersion!==541&&A.setRole(ex,set)!=='backoff'?{...rec,weeklyCalculated:false,nextSetSuggestion:null,weight:initialBase}:rec;
             if ((!rec.nextSetSuggestion||A.number(initialBase)>0)&&A.applyAuto(set, initialRec)) {
               set.plannedW = set.w;
               set.selectedW=set.w;set.autoInitialWeight=set.w;set.autoInitialApplied=true;
+              if(useLive)set.liveAutoKey=rec.proposalKey;
               if(rec.peakRebase)set.peakAutoRevision=575;
               if(rec.currentOneRepMax>0)set.rollingAutoRevision=584;
               if(rec.recoveryEvidenceExcluded>0)set.recoveryAutoRevision=577;
@@ -262,7 +269,7 @@
       ? (A.number(cur?.readiness?.factor) || 1)
       : 1;
     return A.roundWeight(
-      (A.number(v) || 0) * Math.min(1, Math.max(.85, factor)),
+      (A.number(v) || 0) * Math.min(1, Math.max(.9, factor)),
       A.profile(ex, workoutRegistry, st.exerciseWeightProfiles || {}),
       factor < 1 ? "down" : undefined,
     );
