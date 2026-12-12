@@ -120,9 +120,11 @@
           if(!fatigueCache.has(fatigueKey)){
             const observations=eligibleHistory.flatMap(old=>{
               const match=(old.ex||[]).find(x=>(x.set||[]).some(s=>A.loadComparable(ex,x,workoutRegistry,set,s)&&A.method(ex,set)===A.method(x,s)));if(!match)return [];
-              const done=(match.set||[]).filter(x=>A.loadComparable(ex,match,workoutRegistry,set,x)&&A.complete(A.recordedEquipment(match,x),x,workoutRegistry)),target=A.effortTarget(match,done[0]||{},old),range=A.repRange(match,done[0]||{});
+              const done=(match.set||[]).filter(x=>!A.isLightEvidence(old,match,x)&&!A.warmup(x)&&A.loadComparable(ex,match,workoutRegistry,set,x)&&A.complete(A.recordedEquipment(match,x),x,workoutRegistry));
+              if(!done.length)return [];
+              const target=A.effortTarget(match,done[0],old),range=A.repRange(match,done[0]||{});
               const estimate=A.strengthEstimate(ex,A.history(ex,[old],workoutRegistry),workoutRegistry,[],set).estimate;
-              return [{e1rm:estimate,actualRpe:done.length?Math.max(...done.map(x=>A.effortRpe(x)||0)):null,targetRpe:target.hi,actualReps:done.length?Math.min(...done.map(x=>A.number(x.actualReps??x.r)||0)):null,minReps:range.lo,techniqueFailed:(match.set||[]).some(x=>x.techniqueFailed),skippedSets:(match.set||[]).filter(x=>x.skipped).length,wellbeing:old.wellbeing?.status||old.wellbeing,fatigueHigh:old.wellbeing?.fatigueHigh===true}];
+              return [{e1rm:estimate,actualRpe:done.some(x=>A.effortRpe(x)!=null)?Math.max(...done.map(x=>A.effortRpe(x)||0)):null,targetRpe:target.hi,actualReps:Math.min(...done.map(x=>A.performedReps(match,x))),minReps:range.lo,techniqueFailed:(match.set||[]).some(x=>x.techniqueFailed),skippedSets:(match.set||[]).filter(x=>x.skipped).length,wellbeing:old.wellbeing?.status||old.wellbeing,fatigueHigh:old.wellbeing?.fatigueHigh===true}];
             });
             observations.forEach((x,i)=>{x.previousE1rm=observations[i-1]?.e1rm;});
             fatigueCache.set(fatigueKey,A.fatigueSignals(observations));
