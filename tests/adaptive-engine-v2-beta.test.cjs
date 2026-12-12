@@ -93,3 +93,16 @@ test('readiness reduction increases assistance instead of making pull-ups harder
  const assisted={n:'Assisted pull-up',loadType:'bodyweight_assisted',equipmentProfile:{weightStep:5}};
  assert.equal(c.trainingLoadModel292.readinessWeight(20,assisted,n),30);
 });
+
+test('personal curve requires independent days and out-of-sample improvement before a bounded adjustment',()=>{
+ const n=now({date:'2026-11-25'},{targetRepMin:9,targetRepMax:9,targetRpeMin:8,targetRpeMax:8});
+ const samples=Array.from({length:6},(_,i)=>({id:'curve'+i,date:'2026-11-'+String(i*3+1).padStart(2,'0'),ended:1,
+   ex:[ex([set(120,3,9),set(120*28/34,8,8)])]}));
+ const rows=A.history(n.ex[0],samples,reg);
+ const reference=rows.find(x=>x.set.w===120);
+ const fit=A.personalRepCurve(n.ex[0],n.ex[0].set[0],n,rows,reg,reference);
+ assert.equal(fit.days,6);assert.equal(fit.validationDays,3);
+ assert.equal(fit.applied,true);assert.ok(fit.personalError<fit.standardError);assert.ok(fit.factor>=.975&&fit.factor<1);
+ assert.equal(A.personalRepCurve(n.ex[0],n.ex[0].set[0],n,A.history(n.ex[0],samples.slice(0,5),reg),reg,reference).applied,false);
+ const r=rec(n,samples);assert.equal(r.personalCurve.applied,true);
+});
