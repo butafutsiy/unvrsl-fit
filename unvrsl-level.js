@@ -247,6 +247,22 @@
 
   `;doc.head.appendChild(s);
  }
+ function arrangeHome(root){
+ const children=Array.from(root.children),find=cls=>children.find(n=>n.classList.contains(cls));
+ const calendar=find('calendar-card'),card=find('ul718-card'),checkin=find('weekly-checkin-card'),stats=find('home-stats-v254');
+ // Preserve separate client home layouts that have no weekly calendar.
+ if(!calendar){if(checkin&&card&&checkin.nextElementSibling!==card)checkin.after(card);return}
+ // Keep the calendar first; move only known home modules and preserve their nodes.
+ if(root.firstElementChild!==calendar)root.prepend(calendar);
+ let anchor=calendar;
+ for(const node of [card,checkin]){
+  if(!node)continue;
+  if(anchor.nextElementSibling!==node)anchor.after(node);
+  anchor=node;
+ }
+ // Home stats normally mount after the calendar; the home modules now extend that anchor.
+ if(stats&&!find('client-plan-card-v255')&&anchor.nextElementSibling!==stats)anchor.after(stats);
+}
  function install(W,D){
   styles(D);let queued=false;
   function refresh(){
@@ -262,10 +278,10 @@
    }
    const model=derive({completed:records,planned,today:key(today),owner:own||'local'});
    if(own&&records.length){try{const k='unvrsl:rank-v720:'+own,raw=W.localStorage.getItem(k),last=raw===null?null:Number(raw);if(last!==null&&Number.isFinite(last)&&model.level>last)W.toast?.('Новый уровень: '+model.name+'! Персонаж прокачался.');else if(last!==null&&Number.isFinite(last)&&model.level<last)W.toast?.('Текущий уровень: '+model.name+'. Можно вернуться к тренировкам в своём темпе.');if(last===null||model.level!==last)W.localStorage.setItem(k,String(model.level))}catch(_){}}
-   const markup=html(model),old=root.querySelector(':scope > .ul718-card'),checkin=root.querySelector(':scope > .weekly-checkin-card');
+   const markup=html(model),old=root.querySelector(':scope > .ul718-card'),checkin=root.querySelector(':scope > .weekly-checkin-card'),calendar=root.querySelector(':scope > .calendar-card');
    root.querySelectorAll(':scope > .card.streak').forEach(n=>n.remove());
-   if(!old||old.dataset.signature!==markup||!Array.from(old.children).some(n=>n.classList.contains('uwr-home-button'))){const t=D.createElement('template');t.innerHTML=markup;const node=t.content.firstElementChild;node.dataset.signature=markup;if(old){const open=new Map([...old.querySelectorAll('details[data-panel]')].map(x=>[x.dataset.panel,x.open]));[...node.querySelectorAll('details[data-panel]')].forEach(x=>{x.open=!!open.get(x.dataset.panel)});old.replaceWith(node);}else if(checkin)checkin.after(node);else root.prepend(node)}
-   const card=root.querySelector(':scope > .ul718-card');if(checkin&&checkin.nextElementSibling!==card)checkin.after(card);
+   if(!old||old.dataset.signature!==markup||!Array.from(old.children).some(n=>n.classList.contains('uwr-home-button'))){const t=D.createElement('template');t.innerHTML=markup;const node=t.content.firstElementChild;node.dataset.signature=markup;if(old){const open=new Map([...old.querySelectorAll('details[data-panel]')].map(x=>[x.dataset.panel,x.open]));[...node.querySelectorAll('details[data-panel]')].forEach(x=>{x.open=!!open.get(x.dataset.panel)});old.replaceWith(node);}else if(calendar)calendar.after(node);else if(checkin)checkin.after(node);else root.prepend(node)}
+   arrangeHome(root);
    // Only remove obsolete standalone entries; never remove a nested recap button.
    Array.from(root.children).filter(n=>n.classList.contains('uwr-home-button')).forEach(n=>n.remove());
 
@@ -275,5 +291,5 @@
   if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',start,{once:true});else start();
   W.addEventListener('focus',queue);W.addEventListener('pageshow',queue);W.addEventListener('storage',queue);W.unvrslRefreshLevel=queue;
  }
- return {levels,derive,rankScore,character,characterHtml,missionCatalog,weeklyMissions,missionsHtml,recapButton,html,styles,install};
+ return {levels,derive,rankScore,character,characterHtml,missionCatalog,weeklyMissions,missionsHtml,recapButton,html,styles,arrangeHome,install};
 });
