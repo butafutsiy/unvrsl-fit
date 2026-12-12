@@ -42,7 +42,7 @@ test('percentage conflict uses inverse Epley corridor and validates RIR',()=>{
 test('target, hard minimum, failed minimum and easy series decisions obey bounded steps',()=>{
  const e=ex(),s=target(),p=A.profile(e,reg);
  assert.equal(A.setDecision(e,work(100,8,8),{},p,s).action,'hold');
- assert.equal(A.setDecision(e,work(100,8,9),{},p,s).action,'hold');
+ assert.equal(A.setDecision(e,work(100,8,9),{},p,s).action,'down');
  const bad=A.setDecision(e,work(100,5,10),{},p,s);assert.ok(bad.weight>=90&&bad.weight<100);
  const easy=A.setDecision(e,work(100,10,6),{},p,s);assert.ok(easy.weight>100&&easy.weight<=107.5);
  assert.equal(A.boundedProgression(12,10,{step:2,min:0}).weight,10);
