@@ -229,3 +229,6 @@ html[data-theme=dark] .cw{--cw-gold:#f5ca45}
 :is(#ofpWeightPanel,#publicWeightPanel) .cw-plot .cw-dot{fill:currentColor!important;stroke:none!important}
 :is(#ofpWeightPanel,#publicWeightPanel) .cw-plot [aria-pressed=true] .cw-dot{stroke:currentColor!important}
 :is(#ofpWeightPanel,#publicWeightPanel) .cw-head button{color:var(--text)!important}
+:is(#ofpWeightPanel,#publicWeightPanel) .cw-history summary::after{margin-left:5px!important}
+:is(#ofpWeightPanel,#publicWeightPanel) .cw-history summary{font-weight:500!important}
+.cw .cw-history>span{top:0;line-height:42px}
