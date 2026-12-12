@@ -58,3 +58,38 @@ test('live auto refreshes the immediate next set, preserving manual and complete
  assert.deepEqual(n.ex[0].set.map(s=>s.w),[100,95,100,100]);
  c.trainingLoadModel292.run();assert.deepEqual(n.ex[0].set.map(s=>s.w),[100,95,100,100]);
 });
+
+test('prolonged absence temporarily reduces starting load without changing the historical strength',()=>{
+ const n=now({date:'2027-01-15'}),r=rec(n,[heavy]);
+ assert.equal(r.returnPlan.factor,.90);assert.equal(r.returnPlan.applied,true);
+ assert.equal(r.currentOneRepMax,120);assert.ok(r.weight<100);
+ const recentLight=past('recent-light','2027-01-05',75,6,9,{dayRole:'Light'});
+ const back=rec(n,[heavy,recentLight]);
+ assert.equal(back.returnPlan.active,false);assert.equal(back.currentOneRepMax,120);
+});
+test('readiness and return factors are not multiplied together',()=>{
+ const n=now({date:'2027-01-15',trainingReadinessDone:true,readinessAdjusted:true,readiness:{factor:.90}});
+ assert.equal(rec(n,[heavy]).weight,rec(now({date:'2027-01-15'}),[heavy]).weight);
+});
+test('fatigue index is explainable and missing observations stay unknown',()=>{
+ assert.equal(A.fatigueSignals([]).score,null);
+ const f=A.fatigueSignals([{actualRpe:10,targetRpe:8,actualReps:5,minReps:8}]);
+ assert.equal(f.score,40);assert.equal(f.suggestDeload,true);assert.equal(f.evidenceCount,1);
+});
+test('accepted weight cannot be overwritten by direct auto application',()=>{
+ const n=now(),s=n.ex[0].set[0],r=rec(n,[heavy]);
+ s.recommendationDecision={status:'applied',weight:100};s.w=100;
+ assert.equal(A.applyAuto(s,r),false);assert.equal(s.w,100);
+});
+test('a later stage cannot auto-apply after an earlier compatible pain report',()=>{
+ const n=now();n.ex[0].set=[set(100,5,9,{pain:true}),set(100,6,8),set(100,'','',{ok:false})];
+ const r=rec(n,[heavy],2);
+ assert.equal(r.action,'stop');assert.equal(r.canApply,false);
+});
+test('readiness reduction increases assistance instead of making pull-ups harder',()=>{
+ const n=now({bodyWeight:100,trainingReadinessDone:true,readinessAdjusted:true,readiness:{factor:.9}});
+ const c={WorkoutDomain:A,workoutRegistry:reg,st:{current:null,sessions:[],exerciseWeightProfiles:{}},save(){},addEventListener(){}};
+ c.window=c;vm.createContext(c);vm.runInContext(fs.readFileSync(require.resolve('../training-load-model.js'),'utf8'),c);
+ const assisted={n:'Assisted pull-up',loadType:'bodyweight_assisted',equipmentProfile:{weightStep:5}};
+ assert.equal(c.trainingLoadModel292.readinessWeight(20,assisted,n),30);
+});
