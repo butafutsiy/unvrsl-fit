@@ -1,6 +1,6 @@
 "use strict";
-// Refresh shell for per-session working sets and compact rest timer.
-const SW_RELEASE = "v743",
+// Keep the on-demand food catalog available offline.
+const SW_RELEASE = "v744",
   CACHE_PREFIX = "unvrsl-",
   SHELL = `${CACHE_PREFIX}shell-${SW_RELEASE}`,
   MEDIA = `${CACHE_PREFIX}media-stable-v1`;
@@ -13,7 +13,7 @@ const isBeta = u => u.origin===self.location.origin&&(u.pathname===betaPath.slic
 async function fetchAsset(cache,url){
   const key=localURL(url).href;
   if(await cache.match(key))return;
-  const response=await fetch(key,{cache:'reload'});
+  const response=await fetch(key,{cache:localURL(key).searchParams.has('v')?'default':'reload'});
   if(!response.ok)throw Error('Missing app asset: '+url);
   await cache.put(key,response);
 }

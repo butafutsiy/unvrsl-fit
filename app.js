@@ -48,8 +48,16 @@ function workoutRepTargetText(x){if(x?.targetRepLabel)return String(x.targetRepL
 function migrateEffortState(){let changed=false;[...(st.sessions||[]),st.current].filter(Boolean).forEach(s=>(s.ex||[]).forEach(e=>(e.set||[]).forEach(x=>{let rpe=effortNumber(x.rpe),rir=effortNumber(x.rir);if(rpe==null&&rir!=null){rpe=Math.round((10-rir)*10)/10;x.rpe=rpe;changed=true}if(rir==null&&rpe!=null){rir=Math.round((10-rpe)*10)/10;x.rir=rir;changed=true}const actualRpe=rpe==null?null:rpe,actualRir=rir==null?null:rir;if(x.actualRpe!==actualRpe){x.actualRpe=actualRpe;changed=true}if(x.actualRir!==actualRir){x.actualRir=actualRir;changed=true}})));if(changed)save()}
 function workoutRendered(){queueMicrotask(()=>window.dispatchEvent(new CustomEvent('unvrsl:workout-rendered',{detail:{sessionId:st.current?.id||null}})))}
 try{migrateEffortState()}catch(error){console.warn("Effort migration remains in memory until durable storage is ready",error)}
-function nav(p){$$('.page').forEach(x=>x.classList.toggle('active',x.id===p));$$('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.p===p));render()}
-$$('.nav button').forEach(b=>b.addEventListener('click',()=>nav(b.dataset.p)));
+function nav(p){
+ const target=document.getElementById(p);
+ if(!target?.classList.contains('page'))return;
+ const changed=!target.classList.contains('active');
+ $$('.page').forEach(x=>x.classList.toggle('active',x.id===p));$$('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.p===p));render();
+ if(changed&&target.animate&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+   target.animate([{opacity:.78},{opacity:1}],{duration:120,easing:'ease-out'});
+ }
+}
+$$('.nav button').forEach(b=>b.addEventListener('click',e=>{if(e.isTrusted&&b.classList.contains('active')&&document.getElementById(b.dataset.p)?.classList.contains('active'))return;nav(b.dataset.p)}));
 $('#gear').addEventListener('click',()=>settingsSheet());
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 function render(){$('#date').textContent=fmt(new Date());const page=document.querySelector('.page.active')?.id||'home';({home,plan:planPage,start:startPage,stats:statsPage,exercises:exercisesPage}[page]||(()=>{}))();window.showWorkoutDraft?.()}

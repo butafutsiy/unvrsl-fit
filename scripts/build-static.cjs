@@ -30,3 +30,19 @@ for(const file of fs.readdirSync(root))if(publicFile.test(file)&&fs.statSync(pat
 for(const directory of directories)if(fs.existsSync(path.join(root,directory)))fs.cpSync(path.join(root,directory),path.join(dist,directory),{recursive:true});
 console.log('Production static build ready: '+dist);
 
+
+// Build one independently cached catalog. The public cabinet keeps its synchronous scripts.
+const dataFiles=['meal-recipes-data','nutrition-foods-data','nutrition-labels-data','everyday-recipes-data','meal-catalog'];
+let shell=html;
+const bundle=dataFiles.map(name=>{
+  const tag=new RegExp('<script src="'+name+'\\.js\\?v=\\d+"></script>');
+  if(!tag.test(shell))throw Error('Missing meal script: '+name);
+  shell=shell.replace(tag,'');
+  return fs.readFileSync(path.join(root,name+'.js'),'utf8');
+}).join('\n;\n');
+new (require('node:vm').Script)(bundle);
+const hash=require('node:crypto').createHash('sha256').update(bundle).digest('hex').slice(0,16);
+const asset='meal-reference-'+hash+'.js';
+fs.writeFileSync(path.join(dist,asset),bundle);
+// The service worker discovers local hrefs during install, including this offline asset.
+fs.writeFileSync(path.join(dist,'index.html'),shell.replace('</head>','<link rel="unvrsl-catalog" href="'+asset+'"></head>'));

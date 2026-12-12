@@ -116,9 +116,10 @@
     return `<div class="mp-meal-categories" aria-label="Приём пищи">${mealCategories.map(([value,icon,label])=>`<button type="button" class="btn tiny" data-mp="meal-category" data-value="${value}" aria-pressed="${context==='recipes'&&browseType===value}">${label}</button>`).join('')}</div>${ingredientFilters}`;
   }
   function updateSearchTerms(context,query){D.querySelectorAll('[data-mp="meal-category"]').forEach(b=>b.setAttribute('aria-pressed',String(context==='recipes'&&browseType===b.dataset.value)));D.querySelectorAll(`[data-mp="search-term"][data-context="${context}"]`).forEach(b=>b.setAttribute('aria-pressed',String(E.normalizeSearch(query)===E.normalizeSearch(b.dataset.value))));}
-  const aliasTargets=new Set(Object.values(E.catalog.foods).map(f=>f.aliasOf).filter(Boolean));
+  let aliasTargets;
   let baseFoodRows=null,baseFoodRef=null,baseFoodSize=0;
   function productPool(){
+    aliasTargets??=new Set(Object.values(E.catalog.foods).map(f=>f.aliasOf).filter(Boolean));
     const foods=E.catalog.foods,entries=Object.entries(foods).filter(([id])=>!id.startsWith('ut-')&&!aliasTargets.has(id));
     if(baseFoodRef!==foods||baseFoodSize!==entries.length||!baseFoodRows){baseFoodRef=foods;baseFoodSize=entries.length;baseFoodRows=entries.map(([id,f])=>({key:'base:'+id,id,name:f.name,raw:f,source:f.nutritionQuality==='label'?'Маркировка':f.nutritionQuality==='legacy-estimate'?'Оценка':'Справочник',sourceInfo:f.sourceInfo,aliases:E.foodText(id)}));}
     const rows=baseFoodRows.slice();
@@ -320,7 +321,44 @@
     const all=E.round(E.sum([plan.total,extras]));plan.target={...target};plan.protocol=db().protocol||'manual';plan.delta=E.round(Object.fromEntries(['k','p','f','c'].map(k=>[k,all[k]-target[k]])));
     plan.withinTarget=E.within(all,target);return plan;
   }
-  function open(){resetOnline();foodUnit='g';menuView=false;diarySlot='Завтрак';diaryCollapsed.clear();activeDate=dateNow();browseQuery='';browseType='';browseLimit=24;replacementSlot=null;catalogOpen=false;catalogView=false;filtersOpen=false;lastRemoved=null;catalogFilters={diet:'',collection:'',calories:'',country:'',favorite:false};productView=false;productQuery='';productFilter='';ingredientSlot=null;selectedProduct=null;foodDraft=null;foodDrafts.clear();mealDrafts.clear();settingsDrafts.clear();catalogDrafts.clear();productLimit=30;openedOwner=owner();W.modal('<div id="mealPlannerRoot"></div>');
+  // The static build splits only the reference data. Protocol changes stay synchronous.
+  let catalogFlight;
+  function ensureCatalog(){
+    if(E.catalog)return Promise.resolve();
+    if(catalogFlight)return catalogFlight;
+    catalogFlight=new Promise((resolve,reject)=>{
+      const url=D.querySelector('link[rel="unvrsl-catalog"]')?.href;
+      if(!url){reject(Error('Не найден каталог питания'));return}
+      const script=D.createElement('script');
+      script.src=url;
+      script.onload=()=>{
+        try{
+          if(!W.UNVRSLMealCatalog?.recipes?.length)throw Error('Каталог недоступен');
+          E.attachCatalog(W.UNVRSLMealCatalog);
+          resolve();
+        }catch(error){reject(error)}
+      };
+      script.onerror=()=>{script.remove();reject(Error('Ошибка загрузки каталога'))};
+      D.head.appendChild(script);
+    }).finally(()=>{catalogFlight=null});
+    return catalogFlight;
+  }
+  if(!E.catalog)D.addEventListener('pointerdown',event=>{
+    if(event.target.closest?.('[data-p="plan"],#mealPlannerEntry'))ensureCatalog().catch(()=>{});
+  },{capture:true,passive:true});
+  async function waitForCatalog(){
+    const uid=owner();
+    W.modal('<div id="mp-catalog-wait" role="status">Загружаю продукты и рецепты…</div>');
+    const box=D.getElementById('mp-catalog-wait');
+    const visible=()=>box?.isConnected&&D.getElementById('modal')?.classList.contains('show')&&owner()===uid;
+    try{await ensureCatalog()}
+    catch(error){
+      if(visible())box.innerHTML='Не удалось загрузить каталог. <button type="button" class="btn" data-mp="open">Повторить</button>';
+      return;
+    }
+    if(visible())open();
+  }
+  function open(){if(!E.catalog)return waitForCatalog();resetOnline();foodUnit='g';menuView=false;diarySlot='Завтрак';diaryCollapsed.clear();activeDate=dateNow();browseQuery='';browseType='';browseLimit=24;replacementSlot=null;catalogOpen=false;catalogView=false;filtersOpen=false;lastRemoved=null;catalogFilters={diet:'',collection:'',calories:'',country:'',favorite:false};productView=false;productQuery='';productFilter='';ingredientSlot=null;selectedProduct=null;foodDraft=null;foodDrafts.clear();mealDrafts.clear();settingsDrafts.clear();catalogDrafts.clear();productLimit=30;openedOwner=owner();W.modal('<div id="mealPlannerRoot"></div>');
     try{let data=db();W.UNVRSLRecipeBuilder?.hydrate(data.customRecipes||[]);if(data.protocol&&data.protocol!=='manual'&&state()?.nutritionPlannerV311?.result?.goals?.[data.protocol]&&!data.target?.ranges){selectProtocol(data.protocol);data=db();}const d=day(),target=d.target||data.target;
       // Opening the diary does not generate or modify a meal plan.
       render();

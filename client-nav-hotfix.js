@@ -68,18 +68,27 @@
     if(!isClient()||!window.cloud?.client||!window.cloud?.user)return null;
     const uid=window.cloud.user.id;
     if(!force&&ownState.uid===uid&&Date.now()-ownState.at<30000)return ownState;
-    try{
-      const [bw,pr]=await Promise.all([
-        window.cloud.client.from('bodyweights').select('measure_date').eq('user_id',uid).limit(1),
-        window.cloud.client.from('profiles').select('target_weight_kg').eq('id',uid).maybeSingle()
-      ]);
-      ownState={uid,at:Date.now(),hasWeight:!bw.error&&(bw.data||[]).length>0,hasGoal:!pr.error&&Number(pr.data?.target_weight_kg)>0};
-      return ownState
-    }catch(e){return null}
+    if(weightFlight?.uid===uid)return weightFlight.task;
+    const flight={uid};
+    weightFlight=flight;
+    flight.task=(async()=>{
+      try{
+        const [bw,pr]=await Promise.all([
+          window.cloud.client.from('bodyweights').select('measure_date').eq('user_id',uid).limit(1),
+          window.cloud.client.from('profiles').select('target_weight_kg').eq('id',uid).maybeSingle()
+        ]);
+        if(weightFlight!==flight||window.cloud?.user?.id!==uid||bw.error||pr.error)return null;
+        ownState={uid,at:Date.now(),hasWeight:(bw.data||[]).length>0,hasGoal:Number(pr.data?.target_weight_kg)>0};
+        return ownState;
+      }catch(e){return null}
+      finally{if(weightFlight===flight)weightFlight=null}
+    })();
+    return flight.task;
   }
+  let weightFlight=null;
 
   function scrubInheritedWeight(state){
-    if(!isClient()||!state)return;
+    if(!isClient()||!state||state.uid!==window.cloud?.user?.id)return;
     const cards=[...document.querySelectorAll('#home .home-stats-v254 .sd2-card')];
     const card=cards.find(x=>x.querySelector('.sd2-weight-label'));if(!card)return;
     if(!state.hasWeight){
@@ -99,6 +108,7 @@
     const state=await clientOwnState(force);scrubInheritedWeight(state)
   }
 
+  window.addEventListener('unvrsl:auth-changed',()=>{weightFlight=null;ownState.at=0});
   function patchHomeProgress(){
     const hp=window.homeProgressRefresh;
     if(typeof hp==='function'&&!hp.__clientWeightHotfix){
@@ -147,5 +157,5 @@
   function install(){patchCheckin();patchHomeProgress();patchClientDetail();dedupeCheckins();cleanClientWeight(false)}
   [0,120,400,900,1800,3200].forEach(t=>setTimeout(install,t));
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){ownState.at=0;setTimeout(install,50)}});
-  setInterval(()=>{dedupeCheckins();if(document.getElementById('home')?.classList.contains('active'))cleanClientWeight(false)},4000);
+  setInterval(()=>{if(document.hidden)return;dedupeCheckins();if(document.getElementById('home')?.classList.contains('active'))cleanClientWeight(false)},4000);
 })();

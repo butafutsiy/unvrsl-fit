@@ -109,7 +109,8 @@ function versionedScript(src){
 const preloadedScripts=new Set([...document.querySelectorAll('link[rel="preload"][as="script"]')].map(n=>n.href));
 function preloadScript(src){
  const href=new URL(versionedScript(src),location.href).href;
- if(new URL(href).origin!==location.origin||preloadedScripts.has(href)||scriptLoads.has(scriptIdentity(href)))return;
+ if(preloadedScripts.has(href))return;
+ if(new URL(href).origin!==location.origin||scriptLoads.has(scriptIdentity(href)))return;
  if([...document.querySelectorAll('script[src]')].some(n=>scriptIdentity(n.src)===scriptIdentity(href)))return;
  preloadedScripts.add(href);
  const link=document.createElement('link');link.rel='preload';link.as='script';link.href=href;link.fetchPriority='low';document.head.appendChild(link);
@@ -143,8 +144,8 @@ async function loadCriticalScript(src){
  }
 }
 async function loadSequence(sources,loader=loadExternalScript){
- // Download the next two scripts early, but execute strictly in dependency order.
- for(let i=0;i<sources.length;i++){for(let j=i+1;j<Math.min(i+3,sources.length);j++)preloadScript(sources[j]);await loader(sources[i])}
+ // Keep a bounded lookahead while executing in dependency order.
+ for(let i=0;i<sources.length;i++){for(let j=i+1;j<Math.min(i+7,sources.length);j++)preloadScript(sources[j]);await loader(sources[i])}
 }
 async function loadCloudModules(){
  if(cloudModulesLoaded||cloudModulesLoading)return;cloudModulesLoading=true;

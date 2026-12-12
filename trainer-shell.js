@@ -64,8 +64,10 @@
     }finally{syncing=false}
   }
   window.unvrslTrainerShellSyncV260=syncShell;
+  let needsRender=false;
   function schedule(renderActive=false){
-    if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;syncShell(renderActive)})
+    needsRender ||= renderActive;
+    if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;const draw=needsRender;needsRender=false;syncShell(draw)})
   }
 
   const baseRefresh=window.refreshTrainerNav;
@@ -75,7 +77,7 @@
   }
   const baseNav=window.nav;
   if(typeof baseNav==='function'&&!baseNav.__trainerShellV252){
-    const wrapped=function(p){syncShell(false);const out=baseNav.apply(this,arguments);if(isTrainer())renderTrainerPage(p);schedule(false);return out};
+    const wrapped=function(p){if(p==="programs"||p==="clients"){syncShell(false);if(!isTrainer())return}const out=baseNav.apply(this,arguments);if(isTrainer())renderTrainerPage(p);schedule(false);return out};
     wrapped.__trainerShellV252=true;window.nav=wrapped;try{nav=wrapped}catch(e){}
   }
 

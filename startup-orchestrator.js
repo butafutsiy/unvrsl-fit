@@ -14,6 +14,7 @@
   let progressValue=8,loadedAssets=0;
   function setProgress(value){
     const next=Math.max(progressValue,Math.min(100,Math.round(Number(value)||0))),splash=D.getElementById('unvrsl-startup-v258'),track=splash?.querySelector('.u-progress'),bar=track?.querySelector('i'),label=splash?.querySelector('.u-status');
+    if(track?.dataset.progress===String(next))return;
     progressValue=next;if(bar&&bar.style.width!==`${next}%`)bar.style.width=`${next}%`;if(track){track.setAttribute('aria-valuenow',String(next));track.dataset.progress=String(next)}if(label&&label.textContent!==`${next}%`)label.textContent=`${next}%`
   }
   W.unvrslStartupAssetLoadedV320=()=>{loadedAssets+=1;setProgress(Math.min(80,24+loadedAssets*1.1))};
@@ -97,7 +98,7 @@
       try{W.clientCleanHome?.()}catch(_){ }
       if(D.getElementById('plan')?.classList.contains('active'))try{W.clientCleanPlanPage?.()}catch(_){ }
     }
-    try{W.statsEnsureCanonicalV254?.()}catch(_){ }
+    try{if(D.getElementById("stats")?.classList.contains("active"))W.statsEnsureCanonicalV254?.()}catch(_){ }
     try{W.unvrslUiStabilityPrepareV316?.()}catch(_){ }
     await frames();
     await new Promise(resolve=>setTimeout(resolve,60));

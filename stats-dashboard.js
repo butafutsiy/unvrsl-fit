@@ -39,7 +39,7 @@
 
   const MEASURES=[['chest','Грудь'],['waist','Талия'],['abdomen','Живот'],['hips','Ягодицы'],['thigh','Бедро'],['arm','Рука'],['calf','Икра']];
   const cloudCache={loaded:false,loading:false,workouts:[],checkins:[],ts:0,owner:null,token:0,status:'idle'};
-  const num=v=>{const n=Number(v);return Number.isFinite(n)?n:null};
+  const num=v=>{if(v==null||v==="")return null;const n=Number(v);return Number.isFinite(n)?n:null};
   const fmt=(v,d=1)=>v==null?'—':Number(v).toFixed(d).replace('.0','').replace('.',',');
   const isoDate=d=>{const x=new Date(d);return Number.isNaN(x.getTime())?'':x.toISOString().slice(0,10)};
   const parseDate=s=>new Date(String(s).slice(0,10)+'T12:00:00');
@@ -59,8 +59,9 @@
     return out.sort((a,b)=>String(a.date).localeCompare(String(b.date)));
   }
   function workoutSessions(){
-    const deleted=new Set((st.deletedSessionIds||[]).map(String));
-    const local=(st.sessions||[]).filter(s=>s&&typeof s==='object'&&!deleted.has(String(s.id||'')));
+    const ownsLocal=!window.cloud?.user?.id||!st.accountOwnerId||String(st.accountOwnerId)===String(window.cloud.user.id);
+    const deleted=new Set((ownsLocal?st.deletedSessionIds||[]:[]).map(String));
+    const local=(ownsLocal?st.sessions||[]:[]).filter(s=>s&&typeof s==='object'&&!deleted.has(String(s.id||'')));
     const cloud=cloudCache.loaded&&cloudCache.owner===window.cloud?.user?.id?cloudCache.workouts.map(x=>x?.payload&&({...x.payload,date:x.workout_date,id:x.payload.id||x.external_id})).filter(s=>s&&typeof s==='object'&&!deleted.has(String(s.id||''))):[];
     const out=[...cloud],keys=new Set(out.map(s=>String(s.id||'')));
     local.forEach(s=>{const k=String(s.id||'');if(!k||!keys.has(k)){out.push(s);if(k)keys.add(k)}});
@@ -88,7 +89,7 @@
     rpe:'<svg viewBox="0 0 24 24"><path d="m4 17 5-6 4 3 7-8"/><path d="M17 6h3v3"/></svg>'
   };
   function metric(label,value,icon){return `<div class="sd2-metric"><div class="sd2-metric-icon ${icon}">${METRIC_ICONS[icon]||''}</div><div class="sd2-metric-copy"><span class="sd2-metric-label">${label}</span><b>${value}</b></div></div>`}
-  function measurementSeries(key){return cloudCache.checkins.map(x=>({d:x.checkin_date,v:num(x.measurements?.[key])})).filter(x=>x.v!=null).sort((a,b)=>a.d.localeCompare(b.d))}
+  function measurementSeries(key){if(cloudCache.owner!==window.cloud?.user?.id)return [];return cloudCache.checkins.map(x=>({d:x.checkin_date,v:num(x.measurements?.[key])})).filter(x=>x.v!=null).sort((a,b)=>a.d.localeCompare(b.d))}
   function measuresHtml(){
     if(!window.cloud?.user)return'';
     const cards=MEASURES.map(([k,l])=>{const a=measurementSeries(k);if(!a.length)return'';const last=a.at(-1),first=a[0],d=+(last.v-first.v).toFixed(1),cls=d>0?'sd2-up':d<0?'sd2-down':'';return `<div class="sd2-measure"><span>${l}</span><b>${fmt(last.v)} см</b><small class="${cls}">${a.length>1?`${d>0?'+':''}${fmt(d)} см · ${a.length} зам.`:'1 замер'}</small></div>`}).filter(Boolean).join('');
@@ -100,8 +101,10 @@
     const strength=typeof window.profileStrengthOverviewHtml==='function'?window.profileStrengthOverviewHtml():typeof profileStrengthOverviewHtml==='function'?profileStrengthOverviewHtml():'<div class="sd2-card sd2-empty">Силовой прогресс появится после тренировок.</div>';
     return `<div class="sd2-head"><div><h1>Статистика</h1><div class="sd2-sub">Прогресс тренировок</div></div></div><div class="sd2-grid">${metric('Тренировки',ws.length,'workouts')}${metric('За 7 дней',recentCount(ws,7),'month')}${metric('За 28 дней',recentCount(ws,28),'month')}${metric('Этот месяц',monthCount(ws),'month')}${metric('Серия недель',weekStreak(ws),'streak')}${metric('Средний RPE',avgRpe,'rpe')}</div>${anatomy}${measuresHtml()}<div class="sd2-section">СИЛОВЫЕ</div><div class="sd2-strength-host">${strength}</div>`;
   }
+  let lastRenderedOwner=null;
   function renderDashboard(){
     const root=document.getElementById('stats');if(!root)return;
+    lastRenderedOwner=window.cloud?.user?.id||null;
     const html=dashboardHtml();root.classList.remove('stats-v2');root.classList.add('stats-v254');root.dataset.statsAuthority='254';
     if(root.__statsDashboardHtml===html&&root.querySelector('.sd2-head')){window.anatomeMountCardV254?.();return}
     const y=root.classList.contains('active')?((window.unvrslScrollTop?.()??window.scrollY??0)):0;
@@ -109,6 +112,18 @@
     if(y>0)(window.unvrslScrollTo||window.scrollTo)({top:y,left:0,behavior:'auto'});
   }
   window.statsDashboardRender=renderDashboard;
+  window.addEventListener?.('unvrsl:auth-changed',()=>{
+    const owner=window.cloud?.user?.id||null;
+    if(owner===cloudCache.owner&&owner===lastRenderedOwner)return;
+    cloudCache.token++;
+    Object.assign(cloudCache,{owner,loading:false,loaded:false,workouts:[],checkins:[],status:'idle',ts:0});
+    const root=document.getElementById('stats');
+    if(!root)return;
+    root.__statsDashboardHtml=null;
+    root.replaceChildren();
+    lastRenderedOwner=owner;
+    if(root.classList.contains('active'))window.statsPage?.();
+  });
 
   async function hydrateCloud(force=false){
     if(!window.cloud?.client||!window.cloud?.user)return;
@@ -116,12 +131,24 @@
     if(cloudCache.owner!==uid){cloudCache.owner=uid;cloudCache.token++;cloudCache.loaded=false;cloudCache.loading=false;cloudCache.workouts=[];cloudCache.checkins=[];cloudCache.status='idle'}
     if(cloudCache.loading)return;if(!force&&cloudCache.loaded&&Date.now()-cloudCache.ts<30000)return;
     cloudCache.loading=true;cloudCache.status='loading';const token=++cloudCache.token;
-    const current=()=>cloudCache.token===token&&cloudCache.owner===uid;
+    const current=()=>cloudCache.token===token&&cloudCache.owner===uid&&window.cloud?.user?.id===uid;
     const deadline=(query,ms=8000)=>{let timer;return Promise.race([query,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('История не ответила вовремя')),ms)})]).finally(()=>clearTimeout(timer))};
     try{
       const c=window.cloud.client;
       // Workout history drives tonnage. A slow check-in request must not block it.
-      const workouts=deadline(c.from('workouts').select('external_id,workout_date,payload').eq('user_id',uid).order('workout_date',{ascending:true}).limit(1000)).then(wo=>{
+      async function history(){
+        const rows=[];
+        for(let start=0;current();start+=500){
+          const query=c.from('workouts').select('external_id,workout_date,payload').eq('user_id',uid).order('workout_date',{ascending:false});
+          if(!query.range)return deadline(query.limit(1000));
+          const page=await deadline(query.order('external_id',{ascending:true}).range(start,start+499));
+          if(page.error)throw page.error;
+          rows.push(...(page.data||[]));
+          if((page.data||[]).length<500)break;
+        }
+        return {data:rows.reverse()};
+      }
+      const workouts=history().then(wo=>{
         if(wo.error)throw wo.error;if(!current())return;
         cloudCache.workouts=wo.data||[];cloudCache.loaded=true;cloudCache.ts=Date.now();cloudCache.status='ready';
       }).catch(error=>{if(current()){cloudCache.status='error';console.warn('stats workouts',error)}}).finally(()=>{
@@ -129,12 +156,12 @@
         if(typeof CustomEvent==='function')window.dispatchEvent?.(new CustomEvent('unvrsl:stats-history-ready'));
         if(document.getElementById('stats')?.classList.contains('active'))renderDashboard();
       });
-      const checkins=deadline(c.from('checkins').select('checkin_date,measurements').eq('user_id',uid).order('checkin_date',{ascending:true}).limit(500)).then(ci=>{if(ci.error)throw ci.error;if(current())cloudCache.checkins=ci.data||[]}).catch(error=>{if(current())console.warn('stats checkins',error)});
+      const checkins=deadline(c.from('checkins').select('checkin_date,measurements').eq('user_id',uid).order('checkin_date',{ascending:false}).limit(500)).then(ci=>{if(ci.error)throw ci.error;if(current())cloudCache.checkins=ci.data||[]}).catch(error=>{if(current())console.warn('stats checkins',error)});
       await Promise.all([workouts,checkins]);
-    }catch(e){if(current()){cloudCache.status='error';console.warn('stats v254 hydrate',e)}}finally{if(current())cloudCache.loading=false}
+    }catch(e){if(current()){cloudCache.status='error';console.warn('stats v254 hydrate',e)}}finally{if(cloudCache.token===token)cloudCache.loading=false}
   }
 
-  window.statsProgressRefresh=async function(force=true){if(force)cloudCache.loaded=false;await hydrateCloud(force);renderDashboard()};
+  window.statsProgressRefresh=async function(force=true){if(force)cloudCache.loaded=false;await hydrateCloud(force);if(document.getElementById("stats")?.classList.contains("active"))renderDashboard()};
   window.statsPage=function(){renderDashboard();hydrateCloud().then(()=>{if(document.getElementById('stats')?.classList.contains('active'))renderDashboard()})};
   try{statsPage=window.statsPage}catch(e){}
 })();

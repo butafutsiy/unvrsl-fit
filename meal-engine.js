@@ -1,8 +1,14 @@
 'use strict';
 (function(root){
-  const catalog=typeof module==='object'&&module.exports?require('./meal-catalog.js'):root.UNVRSLMealCatalog;
+  let catalog=typeof module==='object'&&module.exports?require('./meal-catalog.js'):root.UNVRSLMealCatalog;
   const keys=['k','p','f','c'];
-  const servingReferences=new Set(catalog.recipes.filter(r=>r.source).map(r=>r.id));
+  const servingReferences=new Set();
+  function attachCatalog(data){
+    catalog=data;
+    servingReferences.clear();
+    for(const recipe of data.recipes)if(recipe.source)servingReferences.add(recipe.id);
+  }
+  if(catalog)attachCatalog(catalog);
   const blank=()=>({k:0,p:0,f:0,c:0});
   const sum=list=>list.reduce((a,x)=>{for(const k of keys)a[k]+=x[k]||0;return a},blank());
   const round=x=>Object.fromEntries(keys.map(k=>[k,Math.round(x[k]*10)/10]));
@@ -219,7 +225,7 @@
       (!filters.favorite||favorites.includes(recipe.id))&&
       (filters.calories===undefined||filters.calories===''||(info.nutrition.k>=Number(filters.calories)&&info.nutrition.k<(Number(filters.calories)===700?Infinity:Number(filters.calories)+100)));
   }
-  const api={isLegacyMeal,foodAmount,foodText,searchRank,searchItems,searchMatches,normalizeSearch,recipeSearchText,foodSearchAliases,composeMeal,servingWeight,scaleMeal,nutrition,sum,round,validateTarget,fromGoal,bounds,deviation,within,loss,subtractTarget,slots,allowed,fit,generate,recipeInfo,matchesCatalog,catalog};
+  const api={isLegacyMeal,foodAmount,foodText,searchRank,searchItems,searchMatches,normalizeSearch,recipeSearchText,foodSearchAliases,composeMeal,servingWeight,scaleMeal,nutrition,sum,round,validateTarget,fromGoal,bounds,deviation,within,loss,subtractTarget,slots,allowed,fit,generate,recipeInfo,matchesCatalog,attachCatalog,get catalog(){return catalog}};
   if(typeof module==='object'&&module.exports)module.exports=api;
   root.UNVRSLMealEngine=api;
 })(typeof window!=='undefined'?window:globalThis);

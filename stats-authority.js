@@ -16,7 +16,7 @@
   function isFinal(r){return !!(hasCore(r)&&r.querySelector('#anatomeMuscleCard'))}
 
   function reconcile(){
-    const r=root();if(!r||reconciling)return;
+    const r=root();if(!r||!r.classList.contains('active')||reconciling)return;
     reconciling=true;
     try{
       if(!hasCore(r)){
@@ -49,7 +49,7 @@
     const wrappedNav=function(p){const out=baseNav.apply(this,arguments);if(p==='stats')requestAnimationFrame(()=>{installOwner();reconcile()});return out};
     wrappedNav.__statsAuthorityV254=true;window.nav=wrappedNav;try{nav=wrappedNav}catch(e){}
   }
-  document.addEventListener('click',e=>{if(e.target?.closest?.('.nav button[data-p="stats"]'))requestAnimationFrame(()=>{installOwner();reconcile()})},true);
+
   [0,120,500,1500,3500].forEach(t=>setTimeout(()=>{installOwner();schedule()},t));
   window.addEventListener('pageshow',()=>{installOwner();schedule()},{passive:true});
   window.addEventListener('focus',()=>{installOwner();schedule()},{passive:true});
