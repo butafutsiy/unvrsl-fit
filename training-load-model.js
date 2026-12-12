@@ -179,6 +179,8 @@
               if(rec.recoveryEvidenceExcluded>0)set.recoveryAutoRevision=577;
               if(A.setRole(ex,set)==='backoff')set.backoffAutoKey=rec.proposalKey;
               if (before !== set.w) changed = weightsChanged = true;
+              // A new prospective snapshot can change even when kilograms do not.
+              if(set.predictionSnapshot)changed=true;
             }
           }
           ex.trainingProgression292 = {
