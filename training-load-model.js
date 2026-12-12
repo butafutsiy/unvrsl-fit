@@ -162,14 +162,14 @@
             !(cur.ex||[]).some(e=>(e.set||[]).some(s=>s.ok&&!s.skipped&&!A.warmup(s)&&A.loadComparable(ex,e,workoutRegistry,set,s)));
           const rebaseBeforeStart=beforeWork&&set.weightSource==='auto'&&set.initialAutoKey!==rec.proposalKey;
           if ((set.weightMode==='auto'||(!set.weightMode&&ex.programWeightMode === "adaptive")) &&
-              suggested > 0 && (rec.sessionIds.length > 0 || rec.nextSetSuggestion || rec.strength?.estimate > 0) &&
+              (suggested > 0 || suggested===0&&A.loadType(ex,workoutRegistry)==='bodyweight_added'&&rec.systemMassAdjusted) && (rec.sessionIds.length > 0 || rec.nextSetSuggestion || rec.strength?.estimate > 0) &&
               set.recommendationDecision?.status !== 'applied' &&
               !set.dismissedRecommendation && !rec.planPreserved &&
               (!set.autoInitialApplied||livePeakUpgrade||liveBackoffUpdate||recoveryUpgrade||rollingUpgrade||liveAutoUpdate||rebaseBeforeStart)) {
             const before = set.w;
             const initialBase=rec.nextSetSuggestion?(ex.set||[]).filter(s=>s.ok&&!s.warmup).at(-1)?.w:null;
             const initialRec=useLive?{...rec,weeklyCalculated:false,peakRebase:false}:rec.nextSetSuggestion&&rec.nextSetSuggestion.policyVersion!==541&&A.setRole(ex,set)!=='backoff'?{...rec,weeklyCalculated:false,nextSetSuggestion:null,weight:initialBase}:rec;
-            if ((!rec.nextSetSuggestion||A.number(initialBase)>0)&&A.applyAuto(set, initialRec)) {
+            if ((!rec.nextSetSuggestion||A.number(initialBase)>0||A.number(initialBase)===0&&A.loadType(ex,workoutRegistry)==='bodyweight_added')&&A.applyAuto(set, initialRec)) {
               set.plannedW = set.w;
               set.selectedW=set.w;set.autoInitialWeight=set.w;set.autoInitialApplied=true;
               if(useLive)set.liveAutoKey=rec.proposalKey;
