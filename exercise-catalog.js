@@ -68,7 +68,7 @@ window.UNVRSL_EXERCISES=[
   },
   {
     "id": "og:0086",
-    "n": "Армейский жим сидя",
+    "n": "Жим штанги из-за головы сидя",
     "bp": "shoulders",
     "tg": "delts",
     "eq": "barbell",
@@ -77,13 +77,13 @@ window.UNVRSL_EXERCISES=[
       "upper back"
     ],
     "instructions": {
-      "ru": "Сядьте на скамью, выпрямив спину и поставив ноги на землю. Возьмите штангу хватом сверху, на расстоянии чуть шире плеч. Снимите штангу со стойки и опустите ее на уровень плеч за голову. Нажмите штангу вверх, пока руки полностью не выпрямятся. Опустите штангу обратно в исходное положение. Повторите необходимое количество повторений."
+      "ru": "Сядь в стойке с ограничителями. Если движение за головой некомфортно, выбери жим штанги перед собой. Из верхней точки плавно опусти гриф за голову только до комфортной глубины. Выжми гриф вверх, сохраняя шею в нейтральном положении."
     },
     "image": "images/0086-ngPpyRS.jpg",
     "gif": "videos/0086-ngPpyRS.gif",
     "custom": false,
     "rawId": "0086",
-    "strictName": "Армейский жим сидя",
+    "strictName": "Жим штанги из-за головы сидя",
     "sourceName": "barbell seated behind head military press",
     "aliases": [
       "Армейский жим сидя",
@@ -100,16 +100,17 @@ window.UNVRSL_EXERCISES=[
       "configurable": true
     },
     "resultRule": {
-      "e1rm": true,
+      "e1rm": false,
       "metric": "load_reps"
     },
     "type": "compound",
-    "description": "Сядьте на скамью, выпрямив спину и поставив ноги на землю. Возьмите штангу хватом сверху, на расстоянии чуть шире плеч. Снимите штангу со стойки и опустите ее на уровень плеч за голову. Нажмите штангу вверх, пока руки полностью не выпрямятся. Опустите штангу обратно в исходное положение. Повторите необходимое количество повторений.",
+    "description": "Сядь в стойке с ограничителями. Если движение за головой некомфортно, выбери жим штанги перед собой. Из верхней точки плавно опусти гриф за голову только до комфортной глубины. Выжми гриф вверх, сохраняя шею в нейтральном положении.",
     "coaching": {
       "movement": "overhead_press",
-      "start": "Удерживай нагрузку около плеч, собери рёбра над тазом и обеспечь устойчивую опору.",
+      "start": "Сядь в стойке с ограничителями. Если движение за головой некомфортно, выбери жим штанги перед собой.",
       "sequence": [
-        "Выжми нагрузку вверх по комфортной траектории и плавно верни к плечам."
+        "Из верхней точки плавно опусти гриф за голову только до комфортной глубины.",
+        "Выжми гриф вверх, сохраняя шею в нейтральном положении."
       ],
       "breathing": "Не задерживай дыхание надолго; выдох на усилии, вдох на возврате.",
       "cues": [
@@ -10413,17 +10414,18 @@ window.UNVRSL_EXERCISES=[
       "rear deltoids"
     ],
     "instructions": {
-      "ru": "Отрегулируйте канатную машину так, чтобы тяговая перекладина находилась на высоте над вашей головой. Сядьте на сиденье и возьмитесь за перекладину широким хватом сверху. Держите спину прямо и грудь вверх, слегка отклоняясь назад. Потяните штангу вниз к верхней части груди, сжимая лопатки вместе. Сделайте паузу на мгновение в нижней части движения, затем медленно отпустите штангу обратно в исходное положение. Повторите необходимое количество повторений."
+      "ru": "Сядь под валик и возьми рукоять шире плеч. Потяни рукоять перед собой к верхней части груди, направляя локти вниз. Плавно выпрями руки, сохраняя положение корпуса."
     },
-    "image": "images/1325-CmEr4pM.jpg",
-    "gif": "videos/1325-CmEr4pM.gif",
+    "image": "images/0197-qdRxqCj.jpg",
+    "gif": "videos/0197-qdRxqCj.gif",
     "custom": false,
     "rawId": "1325",
     "strictName": "Тяга верхнего блока широким хватом",
-    "sourceName": "cable wide grip rear pulldown behind neck",
+    "sourceName": "cable pulldown (pro lat bar)",
     "aliases": [
       "Тяга верхнего блока широким хватом",
-      "cable wide grip rear pulldown behind neck"
+      "cable pulldown (pro lat bar)",
+      "Широкая тяга к груди"
     ],
     "loadType": "machine_stack",
     "implementCount": 1,
@@ -10440,12 +10442,13 @@ window.UNVRSL_EXERCISES=[
       "metric": "load_reps"
     },
     "type": "compound",
-    "description": "Отрегулируйте канатную машину так, чтобы тяговая перекладина находилась на высоте над вашей головой. Сядьте на сиденье и возьмитесь за перекладину широким хватом сверху. Держите спину прямо и грудь вверх, слегка отклоняясь назад. Потяните штангу вниз к верхней части груди, сжимая лопатки вместе. Сделайте паузу на мгновение в нижней части движения, затем медленно отпустите штангу обратно в исходное положение. Повторите необходимое количество повторений.",
+    "description": "Сядь под валик и возьми рукоять шире плеч. Потяни рукоять перед собой к верхней части груди, направляя локти вниз. Плавно выпрями руки, сохраняя положение корпуса.",
     "coaching": {
       "movement": "pulldown",
-      "start": "Зафиксируй бёдра под валиками, возьми рукоять и слегка отклони корпус.",
+      "start": "Сядь под валик и возьми рукоять шире плеч.",
       "sequence": [
-        "Тяни локти вниз к бокам, опусти рукоять перед собой и верни её подконтрольно."
+        "Потяни рукоять перед собой к верхней части груди, направляя локти вниз.",
+        "Плавно выпрями руки, сохраняя положение корпуса."
       ],
       "breathing": "Не задерживай дыхание надолго; выдох на усилии, вдох на возврате.",
       "cues": [
@@ -12165,7 +12168,7 @@ window.UNVRSL_EXERCISES=[
   },
   {
     "id": "og:0276",
-    "n": "Dead Bug",
+    "n": "Мёртвый жук (Dead Bug)",
     "bp": "waist",
     "tg": "abs",
     "eq": "body weight",
@@ -12174,13 +12177,13 @@ window.UNVRSL_EXERCISES=[
       "lower back"
     ],
     "instructions": {
-      "ru": "Лягте на спину, вытянув руки к потолку. Согните колени и оторвите ноги от земли, создавая угол в 90 градусов в бедрах и коленях. Напрягите корпус и поясницу, чтобы прижать поясницу к земле. Медленно опустите правую руку и левую ногу к земле, сохраняя их прямыми и зависая над полом. Сделайте паузу на мгновение, затем вернитесь в исходное положение. Повторите движение левой рукой и правой ногой. Продолжайте чередовать стороны желаемое количество повторений."
+      "ru": "Ляг на спину, подними согнутые ноги и руки, удерживай рёбра собранными. Медленно опускай противоположные руку и ногу, затем вернись и смени сторону."
     },
     "image": "images/0276-iny3m5y.jpg",
     "gif": "videos/0276-iny3m5y.gif",
     "custom": false,
     "rawId": "0276",
-    "strictName": "Dead Bug",
+    "strictName": "Мёртвый жук (Dead Bug)",
     "sourceName": "dead bug",
     "aliases": [
       "Dead Bug",
@@ -12201,7 +12204,7 @@ window.UNVRSL_EXERCISES=[
       "metric": "repetitions"
     },
     "type": "compound",
-    "description": "Лягте на спину, вытянув руки к потолку. Согните колени и оторвите ноги от земли, создавая угол в 90 градусов в бедрах и коленях. Напрягите корпус и поясницу, чтобы прижать поясницу к земле. Медленно опустите правую руку и левую ногу к земле, сохраняя их прямыми и зависая над полом. Сделайте паузу на мгновение, затем вернитесь в исходное положение. Повторите движение левой рукой и правой ногой. Продолжайте чередовать стороны желаемое количество повторений.",
+    "description": "Ляг на спину, подними согнутые ноги и руки, удерживай рёбра собранными. Медленно опускай противоположные руку и ногу, затем вернись и смени сторону.",
     "coaching": {
       "movement": "dead_bug",
       "start": "Ляг на спину, подними согнутые ноги и руки, удерживай рёбра собранными.",
@@ -12364,3 +12367,75 @@ window.UNVRSL_EXERCISES=[
   {"id":"cardio:skierg","n":"SkiErg","bp":"cardio","tg":"cardiovascular system","eq":"cardio machine","secondary":["quadriceps","hamstrings","glutes"],"instructions":{"ru":"Кардиотренажёр. Выбери режим, длительность и интенсивность. Веди движение сверху вниз через корпус и руки."},"image":"assets/cardio/skierg.svg","gif":"","custom":false,"rawId":"skierg","strictName":"SkiErg","sourceName":"ski ergometer","aliases":["SkiErg","ski ergometer"],"loadType":"time","implementCount":1,"weightProfile":{"step":0,"min":0,"maxChangeSteps":0,"rounding":"nearest","units":"time","configurable":false},"resultRule":{"e1rm":false,"metric":"time"},"type":"cardio","cardioMachine":{"id":"skierg","met":{"light":4,"moderate":6,"vigorous":9},"metrics":["durationMin","distanceKm","speedKmh","inclinePct","resistance","powerWatts","heartRate","rpe","reportedKcal","intervals"],"modes":["steady","interval","distance"],"basis":"2024 Adult Compendium rounded reference / approximate"},"description":"Кардиотренажёр. Ватты, темп 500 м и дистанция. Калории являются ориентировочной оценкой по MET и массе тела, если не внесено показание тренажёра.","coaching":{"movement":"cardio","start":"Настрой тренажёр и выбери нагрузку. Веди движение сверху вниз через корпус и руки.","sequence":["Выполняй работу заданной продолжительности и интенсивности. Веди движение сверху вниз через корпус и руки."],"breathing":"Дыши ритмично, выбирай интенсивность под цель тренировки.","cues":["Веди движение сверху вниз через корпус и руки","Удерживай комфортный диапазон движения","Регулируй интенсивность по самочувствию"],"mistakes":["Не сгибай поясницу рывком","Резкий старт на высокой интенсивности","Игнорирование ухудшения самочувствия"],"safety":["Остановись при боли в груди, выраженном головокружении или обморочном состоянии.","Проверь фиксаторы и устойчивость тренажёра."]}},
   {"id":"cardio:curved-treadmill","n":"Изогнутая беговая дорожка","bp":"cardio","tg":"cardiovascular system","eq":"cardio machine","secondary":["quadriceps","hamstrings","glutes"],"instructions":{"ru":"Кардиотренажёр. Выбери режим, длительность и интенсивность. Начинай с комфортной скорости."},"image":"assets/cardio/curved-treadmill.svg","gif":"","custom":false,"rawId":"curved-treadmill","strictName":"Изогнутая беговая дорожка","sourceName":"curved manual treadmill","aliases":["Изогнутая беговая дорожка","curved manual treadmill"],"loadType":"time","implementCount":1,"weightProfile":{"step":0,"min":0,"maxChangeSteps":0,"rounding":"nearest","units":"time","configurable":false},"resultRule":{"e1rm":false,"metric":"time"},"type":"cardio","cardioMachine":{"id":"curved-treadmill","met":{"light":4.5,"moderate":7,"vigorous":11},"metrics":["durationMin","distanceKm","speedKmh","inclinePct","resistance","powerWatts","heartRate","rpe","reportedKcal","intervals"],"modes":["steady","interval","distance"],"basis":"2024 Adult Compendium rounded reference / approximate"},"description":"Кардиотренажёр. Скорость, дистанция и спринты. Калории являются ориентировочной оценкой по MET и массе тела, если не внесено показание тренажёра.","coaching":{"movement":"cardio","start":"Настрой тренажёр и выбери нагрузку. Начинай с комфортной скорости.","sequence":["Выполняй работу заданной продолжительности и интенсивности. Начинай с комфортной скорости."],"breathing":"Дыши ритмично, выбирай интенсивность под цель тренировки.","cues":["Начинай с комфортной скорости","Удерживай комфортный диапазон движения","Регулируй интенсивность по самочувствию"],"mistakes":["Используй поручни при остановке","Резкий старт на высокой интенсивности","Игнорирование ухудшения самочувствия"],"safety":["Остановись при боли в груди, выраженном головокружении или обморочном состоянии.","Проверь фиксаторы и устойчивость тренажёра."]}}
 ];
+
+// Source IDs and media paths from exercises-dataset. See docs/exercise-source-v745.txt.
+(() => {
+  const additions = [
+    ["3561","Ягодичный мост с поочерёдным подъёмом ног","glute bridge march","upper legs","glutes","body weight",["hamstrings","quadriceps"],"images/3561-GibBPPg.jpg","videos/3561-GibBPPg.gif",[],"bodyweight_only",0,false,false,"Ляг на спину, согни ноги и подними таз","По очереди отрывай стопы от пола и возвращай их на место","Держи таз на одном уровне","Перекос таза при смене ноги"],
+    ["1409","Ягодичный мост со штангой на полу","barbell glute bridge","upper legs","glutes","barbell",["hamstrings","lower back"],"images/1409-qKBpF7I.jpg","videos/1409-qKBpF7I.gif",[],"external_total",2.5,false,true,"Ляг на пол, согни колени и расположи гриф с накладкой на сгибе бёдер","Подними таз до линии плеч и колен, плавно опусти на пол","Прижимай всю стопу к полу","Прогиб в пояснице вместо разгибания бедра"],
+    ["0196","Тяга каната между ног (пул-тру)","cable pull through (with rope)","upper legs","glutes","cable",["hamstrings","lower back"],"images/0196-OM46QHm.jpg","videos/0196-OM46QHm.gif",["пулл тру","протяжка на нижнем блоке"],"machine_stack",2.5,true,false,"Встань спиной к нижнему блоку, пропусти канат между ног и отойди от стойки","Отведи таз назад, затем разогни бёдра и вернись в стойку","Пусть руки свободно следуют за движением таза","Тяга каната руками"],
+    ["1423","Обратная гиперэкстензия на скамье","reverse hyper on flat bench","upper legs","glutes","body weight",["hamstrings","lower back"],"images/1423-OrETs32.jpg","videos/1423-OrETs32.gif",[],"bodyweight_only",0,true,false,"Ляг животом на скамью так, чтобы таз был у края, возьмись за опору","Подними ноги до линии корпуса и плавно опусти","Сохраняй контакт живота со скамьёй","Заброс ног выше корпуса"],
+    ["0710","Отведение ноги лёжа на боку","side hip abduction","upper legs","abductors","body weight",["core"],"images/0710-7WaDzyL.jpg","videos/0710-7WaDzyL.gif",[],"bodyweight_only",0,true,false,"Ляг на бок, нижнюю ногу слегка согни","Подними верхнюю ногу в сторону и опусти её","Направляй носок вперёд","Разворот таза назад"],
+    ["3667","Приведение ноги лёжа на боку","side lying hip adduction (male)","upper legs","adductors","body weight",["core"],"images/3667-c8f5cSY.jpg","videos/3667-c8f5cSY.gif",[],"bodyweight_only",0,true,false,"Ляг на бок, поставь стопу верхней ноги перед нижним коленом","Подними прямую нижнюю ногу и плавно опусти","Тянись пяткой вдоль пола","Подъём за счёт наклона корпуса"],
+    ["1774","Боковая планка с отведением ноги","side bridge hip abduction","upper legs","abductors","body weight",["glutes","obliques"],"images/1774-WL4EmxJ.jpg","videos/1774-WL4EmxJ.gif",[],"bodyweight_only",0,false,false,"Встань в боковую планку с опорой на предплечье, локоть под плечом","Подними верхнюю ногу и верни её к нижней","Удерживай таз над полом","Провисание в талии"],
+    ["0078","Выпады назад со штангой","barbell rear lunge","upper legs","glutes","barbell",["quadriceps","hamstrings","calves"],"images/0078-VaP75jl.jpg","videos/0078-VaP75jl.gif",[],"external_total",2.5,false,true,"Положи гриф на верх спины, стопы на ширине таза","Шагни назад, согни оба колена и вернись за счёт передней ноги","Держи переднюю стопу на полу","Толчок задней ногой"],
+    ["0026","Присед со штангой до касания скамьи","barbell bench squat","upper legs","quads","barbell",["glutes","hamstrings","calves"],"images/0026-W9pFVv1.jpg","videos/0026-W9pFVv1.gif",[],"external_total",2.5,false,true,"Установи устойчивую скамью за собой, гриф положи на верх спины","Опустись до лёгкого касания скамьи и встань","Сохраняй напряжение корпуса у скамьи","Падение на скамью"],
+    ["0063","Присед со штангой с узкой постановкой ног","barbell narrow stance squat","upper legs","quads","barbell",["glutes","hamstrings","calves"],"images/0063-elhhVgj.jpg","videos/0063-elhhVgj.gif",[],"external_total",2.5,false,true,"Уложи гриф на верх спины и поставь стопы немного уже обычного","Согни колени и бёдра, затем встань с опорой на всю стопу","Направляй колени по линии носков","Отрыв пяток ради глубины"],
+    ["3142","Присед сумо в Смите","smith sumo squat","upper legs","glutes","smith machine",["quadriceps","hamstrings","calves"],"images/3142-dzz6BiV.jpg","videos/3142-dzz6BiV.gif",[],"external_total",2.5,false,true,"Установи ограничители Смита, поставь стопы широко и разверни носки наружу","Опусти таз между бёдер и выпрямись","Веди колени по направлению носков","Сведение коленей внутрь"],
+    ["0740","Жим ногами под 45° с широкой постановкой стоп","sled 45° leg wide press","upper legs","quads","sled machine",["glutes","hamstrings","calves"],"images/0740-tj41Nu6.jpg","videos/0740-tj41Nu6.gif",[],"external_total",5,false,true,"Прижми спину к спинке, поставь стопы широко на платформу и сними стопоры","Подведи платформу к себе и выжми её обеими ногами","Сохраняй контакт таза со спинкой","Отрыв таза в нижней точке"],
+    ["0514","Приседания с выпрыгиванием","jump squat","upper legs","glutes","body weight",["quadriceps","hamstrings","calves"],"images/0514-LIlE5Tn.jpg","videos/0514-LIlE5Tn.gif",[],"bodyweight_only",0,false,false,"Встань на свободной ровной площадке, стопы на ширине плеч","Присядь, выпрыгни вверх и мягко приземлись на обе ноги","Смягчай посадку сгибанием коленей и бёдер","Приземление на прямые ноги"],
+    ["3361","Прыжки в сторону «конькобежец»","skater hops","upper legs","glutes","body weight",["quadriceps","hamstrings","calves"],"images/3361-zfNHMN9.jpg","videos/3361-zfNHMN9.gif",[],"bodyweight_only",0,false,false,"Освободи место по бокам и слегка согни ноги","Прыгни вбок на другую ногу, поймай равновесие и смени сторону","Начни с коротких прыжков","Завал колена внутрь на посадке"],
+    ["0582","Сгибание одной ноги в тренажёре с упором на колено","lever kneeling leg curl","upper legs","hamstrings","leverage machine",["calves"],"images/0582-nnmCTLN.jpg","videos/0582-nnmCTLN.gif",[],"external_total",2.5,true,false,"Упрись одним коленом в подушку, расположи валик над пяткой другой ноги","Согни рабочую ногу в колене и медленно разогни её","Совмести колено с осью рычага","Подъём таза вслед за валиком"],
+    ["0738","Жим носками в тренажёре под 45°","sled 45° calf press","lower legs","calves","sled machine",["soleus"],"images/0738-qCNVnaU.jpg","videos/0738-qCNVnaU.gif",[],"external_total",5,true,false,"Поставь переднюю часть стоп на нижний край платформы, пятки оставь свободными","Опусти пятки и выжми платформу носками","Сохраняй угол в коленях","Жим платформы за счёт разгибания коленей"],
+    ["1387","Подъём на носок на одной ноге стоя","one leg floor calf raise","lower legs","calves","body weight",["soleus"],"images/1387-0jp9Rlz.jpg","videos/1387-0jp9Rlz.gif",[],"bodyweight_only",0,true,false,"Встань на одну ногу у устойчивой опоры","Поднимись на носок, задержись и плавно опусти пятку","Распредели давление по передней части стопы","Перекат на наружный край стопы"],
+    ["3017","Тяга штанги с пола (тяга Пендлея)","barbell pendlay row","back","upper back","barbell",["biceps","forearms"],"images/3017-r0z6xzQ.jpg","videos/3017-r0z6xzQ.gif",[],"external_total",2.5,false,true,"Наклонись к штанге на полу, согни колени и установи корпус почти горизонтально","Подтяни гриф к нижним рёбрам и полностью поставь на пол","Начинай каждое повторение с неподвижной штанги","Разгибание корпуса для разгона грифа"],
+    ["0049","Тяга штанги с опорой грудью на наклонную скамью","barbell incline row","back","upper back","barbell",["biceps","forearms"],"images/0049-dmgMp3n.jpg","videos/0049-dmgMp3n.gif",[],"external_total",2.5,false,true,"Ляг грудью на наклонную скамью, возьми гриф сверху","Подтяни штангу к низу груди и выпрями руки","Веди локти назад","Отрыв груди от скамьи"],
+    ["0074","Становая тяга с ограничителей в раме","barbell rack pull","upper legs","glutes","barbell",["hamstrings","lower back"],"images/0074-za9Ni4z.jpg","videos/0074-za9Ni4z.gif",["тяга с плинтов в раме"],"external_total",2.5,false,true,"Установи гриф на ограничители на одной высоте, подойди вплотную","Разогни колени и бёдра, затем верни штангу на опоры","Веди гриф близко к ногам","Отклонение назад в верхней точке"],
+    ["0499","Австралийские подтягивания","inverted row","back","upper back","body weight",["biceps","forearms"],"images/0499-bZGHsAZ.jpg","videos/0499-bZGHsAZ.gif",["Горизонтальные подтягивания"],"bodyweight_only",0,false,false,"Возьмись за закреплённую низкую перекладину и выпрями ноги с опорой на пятки","Подтяни грудь к перекладине и опустись","Держи плечи, таз и пятки на одной линии","Провисание таза"],
+    ["2300","Австралийские подтягивания с согнутыми ногами","inverted row bent knees","back","upper back","body weight",["biceps","forearms"],"images/2300-VPPtusI.jpg","videos/2300-VPPtusI.gif",[],"bodyweight_only",0,false,false,"Возьмись за низкую перекладину, согни ноги и поставь стопы на пол","Подтяни грудь к перекладине и плавно опустись","Сохраняй угол в коленях","Толчок тазом вверх"],
+    ["0651","Подтягивания нейтральным хватом","pull up (neutral grip)","back","lats","body weight",["biceps","forearms"],"images/0651-0V2YQjW.jpg","videos/0651-0V2YQjW.gif",[],"bodyweight_only",0,false,false,"Повисни на параллельных рукоятях ладонями друг к другу","Подтянись, направляя локти вниз, и опустись в вис","Сохраняй ноги неподвижными","Вытягивание подбородка вместо подъёма корпуса"],
+    ["2616","Тяга верхнего блока с V-рукоятью","cable lateral pulldown with v-bar","back","lats","cable",["biceps","forearms"],"images/2616-4c9BhzB.jpg","videos/2616-4c9BhzB.gif",[],"machine_stack",2.5,false,true,"Закрепи узкую V-рукоять, сядь и зафиксируй бёдра под валиком","Подтяни рукоять к верхней части груди и выпрями руки","Направляй локти к бокам","Сильное отклонение назад"],
+    ["0177","Тяга верхнего блока с канатом","cable lateral pulldown (with rope attachment)","back","lats","cable",["biceps","forearms"],"images/0177-CuaWCmC.jpg","videos/0177-CuaWCmC.gif",[],"machine_stack",2.5,false,true,"Возьмись за концы каната верхнего блока и зафиксируй бёдра","Потяни канат к груди, разводя концы, затем плавно подними руки","Веди локти вниз вдоль корпуса","Сгибание кистей в конце тяги"],
+    ["0218","Тяга нижнего блока широким хватом сидя","cable seated wide-grip row","back","upper back","cable",["biceps","forearms"],"images/0218-qcY50ZD.jpg","videos/0218-qcY50ZD.gif",[],"machine_stack",2.5,false,true,"Сядь с упором стоп, возьмись за длинную рукоять шире плеч","Подтяни рукоять к нижним рёбрам и верни вперёд","Сохраняй постоянный наклон корпуса","Раскачка поясницей"],
+    ["0203","Тяга каната на заднюю дельту","cable rear delt row (with rope)","shoulders","delts","cable",["trapezius","rhomboids","biceps"],"images/0203-wqNPGCg.jpg","videos/0203-wqNPGCg.gif",["тяга на задние дельты"],"machine_stack",2.5,false,false,"Возьми канат обеими руками и натяни трос перед собой","Тяни концы каната к плечам, разводя локти, затем выпрями руки","Веди локти в стороны","Прижимание локтей к бокам"],
+    ["0762","Тяга в Смите на заднюю дельту","smith rear delt row","shoulders","delts","smith machine",["trapezius","rhomboids","biceps"],"images/0762-nFUwqG6.jpg","videos/0762-nFUwqG6.gif",[],"external_total",2.5,false,false,"Встань у грифа Смита, возьмись широким хватом и наклонись вперёд","Подтяни гриф к груди с разведёнными локтями и опусти","Зафиксируй наклон корпуса","Подтягивание плеч к ушам"],
+    ["0356","Подъём гантели в сторону одной рукой с опорой","dumbbell one arm lateral raise with support","shoulders","delts","dumbbell",["trapezius","rotator cuff"],"images/0356-Yg7MJAT.jpg","videos/0356-Yg7MJAT.gif",[],"per_dumbbell",1,true,false,"Одной рукой возьмись за опору, в другой держи гантель у бедра","Подними руку в сторону до комфортной высоты и плавно опусти","Сохраняй небольшой сгиб локтя","Разгон гантели корпусом"],
+    ["0235","Наружная ротация плеча на блоке стоя","cable standing shoulder external rotation","shoulders","rotator cuff","cable",["delts"],"images/0235-FWdVhcW.jpg","videos/0235-FWdVhcW.gif",[],"machine_stack",2.5,true,false,"Встань боком к блоку на высоте локтя, возьми рукоять дальней рукой и согни локоть под прямым углом","Поверни предплечье наружу и плавно верни к животу","Держи локоть у бока","Поворот всего корпуса"],
+    ["0216","Внутренняя ротация плеча на блоке сидя","cable seated shoulder internal rotation","shoulders","rotator cuff","cable",["delts"],"images/0216-YPoVrBi.jpg","videos/0216-YPoVrBi.gif",[],"machine_stack",2.5,true,false,"Сядь боком к блоку, возьми рукоять ближней рукой и согни локоть под прямым углом","Приведи предплечье к животу и верни наружу","Сохраняй локоть у бока","Сгибание запястья вместо вращения плеча"],
+    ["0361","Жим гантели одной рукой стоя","dumbbell one arm shoulder press","shoulders","delts","dumbbell",["triceps","upper back"],"images/0361-84RyJf8.jpg","videos/0361-84RyJf8.gif",[],"per_dumbbell",1,false,true,"Держи гантели у плеч, предплечья вертикально","Выжми гантель вверх и опусти к плечу","Вторую гантель оставь у плеча","Боковой наклон туловища"],
+    ["0590","Жим одного конца штанги стоя (лендмайн)","lever one arm shoulder press","shoulders","delts","barbell",["triceps","upper back"],"images/0590-2KGnL6M.jpg","videos/0590-2KGnL6M.gif",["ландмайн","landmine press"],"external_total",2.5,false,false,"Зафиксируй один конец грифа в шарнире, второй держи у плеча","Выжми свободный конец вперёд и вверх, затем верни к плечу","Сохраняй устойчивую стойку","Разворот корпуса вслед за грифом"],
+    ["1289","Жим одной гантели на наклонной скамье","dumbbell one arm incline chest press","chest","pectorals","dumbbell",["shoulders","triceps"],"images/1289-PDaMuyV.jpg","videos/1289-PDaMuyV.gif",[],"per_dumbbell",1,false,true,"Ляг на наклонную скамью, поставь стопы на пол и удерживай гантель сбоку от груди","Выжми гантель вверх и плавно опусти","Удерживай оба плеча на скамье","Разворот корпуса в сторону гантели"],
+    ["0171","Сведение рук в кроссовере на наклонной скамье","cable incline fly","chest","pectorals","cable",["deltoids","triceps"],"images/0171-tBWXbIT.jpg","videos/0171-tBWXbIT.gif",[],"machine_stack",2.5,true,false,"Поставь наклонную скамью между нижними блоками и возьми рукояти","Сведи руки по дуге над грудью и разведи до комфортного растяжения","Сохраняй небольшой сгиб в локтях","Превращение сведения в жим"],
+    ["0129","Обратные отжимания от скамьи с согнутыми ногами","bench dip (knees bent)","upper arms","triceps","body weight",["chest","shoulders"],"images/0129-RrLske5.jpg","videos/0129-RrLske5.gif",[],"bodyweight_only",0,false,false,"Упрись ладонями в край устойчивой скамьи, согни ноги и держи таз рядом со скамьёй","Согни локти до комфортной глубины и выпрями руки","Направляй локти назад","Уход таза далеко вперёд"],
+    ["0241","Разгибание рук на блоке с V-рукоятью","cable triceps pushdown (v-bar)","upper arms","triceps","cable",["forearms"],"images/0241-gAwDzB3.jpg","videos/0241-gAwDzB3.gif",[],"machine_stack",2.5,true,false,"Возьмись за V-рукоять верхнего блока, прижми локти к бокам","Разогни руки вниз и медленно согни обратно","Зафиксируй плечи","Давление на рукоять всем корпусом"],
+    ["0207","Разгибание рук на блоке обратным хватом","cable reverse-grip pushdown","upper arms","triceps","cable",["forearms"],"images/0207-VjYliFZ.jpg","videos/0207-VjYliFZ.gif",[],"machine_stack",2.5,true,false,"Возьми прямую рукоять верхнего блока ладонями вверх","Разогни локти и верни рукоять вверх","Удерживай запястья ровно","Выведение локтей вперёд"],
+    ["0439","Сгибания Зоттмана","dumbbell zottman curl","upper arms","biceps","dumbbell",["forearms"],"images/0439-kXaIn5A.jpg","videos/0439-kXaIn5A.gif",[],"per_dumbbell",1,true,false,"Встань с гантелями по бокам, ладони вперёд","Согни руки, разверни ладони вниз, опусти гантели и верни исходный хват","Меняй хват в крайних точках","Резкий разворот кистей на спуске"],
+    ["0298","Молотковые сгибания к противоположному плечу","dumbbell cross body hammer curl","upper arms","biceps","dumbbell",["forearms"],"images/0298-Qyk5J3p.jpg","videos/0298-Qyk5J3p.gif",[],"per_dumbbell",1,true,false,"Возьми гантели нейтральным хватом, руки вдоль тела","Подведи гантель к противоположному плечу, опусти и смени руку","Сохраняй нейтральный хват","Поворот туловища вслед за гантелью"],
+    ["0038","Сгибание рук со штангой вдоль корпуса","barbell drag curl","upper arms","biceps","barbell",["forearms"],"images/0038-IENzBdA.jpg","videos/0038-IENzBdA.gif",[],"external_total",2.5,true,false,"Держи штангу у бёдер ладонями вперёд","Сгибай руки, отводя локти назад и ведя гриф вдоль тела, затем опусти","Держи гриф близко к корпусу","Заброс штанги бёдрами"],
+    ["0080","Сгибание рук со штангой хватом сверху","barbell reverse curl","upper arms","biceps","barbell",["forearms"],"images/0080-xNrS20v.jpg","videos/0080-xNrS20v.gif",["Сгибание рук со штангой обратным хватом"],"external_total",2.5,true,false,"Возьми гриф хватом сверху на ширине плеч","Согни локти и плавно опусти штангу","Держи кисти на линии предплечий","Залом запястий"],
+    ["0190","Сгибание одной руки на нижнем блоке","cable one arm curl","upper arms","biceps","cable",["forearms"],"images/0190-YTur5nR.jpg","videos/0190-YTur5nR.gif",[],"machine_stack",2.5,true,false,"Встань лицом к нижнему блоку и возьми одиночную рукоять ладонью вверх","Согни руку к плечу и медленно разогни","Оставляй локоть у корпуса","Отклонение назад"],
+    ["0872","Обратные скручивания","reverse crunch","waist","abs","body weight",["hip flexors"],"images/0872-nCU1Ekp.jpg","videos/0872-nCU1Ekp.gif",[],"bodyweight_only",0,true,false,"Ляг на спину, согни колени и подними бёдра вертикально","Подкрути таз к рёбрам, слегка отрывая крестец, затем опусти","Сохраняй угол в коленях","Мах ногами к голове"],
+    ["1761","Косые подъёмы коленей в висе","hanging oblique knee raise","waist","abs","body weight",["obliques"],"images/1761-BaE7O6U.jpg","videos/1761-BaE7O6U.gif",[],"bodyweight_only",0,false,false,"Повисни на перекладине, слегка согни колени","Подтяни колени по диагонали к рёбрам, опусти и смени сторону","Гаси раскачку перед повтором","Разгон ног из виса"],
+    ["0271","Скручивания на фитболе","crunch (on stability ball)","waist","abs","stability ball",["hip flexors"],"images/0271-MCUhf1F.jpg","videos/0271-MCUhf1F.gif",[],"bodyweight_only",0,true,false,"Расположи поясницу на фитболе, широко поставь стопы","Приблизь рёбра к тазу и плавно разогнись на мяче","Оставляй таз устойчивым","Тяга головы руками"],
+    ["0541","Тяга гири одной рукой в наклоне","kettlebell one arm row","back","upper back","kettlebell",["biceps","forearms"],"images/0541-g9AsZ8P.jpg","videos/0541-g9AsZ8P.gif",[],"external_total",2,false,true,"Наклонись с прямой спиной, гиря под плечом рабочей руки","Подтяни гирю к поясу и плавно выпрями руку","Веди локоть к тазу","Разворот груди вверх"],
+    ["1298","Жим гири одной рукой лёжа на полу","kettlebell one arm floor press","chest","pectorals","kettlebell",["triceps","shoulders"],"images/1298-rg59QCH.jpg","videos/1298-rg59QCH.gif",[],"external_total",2,false,true,"Ляг на спину, гиря опирается на предплечье, локоть на полу","Выжми гирю над плечом и мягко верни локоть на пол","Держи предплечье вертикально","Удар локтем о пол"]
+  ];
+  for (const [rawId,n,sourceName,bp,tg,eq,secondary,image,gif,synonyms,loadType,step,isolation,e1rm,start,move,cue,error] of additions) {
+    const weighted = step > 0;
+    const jump = ['0514','3361'].includes(rawId);
+    const description = start+'. '+move+'. '+cue+'.';
+    window.UNVRSL_EXERCISES.push({
+      id:'og:'+rawId,rawId,n,strictName:n,sourceName,aliases:[n,sourceName,...synonyms],
+      bp,tg,eq,secondary,image,gif,custom:false,addedIn:745,type:isolation?'isolation':'compound',
+      loadType,implementCount:rawId==='0439'?2:1,stackCount:rawId==='0171'?2:1,
+      weightProfile:{step,min:0,maxChangeSteps:1,rounding:'nearest',units:loadType,configurable:weighted},
+      resultRule:{metric:weighted?'load_reps':'repetitions',e1rm},
+      description,instructions:{ru:description},
+      coaching:{start:start+'.',sequence:[move+'.'],
+        breathing:jump?'Выдыхай на отталкивании, восстанови дыхание перед следующим прыжком.':'Выдыхай на усилии, вдыхай при возврате.',
+        cues:[cue,jump?'Сначала отработай устойчивое приземление':'Контролируй обратную фазу',weighted?'Выбери вес, с которым траектория остаётся одинаковой':'Сохраняй контроль до конца подхода'],
+        mistakes:[error,jump?'Следующий прыжок до восстановления баланса':'Рывок в начале движения',weighted?'Сокращение амплитуды из-за большого веса':'Потеря опоры из-за спешки'],
+        safety:[jump?'Оставь место для приземления и проверь сцепление обуви с полом.':weighted?'Проверь крепления и начни с лёгкого пробного подхода.':'Проверь устойчивость опоры.', 'При боли останови подход.']}
+    });
+  }
+})();
