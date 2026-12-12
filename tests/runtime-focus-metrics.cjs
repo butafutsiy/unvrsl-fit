@@ -9,7 +9,7 @@ const {make,wait,errors}=require('./runtime-v392.cjs');
    for(const [type,target,actual] of [['time',{seconds:120},95],['time',{min:2},115],['distance',{distance:2.5},'2,1']]){
     workoutFocus.close();stopTimer();if(st.current)workoutStore.discard(st);st.sessions=[];
     st.current={id:'focus-metric-'+results.length,date:iso(),w:1,started:Date.now(),trainingEngineRevision:295,ex:[{
-     n:type==='time'?'Аэробайк':'Бег',loadType:type,method:'STANDARD',programWeightMode:'adaptive',rest:0,
+     n:type==='time'?'Удержание в висе':'Ходьба на дистанцию',loadType:type,method:'STANDARD',programWeightMode:'adaptive',rest:0,
      set:[{w:0,r:'',ok:false,...target},{w:0,r:'',ok:false,...target}]
     }]};save();nav('start');workoutFocus.open();
     const card=root.querySelector('.wf-load').textContent,form=root.querySelector('form');

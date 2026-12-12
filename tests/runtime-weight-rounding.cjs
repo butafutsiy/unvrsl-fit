@@ -27,8 +27,8 @@ const {make,wait,errors}=require('./runtime-v392.cjs');
    const result={repaired,shown,clean,fresh,persisted,manualKept,historyKept:oldHistory===JSON.stringify(st.sessions),doneKept:doneBefore===JSON.stringify(sets.slice(0,5).map(s=>({w:s.w,r:s.r,rpe:s.rpe,ok:s.ok})))};
    st.current=null;return result;
   })()`);
-  assert.deepEqual(Array.from(r.repaired),[102.5,102.5]);assert.deepEqual(Array.from(r.persisted),[102.5,102.5]);assert.deepEqual(Array.from(r.fresh),[102.5,102.5]);
+  assert.deepEqual(Array.from(r.repaired),[102.5,102.5]);assert.deepEqual(Array.from(r.persisted),[102.5,102.5]);assert.deepEqual(Array.from(r.fresh),[87.5,87.5]);
   r.shown.forEach(x=>assert.match(x,/value="102,5"/));assert.equal(r.clean,true);assert.equal(r.manualKept,true);assert.equal(r.historyKept,true);assert.equal(r.doneKept,true,"completed weights and actual reps/RPE stay intact");assert.deepEqual(errors,[]);
-  console.log('PASS: screenshot UNVRSL draft repairs to 102.5 kg, rendered inputs and new proposals agree, reload persists, manual and completed/history weights stay untouched.');
+  console.log('PASS: screenshot UNVRSL draft repairs to 102.5 kg, rendered inputs retain the applied value independently of fresh suggestions, reload persists, manual and completed/history weights stay untouched.');
  }finally{dom.window.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

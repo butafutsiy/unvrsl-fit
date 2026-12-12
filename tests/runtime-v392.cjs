@@ -190,8 +190,8 @@ if (require.main === module) (async () => {
     w.nav("stats");
     assert.equal(w.document.querySelector(".page.active")?.id, "stats");
     result.settingsThemeAndNavigation = true;
-    assert.equal(w.catalogRecords().length, 249);
-    result.catalog = 249;
+    assert.equal(w.catalogRecords().length, 250);
+    result.catalog = 250;
     result.pages = {};
     for (const p of ["home", "exercises", "plan", "start", "stats"]) {
       const times = [];
@@ -357,6 +357,7 @@ if (require.main === module) (async () => {
     const freeSearch = rw.document.getElementById("cfwExercise");
     freeSearch.value = "подтягивания";
     freeSearch.dispatchEvent(new rw.Event("input", { bubbles: true }));
+    await new Promise(resolve => rw.requestAnimationFrame(resolve));
     const freeChoice = [...rw.document.querySelectorAll("[data-cfw-index]")]
       .find((button) => button.textContent.includes(pullup.n));
     assert.ok(freeChoice, "canonical exercise appears in the searchable picker");

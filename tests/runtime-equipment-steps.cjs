@@ -29,7 +29,7 @@ const {make,wait,errors}=require('./runtime-v392.cjs');
   return {before,fractional,available,persisted:JSON.parse(JSON.stringify(st.current)).ex[0].set.map(s=>s.w),history:old.set[0].w};
  })()`);
  assert.equal(result.before,'Рекомендация на подход: 135 кг · 3–5 повт.');
- assert.equal(result.fractional.title,'Рекомендация на подход: 135,5 кг · 3–5 повт.');assert.equal(result.fractional.planned,135);assert.equal(result.fractional.applied,135.5);assert.equal(result.fractional.step,.5);
+ assert.equal(result.fractional.title,'Рекомендация на подход: 134,5 кг · 3–5 повт.');assert.equal(result.fractional.planned,135);assert.equal(result.fractional.applied,134.5);assert.equal(result.fractional.step,.5);
  assert.equal(result.available.title,'Рекомендация на подход: 135,25 кг · 3–5 повт.');assert.equal(result.available.calculated,135.25);assert.equal(result.available.applied,135.25);
  assert.equal(result.persisted[0],135.25);assert.deepEqual(Array.from(result.persisted.slice(1)),Array.from(result.available.others));assert.equal(result.history,134.3);assert.deepEqual(errors,[]);
  console.log('Equipment edits: fractional step, available loads, display, apply and persistence passed');

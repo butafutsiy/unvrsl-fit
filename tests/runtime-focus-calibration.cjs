@@ -46,7 +46,7 @@ const {make,wait,errors}=require('./runtime-v392.cjs');
   })()`);
   assert.equal(result.saveFailure.ok,false);assert.match(result.saveFailure.title,/Жим/);
   assert.match(result.firstTitle,/Жим/);assert.match(result.afterA.title,/Тяга/);assert.equal(result.afterA.done,true);assert.equal(result.afterA.timer,0);
-  assert.equal(result.afterB.done,true);assert.equal(result.afterB.rest,true);assert.match(result.afterB.text,/Отдых после связки/);
+  assert.equal(result.afterB.done,true);assert.equal(result.afterB.rest,true);assert.match(result.afterB.text,/Отдых после круга/);
   assert.match(result.roundTwo.title,/Жим/);assert.match(result.roundTwo.badge,/круг 2/);assert.equal(result.roundTwo.rest,false);
   assert.match(result.empty,/Первый рабочий вес ещё не подобран/);assert.equal(result.initial.weight,'');assert.equal(result.initial.reps,'');
   assert.equal(result.initial.mode,'target');assert.match(result.initial.target,/8–12 повт. · RIR 2–3/);assert.deepEqual(Array.from(result.initial.steps),['12','10','8','6','4','2']);assert.match(result.preview,/Предварительный e1RM/);

@@ -43,7 +43,8 @@ function expandedSessionEntries(r){
   const entries=routineEntries(r),out=[];
   for(const group of groupIndexedEntries(entries)){
     const phases=group.entries,type=methodType(phases),compressed=type==='UNVRSL'&&(phases.length===2||phases.length===3)&&Number(phases[0]?.s||1)===1&&Number(phases[1]?.s||1)===1;
-    if(!compressed){out.push(...phases);continue}
+    // Numbered pairs in the weekly plan already represent one round each.
+    if(!compressed || phases.some(e=>/UNVRSL\s+круг\s+\d+\/\d+/i.test(e.n))){out.push(...phases);continue}
     const lastIndex=group.indices.at(-1),fullRest=rest(r,entries[lastIndex],lastIndex),heavy=phases[0],light=phases[1];
     for(let round=0;round<3;round++){out.push({...heavy,_restOverride:30});out.push({...light,_restOverride:fullRest})}
     if(phases[2])out.push({...phases[2],_restOverride:fullRest});
@@ -53,7 +54,7 @@ function expandedSessionEntries(r){
 function session(r){
   const entries=expandedSessionEntries(r);
   return {id:'s'+Date.now(),date:iso(),w:r.w,c:r.c,name:r.t,target:RPE[r.w],tempo:r.p||'',started:Date.now(),ended:null,
-    ex:entries.map((e,i)=>({n:e.n,d:e.d||'',sd:e.sd||null,rest:rest(r,e,i,entries),g:e.g||null,sourceId:e.sourceId||null,mode:e.m?'cardio':'reps',set:Array.from({length:e.s||1},(_,j)=>e.m?{n:j+1,min:Number(e.m||0),rpe:'',rir:'',actualRpe:null,actualRir:null,ok:false}:{n:j+1,w:Number(e.w||0),r:Number(e.r||0),rpe:'',rir:'',actualRpe:null,actualRir:null,ok:false})}))};
+    ex:entries.map((e,i)=>({n:e.n,d:e.d||'',sd:e.sd||null,rest:rest(r,e,i,entries),g:e.g||null,sourceId:e.sourceId||null,mode:e.m?'cardio':'reps',set:Array.from({length:e.s||1},(_,j)=>e.m?{n:j+1,min:Number(e.m||0),rpe:'',rir:'',actualRpe:null,actualRir:null,ok:false}:{n:j+1,w:Number(e.w||0),r:Number(e.r||0),...(/back-off/i.test(e.n)&&Number(e.r)>0?{plannedReps:Number(e.r),targetRepMin:Number(e.r),targetRepMax:Number(e.r)}:{}),rpe:'',rir:'',actualRpe:null,actualRir:null,ok:false})}))};
 }
 function planPage(){
   const w=st.week||1,list=ROUTINES.filter(r=>r.w===w);

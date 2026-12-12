@@ -13,7 +13,7 @@ const {make,wait,errors}=require('./runtime-v392.cjs');
    const ex={...row,exerciseId:row.id,method:'STANDARD',programWeightMode:'prescribed',equipmentProfileId:equipment.id,equipmentProfile:equipment,set:[{...target,w:100,r:10,rpe:9.5,ok:true},{...target,w:100,r:'',rpe:'',ok:false}]};
    st.current={id:'policy-ui',name:'Policy check',date:'2026-10-25',started:Date.now(),target:8,trainingReadinessDone:true,ex:[ex]};
    st.sessions=[];nav('start');await trainingLoadModel292.run();startPage();await trainingEngine200Tick();
-   const before=ex.set[1].recommendedW,fact=JSON.stringify(ex.set[0]),key=encodeURIComponent(row.id+'@0');
+   await trainingLoadModel292.whenIdle();await trainingLoadModel292.run();const before=ex.set[1].recommendedW,fact=JSON.stringify(ex.set[0]),key=encodeURIComponent(row.id+'@0');
    equipmentEdit405(key,encodeURIComponent(equipment.id));
    const editorValue=document.getElementById('eq405PolicyH2').value;
    document.getElementById('eq405PolicyH2').value='5';equipmentSave405(key,encodeURIComponent(equipment.id));

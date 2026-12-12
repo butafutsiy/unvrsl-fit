@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const {make,wait,errors}=require('./runtime-v392.cjs');
 (async()=>{
-  const dom=make();await wait(2700);const w=dom.window;
+  const dom=make();const w=dom.window,deadline=Date.now()+10000;while(!w.__unvrslStartupComplete&&Date.now()<deadline)await wait(50);
   try {
     assert.ok(w.__unvrslStartupComplete);
     const result=await w.eval(`(async()=>{
@@ -25,7 +25,7 @@ const {make,wait,errors}=require('./runtime-v392.cjs');
     const back=result.find(x=>x.week===8).sets.filter(s=>/back-off/i.test(s.name));assert.ok(back.every(s=>s.range.lo===5&&s.range.hi===5));
     assert.equal(back.length,3);
     const attempts=result.find(x=>x.week===8).sets.filter(s=>/тест/i.test(s.name));assert.equal(attempts.length,3);assert.ok(attempts[0].weight<=attempts[1].weight&&attempts[1].weight<=attempts[2].weight);
-    const unvrsl=result.find(x=>x.week===3).sets;assert.equal(unvrsl.length,8);assert.ok(unvrsl[0].weight>unvrsl[1].weight);
+    for(const week of [3,5]){const unvrsl=result.find(x=>x.week===week).sets;assert.deepEqual(Array.from(unvrsl,s=>s.range.lo),[3,9,3,9,3,9,6,6]);assert.ok(unvrsl[0].weight>unvrsl[1].weight);}
     const sldr=result.find(x=>x.week===6).sets;assert.equal(sldr.length,9);assert.equal(new Set(sldr.map(s=>s.weight)).size,1);
     const surface=w.eval(`(()=>{const group=groupIndexedEntries(st.current.ex).find(g=>/Жим (?:штанги )?л[её]жа/i.test(g.base));const html=exerciseGroupCard(st.current,group);return {html,targets:group.entries.flatMap(e=>e.set.map(s=>({role:WorkoutDomain.setRole(e,s),target:effortTargets(st.current,e,s)})))}})()`);
     assert.ok(!surface.html.includes('Прошлый:'),'UNVRSL sets must not appear as previous TEST/back-off rows');

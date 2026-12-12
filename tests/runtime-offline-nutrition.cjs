@@ -18,12 +18,14 @@ w.WorkoutDomain=require('../workout-domain.js');w.eval(fs.readFileSync(require.r
  await new Promise(r=>setTimeout(r,10));
  const personal=JSON.stringify(w.st),d=w.document;
  const change=(id,value)=>{d.getElementById(id).value=value;d.getElementById(id).dispatchEvent(new w.Event('input',{bubbles:true}))};
+ assert.equal(d.getElementById('np612Save').disabled,true);d.getElementById('np697Calculate').click();assert.equal(d.getElementById('np612Save').disabled,false);
  assert.ok(d.getElementById('np311Result').textContent.includes('TDEE'));
  assert.equal(d.getElementById('np600CardioDuration').hidden,true);
  change('np600CardioSlider','3');change('np600MinutesSlider','45');change('np600Work','mobile');change('np600Intensity','high');
  assert.equal(d.getElementById('np600Cardio').value,'3');
  assert.equal(d.getElementById('np600CardioDuration').hidden,false);
  change('np311Steps','12000');assert.equal(d.getElementById('np600StepsSlider').value,'12000');
+ assert.equal(d.getElementById('np612Save').disabled,true);d.getElementById('np697Calculate').click();
  w.offlineNutritionGoalV612('gain');assert.equal(d.querySelector('.np600-tab[aria-pressed=true]').textContent,'Набор');
  assert.equal(d.querySelector('[onclick="saveAndApplyNutritionGoalV600()"]'),null);
  await w.offlineNutritionCalculateV322();
@@ -31,7 +33,7 @@ w.WorkoutDomain=require('../workout-domain.js');w.eval(fs.readFileSync(require.r
  assert.equal(saved.inputs.cardioSessions,3);assert.equal(saved.inputs.cardioMinutes,45);assert.equal(saved.inputs.workType,'mobile');assert.equal(saved.inputs.trainingIntensity,'high');
  assert.equal(JSON.stringify(w.st),personal,'client edits leave trainer nutrition unchanged');
  await w.offlineNutritionOpenV322('c1');await new Promise(r=>setTimeout(r,10));assert.equal(d.getElementById('np600Cardio').value,'3');
- change('np311Weight','');assert.match(d.getElementById('np311Result').textContent,/Проверь вес/);
+ change('np311Weight','');d.getElementById('np697Calculate').click();assert.match(d.getElementById('np311Result').textContent,/Проверь вес/);
  await w.offlineNutritionCalculateV322();assert.equal(db.offline_clients[0].nutrition_plan.inputs.weight,96);
  w.openNutritionPlannerV311();assert.equal(d.querySelector('[data-offline-nutrition]'),null);assert.ok(d.getElementById('np612Save').getAttribute('onclick').includes('calculateNutritionPlannerV311'));
  console.log('PASS: shared calculator, live controls, client save/reopen, validation and trainer isolation');dom.window.close();

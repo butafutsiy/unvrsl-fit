@@ -324,9 +324,9 @@ test("replacement session cannot silently overwrite a draft", () => {
   assert.throws(() => db.save(state), /Сначала/);
   assert.equal(db.journal().owners.local.id, "current");
 });
-test("all 249 stable catalog IDs are unique and weight profiles are explicit", () => {
-  assert.equal(catalog.length, 249);
-  assert.equal(new Set(catalog.map((x) => x.id)).size, 249);
+test("all 250 stable catalog IDs are unique and weight profiles are explicit", () => {
+  assert.equal(catalog.length, 250);
+  assert.equal(new Set(catalog.map((x) => x.id)).size, 250);
   for (const e of catalog) {
     assert.ok(e.loadType, e.n);
     assert.ok(["bodyweight_only","time","distance","repetitions_only"].includes(e.loadType)?e.weightProfile.step===0:e.weightProfile.step>0, e.n);
