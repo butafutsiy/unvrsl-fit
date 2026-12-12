@@ -1749,13 +1749,15 @@
   function validateFinalLoad(value,p,{inverse=false,ceiling=null}={}){
     const w=number(value),min=number(p.min)??0,max=number(p.max)??Infinity;
     if(w==null||w<0||max<min)return {valid:false,weight:w,code:'INVALID_LOAD'};
-    const available=(p.available||[]).map(number).filter(v=>v!=null&&v>=min&&v<=max);
+    const configured=(p.available||[]).map(number).filter(v=>v!=null);
+    const available=[...new Set(configured.filter(v=>v>=min&&v<=max))].sort((a,b)=>a-b);
+    if(configured.length&&!available.length)return {valid:false,weight:w,code:'NO_VALID_LOAD'};
     const onRack=!available.length||available.some(v=>Math.abs(v-w)<1e-6);
     if(w>=min-1e-6&&w<=max+1e-6&&onRack&&(ceiling==null||(inverse?w>=ceiling-1e-6:w<=ceiling+1e-6)))return {valid:true,weight:w};
     const lower=inverse?Math.max(min,ceiling??min):min,upper=inverse?max:Math.min(max,ceiling??max);
     if(lower>upper)return {valid:false,weight:w,code:'NO_VALID_LOAD'};
     const target=Math.max(lower,Math.min(upper,w));
-    const candidate=roundWeight(target,p,w<lower?'up':'down');
+    const candidate=roundWeight(target,{...p,available},inverse||w<lower?'up':'down');
     const valid=candidate!=null&&candidate>=min-1e-6&&candidate<=max+1e-6&&(!available.length||available.some(v=>Math.abs(v-candidate)<1e-6))&&(ceiling==null||(inverse?candidate>=ceiling-1e-6:candidate<=ceiling+1e-6));
     return {valid,weight:valid?candidate:w,code:valid?'FINAL_LOAD_LIMIT':'NO_VALID_LOAD'};
   }
@@ -2356,12 +2358,13 @@
       action='stop';reason='RPE и RIR противоречат друг другу: уточни оценку перед продолжением';reasonCodes.push('EFFORT_CONFLICT');
     }
     if(activeMethod==='SLDR'&&lastToday){
-      const last=lastToday.set,rr=repRange(lastToday.exercise,last),felt=effortRpe(last);
-      if(unsafeLoadEvidence(last)||felt>=9.5&&performedReps(lastToday.exercise,last)<rr.lo*.5){
+      const block=methodRows(e,session,reg),index=block.findIndex(x=>x.set===set),roundStart=Math.floor(Math.max(0,index)/3)*3;
+      const currentRound=block.slice(roundStart,index).filter(x=>x.set.ok&&!x.set.skipped);
+      if(currentRound.some(x=>unsafeLoadEvidence(x.set)||effortRpe(x.set)>=9.5&&performedReps(x.exercise,x.set)<repRange(x.exercise,x.set).lo*.5)){
         action='stop';reason='Круг SLDR прерван: выраженный недобор повторений или нарушение техники. Проверь нагрузку перед следующим кругом';reasonCodes.push('SLDR_STOP');
       }
     }
-    if(!lastToday&&safetyHistory[0]&&effortConflict(safetyHistory[0].set)){action='stop';reason='В последней тренировке RPE и RIR противоречат друг другу: уточни запись';reasonCodes.push('EFFORT_CONFLICT');}
+    if(!lastToday&&latestCompatible&&safetyHistory.some(x=>x.session===latestCompatible&&effortConflict(x.set))){action='stop';reason='В последней тренировке RPE и RIR противоречат друг другу: уточни запись';reasonCodes.push('EFFORT_CONFLICT');}
     if(suspectRows.size){reasonCodes.push('SUSPECT_HISTORY_EXCLUDED');reason+='; из расчёта исключена аномальная запись, проверь её в журнале';}
     // Check the actual value consumed by accept/auto, including live stages.
     // The broad ceiling detects gross mismatches, not ordinary progression.
@@ -2369,7 +2372,8 @@
     const independentlyEstablished=strength.currentSessionCount>=2&&!strength.provisional;
     const maxEffective=independentlyEstablished&&stableOneRepMax>0?stableOneRepMax*1.2:null;
     const maxLoad=maxEffective!=null?fromEstimateLoad(maxEffective,e,session,reg):null;
-    const finalCheck=validateFinalLoad(finalValue,p,{inverse:p.loadType==='bodyweight_assisted',ceiling:maxLoad});
+    const finalBounds={inverse:p.loadType==='bodyweight_assisted',ceiling:maxLoad};
+    const finalCheck=validateFinalLoad(finalValue,p,finalBounds);
     if(!anomalous&&!backoffPending&&action!=='stop'&&!['bodyweight_only','time','distance','repetitions_only'].includes(p.loadType)){
       if(!finalCheck.valid){action='stop';reason+='; допустимый вес не найден, проверь оборудование';reasonCodes.push(finalCheck.code);}
       else if(finalCheck.code){
@@ -2396,7 +2400,7 @@
       strengthMaxChangePct:strength.maxChangePct??null,
       strengthSourceSessions:strength.currentSourceSessions??[],
       percentageBasis,
-      series,calibration,personalCurve:curve,systemStrength,systemMassAdjusted,reasonCodes,repetitionGoal,finalValidation:finalCheck,suspectHistoryExcluded:suspectRows.size,
+      series,calibration,personalCurve:curve,systemStrength,systemMassAdjusted,reasonCodes,repetitionGoal,finalValidation:finalCheck,finalLoadConstraints:{profile:{min:p.min,max:p.max,step:p.step,available:p.available,rounding:p.rounding},...finalBounds},suspectHistoryExcluded:suspectRows.size,
       unsafeHistoryExcluded:safetyHistory.filter(x=>unsafeLoadEvidence(x.set)).length,
       recoveryEvidenceExcluded:skippedRecovery.length,
       recoveryEvidenceLastDate:allHistory.find(x=>isRecoveryForAutoweight(x.session))?.session?sessionDate(allHistory.find(x=>isRecoveryForAutoweight(x.session)).session):null,
@@ -2469,8 +2473,15 @@
     for(let i=0;i<text.length;i++){const c=text.charCodeAt(i);a=Math.imul(a^c,16777619);b=Math.imul(b^c,2246822507)}
     return `v440:${(a>>>0).toString(16)}:${(b>>>0).toString(16)}`;
   }
+  function applicationWeight(result){
+    const weight=recommendationWeight(result),constraints=result.finalLoadConstraints;
+    if(weight==null||weight<0)return null;
+    if(!constraints)return weight;
+    const checked=validateFinalLoad(weight,constraints.profile,constraints);
+    return checked.valid?checked.weight:null;
+  }
   function acceptRecommendation(set,result) {
-    const weight=recommendationWeight(result);
+    const weight=applicationWeight(result);
     if(set.ok||set.skipped||result.canApply===false||result.action==='stop'||weight==null)return false;
     if(!set.recommendationRestore)set.recommendationRestore={w:set.w,selectedW:set.selectedW,plannedW:set.plannedW,weightSource:set.weightSource,manualOverride:set.manualOverride};
     set.w=weight;set.selectedW=weight;set.plannedW=weight;set.weightSource='recommendation';set.manualOverride=false;
@@ -2488,9 +2499,9 @@
   function applyAuto(set, result) {
     if (set.ok || set.skipped || set.manualOverride || set.weightSource === "manual" || set.recommendationDecision?.status==='applied' || result.canApply===false || result.planPreserved || result.action === "stop" || (result.proposalKey&&set.dismissedRecommendation===result.proposalKey))
       return false;
-    if(set.recommendationOriginalWeight===undefined)set.recommendationOriginalWeight=set.w;
-    const weight=recommendationWeight(result);
+    const weight=applicationWeight(result);
     if(weight==null)return false;
+    if(set.recommendationOriginalWeight===undefined)set.recommendationOriginalWeight=set.w;
     set.w = weight;
     set.selectedW=weight;
     set.weightSource = "auto";
