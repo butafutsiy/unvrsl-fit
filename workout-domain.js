@@ -1766,7 +1766,7 @@
     if(method(e,s)!=='STANDARD'||setRole(e,s)!=='standard'||e.superGroup||!['external_total','per_dumbbell','machine_stack'].includes(loadType(e,reg))||
        isLightEvidence(session,e,s)||!(w>0)||target.lo<3||target.hi>12||effort.lo<6||effort.hi>10||
        strength.currentSessionCount<2||strength.provisional)return null;
-    const first=currentRows.find(x=>setRole(x.exercise,x.set)==='standard'&&predictionContext(x.exercise,x.set,session,reg)===predictionContext(e,s,session,reg));
+    const first=currentRows.find(x=>(e.set||[]).includes(x.set)&&setRole(x.exercise,x.set)==='standard'&&predictionContext(x.exercise,x.set,session,reg)===predictionContext(e,s,session,reg));
     const actual=first?predictiveCapacity(first.exercise,first.set,session,reg):null;
     const base=actual??strength.estimate,capacity=base*(model.applied?model.retention:1);
     const n=30*(capacity/w-1),targetRpe=(effort.lo+effort.hi)/2,targetReps=(target.lo+target.hi)/2;
@@ -1783,13 +1783,15 @@
     const context=predictionContext(e,s,current,reg),seen=new Set(),results=[];
     for(const x of rows){
       const f=x.set.predictionSnapshot,session=x.session,old=x.exercise;
-      if(!f||f.version!==753||!['auto','recommendation'].includes(x.set.weightSource)||x.set.manualOverride||
+      if(!f||f.version!==753||!Number.isFinite(f.weight)||!Number.isFinite(f.recordedAt)||!['auto','recommendation'].includes(x.set.weightSource)||x.set.manualOverride||
          f.context!==context||predictionContext(old,x.set,session,reg)!==context||session.isLoadCalibration||
          isLightEvidence(session,old,x.set)||unsafeLoadEvidence(x.set)||effortConflict(x.set)||
          !complete(old,x.set,reg)||Math.abs((number(x.set.w)??-1)-f.weight)>1e-6)continue;
       const felt=effortRpe(x.set),reps=performedReps(old,x.set);
       if(!(felt>=6&&felt<=10&&reps>=1&&reps<=20)||![f.predictedReps,f.predictedRpe,f.targetReps,f.targetRpe,f.repMin,f.repMax,f.rpeMin,f.rpeMax].every(Number.isFinite))continue;
-      const key=String(session.id??sessionDate(session))+':'+(session.ex||[]).indexOf(old)+':'+(old.set||[]).indexOf(x.set);
+      const ownerIndex=(session.ex||[]).findIndex(ex=>(ex.set||[]).includes(x.set));
+      if(ownerIndex<0)continue;
+      const key=String(session.id??sessionDate(session))+':'+ownerIndex+':'+(old.set||[]).indexOf(x.set);
       if(seen.has(key))continue;seen.add(key);
       // Both errors are conditional on the other actual outcome; do not
       // conflate a target with an independently predicted RPE.
@@ -2513,7 +2515,7 @@
       peakRebase:!!peakRebase,
       profileWarnings:prescription.warnings,
       scope:nextSetSuggestion?'next_set':'next_session',
-      proposalKey:proposalFingerprint([p.correctionPolicy?541:469,session.id,setRole(e,set),range,effortBand,band,set.programW,p,session.wellbeing,session.readiness,session.readinessAdjusted,returnPlan,series,calibration,curve,systemStrength?.bodyWeight,systemStrength?.estimate,finalCheck,action,suspectRows.size,unsafeRecent.map(x=>[x.session.id,x.set.w,unsafeLoadEvidence(x.set)]),currentRows.map(x=>[x.set.w,x.set.actualReps??x.set.r,effortRpe(x.set),unsafeLoadEvidence(x.set)]),strength.points.map(x=>[x.session.id,x.value]),set.attemptNumber]),
+      proposalKey:proposalFingerprint([p.correctionPolicy?541:469,session.id,setRole(e,set),range,effortBand,band,set.programW,p,session.wellbeing,session.readiness,session.readinessAdjusted,returnPlan,series,calibration,curve,systemStrength?.bodyWeight,systemStrength?.estimate,finalCheck,action,prediction,suspectRows.size,unsafeRecent.map(x=>[x.session.id,x.set.w,unsafeLoadEvidence(x.set)]),currentRows.map(x=>[x.set.w,x.set.actualReps??x.set.r,effortRpe(x.set),unsafeLoadEvidence(x.set)]),strength.points.map(x=>[x.session.id,x.value]),set.attemptNumber]),
       raw,
       previous: prior,
       basis:ids.length?{date:sessionDate(latest[0]?.session??strength.source?.session),weight:prior??number(strength.source?.set.w),planned:seed||null,estimatedOneRepMax:baselineFromStandard?Number(strength.estimate.toFixed(1)):latestOneRepMax!=null?Number(latestOneRepMax.toFixed(1)):safeTaskRebase?Number(taskOnlyMax.toFixed(1)):null,descriptiveOnly:safeTaskRebase,sets:latest.map(x=>({weight:number(x.set.w),reps:performedReps(x.exercise,x.set),rpe:effort(x)}))}:null,
