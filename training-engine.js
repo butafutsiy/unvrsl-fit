@@ -254,7 +254,7 @@
      const label=document.createElement('summary');label.textContent='Прогноз и точность подбора';predict.append(label);
      const line=t=>{const el=document.createElement('div');el.className='small muted';el.textContent=t;predict.append(el)};
      const f=rec.prediction,stats=rec.predictionStats,m=rec.enduranceModel;
-     if(f){line('Прогноз: ≈ '+fmt(f.predictedReps)+' повт. при RPE '+fmt(f.targetRpe)+' · '+fmt(f.weight,6)+' кг. При '+fmt(f.targetReps)+' повт. расчётное RPE ≈ '+fmt(f.predictedRpe)+'.');}
+     if(f){line('Прогноз: ≈ '+fmt(f.predictedReps)+' повт. при RPE '+fmt(f.targetRpe)+' · '+fmt(f.weight,6)+' кг. '+(f.predictedRpe>10?'Цель '+fmt(f.targetReps)+' повт. выше прогнозируемого предела.':'При '+fmt(f.targetReps)+' повт. расчётное RPE ≈ '+fmt(f.predictedRpe)+'.'));}
      if(m?.applied)line('Работоспособность в подходе '+(m.position+1)+': '+fmt(m.retention*100)+'% от первого · проверено на '+m.validationDays+' независимых тренировках.');
      else if(m?.days)line('Индивидуальная выносливость: '+m.days+' сопоставимых дней из минимум 6; поправка пока не подтверждена.');
      if(stats?.count){
