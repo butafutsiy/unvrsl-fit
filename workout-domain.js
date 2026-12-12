@@ -1739,8 +1739,8 @@
     const visited=new Set();
     for(const x of rows){
       const old=x.exercise,session=x.session;
-      if(visited.has(old)||session.isLoadCalibration||isLightEvidence(session,old,x.set)||old.superGroup||!loadComparable(e,old,reg,s,x.set))continue;
-      visited.add(old);
+      if(visited.has(old.set)||session.isLoadCalibration||isLightEvidence(session,old,x.set)||old.superGroup||!loadComparable(e,old,reg,s,x.set))continue;
+      visited.add(old.set);
       const age=now-sessionTime(session);
       if(now>1e11&&(age<0||age>90*86400000))continue;
       const sets=(old.set||[]).filter(y=>!warmup(y)&&method(old,y)==='STANDARD'&&setRole(old,y)==='standard');
