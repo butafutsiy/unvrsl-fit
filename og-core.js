@@ -61,13 +61,55 @@ function planPage(){
     <div class="card"><div class="row between"><div><div class="title">Неделя ${w}</div><div class="muted">${weekType(w)}</div></div><span class="chip green">RPE ${RPE[w]}</span></div></div>
     ${list.map(r=>`<div class="card routine" onclick="preview(${r.w},'${r.c}')"><h3>${esc(r.c)} · ${esc(r.t)}</h3><div class="muted">${esc(r.p||'')}</div><div class="chips"><span class="chip">${groupIndexedEntries(routineEntries(r)).length} упражнений</span><span class="chip">RPE ${RPE[w]}</span>${(st.planAdds?.[`${r.w}-${r.c}`]||[]).length?'<span class="chip green">+ своё</span>':''}</div></div>`).join('')}`;
 }
+// Keep the same input nodes when a late history refresh rebuilds the surrounding
+// cards. Only reuse fields for the identical set object and handler.
+const workoutFieldOwners = new WeakMap();
+function mountWorkoutRows(root,session,markup){
+  const next=document.createElement('template');
+  next.innerHTML=markup;
+  const previous=new Map();
+  if(root.dataset.mountedWorkout===String(session.id)){
+    for(const input of root.querySelectorAll('.setrow input[onchange]')){
+      previous.set(input.getAttribute('onchange'),input);
+    }
+  }
+  const focused=document.activeElement;
+  let restore=null;
+  for(const field of next.content.querySelectorAll('.setrow input[onchange]')){
+    const key=field.getAttribute('onchange');
+    const indices=key.match(/(?:editWorkoutWeight|editSet)\(\s*(\d+)\s*,\s*(\d+)/);
+    if(!indices) continue;
+    const set=session.ex?.[+indices[1]]?.set?.[+indices[2]];
+    if(!set) continue;
+    const input=previous.get(key);
+    if(!input || workoutFieldOwners.get(input)!==set){
+      workoutFieldOwners.set(field,set);
+      continue;
+    }
+    previous.delete(key);
+    if(input===focused) restore={input,value:input.value,start:input.selectionStart,end:input.selectionEnd};
+    for(const attr of [...input.attributes])if(!field.hasAttribute(attr.name))input.removeAttribute(attr.name);
+    for(const attr of field.attributes)if(input.getAttribute(attr.name)!==attr.value)input.setAttribute(attr.name,attr.value);
+    if(input!==focused)input.value=field.value;
+    field.replaceWith(input);
+  }
+  root.replaceChildren(next.content);
+  root.dataset.mountedWorkout=String(session.id);
+  if(restore && restore.input.isConnected){
+    const {input,value,start,end}=restore;
+    input.focus({preventScroll:true});
+    input.value=value;
+    if(start!=null && end!=null)input.setSelectionRange(start,end);
+  }
+}
 function startPage(){
   const s=st.current;
   if(!s){$('#start').innerHTML=`<div class="card"><div class="title">Нет активной тренировки</div><div class="muted" style="margin-top:6px">Выбери тренировку из плана или быстрым стартом.</div><button class="btn primary full" onclick="quick()">Выбрать тренировку</button></div>`;window.dispatchEvent(new CustomEvent('unvrsl:workout-rendered'));return}
   const pct=total(s)?Math.round(done(s)/total(s)*100):0,groups=groupIndexedEntries(s.ex),target=effortTargets(s,null,null);
-  $('#start').innerHTML=`<div class="card workout-head"><div class="row between"><div><div class="title">${esc(s.c)} · ${esc(s.name)}</div><div class="muted">W${s.w} · RPE ${target.rpe} · RIR ${target.rir} · темп ${esc(tempoOnly(s.tempo))}</div></div><span class="chip green">${pct}%</span></div><div class="progress"><i style="width:${pct}%"></i></div></div>
+  const markup=`<div class="card workout-head"><div class="row between"><div><div class="title">${esc(s.c)} · ${esc(s.name)}</div><div class="muted">W${s.w} · RPE ${target.rpe} · RIR ${target.rir} · темп ${esc(tempoOnly(s.tempo))}</div></div><span class="chip green">${pct}%</span></div><div class="progress"><i style="width:${pct}%"></i></div></div>
     ${groups.map(g=>exerciseGroupCard(s,g)).join('')}
     <div class="card workout-finish-card"><button type="button" class="btn primary full" data-workout-finish="1" onclick="finish()">Завершить тренировку</button><button type="button" class="btn danger full" onclick="cancelWorkout()">Отменить тренировку</button></div>`;
+  mountWorkoutRows($('#start'),s,markup);
   window.dispatchEvent(new CustomEvent('unvrsl:workout-rendered'));
 }
 function exerciseGroupCard(s,group){

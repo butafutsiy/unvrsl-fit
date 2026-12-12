@@ -3,7 +3,6 @@
   const W = window;
   const initialRevision = Number(st.storageRevision || 0);
   let hydrating = true;
-  const bootDraft = st.current;
   W.__unvrslStorageResilienceV386 = true;
   let dbPromise;
   function db() {
@@ -246,7 +245,6 @@
   const recovery = recover().finally(() => {
     hydrating = false;
     W.__unvrslStorageHydrationSettledV386 = true;
-    if (bootDraft && st.current) save({draftOnly:true});
     W.dispatchEvent(new CustomEvent("unvrsl:storage-hydrated"));
   });
   function checkpoint() {

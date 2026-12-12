@@ -41,7 +41,7 @@ async function boot(mirror,failFirst=false){
     editSet:(...a)=>calls.push(a),editWorkoutWeight:(...a)=>calls.push(a),
     indexedDB:{open(){const q={};opens++;queueMicrotask(()=>{if(failFirst&&opens===1){q.error=Error('transient');q.onerror()}else{q.result=db;q.onsuccess()}});return q}},
     document:{addEventListener:(k,fn)=>listeners[k]=fn,querySelector:()=>null}};
- w.window=w;vm.runInNewContext(read('storage-resilience.js'),w);
+ w.openCount=()=>opens;w.window=w;vm.runInNewContext(read('storage-resilience.js'),w);
  await new Promise(resolve=>setImmediate(resolve));
  return {w,calls,listeners,opens};
 }
@@ -51,7 +51,7 @@ test('a newer draft wins when primary revisions tie, but a closed draft never re
  assert.equal((await boot({...journal,closed:{s:{at:16}}})).w.st.current.ex[0].set[0].w,20);
 });
 test('transient DB open errors retry and live input leaves incomplete edits alone',async()=>{
- const {listeners,calls,opens}=await boot({},true);assert.ok(opens>1);
+ const {listeners,calls,w}=await boot({},true);await w.persistWorkoutState();await new Promise(resolve=>setImmediate(resolve));assert.ok(w.openCount()>1);
  const input=(handler,value,repSide)=>listeners.input({target:{getAttribute:()=>handler,value,dataset:{repSide}}});
  input('editWorkoutWeight(0,0,this)','12,');assert.equal(calls.length,0);
  input('editWorkoutWeight(0,0,this)','12,5');assert.equal(calls.length,1);
