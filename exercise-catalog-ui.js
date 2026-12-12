@@ -247,14 +247,18 @@
   };
   const list = (items) =>
     `<ul>${(items || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
-  function maximumCard(e, strength, profile) {
+  function maximumCard(e, strength, profile, estimateExercise=e) {
     const type = A.loadType(e, workoutRegistry);
     if (e.resultRule?.e1rm === false || ["time", "distance", "repetitions_only", "bodyweight_only"].includes(type))
       return `<section class="catalog394-estimate"><h3>Результаты</h3><p class="muted small">Для этого упражнения 1ПМ не рассчитывается. Лучший результат смотри в истории ниже.</p></section>`;
     const body = type === "bodyweight_added" || type === "bodyweight_assisted";
     const suffix=type==="bodyweight_added"?" на поясе":type==="per_dumbbell"?" на гантель":type==="per_side"?" суммарно":type==="machine_stack"?" на этом тренажёре":"";
     const units = type === "per_dumbbell" ? "на одну гантель" : type === "per_side" ? "на одну сторону" : body ? "дополнительный вес" : "рабочий вес";
-    return `<section class="catalog394-estimate"><div class="catalog394-max catalog761-head"><div><h3>Разовый максимум</h3><small class="muted">По истории</small></div><b>${strength.estimate!=null ? `${strength.estimate.toFixed(1)} кг${suffix}` : "Пока нет данных"}</b></div><p class="muted small catalog761-confidence">${strength.estimate!=null?`Уверенность: ${esc(strength.confidence)} · тренировок: ${strength.currentSessionCount}.`:"Запиши рабочий подход и укажи усилие (RPE) или запас повторений (RIR)."}${strength.confirmed?` Выполнено на один повтор – ${strength.confirmed.toFixed(1)} кг${suffix}.`:""}</p><details class="manual745"><summary>Рассчитать вручную</summary><div class="catalog394-fields"><label>Вес, кг <small>${esc(units)}</small><input id="manualMaxWeight" inputmode="decimal" type="text" placeholder="60" value="${body ? "0" : ""}" oninput="calculateExerciseMaximum('${encodeURIComponent(e.id)}')"></label><label>Повторения <small>1–12${A.legReps(e)?" на ногу":""}</small><input id="manualMaxReps" inputmode="numeric" type="text" placeholder="8" oninput="calculateExerciseMaximum('${encodeURIComponent(e.id)}')"></label></div>${body ? `<label class="catalog394-body">Масса тела, кг <small>необязательно · для оценки общей нагрузки</small><input id="manualMaxBody" inputmode="decimal" type="text" placeholder="Укажи фактическую массу" oninput="calculateExerciseMaximum('${encodeURIComponent(e.id)}')"></label>` : ""}<div class="catalog394-fields catalog761-effort"><label>RPE <small>Усилие</small><select id="manualRpe" onchange="syncManualMaximumEffort('${encodeURIComponent(e.id)}','rpe')"><option value="10">10 · отказ</option><option value="9">9</option><option value="8">8</option><option value="7">7</option></select></label><label>RIR <small>Повторений в запасе</small><select id="manualReserve" onchange="syncManualMaximumEffort('${encodeURIComponent(e.id)}','rir')"><option value="0">0 · отказ</option><option>1</option><option>2</option><option>3</option></select></label></div><p class="muted small catalog761-note">Эпли · повторы + RIR до 12; свыше 10 менее точно.</p><p id="manualMaxResult" class="catalog394-result" aria-live="polite">Введи вес и количество повторений</p><p class="muted small catalog761-note">${profile.available?.length?`Доступные веса: ${esc(profile.available.join(" / "))} кг.`:`Шаг оборудования ${esc(profile.step)} кг.`} Ручной расчёт не меняет историю и автовес.</p></details></section>`;
+    const kg = v=>Number(v).toLocaleString("ru-RU",{maximumFractionDigits:1});
+    const baseline = ["external_total","machine_stack","per_dumbbell"].includes(type) && type===A.loadType(estimateExercise,workoutRegistry) && strength.estimate>0 ? strength.estimate : "";
+    const confidence = { "низкая":"Низкая", "средняя":"Средняя", "высокая":"Высокая" }[strength.confidence] || strength.confidence;
+    const icon = (path)=>`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+    return `<section class="catalog394-estimate"><div class="catalog394-max catalog761-head"><div><h3>Разовый максимум</h3><small class="muted">Расчёт по истории</small></div><b>${strength.estimate!=null ? `${kg(strength.estimate)} <span class="catalog762-unit">кг${suffix}</span>` : "Пока нет данных"}</b></div><p class="muted small catalog761-confidence">${strength.estimate!=null?`${esc(confidence)} уверенность · ${strength.currentSessionCount} ${strength.currentSessionCount%10===1&&strength.currentSessionCount%100!==11?"тренировка":strength.currentSessionCount%10>=2&&strength.currentSessionCount%10<=4&&!(strength.currentSessionCount%100>=12&&strength.currentSessionCount%100<=14)?"тренировки":"тренировок"}`:"Запиши рабочий подход и укажи усилие (RPE) или запас повторений (RIR)."}${strength.confirmed?` Выполнено на один повтор – ${strength.confirmed.toFixed(1)} кг${suffix}.`:""}</p><details class="manual745" open><summary>${icon('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h1m3 0h1m3 0h1M8 16h1m3 0h1m3 0h1"/>')}<span>Калькулятор 1ПМ</span></summary><div class="catalog394-fields"><label>Вес, кг ${units==="рабочий вес"?"":`<small>${esc(units)}</small>`}<input id="manualMaxWeight" inputmode="decimal" type="text" placeholder="60" value="${body ? "0" : ""}" oninput="calculateExerciseMaximum('${encodeURIComponent(e.id)}')"></label><label>Повторения ${A.legReps(e)?`<small>На ногу</small>`:""}<input id="manualMaxReps" inputmode="numeric" type="text" placeholder="8" oninput="calculateExerciseMaximum('${encodeURIComponent(e.id)}')"></label></div>${body ? `<label class="catalog394-body">Масса тела, кг <small>необязательно · для оценки общей нагрузки</small><input id="manualMaxBody" inputmode="decimal" type="text" placeholder="Укажи фактическую массу" oninput="calculateExerciseMaximum('${encodeURIComponent(e.id)}')"></label>` : ""}<div class="catalog394-fields catalog761-effort"><label><span>RPE <span class="catalog762-field-hint">· усилие</span></span><select id="manualRpe" onchange="syncManualMaximumEffort('${encodeURIComponent(e.id)}','rpe')"><option value="10">10 · отказ</option><option value="9">9</option><option value="8">8</option><option value="7">7</option></select></label><label><span>RIR <span class="catalog762-field-hint">· запас</span></span><select id="manualReserve" onchange="syncManualMaximumEffort('${encodeURIComponent(e.id)}','rir')"><option value="0">0 · отказ</option><option value="1">1 повтор</option><option value="2">2 повтора</option><option value="3">3 повтора</option></select></label></div><div class="catalog394-result catalog762-result" aria-live="polite"><small class="muted">Расчётный максимум</small><div class="catalog762-result-row"><b id="manualMaxResult" data-empty data-history="${esc(String(baseline))}">Введи вес и повторения</b><span id="manualMaxDelta" class="muted" hidden></span></div><small id="manualMaxMeta" class="muted" hidden></small></div><details class="catalog762-info"><summary><span>Формула Эпли · ${profile.available?.length?"доступные веса":`шаг ${esc(kg(profile.step))} кг`}</span>${icon('<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>')}</summary><p class="muted small">${profile.available?.length?`Доступные веса: ${esc(profile.available.join(" / "))} кг. `:""}Расчёт учитывает запас повторений. Повторы + RIR – до 12; свыше 10 точность снижается. Ручной расчёт не влияет на историю и автовес.</p></details></details></section>`;
   }
   W.syncManualMaximumEffort = (token, source) => {
     const rpe = D.getElementById("manualRpe"), rir = D.getElementById("manualReserve");
@@ -267,10 +271,25 @@
     const e = workoutRegistry.resolve(decodeURIComponent(token));
     const output = D.getElementById("manualMaxResult");
     if (!e || !output) return;
+    output.setAttribute?.("data-empty","");
+    const delta = D.getElementById("manualMaxDelta"), meta = D.getElementById("manualMaxMeta");
+    if(delta){delta.hidden=true;delta.textContent="";}
+    if(meta){meta.hidden=true;meta.textContent="";}
+    const kg = v=>Number(v).toLocaleString("ru-RU",{maximumFractionDigits:1});
+    const show = (value, comparable=true)=>{
+      output.removeAttribute?.("data-empty");
+      if(meta){meta.hidden=false;meta.textContent=`${kg(weight)} кг × ${reps} · RPE ${10-reserve}`;}
+      const baseline=Number(output.dataset?.history);
+      if(delta&&comparable&&baseline>0&&value>0){
+        const diff=Math.round((value-baseline)*10)/10;
+        delta.textContent=`${diff>0?"+":""}${kg(diff)} кг к истории`;
+        delta.hidden=false;
+      }
+    };
     const weight = D.getElementById("manualMaxWeight")?.value.trim().replace(",", ".");
     const reps = D.getElementById("manualMaxReps")?.value.trim();
     const body = D.getElementById("manualMaxBody")?.value.trim().replace(",", ".");
-    if (weight === "" || reps === "") { output.textContent = "Введи вес и количество повторений"; return; }
+    if (weight === "" || reps === "") { output.textContent = "Введи вес и повторения"; return; }
     const type = A.loadType(e, workoutRegistry);
     if (body && (!/^\d+(?:\.\d+)?$/.test(body)||!(Number(body)>0))) {
       output.textContent = "Проверь массу тела";
@@ -288,9 +307,11 @@
         result>0?`Для программы · +${kg(result)} кг по весу на поясе.`:"",
         total>0?`С учётом тела · ${kg(total)} кг всего, из них +${kg(total-Number(body))} кг на поясе.`:""
       ].filter(Boolean).join(" ")||"Укажи массу тела или дополнительный вес и повторы.";
+      if(result>0||total>0)show(result,false);
       return;
     }
-    output.textContent = result == null ? "Проверь вес и повторения (от 1 до 12)" : `Расчётный 1ПМ: ${result.toLocaleString("ru-RU",{maximumFractionDigits:1})} кг${type === "per_dumbbell" ? " на гантель" : type === "per_side" ? " общей нагрузки" : ""}`;
+    output.textContent = result == null ? "Проверь вес и повторения (от 1 до 12)" : `${kg(result)} кг${type === "per_dumbbell" ? " на гантель" : type === "per_side" ? " общей нагрузки" : ""}`;
+    if(result!=null)show(result);
   };
   W.renderExerciseDetail = renderExerciseDetail = function (input) {
     const e = workoutRegistry.resolve(input) || input,
@@ -307,14 +328,16 @@
       canToggle=still && still!==animation && /\.gif(?:\?|$)/i.test(animation),
       paused=canToggle && W.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches,
       gif=paused?still:animation,
-      maxCard = maximumCard(e, strength, p);
+      maxCard = maximumCard(e, strength, p, estimateExercise);
     modal(
       `<div class="row between"><h2>${esc(e.n)}</h2><button class="btn" onclick="closeModal()" aria-label="Закрыть">✕</button></div>${e.mediaUnavailable && !gif ? "" : `<div class="exercise-media catalog392-media">${gif ? `<img data-exercise-media data-animated="${/\.gif(?:\?|$)/i.test(gif) ? 1 : 0}" data-still="${esc(still)}" data-src="${esc(gif)}" alt="${esc(e.n)}" width="400" height="400" decoding="async">` : "<span>Для этого упражнения ещё нет проверенного изображения</span>"}</div>`}${canToggle?`<button id="motion745" type="button" class="btn full">${paused?"Показать движение":"Показать стоп-кадр"}</button>`:""}<p class="target745">${esc(ruTarget(e.tg))} · ${esc(EQ_RU[e.eq] || e.eq)}</p><p class="muted small">Дополнительные мышцы: ${esc((e.secondary || []).map(ruTarget).join(", "))}</p><p class="muted small">${e.type === "isolation" ? "Изолирующее" : "Многосуставное"} · ${esc({ external_total: "Общий внешний вес", per_dumbbell: "Вес одной гантели", per_side: "Вес на сторону", bodyweight_only: "Собственный вес", bodyweight_added: "Собственный вес и дополнительное отягощение", bodyweight_assisted: "Величина помощи", machine_stack: "Вес тренажёра", time: "Время", distance: "Дистанция", repetitions_only: "Повторения" }[e.loadType] || e.loadType)}</p>${e.effortGuide ? `<p class="muted small">${esc(e.effortGuide)}</p>` : ""}<h3>Исходное положение</h3><p>${esc(c.start || "Не заполнено")}</p><h3>Движение</h3>${list(c.sequence)}<details class="tech745"><summary>Дыхание, акценты и ошибки</summary><h3>Дыхание</h3><p>${esc(c.breathing || "Не заполнено")}</p><h3>Технические акценты</h3>${list(c.cues)}<h3>Частые ошибки</h3>${list(c.mistakes)}<h3>Безопасность</h3>${list(c.safety)}</details>${maxCard}${
         hist.length
-          ? "<h3>Лучшие результаты</h3>" +
+          ? '<h3 class="catalog762-record-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M8 21h8m-4-4v4M7 3h10v7a5 5 0 0 1-10 0V3ZM7 5H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4"/></svg>Лучшие результаты</h3>' +
             A.bestResults(e, hist, workoutRegistry)
-              .map((x) => `<p>${esc(x.label)}: <b>${esc(x.result)}</b></p>`)
-              .join("")
+              .map((x) => {
+                const [value,effort]=x.result.split(/ · (?=RP[EI]|RIR)/);
+                return `<div class="catalog762-record">${x.label==="Лучший результат"?"":`<small class="muted">${esc(x.label)}</small>`}<div><b>${esc(value)}</b>${effort?`<span class="muted">${esc(effort)}</span>`:""}</div></div>`;
+              }).join("")
           : ""
       }<h3>История рабочих подходов</h3>${
         hist.length
@@ -411,7 +434,31 @@
     #modal .manual745 .catalog394-body{margin:0 0 8px}
     #modal .catalog761-note{margin:7px 0 0;font-size:11px;line-height:1.35}
     #modal .manual745 .catalog394-result{margin:8px 0 0;padding:10px 11px;border-radius:12px;font-size:15px;line-height:1.35;min-height:0}
-    @media(max-width:350px){#modal .catalog761-head b{font-size:19px}#modal .manual745{overflow-wrap:anywhere}}
+    #modal .catalog761-head b{font-size:26px;letter-spacing:-.025em}
+    #modal .catalog762-unit{font-size:13px;font-weight:600;letter-spacing:0;color:var(--muted)}
+    #modal .manual745>summary{display:flex;align-items:center;gap:7px;list-style:none;padding:9px 0}
+    #modal .manual745>summary::-webkit-details-marker,#modal .catalog762-info>summary::-webkit-details-marker{display:none}
+    #modal .manual745>summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(45deg);margin-right:4px}
+    #modal .manual745[open]>summary::after{transform:rotate(225deg)}
+    #modal .catalog762-field-hint{font-weight:400;color:var(--muted)}
+    #modal .manual745 .catalog394-fields label{align-self:stretch}
+    #modal .manual745 .catalog394-fields input,#modal .manual745 .catalog394-fields select{margin-top:auto}
+    #modal .manual745 .catalog762-result{display:flex;flex-direction:column;gap:4px;padding:12px;background:var(--panel);font-weight:400}
+    #modal .catalog762-result small{font-size:12px;line-height:1.35}
+    #modal .catalog762-result-row{display:flex;align-items:baseline;justify-content:space-between;gap:5px 10px;flex-wrap:wrap}
+    #modal #manualMaxResult{font-size:23px;line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+    #modal #manualMaxResult[data-empty]{font-size:15px}
+    #modal #manualMaxDelta{font-size:11px;font-variant-numeric:tabular-nums}
+    #modal .catalog762-info{margin-top:5px}
+    #modal .catalog762-info>summary{display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:36px;font-size:12px;font-weight:400;color:var(--muted);list-style:none;padding:3px 0}
+    #modal .catalog762-info p{margin:0 0 4px;font-size:12px;line-height:1.4}
+    #modal .catalog762-record-title{display:flex;align-items:center;gap:7px;margin:12px 0 8px;font-size:16px}
+    #modal .catalog762-record{border:1px solid var(--border);background:var(--panel);border-radius:13px;padding:11px 12px;margin:0 0 8px}
+    #modal .catalog762-record>div{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap}
+    #modal .catalog762-record b{font-size:18px;font-variant-numeric:tabular-nums}
+    #modal .catalog762-record span{font-size:13px}
+    #modal .catalog762-result [hidden]{display:none!important}
+    @media(max-width:350px){#modal .catalog761-head b{font-size:21px}#modal .manual745{overflow-wrap:anywhere}#modal #manualMaxResult{font-size:20px}}
     @media(prefers-reduced-motion:no-preference){
       .nav button .ico,#exercises .filterchip,#exercises .star-btn svg,.btn{transition:transform .14s ease-out,color .14s ease-out,background-color .14s ease-out}
       .nav button:active .ico,#exercises .filterchip:active,.btn:active{transform:scale(.97)}
