@@ -17,5 +17,16 @@ test('published beta is gated, local only, without worker or alternate HTML entr
  assert.equal(fs.existsSync('dist/beta/manifest.webmanifest'),false);
  assert.match(fs.readFileSync('dist/beta/cloud.js','utf8'),/function cloudConfig\(\)\{return \{url:'',anonKey:''\}\}/);
  assert.ok(fs.statSync('dist/beta/basecoat-vendor.css').size>1000);
- assert.deepEqual(fs.readFileSync('dist/index.html'),fs.readFileSync('index.html'));
+ // Beta must leave the production build untouched, including the split catalog.
+ const names=['meal-recipes-data','nutrition-foods-data','nutrition-labels-data','everyday-recipes-data','meal-catalog'];
+ const data=names.map(name=>fs.readFileSync(name+'.js','utf8')).join('\n;\n');
+ const hash=require('node:crypto').createHash('sha256').update(data).digest('hex').slice(0,16);
+ const asset='meal-reference-'+hash+'.js';
+ assert.equal(fs.readFileSync('dist/'+asset,'utf8'),data);
+ const expected=fs.readFileSync('index.html','utf8')
+   .replace(/<script src="(?:meal-recipes-data|nutrition-foods-data|nutrition-labels-data|everyday-recipes-data|meal-catalog)\.js\?v=\d+"><\/script>/g,'')
+   .replace('</head>','<link rel="unvrsl-catalog" href="'+asset+'"></head>');
+ assert.equal(fs.readFileSync('dist/index.html','utf8'),expected);
+ assert.ok(html.includes(asset));
+ assert.equal(fs.readFileSync('dist/beta/'+asset,'utf8'),data);
 });
