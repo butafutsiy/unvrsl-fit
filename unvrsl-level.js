@@ -178,10 +178,10 @@
  const awards=c.awards.map(a=>'<div class="ul765-award '+(a.earned?'earned':'locked')+'"><div class="ul765-medal" aria-hidden="true">'+(a.earned?'✓':a.tier)+'</div><div><strong>'+a.title+'</strong><small>'+a.label+' · '+n(Math.min(a.value,a.target))+' / '+n(a.target)+'</small><div class="ul765-track"><div style="width:'+Math.min(100,Math.floor(a.value/a.target*100))+'%"></div></div></div></div>').join('');
  return '<details class="ul765-section ul767-tile ul767-achievements" data-panel="achievements"><summary><span class="ul767-tile-label">Достижения</span><b>'+c.earned+' / '+c.awards.length+'</b></summary><p class="ul718-muted">История достижений не зависит от снижения текущего ранга. Удаление или исправление тренировок пересчитывает коллекцию.</p><div class="ul765-awards">'+awards+'</div></details>'+'<details class="ul765-section ul767-tile ul767-profile" data-panel="profile"><summary><span class="ul767-tile-label">Профиль атлета</span><b>'+c.type.replace('UNCLASSIFIED','—')+'</b></summary><p class="ul718-muted">'+types[c.type]+' по записанным тренировкам, не оценка физических способностей.</p><div class="ul765-stats">'+stats.map(([code,label,value])=>'<div><small>'+code+'</small><span>'+label+'</span><strong>'+value+'</strong></div>').join('')+'</div><p class="ul718-muted">Повторы учитываются до 20 за рабочий подход, как в XP. Готовность – субъективные чек-ины ('+c.readinessCount+').</p></details>';
 }
- function html(m){
+ function html(m,combined=false){
   if(!m)return '';
   const days=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'],labels={done:'Выполнено',rest:'День отдыха / нет плана',planned:'Запланировано',missed:'Нет отметки о завершении'},glyph={done:'✓',rest:'–',planned:dumbbell,missed:'·'};
-  return '<section class="ul718-card" aria-label="Серия тренировок и уровень"><div class="ul718-head">'+flame+'<div><div class="ul718-muted">Текущая серия</div><strong class="ul718-streak">'+weeks(m.streak)+'</strong><div class="ul718-muted">'+(m.target?('Выполнение плана: '+m.done+' / '+m.target):('Тренировочных дней на неделе: '+m.activeDays))+'</div></div></div><div class="ul718-week">'+m.days.map((d,i)=>'<div><span>'+days[i]+'</span><div class="ul718-day '+d.status+'" title="'+labels[d.status]+'" aria-label="'+days[i]+': '+labels[d.status]+'">'+glyph[d.status]+'</div></div>').join('')+'</div><div class="ul718-divider"></div><div class="ul718-level"><strong>LVL '+m.level+' · '+m.name+'</strong><span>'+num(m.xp)+(m.nextXP?' / '+num(m.nextXP):'')+' XP</span></div><div class="ul718-track" role="progressbar" aria-label="Опыт до следующего уровня" aria-valuenow="'+m.percent+'" aria-valuemin="0" aria-valuemax="100"><div style="width:'+m.percent+'%"></div></div><details class="ul720-details" data-panel="levels"><summary><span class="ul769-next">'+(m.next?'До '+m.next+': '+num(m.remaining)+' XP':'Максимальный уровень')+'</span><span class="ul769-level-link">Уровни <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg></span></summary><div class="ul720-meta"><span>Всего заработано</span><strong>'+num(m.lifetimeXP)+' XP</strong><span>Потеряно за перерывы</span><strong>'+num(m.lostXP)+' XP</strong><span>Последний тренировочный день</span><strong>'+num(m.lastAward)+' XP</strong></div>'+(m.nextDecayIn!=null?'<p class="ul718-muted">До снижения уровня без тренировок: '+m.nextDecayIn+' дн.</p>':'')+'<p class="ul718-muted">50 XP за тренировочный день, 5 за рабочий подход, 1 за каждые 5 повторов (до 20 на подход), 10 за завершённый блок кондиционной работы. До 200 XP в день. Если подробностей нет, 100 XP за подтверждённый день. Через 14 дней без занятий теряется уровень, затем ещё один каждые 7 дней.</p><div class="ul720-ranks">'+levels.map(([xp,name],i)=>'<div class="'+(i+1===m.level?'current':'')+'"><span>LVL '+(i+1)+' · '+name+'</span><span>'+num(xp)+' XP</span></div>').join('')+'</div></details>'+recapButton()+characterHtml(m.profile)+missionsHtml(m.profile?.missions)+'</section>';
+  return '<section class="ul718-card" aria-label="Серия тренировок и уровень"><div class="ul718-head">'+flame+'<div><div class="ul718-muted">Текущая серия</div><strong class="ul718-streak">'+weeks(m.streak)+'</strong><div class="ul718-muted">'+(m.target?('Выполнение плана: '+m.done+' / '+m.target):('Тренировочных дней на неделе: '+m.activeDays))+'</div></div></div'+(combined?'':'<div class="ul718-week">'+m.days.map((d,i)=>'<div><span>'+days[i]+'</span><div class="ul718-day '+d.status+'" title="'+labels[d.status]+'" aria-label="'+days[i]+': '+labels[d.status]+'">'+glyph[d.status]+'</div></div>').join('')+'</div>')+'<div class="ul718-divider"></div><div class="ul718-level"><strong>LVL '+m.level+' · '+m.name+'</strong><span>'+num(m.xp)+(m.nextXP?' / '+num(m.nextXP):'')+' XP</span></div><div class="ul718-track" role="progressbar" aria-label="Опыт до следующего уровня" aria-valuenow="'+m.percent+'" aria-valuemin="0" aria-valuemax="100"><div style="width:'+m.percent+'%"></div></div><details class="ul720-details" data-panel="levels"><summary><span class="ul769-next">'+(m.next?'До '+m.next+': '+num(m.remaining)+' XP':'Максимальный уровень')+'</span><span class="ul769-level-link">Уровни <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg></span></summary><div class="ul720-meta"><span>Всего заработано</span><strong>'+num(m.lifetimeXP)+' XP</strong><span>Потеряно за перерывы</span><strong>'+num(m.lostXP)+' XP</strong><span>Последний тренировочный день</span><strong>'+num(m.lastAward)+' XP</strong></div>'+(m.nextDecayIn!=null?'<p class="ul718-muted">До снижения уровня без тренировок: '+m.nextDecayIn+' дн.</p>':'')+'<p class="ul718-muted">50 XP за тренировочный день, 5 за рабочий подход, 1 за каждые 5 повторов (до 20 на подход), 10 за завершённый блок кондиционной работы. До 200 XP в день. Если подробностей нет, 100 XP за подтверждённый день. Через 14 дней без занятий теряется уровень, затем ещё один каждые 7 дней.</p><div class="ul720-ranks">'+levels.map(([xp,name],i)=>'<div class="'+(i+1===m.level?'current':'')+'"><span>LVL '+(i+1)+' · '+name+'</span><span>'+num(xp)+' XP</span></div>').join('')+'</div></details>'+recapButton()+characterHtml(m.profile)+missionsHtml(m.profile?.missions)+'</section>';
  }
  function styles(doc){
   if(doc.getElementById('ul718-css'))return;
@@ -243,6 +243,26 @@
   #home>.ul718-card>.ul767-tile:not([open])>summary b{align-self:center;line-height:1.15}
   #home>.ul718-card>.ul767-profile:not([open])>summary b{font-size:clamp(10px,3vw,13px)}
   #home>.ul718-card:has(>.ul767-tile[open])>.ul767-tile:not([open])>summary{grid-template-rows:auto;min-height:44px;padding:7px 10px}
+
+  /* v776: one calendar and rank card. Keep the original calendar's controls and node identity. */
+  html:root body .app #home>.calendar-card.ul776-combined>.ul718-card{box-sizing:border-box;padding:12px 0 0!important;margin:12px 0 0!important;border:0;border-top:1px solid var(--line);border-radius:0!important;background:transparent!important;box-shadow:none!important;row-gap:5px;column-gap:7px;min-width:0}
+  html:root body #home>.ul776-combined .dates{gap:4px}
+  html:root body #home>.ul776-combined .datecell{box-sizing:border-box;min-width:0;width:100%;height:auto;min-height:50px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;padding:5px 1px!important;border-radius:12px!important;background:var(--panel2)}
+  html:root body #home>.ul776-combined .datecell:not(.today){background:var(--panel2)!important;color:var(--text)!important}
+  html:root body #home>.ul776-combined .datecell.today{background:var(--action)!important;color:var(--action-text)!important}
+  html:root body #home>.ul776-combined .datecell .num{position:static!important;line-height:1.15;font-size:15px;min-height:0}
+  html:root body #home>.ul776-combined .datecell[data-ul776-status]>.dot{display:none!important}
+  #home>.ul776-combined .ul776-mark{font-size:13px;font-weight:650;line-height:1;display:grid;place-items:center;min-height:12px;color:var(--muted)}
+  #home>.ul776-combined .datecell[data-ul776-status=done] .ul776-mark{color:inherit}
+  #home>.ul776-combined .datecell[data-ul776-status=planned] .ul776-mark{color:#d8aa20}
+  #home>.ul776-combined .datecell[data-ul776-status=missed] .ul776-mark{color:#bc625c}
+  #home>.ul776-combined .datecell.today .ul776-mark{color:var(--action-text)}
+  #home>.ul776-combined .datecell.today[data-ul776-status=planned] .ul776-mark{color:#ffd447}
+  #home>.ul776-combined>.ul718-card>.ul718-head{gap:10px}
+  #home>.ul776-combined>.ul718-card>.ul720-details>summary{min-height:44px;padding:0;margin:0}
+  #home>.ul776-combined>.ul718-card>.uwr-home-button{margin:0 0 2px;min-height:44px;padding:9px 10px;border-radius:13px}
+  #home>.ul776-combined>.ul718-card>.ul767-tile:not([open])>summary{min-height:60px;padding:7px 4px;grid-template-rows:19px minmax(24px,auto) 10px;gap:1px}
+  #home>.ul776-combined>.ul718-card:has(>.ul767-tile[open])>.ul767-tile:not([open])>summary{grid-template-rows:auto;min-height:44px;padding:7px 10px}
   @media(max-width:340px){#home>.ul718-card{padding:10px;column-gap:5px}#home>.ul718-card>.ul767-tile:not([open])>summary .ul767-tile-label{font-size:10px}}
 
   `;doc.head.appendChild(s);
@@ -256,6 +276,44 @@
  if(root.firstElementChild!==ordered[0])root.prepend(ordered[0]);
  for(let i=1;i<ordered.length;i++)if(ordered[i-1].nextElementSibling!==ordered[i])ordered[i-1].after(ordered[i]);
  if(stats&&!find('client-plan-card-v255')&&calendar.nextElementSibling!==stats)calendar.after(stats);
+}
+ function calendarDays(completed,shown,today,resolve){
+ const active=new Set(completed.map(r=>typeof r==='string'?r:r?.date).filter(d=>d&&d<=today));
+ const start=monday(new Date(shown+'T12:00:00'));
+ return Array.from({length:7},(_,i)=>{const d=shift(start,i),date=key(d);let planned=false,known=typeof resolve==='function';if(known)try{planned=!!resolve(d,date)}catch(_){known=false}return {date,status:active.has(date)?'done':!known?'unknown':planned?(date<today?'missed':'planned'):'rest'}});
+}
+ function decorateCombinedCalendar(root,card,days,today){
+ if(!root||!card)return;
+ if(card.parentElement!==root)root.append(card);
+ root.classList.add('ul776-combined');
+ const labels={done:'Выполнено',planned:'Запланировано',missed:'Нет отметки о завершении',rest:'Нет запланированной тренировки',unknown:'Расписание загружается'},glyph={done:'✓',planned:'•',missed:'×',rest:'–',unknown:'…'};
+ Array.from(root.querySelectorAll('.datecell')).slice(0,7).forEach((cell,i)=>{
+  const d=days[i];if(!d)return;
+  // A calendar redraw can change the displayed week before the async decorator.
+  if(cell.dataset.calendarDate&&cell.dataset.calendarDate!==d.date)return;
+  let mark=cell.querySelector('.ul776-mark');if(!mark){mark=cell.ownerDocument.createElement('span');mark.className='ul776-mark';mark.setAttribute('aria-hidden','true');cell.append(mark)}
+  if(mark.textContent!==glyph[d.status])mark.textContent=glyph[d.status];
+  cell.dataset.ul776Status=d.status;cell.dataset.ul776Date=d.date;
+  const old=cell.getAttribute('aria-label')||d.date;const base=old.split(' · Статус: ')[0];const label=base+' · Статус: '+labels[d.status];if(old!==label)cell.setAttribute('aria-label',label);
+  cell.title=labels[d.status];
+ });
+ const title=root.querySelector('.today-card .today-main b'),icon=root.querySelector('.today-card .today-icon');
+ const done=days.some(d=>d.date===today&&d.status==='done');
+ // Today's card is always about today, even when browsing another week.
+ // Caller passes an independently derived current-day completion flag below.
+ return {title,icon,done};
+}
+ function syncTodayCard(calendar,done){
+ const title=calendar.querySelector('.today-card .today-main b'),icon=calendar.querySelector('.today-card .today-icon');
+ if(title){
+  if(done&&/день отдыха/i.test(title.textContent)){
+   title.dataset.ul776Original=title.textContent;title.textContent='Тренировка выполнена';
+  }else if(!done&&title.dataset.ul776Original){if(title.textContent==='Тренировка выполнена')title.textContent=title.dataset.ul776Original;delete title.dataset.ul776Original}
+ }
+ if(icon){
+  if(done&&title?.dataset.ul776Original&&!icon.dataset.ul776Original){icon.dataset.ul776Original=icon.textContent;icon.textContent='✓'}
+  else if((!done||!title?.dataset.ul776Original)&&icon.dataset.ul776Original){if(icon.textContent==='✓')icon.textContent=icon.dataset.ul776Original;delete icon.dataset.ul776Original}
+ }
 }
  function install(W,D){
   styles(D);let queued=false;
@@ -272,18 +330,25 @@
    }
    const model=derive({completed:records,planned,today:key(today),owner:own||'local'});
    if(own&&records.length){try{const k='unvrsl:rank-v720:'+own,raw=W.localStorage.getItem(k),last=raw===null?null:Number(raw);if(last!==null&&Number.isFinite(last)&&model.level>last)W.toast?.('Новый уровень: '+model.name+'! Персонаж прокачался.');else if(last!==null&&Number.isFinite(last)&&model.level<last)W.toast?.('Текущий уровень: '+model.name+'. Можно вернуться к тренировкам в своём темпе.');if(last===null||model.level!==last)W.localStorage.setItem(k,String(model.level))}catch(_){}}
-   const markup=html(model),old=root.querySelector(':scope > .ul718-card'),checkin=root.querySelector(':scope > .weekly-checkin-card');
+   const calendarHost=root.querySelector(':scope > .calendar-card'),canCombine=!!calendarHost?.querySelector('.dates'),markup=html(model,canCombine),old=root.querySelector(':scope > .ul718-card, :scope > .calendar-card > .ul718-card'),checkin=root.querySelector(':scope > .weekly-checkin-card');
    root.querySelectorAll(':scope > .card.streak').forEach(n=>n.remove());
    if(!old||old.dataset.signature!==markup||!Array.from(old.children).some(n=>n.classList.contains('uwr-home-button'))){const t=D.createElement('template');t.innerHTML=markup;const node=t.content.firstElementChild;node.dataset.signature=markup;if(old){const open=new Map([...old.querySelectorAll('details[data-panel]')].map(x=>[x.dataset.panel,x.open]));[...node.querySelectorAll('details[data-panel]')].forEach(x=>{x.open=!!open.get(x.dataset.panel)});old.replaceWith(node);}else if(checkin)checkin.after(node);else root.prepend(node)}
    arrangeHome(root);
+   if(canCombine){
+    const levelCard=root.querySelector(':scope > .ul718-card, :scope > .calendar-card > .ul718-card');
+    let shown=today;try{if(typeof viewDate!=='undefined')shown=viewDate;else if(W.viewDate)shown=W.viewDate}catch(_){}
+    const visible=calendarDays(records,key(shown),key(today),typeof resolve==='function'?(d,k)=>resolve(calendar?k:d):null);
+    if(levelCard){decorateCombinedCalendar(calendarHost,levelCard,visible,key(today));syncTodayCard(calendarHost,records.some(r=>r.date===key(today)));}
+   }
    // Only remove obsolete standalone entries; never remove a nested recap button.
    Array.from(root.children).filter(n=>n.classList.contains('uwr-home-button')).forEach(n=>n.remove());
 
   }
   function queue(){if(!queued){queued=true;W.requestAnimationFrame(refresh)}}
-  function start(){const root=D.getElementById('home');if(!root)return;new MutationObserver(changes=>{const card=Array.from(root.children).find(n=>n.classList.contains('ul718-card'));if(changes.some(x=>x.target===root)||!card||!Array.from(card.children).some(n=>n.classList.contains('uwr-home-button')))queue()}).observe(root,{childList:true,subtree:true});queue()}
+  function start(){const root=D.getElementById('home');if(!root)return;new MutationObserver(changes=>{const card=root.querySelector(':scope > .ul718-card, :scope > .calendar-card > .ul718-card');if(changes.some(x=>x.target===root)||!card||!Array.from(card.children).some(n=>n.classList.contains('uwr-home-button')))queue()}).observe(root,{childList:true,subtree:true});queue()}
   if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',start,{once:true});else start();
+  for(const event of ['unvrsl:history-updated','unvrsl:cloud-ready','unvrsl:auth-changed','unvrsl:storage-hydrated'])W.addEventListener(event,queue);
   W.addEventListener('focus',queue);W.addEventListener('pageshow',queue);W.addEventListener('storage',queue);W.unvrslRefreshLevel=queue;
  }
- return {levels,derive,rankScore,character,characterHtml,missionCatalog,weeklyMissions,missionsHtml,recapButton,html,styles,arrangeHome,install};
+ return {levels,derive,rankScore,character,characterHtml,missionCatalog,weeklyMissions,missionsHtml,recapButton,html,styles,arrangeHome,calendarDays,decorateCombinedCalendar,syncTodayCard,install};
 });

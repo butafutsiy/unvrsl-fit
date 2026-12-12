@@ -153,6 +153,7 @@
     if(plus){plus.removeAttribute('onclick');plus.onclick=e=>{e.stopPropagation();todayPlan?W.calendarPlannerPreviewDateV234(encodeURIComponent(todayKey)):W.calendarPlannerAddV234(encodeURIComponent(todayKey))}}
     const todayCard=root.querySelector('.calendar-card .today-card');if(todayCard){todayCard.onclick=e=>{if(!e.target.closest('.plus'))W.calendarPlannerOpenDayV234(encodeURIComponent(todayKey))}}
     const nextCard=[...root.querySelectorAll(':scope > .card')].find(x=>/^\s*Ближайшая тренировка/i.test(x.textContent||''));if(nextCard&&typeof W.nextPlan==='function'){const next=W.nextPlan(),button=nextCard.querySelector('button');if(next?.d&&button){button.removeAttribute('onclick');button.onclick=()=>W.calendarPlannerOpenDayV234(encodeURIComponent(dateKey(next.d)))}}
+    W.unvrslRefreshLevel?.();
   }
   W.calendarPlannerDecorateV234=decorate;
   const baseHome=W.home;
