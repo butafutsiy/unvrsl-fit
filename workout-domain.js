@@ -1247,7 +1247,7 @@
     const reps=performedReps(e,s),felt=effortRpe(s),used=number(s.w);
     if(s.pain||s.painReported||s.techniqueDangerous)return {state:'STOP',weight:used,action:'stop',reason:'Боль или потеря контроля: прекрати упражнение, автоматическая коррекция отключена'};
     if(felt==null)return {state:'UNKNOWN',weight:used,action:'hold',reason:'Укажи RPE или RIR: без оценки усилия вес сохранён'};
-    const hard=reps<range.lo||s.techniqueFailed===true||(method(e,targetSet)!=='STANDARD'&&felt>target.hi+.5);
+    const hard=severe||reps<range.lo||s.techniqueFailed===true||(method(e,targetSet)!=='STANDARD'&&felt>target.hi+.5);
     const easy=!hard&&reps>=range.hi&&felt!=null&&felt<target.lo-.5;
     const state=hard?'TOO_HARD':easy?'TOO_EASY':'TARGET';
     const severity=hard?Math.max((range.lo-reps)/Math.max(1,range.lo),(felt==null?0:felt-target.hi)/4):0;
@@ -1749,8 +1749,9 @@
     const ids = [...new Set(rows.map((x) => x.session.id))].slice(0, 5),
       recent = rows.filter((x) => ids.includes(x.session.id));
     const latest = recent.filter((x) => x.session.id === ids[0]);
-    const latestCompatible=candidateHistory[0]?.session;
-    const unsafeRecent=latestCompatible?candidateHistory.filter(x=>x.session===latestCompatible&&unsafeLoadEvidence(x.set)):[];
+    const safetyHistory=allHistory.filter(x=>loadComparable(e,x.exercise,reg,set,x.set));
+    const latestCompatible=safetyHistory[0]?.session;
+    const unsafeRecent=latestCompatible?safetyHistory.filter(x=>x.session===latestCompatible&&unsafeLoadEvidence(x.set)):[];
     const historicalSafetyReview=unsafeRecent.some(x=>x.set.pain||x.set.painReported||x.set.techniqueDangerous);
     const unsafeHistoryOnly=!candidates.length&&candidateHistory.length>0;
     const excludedHistory=workingHistory
@@ -2264,7 +2265,7 @@
       if(lightEquipmentConflict)reason+='; '+conflict;
     }
     if(ordinary&&!lightPrescription&&!weeklyCalculated&&!peakRebase&&corridor&&weight!=null&&(weight<Math.min(...corridor)-p.step/2||weight>Math.max(...corridor)+p.step/2)){conflict='Лимит коррекции или сохранённый рабочий вес выходит за расчётный коридор: проверь цель по повторам и усилию';if(!reason.includes(conflict))reason+='. '+conflict;}
-    const requiresEffort=ordinary&&!peakRebase&&ids.length>0&&effortKnown===0&&(!lastToday||effortRpe(lastToday.set)==null);
+    const requiresEffort=ordinary&&!peakRebase&&ids.length>0&&effortKnown===0&&(!lastToday||effortRpe(lastToday.set)==null)&&!nextSetSuggestion?.safetyOverride;
     if(requiresEffort){weight=seed;action='hold';reasonCodes.push('EFFORT_REQUIRED');reason='Укажи RPE или RIR: история сохранена, вес по усилию пока не рассчитывается';}
     if(ordinary&&ids.length>=3&&action==='hold'&&!strong&&!weak&&new Set(ids.slice(0,3).map(id=>JSON.stringify(recent.filter(x=>x.session.id===id).map(x=>[x.set.w,x.set.actualReps??x.set.r,effortRpe(x.set)])))).size===1){trend='plateau';reason+='; три сопоставимые тренировки без прироста';}
     const confidence = baselineFromStandard?strength.confidence:
@@ -2284,7 +2285,7 @@
     // saved cycles. Free/adaptive starting loads can account for body mass.
     if(systemStrength?.estimate>0&&!systemStrength.provisional&&ordinary&&!band&&!lastToday&&!anomalous&&!deload&&top&&prior!=null){
       const oldBody=bodyWeightAt(top.session),newBody=systemStrength.bodyWeight;
-      if(oldBody>0&&Math.abs(oldBody-newBody)>=1&&oldRpe!=null&&!unsafeRecent.length){
+      if(oldBody>0&&Math.abs(oldBody-newBody)>=1&&oldRpe!=null&&!unsafeRecent.length&&(!returnPlan.active||newBody>=oldBody)){
         // Maintain the intended total load from the old working weight;
         // never mistake a change in body mass for an external-weight PR.
         const intended=Math.max(0,weight+oldBody-newBody);
@@ -2322,7 +2323,7 @@
       strengthSourceSessions:strength.currentSourceSessions??[],
       percentageBasis,
       series,calibration,personalCurve:curve,systemStrength,systemMassAdjusted,reasonCodes,repetitionGoal,
-      unsafeHistoryExcluded:candidateHistory.length-candidates.length,
+      unsafeHistoryExcluded:safetyHistory.filter(x=>unsafeLoadEvidence(x.set)).length,
       recoveryEvidenceExcluded:skippedRecovery.length,
       recoveryEvidenceLastDate:allHistory.find(x=>isRecoveryForAutoweight(x.session))?.session?sessionDate(allHistory.find(x=>isRecoveryForAutoweight(x.session)).session):null,
       analogousSessionId:analogous?.[0]?.session.id??null,
