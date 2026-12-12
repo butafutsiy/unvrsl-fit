@@ -39,3 +39,26 @@ test('single, reserve, unilateral reps and exclusions',()=>{
     assert.equal(A.e1rm(e,{ok:true,w:70,r:5,...extra},{},reg),null);
   }
 });
+
+test('manual calculator synchronizes RPE/RIR and keeps the existing estimate and limits',()=>{
+  const source=fs.readFileSync(require.resolve('../exercise-catalog-ui'),'utf8');
+  const start=source.indexOf('  W.syncManualMaximumEffort ='),end=source.indexOf('  W.renderExerciseDetail =',start);
+  assert.ok(start>=0&&end>start);
+  const fields={manualMaxWeight:{value:'90'},manualMaxReps:{value:'4'},manualRpe:{value:'8'},manualReserve:{value:'0'},manualMaxResult:{textContent:''}};
+  const W={},D={getElementById:id=>fields[id]};
+  vm.runInNewContext(source.slice(start,end),{W,D,A,workoutRegistry:reg});
+  const token=encodeURIComponent(reg.resolve('Жим штанги лёжа').id);
+  W.syncManualMaximumEffort(token,'rpe');
+  assert.equal(fields.manualReserve.value,'2');
+  assert.match(fields.manualMaxResult.textContent,/108 кг/);
+  fields.manualReserve.value='1';
+  W.syncManualMaximumEffort(token,'rir');
+  assert.equal(fields.manualRpe.value,'9');
+  assert.match(fields.manualMaxResult.textContent,/105 кг/);
+  fields.manualMaxReps.value='12';
+  W.calculateExerciseMaximum(token);
+  assert.match(fields.manualMaxResult.textContent,/до 12/);
+  fields.manualMaxReps.value='';
+  W.calculateExerciseMaximum(token);
+  assert.match(fields.manualMaxResult.textContent,/Введи вес/);
+});
