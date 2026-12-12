@@ -49,17 +49,22 @@
     } = {},
   ) {
     let recoveredJournal = null;
+    const record = value => value && typeof value === "object" && !Array.isArray(value);
+    function normalizeJournal(value) {
+      const owners = {};
+      for (const [key, draft] of Object.entries(record(value?.owners) ? value.owners : {})) {
+        if (record(draft) && draft.id && Array.isArray(draft.ex) &&
+            (!draft.userId || String(draft.userId) === key)) owners[key] = draft;
+      }
+      return {schemaVersion:4,owners,closed:record(value?.closed)?value.closed:{}};
+    }
     function hydrateJournal(value) {
-      recoveredJournal = clone(value);
+      recoveredJournal = normalizeJournal(clone(value));
     }
     function journal() {
-      return (
-        recoveredJournal || parse(storage.getItem(DRAFT)) || {
-          schemaVersion: 4,
-          owners: {},
-          closed: {},
-        }
-      );
+      // Work on a copy. Failed writes must never close the in-memory backup.
+      if (recoveredJournal) return clone(recoveredJournal);
+      return normalizeJournal(parse(storage.getItem(DRAFT)));
     }
     function owner(session) {
       return String(session?.userId || "local");
@@ -107,7 +112,7 @@
         throw new Error("Сначала завершите или удалите сохранённую тренировку");
       if (!s.id) s.id = id();
       s.activeWorkoutId = s.id;
-      s.updatedAt = now();
+      s.updatedAt = Math.max(now(), (Number(s.updatedAt)||0)+1, (Number(old?.updatedAt)||0)+1);
       s.schemaVersion = 4;
       for (const [other, draft] of Object.entries(j.owners))
         if (other !== key && draft.id === s.id) delete j.owners[other];
@@ -121,9 +126,13 @@
       return true;
     }
     function restore(state, userId) {
-      const j = journal(),
-        key = String(userId || state.current?.userId || "local"),
+      let j;
+      try { j = journal(); } catch { return state.current; }
+      const key = String(userId || state.current?.userId || state.accountOwnerId || "local"),
         saved = j.owners?.[key];
+      // An old primary can point at the workout closed just before the new one.
+      if (state.current && (j.closed?.[state.current.id] || alreadyArchived(state, state.current)))
+        state.current = null;
       if (
         saved &&
         !j.closed?.[saved.id] &&
@@ -133,8 +142,6 @@
             (saved.updatedAt || 0) > (state.current.updatedAt || 0)))
       )
         state.current = clone(saved);
-      if (state.current && (j.closed?.[state.current.id] || alreadyArchived(state, state.current)))
-        state.current = null;
       return state.current;
     }
     function close(state, s, reason) {
@@ -251,6 +258,7 @@
       finish,
       journal,
       hydrateJournal,
+      releaseJournal: () => { recoveredJournal=null; },
       activateAccount,
     };
   }

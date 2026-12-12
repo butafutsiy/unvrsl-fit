@@ -3,18 +3,26 @@
   const W = window;
   const initialRevision = Number(st.storageRevision || 0);
   let hydrating = true;
+  const bootDraft = st.current;
   W.__unvrslStorageResilienceV386 = true;
   let dbPromise;
   function db() {
-    return (
-      dbPromise ||
-      (dbPromise = new Promise((resolve, reject) => {
-        const q = indexedDB.open("unvrsl-fit-fallback", 1);
-        q.onupgradeneeded = () => q.result.createObjectStore("state");
-        q.onsuccess = () => resolve(q.result);
-        q.onerror = () => reject(q.error);
-      }))
-    );
+    if (dbPromise) return dbPromise;
+    const opening = new Promise((resolve, reject) => {
+      const q = indexedDB.open("unvrsl-fit-fallback", 1);
+      q.onupgradeneeded = () => q.result.createObjectStore("state");
+      q.onsuccess = () => {
+        const connection=q.result;
+        const reset=()=>{ if (dbPromise===opening) dbPromise=undefined; };
+        connection.onclose=reset;
+        connection.onversionchange=()=>{ reset(); connection.close(); };
+        resolve(connection);
+      };
+      q.onerror = () => reject(q.error);
+    });
+    dbPromise=opening;
+    opening.catch(()=>{ if(dbPromise===opening) dbPromise=undefined; });
+    return opening;
   }
   async function mirror(snapshot, key = "latest", drafts = null) {
     const d = await db();
@@ -76,7 +84,25 @@
         shouldRestore =
           !!record?.state &&
           (!W.__unvrslHadPrimaryStorageV386 || mirrorRevision > localRevision);
-      if (shouldRestore) {
+      // A draft-only checkpoint does not advance the primary mirror.
+      // Compare both drafts independently, including when their base revision ties.
+      const owner=String(st.current?.userId || st.accountOwnerId || "local");
+      const mirrorDraft=draftRecord?.state?.owners?.[owner];
+      let local;
+      try { local=workoutStore.journal(); } catch { local=null; }
+      const localDraft=local?.owners?.[owner];
+      const sameAccount=String(record?.state?.accountOwnerId||"local")===String(st.accountOwnerId||"local");
+      const validDraft=mirrorDraft?.id && Array.isArray(mirrorDraft.ex) &&
+        (!mirrorDraft.userId||String(mirrorDraft.userId)===owner) &&
+        !draftRecord.state.closed?.[mirrorDraft.id] && !local?.closed?.[mirrorDraft.id];
+      if (!shouldRestore && sameAccount && validDraft &&
+          (!localDraft || localDraft.id===mirrorDraft.id) &&
+          (!st.current || st.current.id===mirrorDraft.id) &&
+          Number(mirrorDraft.updatedAt)>Math.max(Number(localDraft?.updatedAt)||0,Number(st.current?.updatedAt)||0)) {
+        workoutStore.hydrateJournal({...local,owners:{...local?.owners,[owner]:mirrorDraft}});
+        workoutStore.restore(st,owner);
+      }
+      if (shouldRestore && (sameAccount || !W.__unvrslHadPrimaryStorageV386)) {
         if (draftRecord?.state) workoutStore.hydrateJournal?.(draftRecord.state);
         if (draftRecord?.state)
           try {
@@ -205,11 +231,13 @@
       }
       return false;
     }
+    if (state.current?.id !== session.id) return false;
     workoutStore.hydrateJournal(journal);
     Object.assign(state, { current: null, storageRevision: closed.storageRevision });
     try {
       localStorage.setItem(WorkoutStore.PRIMARY, JSON.stringify(closed));
       localStorage.setItem(WorkoutStore.DRAFT, JSON.stringify(journal));
+      workoutStore.releaseJournal?.();
     } catch (_) {
       W.__unvrslStorageModeV393 = "indexeddb";
     }
@@ -218,6 +246,7 @@
   const recovery = recover().finally(() => {
     hydrating = false;
     W.__unvrslStorageHydrationSettledV386 = true;
+    if (bootDraft && st.current) save({draftOnly:true});
     W.dispatchEvent(new CustomEvent("unvrsl:storage-hydrated"));
   });
   function checkpoint() {
@@ -248,8 +277,24 @@
   document.addEventListener("input", (event) => {
     const el = event.target,
       handler = el?.getAttribute?.("onchange") || "";
+    if (event.isComposing || !st.current || st.current.pendingCompletion || !handler) return;
+    const weight = handler.match(/editWorkoutWeight\(\s*(\d+)\s*,\s*(\d+)/);
+    if (weight) {
+      const raw=el.value.trim();
+      // Leave partial decimal and paired values untouched until valid or blurred.
+      if (typeof editWorkoutWeight==="function" && /^\d+(?:[.,]\d+)?$/.test(raw) && Number.isFinite(Number(raw.replace(",","."))))
+        editWorkoutWeight(+weight[1],+weight[2],el);
+      return;
+    }
     const match = handler.match(/editSet\((\d+),(\d+),'([^']+)'/);
-    if (match) editSet(+match[1], +match[2], match[3], el.value, el);
+    if (!match) return;
+    const ei=+match[1],si=+match[2],field=match[3];
+    if (field==="r" && el.dataset?.repSide==="leg") {
+      // Formatting "1" as "1 / 1" while typing prevents entering "12".
+      if (WorkoutDomain.parseReps(st.current.ex[ei],el.value)) editSet(ei,si,field,el.value);
+      return;
+    }
+    editSet(ei,si,field,el.value,el);
   });
   // A document scroll fires dozens of times per second on iOS. Writing the
   // full workout journal + IndexedDB mirror on EVERY animation frame made
@@ -284,9 +329,11 @@
   });
   W.addEventListener("storage", (event) => {
     if (event.key !== WorkoutStore.DRAFT) return;
+    if (event.newValue && event.newValue === event.oldValue) return;
+    const beforeId=st.current?.id;
     const before = st.current?.updatedAt || 0;
     workoutStore.restore(st);
-    if ((st.current?.updatedAt || 0) > before) W.startPage?.();
+    if (beforeId!==st.current?.id || (st.current?.updatedAt || 0)>before) W.startPage?.();
   });
   W.addEventListener("unvrsl:app-ready", () => {
     if (W.restoreWorkoutTimer) W.restoreWorkoutTimer();
