@@ -54,16 +54,68 @@
   let streak=0,activityWeeks=0;for(let i=0;i<520;i++){const days=week(shift(start,-7*i)),p=days.filter(d=>d.planned),active=days.some(d=>d.done);const qualifies=p.length?p.every(d=>d.done):active;if(qualifies){streak++;if(!p.length)activityWeeks++;continue}if(i===0)continue;break}
   const score=rankScore(completed,today),xp=score.xp,i=rankOf(xp);
   const next=levels[i+1];
-  return {...score,streak,historyKnown,activityWeeks,activeDays:current.filter(d=>d.done).length,target,done:finished,xp,level:i+1,name:levels[i][1],next:next?.[1]||null,nextXP:next?.[0]||null,remaining:next?next[0]-xp:0,percent:next?Math.round(100*xp/next[0]):100,days:current.map(d=>({...d,status:d.done?'done':!d.planned?'rest':d.future||d.date===today?'planned':'missed'}))};
+  const profile=character(completed,{target,done:finished},today);
+  return {profile,...score,streak,historyKnown,activityWeeks,activeDays:current.filter(d=>d.done).length,target,done:finished,xp,level:i+1,name:levels[i][1],next:next?.[1]||null,nextXP:next?.[0]||null,remaining:next?next[0]-xp:0,percent:next?Math.round(100*xp/next[0]):100,days:current.map(d=>({...d,status:d.done?'done':!d.planned?'rest':d.future||d.date===today?'planned':'missed'}))};
  }
  const flame='<svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22c4.4 0 7-3.1 7-7 0-3.5-2.2-6.1-4-7.5.2 2.2-.8 3.8-2 4.5.5-4-1.6-7.1-4-10 .2 3.5-1.2 5.2-2.6 7.3C5 11.4 5 13.3 5 15c0 3.9 2.6 7 7 7Z"/></svg>';
  const dumbbell='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 12h6M3 9v6m18-6v6M6 6h3v12H6zM15 6h3v12h-3z"/></svg>';
  const num=n=>Number(n).toLocaleString('ru-RU');
  const weeks=n=>{const a=n%100,b=n%10;return n+' '+(a>=11&&a<=14?'недель':b===1?'неделя':b>=2&&b<=4?'недели':'недель')};
+ function character(completed=[],model,today){
+ const validDate=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v+'T12:00:00Z'));
+ const dayNumber=v=>Math.floor(Date.parse(v+'T12:00:00Z')/86400000);
+ const count=v=>Number.isFinite(Number(v))?Math.max(0,Math.floor(Number(v))):0;
+ const seen=new Set(),days=new Set(),weeks=new Set(),recent=[],readiness=[];
+ let sets=0,reps=0,conditioning=0,detailDays=0,comeback=0,best=0,run=0,prev=null;
+ for(const row of completed){
+  const date=typeof row==='string'?row:row?.date;
+  if(!validDate(date)||date>today)continue;
+  const id=typeof row==='object'&&row?.id!=null?'id:'+row.id:'date:'+date;
+  if(seen.has(id))continue;seen.add(id);const day=dayNumber(date);days.add(day);weeks.add(day-((day+3)%7+7)%7);
+  const w=row?.workload;
+  if(w&&typeof w==='object'){detailDays++;sets+=count(w.sets);reps+=count(w.reps);conditioning+=count(w.conditioning);}
+  if(dayNumber(today)-day<28){
+   recent.push({day,sets:count(w?.sets),reps:count(w?.reps),conditioning:count(w?.conditioning)});
+   const r=row?.session?.readiness;
+   if(row?.session?.trainingReadinessDone&&!r?.skipped&&typeof r?.score==='number'&&Number.isFinite(r.score)&&r.score>=0&&r.score<=100)readiness.push(r.score);
+  }
+ }
+ const sorted=[...days].sort((a,b)=>a-b);
+ for(let i=1;i<sorted.length;i++)if(sorted[i]-sorted[i-1]>=14)comeback++;
+ for(const week of [...weeks].sort((a,b)=>a-b)){run=prev!==null&&week-prev===7?run+1:1;best=Math.max(best,run);prev=week}
+ const total=(key)=>recent.reduce((n,r)=>n+r[key],0);
+ const recentDays=new Set(recent.map(r=>r.day)).size,rs=total('sets'),rc=total('conditioning');
+ const type=rs&&rc?'HYBRID':rs?'STRENGTH':rc?'CONDITIONING':'UNCLASSIFIED';
+ const awards=[
+  ['first','Первый шаг','Тренировочных дней',days.size,1,'I'],
+  ['ten','В ритме','Тренировочных дней',days.size,10,'I'],
+  ['fifty','Железная привычка','Тренировочных дней',days.size,50,'II'],
+  ['hundred','Сотня','Тренировочных дней',days.size,100,'III'],
+  ['fivehundred','Ветеран','Тренировочных дней',days.size,500,'IV'],
+  ['weeks4','Стабильность','Недель с активностью подряд',best,4,'I'],
+  ['weeks12','Дисциплина','Недель с активностью подряд',best,12,'II'],
+  ['weeks26','Полгода в строю','Недель с активностью подряд',best,26,'III'],
+  ['weeks52','Год в строю','Недель с активностью подряд',best,52,'IV'],
+  ['sets100','Рабочий режим','Записанных рабочих подходов',sets,100,'I'],
+  ['sets1000','Мастер подходов','Записанных рабочих подходов',sets,1000,'II'],
+  ['sets5000','Машина','Записанных рабочих подходов',sets,5000,'III'],
+  ['conditioning10','Темп','Завершённых кондиционных блоков',conditioning,10,'I'],
+  ['conditioning100','Двигатель','Завершённых кондиционных блоков',conditioning,100,'III'],
+  ['return','Возвращение','Возвращений после паузы от 14 дней',comeback,1,'II']
+ ].map(([id,title,label,value,target,tier])=>({id,title,label,value,target,tier,earned:value>=target}));
+ return {type,recentDays,sets:rs,reps:total('reps'),conditioning:rc,readiness:readiness.length?Math.round(readiness.reduce((a,b)=>a+b,0)/readiness.length):null,readinessCount:readiness.length,detailDays,best,lifetimeDays:days.size,awards,earned:awards.filter(a=>a.earned).length,quest:model.target?{done:model.done,target:model.target}:null};
+}
+ function characterHtml(c){
+ if(!c)return '';
+ const n=v=>Number(v).toLocaleString('ru-RU'),types={HYBRID:'Силовая и кондиционная работа',STRENGTH:'Силовая практика',CONDITIONING:'Кондиционная практика',UNCLASSIFIED:'Недостаточно данных'};
+ const stats=[['ACT','Тренировочные дни',n(c.recentDays)],['SET','Рабочие подходы',c.detailDays?n(c.sets):'—'],['REP','Учтённые повторы',c.detailDays?n(c.reps):'—'],['END','Кондиционные блоки',c.detailDays?n(c.conditioning):'—'],['REC','Средняя готовность',c.readiness===null?'—':c.readiness+'/100']];
+ const awards=c.awards.map(a=>'<div class="ul765-award '+(a.earned?'earned':'locked')+'"><div class="ul765-medal" aria-hidden="true">'+(a.earned?'✓':a.tier)+'</div><div><strong>'+a.title+'</strong><small>'+a.label+' · '+n(Math.min(a.value,a.target))+' / '+n(a.target)+'</small><div class="ul765-track"><div style="width:'+Math.min(100,Math.floor(a.value/a.target*100))+'%"></div></div></div></div>').join('');
+ return '<details class="ul765-section"><summary><span>Профиль атлета <small>CHARACTER / 28 ДНЕЙ</small></span><b>'+c.type.replace('UNCLASSIFIED','—')+'</b></summary><p class="ul718-muted">'+types[c.type]+' по записанным тренировкам, не оценка физических способностей.</p><div class="ul765-stats">'+stats.map(([code,label,value])=>'<div><small>'+code+'</small><span>'+label+'</span><strong>'+value+'</strong></div>').join('')+'</div><p class="ul718-muted">Повторы учитываются до 20 за рабочий подход, как в XP. Готовность – субъективные чек-ины ('+c.readinessCount+').</p></details><details class="ul765-section"><summary><span>Достижения <small>ACHIEVEMENTS</small></span><b>'+c.earned+' / '+c.awards.length+'</b></summary><p class="ul718-muted">История достижений не зависит от снижения текущего ранга. Удаление или исправление тренировок пересчитывает коллекцию.</p><div class="ul765-awards">'+awards+'</div></details><details class="ul765-section"><summary><span>Миссия недели <small>WEEKLY QUEST</small></span><b>'+(c.quest?c.quest.done+' / '+c.quest.target:'—')+'</b></summary>'+(c.quest?'<strong>Выполнить свой план</strong><div class="ul765-track"><div style="width:'+Math.round(c.quest.done/c.quest.target*100)+'%"></div></div><p class="ul718-muted">'+(c.quest.done>=c.quest.target?'Миссия выполнена.':'Дни отдыха не требуют дополнительной активности.')+'</p>':'<p class="ul718-muted">Добавь расписание, чтобы появилась миссия по твоему плану.</p>')+'</details>';
+}
  function html(m){
   if(!m)return '';
   const days=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'],labels={done:'Выполнено',rest:'День отдыха / нет плана',planned:'Запланировано',missed:'Нет отметки о завершении'},glyph={done:'✓',rest:'–',planned:dumbbell,missed:'·'};
-  return '<section class="ul718-card" aria-label="Серия тренировок и уровень"><div class="ul718-head">'+flame+'<div><div class="ul718-muted">Текущая серия</div><strong class="ul718-streak">'+weeks(m.streak)+'</strong><div class="ul718-muted">'+(m.target?('Выполнение плана: '+m.done+' / '+m.target):('Тренировочных дней на неделе: '+m.activeDays))+'</div></div></div><div class="ul718-week">'+m.days.map((d,i)=>'<div><span>'+days[i]+'</span><div class="ul718-day '+d.status+'" title="'+labels[d.status]+'" aria-label="'+days[i]+': '+labels[d.status]+'">'+glyph[d.status]+'</div></div>').join('')+'</div><div class="ul718-divider"></div><div class="ul718-level"><strong>LVL '+m.level+' · '+m.name+'</strong><span>'+num(m.xp)+(m.nextXP?' / '+num(m.nextXP):'')+' XP</span></div><div class="ul718-track" role="progressbar" aria-label="Опыт до следующего уровня" aria-valuenow="'+m.percent+'" aria-valuemin="0" aria-valuemax="100"><div style="width:'+m.percent+'%"></div></div><div class="ul718-muted">'+(m.next?'Следующий уровень: '+m.next+' · '+num(m.remaining)+' XP':'Максимальный уровень')+'</div><details class="ul720-details"><summary>Опыт и уровни</summary><div class="ul720-meta"><span>Всего заработано</span><strong>'+num(m.lifetimeXP)+' XP</strong><span>Потеряно за перерывы</span><strong>'+num(m.lostXP)+' XP</strong><span>Последний тренировочный день</span><strong>'+num(m.lastAward)+' XP</strong></div>'+(m.nextDecayIn!=null?'<p class="ul718-muted">До снижения уровня без тренировок: '+m.nextDecayIn+' дн.</p>':'')+'<p class="ul718-muted">50 XP за тренировочный день, 5 за рабочий подход, 1 за каждые 5 повторов (до 20 на подход), 10 за завершённый блок кондиционной работы. До 200 XP в день. Если подробностей нет, 100 XP за подтверждённый день. Через 14 дней без занятий теряется уровень, затем ещё один каждые 7 дней.</p><div class="ul720-ranks">'+levels.map(([xp,name],i)=>'<div class="'+(i+1===m.level?'current':'')+'"><span>LVL '+(i+1)+' · '+name+'</span><span>'+num(xp)+' XP</span></div>').join('')+'</div></details></section>';
+  return '<section class="ul718-card" aria-label="Серия тренировок и уровень"><div class="ul718-head">'+flame+'<div><div class="ul718-muted">Текущая серия</div><strong class="ul718-streak">'+weeks(m.streak)+'</strong><div class="ul718-muted">'+(m.target?('Выполнение плана: '+m.done+' / '+m.target):('Тренировочных дней на неделе: '+m.activeDays))+'</div></div></div><div class="ul718-week">'+m.days.map((d,i)=>'<div><span>'+days[i]+'</span><div class="ul718-day '+d.status+'" title="'+labels[d.status]+'" aria-label="'+days[i]+': '+labels[d.status]+'">'+glyph[d.status]+'</div></div>').join('')+'</div><div class="ul718-divider"></div><div class="ul718-level"><strong>LVL '+m.level+' · '+m.name+'</strong><span>'+num(m.xp)+(m.nextXP?' / '+num(m.nextXP):'')+' XP</span></div><div class="ul718-track" role="progressbar" aria-label="Опыт до следующего уровня" aria-valuenow="'+m.percent+'" aria-valuemin="0" aria-valuemax="100"><div style="width:'+m.percent+'%"></div></div><div class="ul718-muted">'+(m.next?'Следующий уровень: '+m.next+' · '+num(m.remaining)+' XP':'Максимальный уровень')+'</div><details class="ul720-details"><summary>Опыт и уровни</summary><div class="ul720-meta"><span>Всего заработано</span><strong>'+num(m.lifetimeXP)+' XP</strong><span>Потеряно за перерывы</span><strong>'+num(m.lostXP)+' XP</strong><span>Последний тренировочный день</span><strong>'+num(m.lastAward)+' XP</strong></div>'+(m.nextDecayIn!=null?'<p class="ul718-muted">До снижения уровня без тренировок: '+m.nextDecayIn+' дн.</p>':'')+'<p class="ul718-muted">50 XP за тренировочный день, 5 за рабочий подход, 1 за каждые 5 повторов (до 20 на подход), 10 за завершённый блок кондиционной работы. До 200 XP в день. Если подробностей нет, 100 XP за подтверждённый день. Через 14 дней без занятий теряется уровень, затем ещё один каждые 7 дней.</p><div class="ul720-ranks">'+levels.map(([xp,name],i)=>'<div class="'+(i+1===m.level?'current':'')+'"><span>LVL '+(i+1)+' · '+name+'</span><span>'+num(xp)+' XP</span></div>').join('')+'</div></details>'+characterHtml(m.profile)+'</section>';
  }
  function styles(doc){
   if(doc.getElementById('ul718-css'))return;
@@ -78,6 +130,7 @@
   .ul718-divider{height:1px;background:var(--line,#343438);margin:0 0 18px}.ul718-level{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
   .ul718-level strong{font-size:17px;font-weight:800}.ul718-level span{white-space:nowrap}.ul718-track{height:9px;border-radius:99px;background:var(--panel2,#27272a);overflow:hidden;margin:13px 0}.ul718-track>div{height:100%;border-radius:inherit;background:var(--text,#f5f5f7);opacity:.66}
   .ul720-details{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}.ul720-details summary{cursor:pointer;color:var(--text);font-size:13px;font-weight:650}.ul720-meta{display:grid;grid-template-columns:1fr auto;gap:8px;margin:12px 0;font-size:13px}.ul720-meta span{color:var(--muted)}.ul720-ranks{max-height:240px;overflow:auto;display:grid;gap:3px}.ul720-ranks>div{display:flex;justify-content:space-between;gap:10px;padding:8px;font-size:12px;border-radius:8px;color:var(--muted)}.ul720-ranks>.current{background:var(--panel2);color:var(--text);font-weight:750}
+  .ul765-section{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}.ul765-section summary{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;list-style:none;font-size:14px;font-weight:700;min-height:44px}.ul765-section summary::-webkit-details-marker{display:none}.ul765-section summary:after{content:'+';color:var(--muted);font-size:18px}.ul765-section[open] summary:after{content:'−'}.ul765-section summary span{flex:1;min-width:0}.ul765-section summary small{display:block;color:var(--muted);font-size:10px;font-weight:500;letter-spacing:.06em;margin-top:3px}.ul765-section summary b{font-size:12px;white-space:nowrap}.ul765-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.ul765-stats>div{background:var(--panel2);border-radius:12px;padding:10px;display:grid;gap:3px}.ul765-stats small,.ul765-award small{font-size:11px;color:var(--muted)}.ul765-stats span{font-size:12px}.ul765-stats strong{font-size:21px;font-variant-numeric:tabular-nums}.ul765-awards{display:grid;gap:6px;max-height:370px;overflow:auto}.ul765-award{display:grid;grid-template-columns:34px minmax(0,1fr);align-items:center;gap:9px;padding:8px;border:1px solid var(--line);border-radius:10px}.ul765-medal{display:grid;place-items:center;aspect-ratio:1;border:1px solid var(--line);border-radius:9px;color:var(--muted);font-size:12px;font-weight:800}.ul765-award.earned .ul765-medal{background:var(--text);color:var(--panel)}.ul765-award strong,.ul765-award small{display:block}.ul765-award strong{font-size:13px}.ul765-track{height:4px;background:var(--panel2);border-radius:99px;overflow:hidden;margin-top:6px}.ul765-track>div{background:var(--text);opacity:.65;height:100%;border-radius:99px}
   @media(max-width:360px){.ul718-card{padding:14px}.ul718-week{gap:3px}.ul718-day{min-height:38px}.ul718-level strong{font-size:15px}}
   `;doc.head.appendChild(s);
  }
@@ -87,7 +140,7 @@
    queued=false;const root=D.getElementById('home');if(!root)return;
    let state;try{state=typeof st!=='undefined'?st:W.st}catch(_){return}if(!state||!W.UNVRSLActivity)return;
    let c;try{c=typeof cloud!=='undefined'?cloud:W.cloud}catch(_){}
-   const own=String(c?.user?.id||'')||null,records=W.UNVRSLActivity.completedWorkouts(state.sessions||[],[],{ownerId:own,currentId:state.current?.id,includeWorkload:true});
+   const own=String(c?.user?.id||'')||null,records=W.UNVRSLActivity.completedWorkouts(state.sessions||[],[],{ownerId:own,currentId:state.current?.id,includeWorkload:true,includeSession:true});
    const planned=[],today=new Date();today.setHours(12,0,0,0);
    const calendar=typeof W.calendarPlanForDateV234==='function'?W.calendarPlanForDateV234:null,resolve=calendar||W.plannedForDate;
    if(typeof resolve==='function'){
@@ -98,7 +151,7 @@
    if(own&&records.length){try{const k='unvrsl:rank-v720:'+own,raw=W.localStorage.getItem(k),last=raw===null?null:Number(raw);if(last!==null&&Number.isFinite(last)&&model.level>last)W.toast?.('Новый уровень: '+model.name+'! Персонаж прокачался.');else if(last!==null&&Number.isFinite(last)&&model.level<last)W.toast?.('Текущий уровень: '+model.name+'. Можно вернуться к тренировкам в своём темпе.');if(last===null||model.level!==last)W.localStorage.setItem(k,String(model.level))}catch(_){}}
    const markup=html(model),old=root.querySelector(':scope > .ul718-card'),checkin=root.querySelector(':scope > .weekly-checkin-card');
    root.querySelectorAll(':scope > .card.streak').forEach(n=>n.remove());
-   if(!old||old.dataset.signature!==markup){const t=D.createElement('template');t.innerHTML=markup;const node=t.content.firstElementChild;node.dataset.signature=markup;if(old)old.replaceWith(node);else if(checkin)checkin.after(node);else root.prepend(node)}
+   if(!old||old.dataset.signature!==markup){const t=D.createElement('template');t.innerHTML=markup;const node=t.content.firstElementChild;node.dataset.signature=markup;if(old){const open=[...old.querySelectorAll('details')].map(x=>x.open);[...node.querySelectorAll('details')].forEach((x,i)=>{x.open=!!open[i]});old.replaceWith(node);}else if(checkin)checkin.after(node);else root.prepend(node)}
    const card=root.querySelector(':scope > .ul718-card');if(checkin&&checkin.nextElementSibling!==card)checkin.after(card);
    root.querySelectorAll(':scope > .uwr-home-button').forEach(button=>button.remove());
    if(card&&W.UNVRSLWeeklyRecap?.teaser&&!card.querySelector(':scope > .uwr-home-button')){const t=D.createElement('template');t.innerHTML=W.UNVRSLWeeklyRecap.teaser();card.append(t.content.firstElementChild)}
@@ -109,5 +162,5 @@
   if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',start,{once:true});else start();
   W.addEventListener('focus',queue);W.addEventListener('pageshow',queue);W.addEventListener('storage',queue);W.unvrslRefreshLevel=queue;
  }
- return {levels,derive,rankScore,html,styles,install};
+ return {levels,derive,rankScore,character,characterHtml,html,styles,install};
 });
