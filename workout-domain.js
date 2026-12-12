@@ -302,6 +302,18 @@
     const builtIn=!session.programId&&!session.planId&&!session.programName&&!!session.c;
     return builtIn&&[4,6].includes(number(session.w??session.programWeekNumber));
   }
+  // Light work stays in the journal and can bootstrap an estimate, but must
+  // never replace an established strength or normal working-load baseline.
+  function isLightEvidence(session={},e={},s={}) {
+    if(isRecoveryForAutoweight(session))return true;
+    const role=String(session.dayRole??session.role??'').trim().toLowerCase();
+    const phase=String(session.weeklyLoadProfile?.phase??session.loadProfile?.phase??session.phase??session.programWeekPhase??'').trim().toLowerCase();
+    const band=intensityBand(session,e,s);
+    return role==='light'||phase==='light'||
+      !!(band&&band.hi<=.70)||
+      !!(session.trainingReadinessDone&&session.readinessAdjusted&&number(session.readiness?.factor)<1&&number(session.readiness?.factor)>0)||
+      !!(number(session.wellbeing?.factor)>0&&number(session.wellbeing?.factor)<1);
+  }
   function fatigueSignals(rows) {
     const recent=rows.filter(x=>!isRecoveryForAutoweight(x.session||x.workout||{})).slice(-2),signals=new Set();
     for(const x of recent){if(x.actualRpe>x.targetRpe+.5)signals.add('effort');if(x.actualReps!=null&&x.actualReps<x.minReps)signals.add('reps');if(x.e1rm>0&&x.previousE1rm>0&&x.e1rm<x.previousE1rm*.95)signals.add('strength');if(x.techniqueFailed)signals.add('technique');if(x.fatigueHigh)signals.add('fatigue');if(x.wellbeing==='poor')signals.add('wellbeing');}
@@ -1047,8 +1059,7 @@
       const methodWeight=m==='STANDARD'?1:m==='UNVRSL'?({heavy:1,middle:.7,light:.3}[role]??.15):m==='DS'?(position===0?.55:.025):m==='FST-7'?(position===0?.3:.02):.12;
       const age=Math.max(0,(newest-sessionTime(x.session))/86400000);
       const confidenceWeight=methodWeight*evidence.confidenceWeight*Math.pow(.5,age/35)/(1+position*.05);
-      const plannedBand=intensityBand(x.session,x.exercise,x.set);
-      const plannedLight=plannedBand&&plannedBand.hi<=.70;
+      const plannedLight=isLightEvidence(x.session,x.exercise,x.set);
       points.push({...x,value,confidenceWeight:plannedLight?Math.min(.2,confidenceWeight):confidenceWeight,strengthTier:plannedLight?'auxiliary':evidence.tier});
     }
     points.sort((a,b)=>sessionTime(b.session)-sessionTime(a.session));
@@ -1184,6 +1195,7 @@
     const individual=individualSetDecision(e,s,session,p,targetSet);if(individual)return individual;
     const range=repRange(e,targetSet),target=effortTarget(e,targetSet,session);
     const reps=performedReps(e,s),felt=effortRpe(s),used=number(s.w);
+    if(s.pain||s.painReported||s.techniqueDangerous)return {state:'STOP',weight:used,action:'stop',reason:'Боль или потеря контроля: прекрати упражнение, автоматическая коррекция отключена'};
     if(felt==null)return {state:'UNKNOWN',weight:used,action:'hold',reason:'Укажи RPE или RIR: без оценки усилия вес сохранён'};
     const hard=reps<range.lo||s.techniqueFailed===true||(method(e,targetSet)!=='STANDARD'&&felt>target.hi+.5);
     const easy=!hard&&reps>=range.hi&&felt!=null&&felt<target.lo-.5;
@@ -1218,7 +1230,7 @@
     const current=methodRows(e,session,reg),index=current.findIndex(x=>x.set===set);
     if(index<0)return null;
     const role=setRole(e,set),target=effortTarget(e,set,session),range=repRange(e,set);
-    const same=allHistory.filter(x=>loadComparable(e,x.exercise,reg,set,x.set)&&method(x.exercise,x.set)===m);
+    const same=allHistory.filter(x=>!isRecoveryForAutoweight(x.session)&&(isLightEvidence(session,e,set)||!isLightEvidence(x.session,x.exercise,x.set))&&loadComparable(e,x.exercise,reg,set,x.set)&&method(x.exercise,x.set)===m);
     const lastId=same[0]?.session.id,lastSession=same[0]?.session;
     const last=same.filter(x=>lastId!=null?x.session.id===lastId:x.session===lastSession);
     const first=current[0],firstRange=repRange(first.exercise,first.set);
@@ -1470,7 +1482,7 @@
     const output={estimate:null,intensity:null,tier:'excluded',confidenceWeight:0};
     if(deload||!(w>0)||!Number.isInteger(r)||r<1||r>12||effort==null||effort<7||effort>10)return output;
     if(number(rpe)!=null&&number(rir)!=null&&Math.abs(number(rpe)+number(rir)-10)>.5)return output;
-    const value=w*(1+(r+10-effort)/30),intensity=100*w/value;
+    const value=r===1&&effort===10?w:w*(1+(r+10-effort)/30),intensity=100*w/value;
     output.intensity=Math.round(intensity*10)/10;
     if(intensity<70)return output;
     const factor=r<=5?1:r<=8?.8:r<=10?.65:.35;
@@ -1485,7 +1497,7 @@
   function estimateMaxFromSet(s, e = {}) {
     const weight = number(s?.w ?? s?.weight), reps = performedReps(e, s), rpe = effortRpe(s);
     if (!(weight > 0) || !(reps >= 1 && reps <= 20) || !(rpe >= 4 && rpe <= 10)) return null;
-    return weight * (1 + (reps + 10 - rpe) / 30);
+    return reps===1&&rpe===10?weight:weight * (1 + (reps + 10 - rpe) / 30);
   }
   function intensityBand(session,e={},s={}) {
     const explicit=number(s.targetPercentage??e.targetPercentage);
@@ -1612,7 +1624,7 @@
       standardStrength=standardRows.length?strengthEstimate(e,standardRows,reg,[],set,'STANDARD'):null,
       baselineFromStandard=!!(standardStrength?.estimate>0),
       strength=baselineFromStandard?standardStrength:strengthEstimate(e,strengthRows,reg,[],set),
-      candidates=workingHistory.filter((x) => method(e,set)==='STANDARD'
+      candidates=workingHistory.filter(x=>isLightEvidence(session,e,set)||!isLightEvidence(x.session,x.exercise,x.set)).filter((x) => method(e,set)==='STANDARD'
         ? loadComparable(e,x.exercise,reg,set,x.set)&&method(x.exercise,x.set)==='STANDARD'
         : comparable(e, x.exercise, reg, set, x.set)),
       matchingTask=activeMethod==='STANDARD'&&setRole(e,set)==='standard'
@@ -2053,8 +2065,12 @@
       if(previous&&raw<=number(previous.set.w))reason+='; учтён предыдущий тяжёлый подход, автоматическое повышение остановлено';
     }
     if(weeklyCalculated){
-      raw=weeklyRaw;anomalous=false;reasonCodes.length=0;
-      action='range_adjust';reason='Среднее недельного диапазона округлено до ближайшего доступного веса';
+      const lo=Math.min(...corridor),hi=Math.max(...corridor);
+      const constrained=weeklyRaw<lo-p.step/2||weeklyRaw>hi+p.step/2;
+      raw=constrained?Math.max(lo,Math.min(hi,weeklyRaw)):weeklyRaw;
+      anomalous=false;reasonCodes.length=0;
+      action='range_adjust';reason=constrained?'Недельный процент скорректирован по совместимому коридору повторов и RPE':'Среднее недельного диапазона округлено до ближайшего доступного веса';
+      if(constrained)reasonCodes.push('WEEKLY_EFFORT_CLAMP');
     }
     if(lightPrescription&&weeklyRaw!=null&&eligible&&!anomalous){
       raw=weeklyRaw;action='range_adjust';repetitionGoal=null;reasonCodes.push('LIGHT_PRESCRIPTION');
@@ -2157,7 +2173,7 @@
       calculationVersion:p.correctionPolicy?541:469,
       correctionPolicy:p.correctionPolicy,
       reliable,
-      canApply:action!=='stop'&&!lightEquipmentConflict&&!backoffPending&&!(ordinary&&p.correctionPolicy?.blocked)&&!(nextSetSuggestion?.policyVersion===541&&['MANUAL_REVIEW','POLICY_REVIEW'].includes(nextSetSuggestion.reasonCode))&&(!set.weightMode||reliable)&&(!weeklyCalculated||weight!=null)&&!requiresEffort&&!['AMRAP','EMOM','AFAP','HIIT'].includes(method(e,set)),
+      canApply:action!=='stop'&&nextSetSuggestion?.action!=='stop'&&!lightEquipmentConflict&&!backoffPending&&!(ordinary&&p.correctionPolicy?.blocked)&&!(nextSetSuggestion?.policyVersion===541&&['MANUAL_REVIEW','POLICY_REVIEW'].includes(nextSetSuggestion.reasonCode))&&(!set.weightMode||reliable)&&(!weeklyCalculated||weight!=null)&&!requiresEffort&&!['AMRAP','EMOM','AFAP','HIIT'].includes(method(e,set)),
       allowedWeightRange:corridor?{min:Math.min(...corridor),max:Math.max(...corridor)}:null,
       calculatedWeight:weeklyCalculated?weight:projected,
       weeklyCalculated:!!weeklyCalculated,
@@ -2670,7 +2686,7 @@
     setRole,
     loadComparable,equipmentIdentity,recordedEquipment,
     weekProfiles,
-    upgradePercentageWeeks,upgradeSessionVolume,allocateWeek,bandPrescription,cycleProfiles,dayRoles,validatePrescription,exerciseKind,applyWeekProfile,generateCycle,fatigueSignals,isRecoveryForAutoweight,boundedProgression,
+    upgradePercentageWeeks,upgradeSessionVolume,allocateWeek,bandPrescription,cycleProfiles,dayRoles,validatePrescription,exerciseKind,applyWeekProfile,generateCycle,fatigueSignals,isRecoveryForAutoweight,isLightEvidence,boundedProgression,
     strengthEstimate,currentStrengthEstimate,
     setDecision,
     effortTarget,
