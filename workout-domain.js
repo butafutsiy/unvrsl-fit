@@ -1231,7 +1231,7 @@
     const usedCheck=number(s.w),rangeCheck=repRange(e,targetSet),effortCheck=effortTarget(e,targetSet,session);
     const actualCheck=performedReps(e,s),feltCheck=effortRpe(s);
     if(s.pain||s.painReported||s.techniqueDangerous)return {state:'STOP',weight:usedCheck,action:'stop',reason:'Боль или потеря контроля: прекрати упражнение, автоматическая коррекция отключена'};
-    if(effortConflict(s)&&!p.correctionPolicy)return {state:'UNKNOWN',weight:usedCheck,action:'hold',reasonCode:'EFFORT_CONFLICT',reason:'RPE и RIR противоречат друг другу: уточни оценку усилия'};
+    if(effortConflict(s))return {state:'UNKNOWN',weight:usedCheck,action:'hold',reasonCode:'EFFORT_CONFLICT',...(p.correctionPolicy?{policyVersion:541,reactionLevel:'HOLD',stepsApplied:0}:{}),reason:'RPE и RIR противоречат друг другу: уточни оценку усилия'};
     if(actualCheck!=null&&actualCheck<rangeCheck.lo&&feltCheck!=null&&feltCheck<effortCheck.lo&&!unsafeLoadEvidence(s)&&!p.correctionPolicy)
       return {state:'UNKNOWN',weight:usedCheck,action:'hold',reasonCode:'REPS_EFFORT_CONFLICT',reason:'Повторов меньше цели, но запас большой: уточни причину остановки'};
     if(unsafeLoadEvidence(s)&&feltCheck==null)return {state:'STOP',weight:usedCheck,action:'stop',reasonCode:'TECHNIQUE_REVIEW',reason:'Неполный или неудачный подход без оценки усилия: проверь технику и нагрузку'};
@@ -1749,10 +1749,14 @@
   function validateFinalLoad(value,p,{inverse=false,ceiling=null}={}){
     const w=number(value),min=number(p.min)??0,max=number(p.max)??Infinity;
     if(w==null||w<0||max<min)return {valid:false,weight:w,code:'INVALID_LOAD'};
-    if(w>=min-1e-6&&w<=max+1e-6&&(ceiling==null||(inverse?w>=ceiling-1e-6:w<=ceiling+1e-6)))return {valid:true,weight:w};
-    const limit=inverse?Math.max(min,ceiling??min):Math.min(max,ceiling??max);
-    const candidate=roundWeight(Math.max(min,Math.min(max,limit)),p,inverse?'up':'down');
-    const valid=candidate!=null&&candidate>=min-1e-6&&candidate<=max+1e-6&&(ceiling==null||(inverse?candidate>=ceiling-1e-6:candidate<=ceiling+1e-6));
+    const available=(p.available||[]).map(number).filter(v=>v!=null&&v>=min&&v<=max);
+    const onRack=!available.length||available.some(v=>Math.abs(v-w)<1e-6);
+    if(w>=min-1e-6&&w<=max+1e-6&&onRack&&(ceiling==null||(inverse?w>=ceiling-1e-6:w<=ceiling+1e-6)))return {valid:true,weight:w};
+    const lower=inverse?Math.max(min,ceiling??min):min,upper=inverse?max:Math.min(max,ceiling??max);
+    if(lower>upper)return {valid:false,weight:w,code:'NO_VALID_LOAD'};
+    const target=Math.max(lower,Math.min(upper,w));
+    const candidate=roundWeight(target,p,w<lower?'up':'down');
+    const valid=candidate!=null&&candidate>=min-1e-6&&candidate<=max+1e-6&&(!available.length||available.some(v=>Math.abs(v-candidate)<1e-6))&&(ceiling==null||(inverse?candidate>=ceiling-1e-6:candidate<=ceiling+1e-6));
     return {valid,weight:valid?candidate:w,code:valid?'FINAL_LOAD_LIMIT':'NO_VALID_LOAD'};
   }
   function recommend(e, set, session, sessions, reg, overrides = {}, preparedHistory) {
@@ -2357,6 +2361,7 @@
         action='stop';reason='Круг SLDR прерван: выраженный недобор повторений или нарушение техники. Проверь нагрузку перед следующим кругом';reasonCodes.push('SLDR_STOP');
       }
     }
+    if(!lastToday&&safetyHistory[0]&&effortConflict(safetyHistory[0].set)){action='stop';reason='В последней тренировке RPE и RIR противоречат друг другу: уточни запись';reasonCodes.push('EFFORT_CONFLICT');}
     if(suspectRows.size){reasonCodes.push('SUSPECT_HISTORY_EXCLUDED');reason+='; из расчёта исключена аномальная запись, проверь её в журнале';}
     // Check the actual value consumed by accept/auto, including live stages.
     // The broad ceiling detects gross mismatches, not ordinary progression.
