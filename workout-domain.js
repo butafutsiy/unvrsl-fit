@@ -841,6 +841,10 @@
     }
     return method(e,s)==='STANDARD'?'standard':label;
   }
+  function effortConflict(s={}) {
+    const rpe=number(s.actualRpe??s.rpe),rir=number(s.actualRir??s.rir??s.RIR);
+    return rpe!=null&&rpe>=1&&rpe<=10&&rir!=null&&rir>=0&&rir<=9&&Math.abs(rpe+rir-10)>.5;
+  }
   function unsafeLoadEvidence(s={}) {
     return !!(s.pain||s.painReported||s.techniqueDangerous||s.techniqueFailed||s.incomplete||s.partial||s.fullROM===false||s.failedAttempt);
   }
@@ -1224,6 +1228,13 @@
     return changed;
   }
   function setDecision(e,s,session,p,targetSet=s) {
+    const usedCheck=number(s.w),rangeCheck=repRange(e,targetSet),effortCheck=effortTarget(e,targetSet,session);
+    const actualCheck=performedReps(e,s),feltCheck=effortRpe(s);
+    if(s.pain||s.painReported||s.techniqueDangerous)return {state:'STOP',weight:usedCheck,action:'stop',reason:'Боль или потеря контроля: прекрати упражнение, автоматическая коррекция отключена'};
+    if(effortConflict(s))return {state:'UNKNOWN',weight:usedCheck,action:'hold',reasonCode:'EFFORT_CONFLICT',...(p.correctionPolicy?{policyVersion:541,reactionLevel:'HOLD',stepsApplied:0}:{}),reason:'RPE и RIR противоречат друг другу: уточни оценку усилия'};
+    if(actualCheck!=null&&actualCheck<rangeCheck.lo&&feltCheck!=null&&feltCheck<effortCheck.lo&&!unsafeLoadEvidence(s)&&!p.correctionPolicy)
+      return {state:'UNKNOWN',weight:usedCheck,action:'hold',reasonCode:'REPS_EFFORT_CONFLICT',reason:'Повторов меньше цели, но запас большой: уточни причину остановки'};
+    if(unsafeLoadEvidence(s)&&feltCheck==null)return {state:'STOP',weight:usedCheck,action:'stop',reasonCode:'TECHNIQUE_REVIEW',reason:'Неполный или неудачный подход без оценки усилия: проверь технику и нагрузку'};
     const individual=individualSetDecision(e,s,session,p,targetSet);
     if(individual&&!(individual.reactionLevel==='H3'&&individual.action==='hold'&&individual.reasonCode==='NO_AVAILABLE_POLICY_LOAD'))return individual;
     const safetyRange=repRange(e,targetSet),safetyEffort=effortTarget(e,targetSet,session);
@@ -1247,7 +1258,7 @@
     const reps=performedReps(e,s),felt=effortRpe(s),used=number(s.w);
     if(s.pain||s.painReported||s.techniqueDangerous)return {state:'STOP',weight:used,action:'stop',reason:'Боль или потеря контроля: прекрати упражнение, автоматическая коррекция отключена'};
     if(felt==null)return {state:'UNKNOWN',weight:used,action:'hold',reason:'Укажи RPE или RIR: без оценки усилия вес сохранён'};
-    const hard=severe||reps<range.lo||s.techniqueFailed===true||(method(e,targetSet)!=='STANDARD'&&felt>target.hi+.5);
+    const hard=severe||reps<range.lo||s.techniqueFailed===true||felt>target.hi+.5;
     const easy=!hard&&reps>=range.hi&&felt!=null&&felt<target.lo-.5;
     const state=hard?'TOO_HARD':easy?'TOO_EASY':'TARGET';
     const severity=hard?Math.max((range.lo-reps)/Math.max(1,range.lo),(felt==null?0:felt-target.hi)/4):0;
@@ -1714,6 +1725,42 @@
     return {weight:weight>previous?Math.max(previous,bounded):Math.min(previous,bounded),limited:true};
   }
 
+  // Quarantine an isolated extreme load, never delete the recorded workout.
+  // Compare per-day estimates, not the number of repeated sets on one day.
+  function suspectLoadRows(e,s,rows,reg){
+    const compatible=rows.filter(x=>loadComparable(e,x.exercise,reg,s,x.set)&&method(x.exercise,x.set)==='STANDARD'&&setRole(x.exercise,x.set)==='standard'&&!x.exercise.superGroup&&!unsafeLoadEvidence(x.set)&&!effortConflict(x.set)&&!isLightEvidence(x.session,x.exercise,x.set)&&!x.session.isLoadCalibration);
+    const days=new Map();
+    for(const x of compatible){
+      const day=sessionDate(x.session),v=e1rm(x.exercise,x.set,x.session,reg);
+      if(!day||!(v>0)||!(effortRpe(x.set)>=7))continue;
+      const list=days.get(day)||[];list.push({x,v});days.set(day,list);
+    }
+    const ordered=[...days.entries()].sort((a,b)=>b[0].localeCompare(a[0]));
+    if(ordered.length<3)return new Set();
+    const [day,latest]=ordered[0];
+    const older=ordered.slice(1,6).filter(([date])=>Date.parse(day)-Date.parse(date)<=90*86400000);
+    if(older.length<2)return new Set();
+    const base=median(older.map(([,points])=>median(points.map(p=>p.v))));
+    if(!(base>0))return new Set();
+    const witnesses=older.filter(([,points])=>Math.abs(median(points.map(p=>p.v))/base-1)<=.15);
+    if(witnesses.length<2)return new Set();
+    return new Set(latest.filter(p=>p.v>base*1.5).map(p=>p.x.set));
+  }
+  function validateFinalLoad(value,p,{inverse=false,ceiling=null}={}){
+    const w=number(value),min=number(p.min)??0,max=number(p.max)??Infinity;
+    if(w==null||w<0||max<min)return {valid:false,weight:w,code:'INVALID_LOAD'};
+    const configured=(p.available||[]).map(number).filter(v=>v!=null);
+    const available=[...new Set(configured.filter(v=>v>=min&&v<=max))].sort((a,b)=>a-b);
+    if(configured.length&&!available.length)return {valid:false,weight:w,code:'NO_VALID_LOAD'};
+    const onRack=!available.length||available.some(v=>Math.abs(v-w)<1e-6);
+    if(w>=min-1e-6&&w<=max+1e-6&&onRack&&(ceiling==null||(inverse?w>=ceiling-1e-6:w<=ceiling+1e-6)))return {valid:true,weight:w};
+    const lower=inverse?Math.max(min,ceiling??min):min,upper=inverse?max:Math.min(max,ceiling??max);
+    if(lower>upper)return {valid:false,weight:w,code:'NO_VALID_LOAD'};
+    const target=Math.max(lower,Math.min(upper,w));
+    const candidate=roundWeight(target,{...p,available},inverse||w<lower?'up':'down');
+    const valid=candidate!=null&&candidate>=min-1e-6&&candidate<=max+1e-6&&(!available.length||available.some(v=>Math.abs(v-candidate)<1e-6))&&(ceiling==null||(inverse?candidate>=ceiling-1e-6:candidate<=ceiling+1e-6));
+    return {valid,weight:valid?candidate:w,code:valid?'FINAL_LOAD_LIMIT':'NO_VALID_LOAD'};
+  }
   function recommend(e, set, session, sessions, reg, overrides = {}, preparedHistory) {
     const p = profile(e, reg, overrides),
       range = repRange(e, set),
@@ -1725,7 +1772,8 @@
       activeMethod=method(e,set),
       // Recovery data remain visible in the workout journal, but cannot be
       // the "last workout" used to set next week's working kilograms.
-      workingHistory=allHistory.filter(x=>!isRecoveryForAutoweight(x.session)),
+      suspectRows=suspectLoadRows(e,set,allHistory,reg),
+      workingHistory=allHistory.filter(x=>!isRecoveryForAutoweight(x.session)&&!suspectRows.has(x.set)),
       strengthRows=activeMethod==='STANDARD'&&setRole(e,set)==='standard'?workingHistory:
         [...workingHistory,...(session.ex||[]).flatMap(ex=>(ex.set||[]).filter(s=>complete(ex,s,reg)).map(s=>({exercise:ex,set:s,session})))],
       // The ordinary movement provides the strength baseline for UNVRSL,
@@ -1740,7 +1788,7 @@
       candidateHistory=workingHistory.filter(x=>isLightEvidence(session,e,set)||!isLightEvidence(x.session,x.exercise,x.set)).filter((x) => method(e,set)==='STANDARD'
         ? loadComparable(e,x.exercise,reg,set,x.set)&&method(x.exercise,x.set)==='STANDARD'
         : comparable(e, x.exercise, reg, set, x.set)),
-      candidates=candidateHistory.filter(x=>!unsafeLoadEvidence(x.set)),
+      candidates=candidateHistory.filter(x=>!unsafeLoadEvidence(x.set)&&!effortConflict(x.set)),
        matchingTask=activeMethod==='STANDARD'&&setRole(e,set)==='standard'
         ?new Set(candidates.filter(x=>setRole(x.exercise,x.set)==='standard'&&sameTarget(e,set,x,session)).map(x=>x.session.id??x.session)):new Set(),
       // Keep every recorded set from a selected session: a missed repetition
@@ -2092,7 +2140,7 @@
     }
     if(testAttempt&&currentRows.some(x=>setRole(x.exercise,x.set)==='test_attempt'&&performedReps(x.exercise,x.set)===0))action='stop';
     if(action==='stop')reason='Тест завершён: предыдущая попытка достигла RPE 9,5–10. Перейди к back-off';
-    const methodRec=methodPrescription(e,set,session,allHistory,reg,p,strength,baselineFromStandard);
+    const methodRec=methodPrescription(e,set,session,allHistory.filter(x=>!suspectRows.has(x.set)&&!effortConflict(x.set)),reg,p,strength,baselineFromStandard);
     if(methodRec) {
       raw=methodRec.weight;projected=methodRec.raw;anomalous=false;
       reason=methodRec.reason+(baselineFromStandard?'; исходная сила рассчитана по обычным подходам этого упражнения':'');action='method';
@@ -2221,7 +2269,7 @@
       ? 'Процент недели расходится с повторами и целевым усилием; вес подобран по повторам и RPE/RIR' : null;
     if(conflict)reason+=`. ${conflict}`;
     let weight=(ids.length||testWeekSuggestion)&&!anomalous?roundWeight(raw,p,ids.length===1&&projected==null?"down":undefined):raw;
-    if(ordinary&&!returnApplied&&!weeklyCalculated&&!peakRebase&&!anomalous&&!deload&&!robustRebase&&!(lightPrescription&&weeklyRaw!=null&&eligible)&&prior!=null&&!reasonCodes.includes('INDIVIDUAL_SERIES_POLICY')){
+    if(ordinary&&!wellbeingApplied&&!returnApplied&&!weeklyCalculated&&!peakRebase&&!anomalous&&!deload&&!robustRebase&&!(lightPrescription&&weeklyRaw!=null&&eligible)&&prior!=null&&!reasonCodes.includes('INDIVIDUAL_SERIES_POLICY')){
       const bounded=boundedProgression(weight,prior,p,changedRepBand);
       if(bounded.limited){weight=bounded.weight;reasonCodes.push('STEP_LIMIT');reason+='; прибавка ограничена доступным шагом и размером изменения';}
       // A rounded sub-step estimate is not itself evidence of progression.
@@ -2276,7 +2324,7 @@
             : latestOneRepMax!=null?"средняя":"низкая";
     // Some isolation machines intentionally do not expose an e1RM. Their
     // completed working sets and effort still provide valid load evidence.
-    const reliable=effortKnown>0&&recent.length>0||!!lastToday&&effortRpe(lastToday.set)!=null||
+    const reliable=nextSetSuggestion?.safetyOverride===true||effortKnown>0&&recent.length>0||!!lastToday&&effortRpe(lastToday.set)!=null||
       testWeekSuggestion&&ids.length>0||
       (baselineFromStandard&&strength.points.some(x=>effortRpe(x.set)!=null));
     const systemStrength=wholeBodyAdded(e,reg)?bodyweightSystemStrength(e,set,session,workingHistory,reg):null;
@@ -2304,6 +2352,36 @@
       reasonCodes.push('SAFETY_STOP');
     }
     if(nextSetSuggestion?.action==='stop'){action='stop';reason=nextSetSuggestion.reason;reasonCodes.push(nextSetSuggestion.reasonCode||'SAFETY_STOP');}
+    // Contradictory inputs and a failed SLDR mini-set require an explicit
+    // decision instead of automatic continuation of the block.
+    if(lastToday&&effortConflict(lastToday.set)){
+      action='stop';reason='RPE и RIR противоречат друг другу: уточни оценку перед продолжением';reasonCodes.push('EFFORT_CONFLICT');
+    }
+    if(activeMethod==='SLDR'&&lastToday){
+      const block=methodRows(e,session,reg),index=block.findIndex(x=>x.set===set),roundStart=Math.floor(Math.max(0,index)/3)*3;
+      const currentRound=block.slice(roundStart,index).filter(x=>x.set.ok&&!x.set.skipped);
+      if(currentRound.some(x=>unsafeLoadEvidence(x.set)||effortRpe(x.set)>=9.5&&performedReps(x.exercise,x.set)<repRange(x.exercise,x.set).lo*.5)){
+        action='stop';reason='Круг SLDR прерван: выраженный недобор повторений или нарушение техники. Проверь нагрузку перед следующим кругом';reasonCodes.push('SLDR_STOP');
+      }
+    }
+    if(!lastToday&&latestCompatible&&safetyHistory.some(x=>x.session===latestCompatible&&effortConflict(x.set))){action='stop';reason='В последней тренировке RPE и RIR противоречат друг другу: уточни запись';reasonCodes.push('EFFORT_CONFLICT');}
+    if(suspectRows.size){reasonCodes.push('SUSPECT_HISTORY_EXCLUDED');reason+='; из расчёта исключена аномальная запись, проверь её в журнале';}
+    // Check the actual value consumed by accept/auto, including live stages.
+    // The broad ceiling detects gross mismatches, not ordinary progression.
+    const finalValue=nextSetSuggestion?.policyVersion===541?nextSetSuggestion.weight:peakRebase||weeklyCalculated?weight:nextSetSuggestion?.weight??weight;
+    const independentlyEstablished=strength.currentSessionCount>=2&&!strength.provisional;
+    const maxEffective=independentlyEstablished&&stableOneRepMax>0?stableOneRepMax*1.2:null;
+    const maxLoad=maxEffective!=null?fromEstimateLoad(maxEffective,e,session,reg):null;
+    const finalBounds={inverse:p.loadType==='bodyweight_assisted',ceiling:maxLoad};
+    const finalCheck=validateFinalLoad(finalValue,p,finalBounds);
+    if(!anomalous&&!backoffPending&&action!=='stop'&&!['bodyweight_only','time','distance','repetitions_only'].includes(p.loadType)){
+      if(!finalCheck.valid){action='stop';reason+='; допустимый вес не найден, проверь оборудование';reasonCodes.push(finalCheck.code);}
+      else if(finalCheck.code){
+        weight=finalCheck.weight;raw=weight;
+        if(nextSetSuggestion)nextSetSuggestion={...nextSetSuggestion,weight,reason:nextSetSuggestion.reason+'; ограничено финальной проверкой'};
+        reasonCodes.push(finalCheck.code);reason+='; вес ограничен финальной проверкой';
+      }
+    }
     return {
       weight,
       strengthBasis:baselineFromStandard?'standard':activeMethod==='STANDARD'?'standard':'method',
@@ -2322,7 +2400,7 @@
       strengthMaxChangePct:strength.maxChangePct??null,
       strengthSourceSessions:strength.currentSourceSessions??[],
       percentageBasis,
-      series,calibration,personalCurve:curve,systemStrength,systemMassAdjusted,reasonCodes,repetitionGoal,
+      series,calibration,personalCurve:curve,systemStrength,systemMassAdjusted,reasonCodes,repetitionGoal,finalValidation:finalCheck,finalLoadConstraints:{profile:{min:p.min,max:p.max,step:p.step,available:p.available,rounding:p.rounding},...finalBounds},suspectHistoryExcluded:suspectRows.size,
       unsafeHistoryExcluded:safetyHistory.filter(x=>unsafeLoadEvidence(x.set)).length,
       recoveryEvidenceExcluded:skippedRecovery.length,
       recoveryEvidenceLastDate:allHistory.find(x=>isRecoveryForAutoweight(x.session))?.session?sessionDate(allHistory.find(x=>isRecoveryForAutoweight(x.session)).session):null,
@@ -2337,7 +2415,7 @@
       peakRebase:!!peakRebase,
       profileWarnings:prescription.warnings,
       scope:nextSetSuggestion?'next_set':'next_session',
-      proposalKey:proposalFingerprint([p.correctionPolicy?541:469,session.id,setRole(e,set),range,effortBand,band,set.programW,p,session.readiness,session.readinessAdjusted,returnPlan,series,calibration,curve,systemStrength?.bodyWeight,systemStrength?.estimate,unsafeRecent.map(x=>[x.session.id,x.set.w,unsafeLoadEvidence(x.set)]),currentRows.map(x=>[x.set.w,x.set.actualReps??x.set.r,effortRpe(x.set),unsafeLoadEvidence(x.set)]),strength.points.map(x=>[x.session.id,x.value]),set.attemptNumber]),
+      proposalKey:proposalFingerprint([p.correctionPolicy?541:469,session.id,setRole(e,set),range,effortBand,band,set.programW,p,session.wellbeing,session.readiness,session.readinessAdjusted,returnPlan,series,calibration,curve,systemStrength?.bodyWeight,systemStrength?.estimate,finalCheck,action,suspectRows.size,unsafeRecent.map(x=>[x.session.id,x.set.w,unsafeLoadEvidence(x.set)]),currentRows.map(x=>[x.set.w,x.set.actualReps??x.set.r,effortRpe(x.set),unsafeLoadEvidence(x.set)]),strength.points.map(x=>[x.session.id,x.value]),set.attemptNumber]),
       raw,
       previous: prior,
       basis:ids.length?{date:sessionDate(latest[0]?.session??strength.source?.session),weight:prior??number(strength.source?.set.w),planned:seed||null,estimatedOneRepMax:baselineFromStandard?Number(strength.estimate.toFixed(1)):latestOneRepMax!=null?Number(latestOneRepMax.toFixed(1)):safeTaskRebase?Number(taskOnlyMax.toFixed(1)):null,descriptiveOnly:safeTaskRebase,sets:latest.map(x=>({weight:number(x.set.w),reps:performedReps(x.exercise,x.set),rpe:effort(x)}))}:null,
@@ -2395,8 +2473,15 @@
     for(let i=0;i<text.length;i++){const c=text.charCodeAt(i);a=Math.imul(a^c,16777619);b=Math.imul(b^c,2246822507)}
     return `v440:${(a>>>0).toString(16)}:${(b>>>0).toString(16)}`;
   }
+  function applicationWeight(result){
+    const weight=recommendationWeight(result),constraints=result.finalLoadConstraints;
+    if(weight==null||weight<0)return null;
+    if(!constraints)return weight;
+    const checked=validateFinalLoad(weight,constraints.profile,constraints);
+    return checked.valid?checked.weight:null;
+  }
   function acceptRecommendation(set,result) {
-    const weight=recommendationWeight(result);
+    const weight=applicationWeight(result);
     if(set.ok||set.skipped||result.canApply===false||result.action==='stop'||weight==null)return false;
     if(!set.recommendationRestore)set.recommendationRestore={w:set.w,selectedW:set.selectedW,plannedW:set.plannedW,weightSource:set.weightSource,manualOverride:set.manualOverride};
     set.w=weight;set.selectedW=weight;set.plannedW=weight;set.weightSource='recommendation';set.manualOverride=false;
@@ -2414,9 +2499,9 @@
   function applyAuto(set, result) {
     if (set.ok || set.skipped || set.manualOverride || set.weightSource === "manual" || set.recommendationDecision?.status==='applied' || result.canApply===false || result.planPreserved || result.action === "stop" || (result.proposalKey&&set.dismissedRecommendation===result.proposalKey))
       return false;
-    if(set.recommendationOriginalWeight===undefined)set.recommendationOriginalWeight=set.w;
-    const weight=recommendationWeight(result);
+    const weight=applicationWeight(result);
     if(weight==null)return false;
+    if(set.recommendationOriginalWeight===undefined)set.recommendationOriginalWeight=set.w;
     set.w = weight;
     set.selectedW=weight;
     set.weightSource = "auto";

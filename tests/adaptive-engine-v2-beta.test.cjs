@@ -148,3 +148,49 @@ test('pull-up system strength is separate, and mass change can reduce added load
  assert.equal(A.recommend(n.ex[0],n.ex[0].set[0],n,[old],R).systemMassAdjusted,false);
  assert.equal(A.wholeBodyAdded({n:'Push-up',loadType:'bodyweight_added'},R),false);
 });
+
+test('isolated 1000 kg or 250 kg entry cannot replace two independent normal days',()=>{
+ const older=past('older','2026-10-24',100,5,9);
+ for(const w of [250,1000]){
+  const wrong=past('wrong','2026-11-18',w,5,9);const n=now({}, {weightMode:'auto'});
+  const r=rec(n,[older,heavy,wrong]);
+  assert.equal(r.previous,100);assert.equal(r.currentOneRepMax,120);
+  assert.equal(r.suspectHistoryExcluded,1);assert.ok(r.weight<=105);
+  assert.equal(wrong.ex[0].set[0].w,w);
+ }
+});
+test('generic conflicting effort and contradictory low reps cannot trigger load changes',()=>{
+ const n=now();n.ex[0].set=[set(100,8,5,{rir:0}),set(100,'','',{ok:false})];
+ let r=rec(n,[heavy],1);assert.equal(r.canApply,false);assert.equal(r.nextSetSuggestion.weight,100);
+ n.ex[0].set[0]=set(100,3,5);r=rec(n,[heavy],1);
+ assert.equal(r.nextSetSuggestion.reasonCode,'REPS_EFFORT_CONFLICT');assert.equal(r.nextSetSuggestion.weight,100);
+});
+test('partial set without effort requires review',()=>{
+ const n=now();n.ex[0].set=[set(100,5,'',{partial:true}),set(100,'','',{ok:false})];
+ assert.equal(rec(n,[heavy],1).canApply,false);
+});
+test('declared equipment maximum is enforced by final validation',()=>{
+ const n=now();n.ex[0].weightProfile={max:90};
+ const r=rec(n,[heavy]);assert.equal(r.weight,90);assert.equal(r.finalValidation.valid,true);
+ assert.ok(r.reasonCodes.includes('FINAL_LOAD_LIMIT'));
+});
+test('assisted readiness correction is not undone by a generic percentage cap',()=>{
+ const R=A.registry([{id:'assist',n:'Assisted',loadType:'bodyweight_assisted',type:'compound'}]);
+ const e={exerciseId:'assist',n:'Assisted',set:[set(20,8,8),set(20,8,8),set(20,8,8)]};
+ const old={id:'a',date:'2026-11-01',ended:1,bodyWeight:100,ex:[e]};
+ const n={id:'b',date:'2026-11-20',bodyWeight:100,trainingReadinessDone:true,readinessAdjusted:true,readiness:{factor:.9},ex:[{...e,set:[set(20,'','',{ok:false})]}]};
+ const r=A.recommend(n.ex[0],n.ex[0].set[0],n,[old],R);assert.ok(r.weight>=25);assert.equal(r.wellbeingApplied,true);
+});
+test('SLDR extreme repetition failure stops automatic continuation',()=>{
+ const n=now();n.ex[0].method='SLDR';
+ n.ex[0].set=[set(100,2,10,{method:'SLDR',plannedReps:8}),set(100,'','',{ok:false,method:'SLDR',plannedReps:8})];
+ const r=rec(n,[heavy],1);assert.equal(r.canApply,false);assert.ok(r.reasonCodes.includes('SLDR_STOP'));
+});
+
+test('auto and accept cannot bypass final bounds with a rewritten proposal weight',()=>{
+ const n=now();n.ex[0].weightProfile={max:90};
+ const r=rec(n,[heavy]);const forged={...r,weight:1000,nextSetSuggestion:null,weeklyCalculated:false,peakRebase:false};
+ assert.equal(A.applyAuto(n.ex[0].set[0],forged),true);assert.equal(n.ex[0].set[0].w,90);
+ const target=set(100,'','',{ok:false});
+ assert.equal(A.acceptRecommendation(target,forged),true);assert.equal(target.w,90);
+});
