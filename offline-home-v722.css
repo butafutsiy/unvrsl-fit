@@ -184,3 +184,48 @@ html body #sheet .ofp-profile-v735 .spv335-card .spv660-title{font-size:13px!imp
 html body #sheet .ofp-profile-v735 .ofp-load-link{display:flex;align-items:center;justify-content:space-between;margin:9px 0 0;font-size:13px;text-align:left;padding:9px 12px}
 html body #sheet .ofp-profile-v735 .ofp-progress-fold>summary:focus-visible{outline:2px solid var(--text);outline-offset:-3px}
 @media(max-width:350px){html body #sheet .ofp-profile-v735 .ofp-fold-content{padding:9px}html body #sheet .ofp-profile-v735 .ofp-weight-side{max-width:65%}html body #sheet .ofp-profile-v735 .ofp-assigned-macros>span:nth-child(n){padding:6px 4px}}
+
+/* Shared weight panel in the coach sheet and the client's progress page. */
+:is(#ofpWeightPanel,#publicWeightPanel).cw{min-width:0;max-width:100%;box-sizing:border-box;font-variant-numeric:tabular-nums;--cw-gold:var(--goal-ink,#997300)}
+.cw .cw-head,.cw .cw-total,.cw .cw-selected,.cw .cw-delta{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cw .cw-head,.cw .cw-total span,.cw .cw-history>span,.cw .cw-delta,.cw .cw-note{font-size:13px;color:var(--muted);font-weight:450}
+.cw .cw-head{min-height:40px;font-size:15px}
+.cw .cw-head button,.cw .cw-selected button{border:0;background:transparent;color:var(--text);font:inherit;font-size:13px;min-height:42px;padding:0 3px;cursor:pointer}
+.cw .cw-total{align-items:baseline;margin:8px 0 6px}
+.cw .cw-total b{font-size:clamp(34px,10.5vw,44px);font-weight:850;line-height:1.13;letter-spacing:-.04em}
+.cw .cw-total b small{font-size:18px;color:var(--muted);letter-spacing:0}
+.cw .cw-total span{white-space:nowrap}
+:is(#ofpWeightPanel,#publicWeightPanel) .cw-goal.pp-weight-goal,:is(#ofpWeightPanel,#publicWeightPanel) .cw-goal.pp-weight-goal>*{display:inline!important;background:none!important;border:none!important;padding:0!important;margin:0!important;font-size:14px!important;font-weight:550!important;line-height:1.45;color:var(--cw-gold)!important}
+.cw .cw-history{position:relative;min-height:42px;margin:9px 0 5px}
+.cw .cw-history>span{position:absolute;top:11px;left:0;pointer-events:none}
+:is(#ofpWeightPanel,#publicWeightPanel) .cw-history details{margin:0!important;padding:0!important;border:none!important}
+:is(#ofpWeightPanel,#publicWeightPanel) .cw-history summary{display:flex!important;align-items:center;justify-content:flex-end!important;padding:0!important;margin:0!important;min-height:42px;border:none!important;color:var(--text)!important;font-size:13px!important;cursor:pointer}
+.cw .cw-history summary>span{display:none}
+.cw .cw-list{display:flex;position:relative;overflow-x:auto;gap:7px;overscroll-behavior-x:contain;scrollbar-width:none;padding:1px 0}
+.cw .cw-list::-webkit-scrollbar{display:none}
+.cw .cw-list button,.cw .cw-selected{border:1px solid var(--line);border-radius:13px;background:var(--panel2);padding:8px 10px;color:var(--text);text-align:left;font:inherit}
+.cw .cw-list button{cursor:pointer;flex:0 0 max(69px,calc((100% - 21px)/4));min-width:0;padding:8px 6px;box-sizing:border-box}
+.cw .cw-list button[aria-pressed=true],.cw .cw-selected{border-color:var(--text);background:color-mix(in srgb,var(--text) 9%,var(--panel))}
+.cw :is(.cw-list,.cw-selected) b{display:block;font-size:14px;line-height:1.35}
+.cw :is(.cw-list,.cw-selected) span{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+.cw .cw-selected{margin:10px 0;padding:6px 9px}
+.cw .cw-selected button{background:var(--panel);border:1px solid var(--line);padding:0 11px;font-weight:650;border-radius:11px;color:var(--text)}
+.cw .cw-note{overflow-wrap:anywhere;margin:6px 0}
+:is(#ofpWeightPanel,#publicWeightPanel) .pp722-periods{margin:12px 0 7px;padding:4px}
+:is(#ofpWeightPanel,#publicWeightPanel) .pp722-periods button{min-height:41px;font-size:14px}
+:is(#ofpWeightPanel,#publicWeightPanel) svg.cw-plot{width:100%!important;height:auto!important;display:block;color:var(--text);overflow:visible}
+.cw .cw-plot text{fill:var(--muted);font-size:11px}
+.cw .cw-plot .cw-target{color:var(--cw-gold)}
+.cw .cw-plot .cw-target text{fill:currentColor;font-weight:800;font-size:11px}
+.cw .cw-plot [role=button]{cursor:pointer}
+.cw .cw-plot [aria-pressed=true] .cw-dot{r:6px;stroke:currentColor;stroke-opacity:.28;stroke-width:11px}
+.cw .cw-delta{font-size:12px;margin:6px 0 0}
+.cw .cw-delta b{color:var(--text)}
+html[data-theme=light] .cw,.cw:is(#publicWeightPanel){--cw-gold:#856500}
+html[data-theme=dark] .cw{--cw-gold:#f5ca45}
+
+.cw .cw-list button span{font-size:10px;white-space:nowrap;letter-spacing:-.15px}
+.cw .cw-list button b{font-size:13px;white-space:nowrap}
+:is(#ofpWeightPanel,#publicWeightPanel) .cw-plot .cw-dot{fill:currentColor!important;stroke:none!important}
+:is(#ofpWeightPanel,#publicWeightPanel) .cw-plot [aria-pressed=true] .cw-dot{stroke:currentColor!important}
+:is(#ofpWeightPanel,#publicWeightPanel) .cw-head button{color:var(--text)!important}

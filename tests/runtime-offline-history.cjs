@@ -10,12 +10,19 @@ const db={offline_clients:[{id:'c1',trainer_id:'t1',display_name:'Client'}],offl
 let alerts=[],confirm=true;
 w.modal=html=>w.document.getElementById('sheet').innerHTML=html;w.alert=x=>alerts.push(x);w.confirm=()=>confirm;w.toast=()=>{};
 w.cloud={user:{id:'t1'},client:{from(table){let filters=[],action='',payload,single=false,range;const query={select(){return this},eq(k,v){filters.push(row=>row[k]===v);return this},is(k,v){return this.eq(k,v)},gt(k,v){filters.push(row=>row[k]>v);return this},order(){return this},range(a,b){range=[a,b];return this},limit(){return this},single(){single=true;return this},maybeSingle(){single=true;return this},update(p){action='update';payload=p;return this},insert(p){action='insert';payload=p;return this},delete(){action='delete';return this},then(resolve,reject){try{let rows=db[table].filter(r=>filters.every(matches=>matches(r)));if(action==='insert'){db[table].push({...payload,id:'new'});rows=[db[table].at(-1)]}if(action==='update')rows.forEach(r=>Object.assign(r,payload));if(action==='delete')db[table]=db[table].filter(r=>!rows.includes(r));if(range)rows=rows.slice(range[0],range[1]+1);return Promise.resolve({data:single?rows[0]||null:rows,error:single&&!rows.length&&action?{message:'Row not found'}:null}).then(resolve,reject)}catch(e){return Promise.reject(e).then(resolve,reject)}}};return query}}};
+w.eval(fs.readFileSync(require.resolve('../client-weight.js'),'utf8'));
 w.WorkoutDomain=require('../workout-domain.js');w.eval(fs.readFileSync(require.resolve('../offline-progress.js'),'utf8'));
 const val=(id,v)=>w.document.getElementById(id).value=v;
 (async()=>{
  await w.offlineClientDetail('c1');
  assert.equal(w.document.querySelectorAll('details.ofp-journal').length,2);
- await w.offlineProgressEditEntry('measurement','c1','m1');val('omWeight','95');await w.offlineSaveMeasurement('c1');
+ const weightPanel=w.document.querySelector('#ofpWeightPanel');
+ assert.ok(weightPanel.querySelector('.cw-list').compareDocumentPosition(weightPanel.querySelector('.cw-plot')) & w.Node.DOCUMENT_POSITION_FOLLOWING);
+ assert.match(weightPanel.querySelector('.cw-selected').textContent,/96 кг/);
+ weightPanel.querySelector('[data-cw-edit]').click();
+ await new Promise(resolve=>setTimeout(resolve,30));
+ assert.equal(Number(w.document.getElementById('omWeight').value),96);
+ val('omWeight','95');await w.offlineSaveMeasurement('c1');
  assert.equal(db.offline_client_measurements.length,1);assert.equal(db.offline_client_measurements[0].weight_kg,95);assert.equal(db.offline_client_measurements[0].measurements.waist,90);assert.equal(db.offline_client_measurements[0].entry_source,'client');
  await w.offlineStrengthHistory('c1','bench','Жим');assert.match(w.document.body.textContent,/Изменить/);assert.match(w.document.body.textContent,/Удалить/);
  await w.offlineProgressEditEntry('strength','c1','s1');val('osWeight','110');val('osReps','10');val('osRpe','9');w.offlineProgressEffortChangedV578('rpe');assert.equal(w.document.getElementById('osRir').value,'1');await w.offlineSaveStrength('c1','bench','Жим');

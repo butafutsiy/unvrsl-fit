@@ -105,7 +105,7 @@
     return{client:client.data,measurements:measurements.data||[],strengths:strengths.data||[],error:client.error||measurements.error||strengths.error}
   }
 
-  function weightPoints(data){return chronological(data?.measurements,'measure_date').map(x=>({date:x.measure_date,value:N(x.weight_kg),source:x.entry_source,note:x.notes})).filter(x=>x.value!=null&&x.value>0)}
+  function weightPoints(data){return chronological(data?.measurements,'measure_date').map(x=>({id:x.id,date:x.measure_date,value:N(x.weight_kg),source:x.entry_source,note:x.notes})).filter(x=>x.value!=null&&x.value>0)}
   function availableMeasures(data){return MEASURES.map(([key,name])=>({key,name,points:chronological(data?.measurements,'measure_date').map(x=>({date:x.measure_date,value:measure(x,key),source:x.entry_source,note:x.notes})).filter(x=>x.value!=null)})).filter(x=>x.points.length)}
   function strengthGroups(data){
     const map=new Map();A(data?.strengths).forEach(row=>{const key=String(row.exercise_key||row.exercise_name||'').trim();if(!key)return;if(!map.has(key))map.set(key,{key,name:row.exercise_name||'Упражнение',rows:[]});map.get(key).rows.push(row)});
@@ -225,13 +225,15 @@
   }
 
   let weightPeriod='all';
-  function weightPeriodPoints(points){if(weightPeriod==='all')return points;const now=new Date(),date=now.getDate();now.setDate(1);now.setMonth(now.getMonth()-Number(weightPeriod));now.setDate(Math.min(date,new Date(now.getFullYear(),now.getMonth()+1,0).getDate()));const from=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');return points.filter(x=>String(x.date).slice(0,10)>=from)}
+  function weightPeriodPoints(points){if(weightPeriod==='all'||!points.length)return points;const now=new Date(String(points.at(-1).date).slice(0,10)+'T12:00:00'),date=now.getDate();now.setDate(1);now.setMonth(now.getMonth()-Number(weightPeriod));now.setDate(Math.min(date,new Date(now.getFullYear(),now.getMonth()+1,0).getDate()));const from=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');return points.filter(x=>String(x.date).slice(0,10)>=from)}
   function weightPeriodTabs(handler){return '<div class="pp722-periods" role="group" aria-label="Период веса">'+[['1','1М'],['3','3М'],['12','1Г'],['all','Все']].map(([value,label])=>'<button type="button" aria-pressed="'+(value===weightPeriod)+'" onclick="'+handler+'(\''+value+'\')">'+label+'</button>').join('')+'</div>'}
   let weightOwner=null;
   W.offlineWeightPeriodV722=function(value){if(!['1','3','12','all'].includes(value)||!state.data)return;weightPeriod=value;const panel=D.getElementById('ofpWeightPanel');if(panel){panel.outerHTML=weightCard(state.data);W.requestAnimationFrame?.(()=>scrollRecentCharts(D.getElementById('ofpWeightPanel')))}};
   function weightCard(data){
     if(weightOwner!==data?.client?.id){weightOwner=data?.client?.id;weightPeriod='all'}
     const all=weightPoints(data),points=weightPeriodPoints(all),last=all[all.length-1],delta=change(points),target=N(data?.client?.target_weight_kg),gap=last&&target!=null?+(target-last.value).toFixed(1):null;
+    if(W.clientWeightCard)return W.clientWeightCard({trainer:true,all,points,goal:target>0?target:null,journal:measurementJournal(data,'weight'),tabs:weightPeriodTabs('offlineWeightPeriodV722'),day,sourceName,
+      add:'<button type="button" onclick="offlineMeasurementSheet(offlineProgressCurrentIdV321())">＋ Записать</button>'});
     return `<section id="ofpWeightPanel" class="ofp-panel ofp-weight-home"><div class="ofp-panel-head"><div><div class="ofp-kicker">Вес тела</div><div class="ofp-panel-value">${last?`${fmt(last.value)} <small>кг</small>`:'Нет записей'}</div></div><div class="ofp-weight-side">${target!=null?`<div class="ofp-goal">Цель <b>${fmt(target)} кг</b>${gap!=null?`<small>${gap===0?'цель достигнута':`${fmt(Math.abs(gap))} кг ${gap>0?'набрать':'снизить'}`}</small>`:''}</div>`:''}${delta==null?'':`<div class="ofp-change neutral">${E(signed(delta,'кг'))}<small>за период</small></div>`}</div></div><div class="pp722-weight-date">${last?E(day(last.date)):''}</div>${weightPeriodTabs('offlineWeightPeriodV722')}${lineChart(points,{color:'var(--text)',unit:'кг',label:'Динамика веса'})}${measurementJournal(data,'weight')}${!points.length?'<button class="btn primary full" onclick="offlineMeasurementSheet(offlineProgressCurrentIdV321())">Добавить первый замер</button>':''}</section>`
   }
 

@@ -6,6 +6,7 @@ async function page(goal,weights=[60,62]){
  Object.defineProperty(w.crypto,'subtle',{value:crypto.webcrypto.subtle});w.TextEncoder=TextEncoder;w.HTMLElement.prototype.scrollTo=function(o){this.scrollLeft=o.left||0;};
  const snapshot={client:{name:'Тестовый профиль',targetWeight:goal},measurements:weights.map((weight,i)=>({date:'2026-10-0'+(i+1),weight,source:'client',measurements:{}})),strengths:[]};
  w.UNVRSL_CLOUD={url:'https://fixture.test',anonKey:'test-public'};w.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:null}})},rpc:async()=>({data:{data:snapshot,viewer_source:'client'},error:null})})};
+ w.eval(fs.readFileSync(path.join(__dirname,'../client-weight.js'),'utf8'));
  w.eval(fs.readFileSync(path.join(__dirname,'../public-progress.js'),'utf8'));
  for(let i=0;i<25&&!w.document.querySelector('.pp-panel');i++)await new Promise(r=>w.setTimeout(r,10));
  assert.ok(w.document.querySelector('.pp-panel'),'private-share fixture loaded');return dom;
@@ -18,6 +19,15 @@ async function page(goal,weights=[60,62]){
   assert.equal(panel.querySelector('.pp-weight-goal small').textContent,goal===62?'Достигнута':Math.abs(goal-62)+' кг '+(goal>62?'набрать':'снизить'));
   assert.deepEqual([...panel.querySelectorAll('[data-pp701-chip]')].map(b=>b.dataset.value),['60 кг','62 кг']);
   assert.equal(panel.querySelectorAll('[data-pp701-point]').length,2);
+  assert.equal(panel.querySelector('.cw-target text').textContent,String(goal));
+  assert.equal(panel.querySelector('[data-cw-edit]'),null);
+  panel.querySelector('[data-pp701-point="0"]').dispatchEvent(new dom.window.MouseEvent('click',{bubbles:true}));
+  assert.equal(panel.querySelector('.cw-selected b').textContent,'60 кг');
+  assert.equal(panel.querySelector('.cw-total b').textContent,'62 кг');
+  panel.querySelector('[data-pp701-chip="1"]').click();
+  assert.equal(panel.querySelector('[data-pp701-point="1"]').getAttribute('aria-pressed'),'true');
+  panel.querySelector('.pp722-periods button').click();
+  assert.equal(d.querySelectorAll('#publicWeightPanel [data-pp701-point]').length,2);
   dom.window.close();
  }
  let dom=await page(80,[60]);assert.equal(dom.window.document.querySelector('.pp-weight-goal b').textContent,'80 кг');assert.equal(dom.window.document.querySelectorAll('#publicWeightPanel [data-pp701-point]').length,1);dom.window.close();
