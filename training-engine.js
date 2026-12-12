@@ -88,7 +88,7 @@
  W.trainingInitializeSetWeights=initializeSetWeights;
  async function ensureLoadModel(){
   if(W.trainingLoadModel292?.run)return true;
-  if(!document.querySelector('script[data-unvrsl-load-model-v292]')){const s=document.createElement('script');s.src='training-load-model.js?v=752';s.async=false;s.dataset.unvrslLoadModelV292='1';document.body.appendChild(s)}
+  if(!document.querySelector('script[data-unvrsl-load-model-v292]')){const s=document.createElement('script');s.src='training-load-model.js?v=753';s.async=false;s.dataset.unvrslLoadModelV292='1';document.body.appendChild(s)}
   for(let i=0;i<40;i++){if(W.trainingLoadModel292?.run)return true;await new Promise(r=>setTimeout(r,50))}
   return !!W.trainingLoadModel292?.run
  }
@@ -218,7 +218,7 @@
    if(!rec.sessionIds?.length&&!rec.nextSetSuggestion&&!rec.testWeekSuggestion){el.textContent=rec.excludedHistory?`Тренировка ${rec.excludedHistory.date} не объединена с текущей: ${rec.excludedHistory.reason}. Проверь оборудование или тип нагрузки.`:group.entries.some(e=>e.programWeightMode==='prescribed')?'Плановый вес сохранён. После первого выполненного подхода запиши повторы и RPE – следующая тренировка получит рекомендацию.':'С этим оборудованием пока нет истории – укажи комфортный вес, затем фактические повторы и RPE. После тренировки появится рекомендация.';if(W.WorkoutFocusFlow?.needsCalibration(item.e,item.s,WorkoutDomain,workoutRegistry)){const button=document.createElement('button');button.type='button';button.className='wf-launch';button.textContent='Тестовые подходы · рассчитать вес';button.onclick=()=>W.openLoadCalibration?.(cur.ex.indexOf(item.e));el.appendChild(button)}card.querySelector('.row')?.insertAdjacentElement('afterend',el);showHint();return}
    const fmt=(v,digits=1)=>v!=null&&Number.isFinite(Number(v))?Number(v).toLocaleString('ru-RU',{maximumFractionDigits:digits}):'—',range=rec.repRange,repText=WorkoutDomain.repRangeText(item.e,range);
    const type=WorkoutDomain.loadType(ex,workoutRegistry),suggested=WorkoutDomain.recommendationWeight(rec),weightText=WorkoutDomain.pairedLoad(ex,workoutRegistry,item.s)?`${WorkoutDomain.weightText(ex,suggested,workoutRegistry,item.s)} кг`:type==='bodyweight_only'?'свой вес':type==='per_dumbbell'?`${fmt(suggested,6)} кг на гантель`:type==='per_side'?`${fmt(suggested,6)} кг на сторону`:type==='bodyweight_assisted'?`${fmt(suggested,6)} кг помощи`:`${fmt(suggested,6)} кг`;
-   const title=document.createElement('div');title.className='te200-rec-main';const b=document.createElement('b');b.textContent=`${rec.action==='stop'?'Тест завершён':item.s.weightMode==='auto'&&!rec.nextSetSuggestion?'Автовес':rec.planPreserved?'План сохранён, нужна проверка':rec.nextSetSuggestion?'Следующий подход':rec.methodStage==='test_attempt'?'Тестовая попытка':rec.methodStage==='isolation_test'?'Проверка рабочего веса':rec.backoffPreview?'Back-off после теста, предварительно':'Рекомендация на подход'}: ${weightText} · ${repText} повт.`;title.append(b);
+   const title=document.createElement('div');title.className='te200-rec-main';const b=document.createElement('b');b.textContent=`${rec.action==='stop'?'Нужна проверка':item.s.weightMode==='auto'&&!rec.nextSetSuggestion?'Автовес':rec.planPreserved?'План сохранён, нужна проверка':rec.nextSetSuggestion?'Следующий подход':rec.methodStage==='test_attempt'?'Тестовая попытка':rec.methodStage==='isolation_test'?'Проверка рабочего веса':rec.backoffPreview?'Back-off после теста, предварительно':'Рекомендация на подход'}: ${weightText} · ${repText} повт.`;title.append(b);
    const quick=document.createElement('div');quick.className='te200-rec-quick';
    quick.textContent=`W${cur.programWeekNumber||cur.w||1} · ${ex.set?.length||0} подходов · RIR ${fmt(10-rec.targetEffort.hi)}–${fmt(10-rec.targetEffort.lo)}`;
    title.append(quick);
@@ -249,6 +249,20 @@
    if(rec.series){const series=document.createElement('div');series.className='te410-week';series.textContent=`Прошлая серия: ${rec.series.reps.join(' / ')} · ${rec.series.completed} из ${rec.series.planned} подходов${rec.repetitionGoal!=null?` · цель следующей серии: ${rec.repetitionGoal} повторений суммарно при заданном усилии`:''}`;metrics.append(series)}
    if(rec.recoveryEvidenceExcluded>0){const note=document.createElement('div');note.className='te410-week';note.textContent=`Разгрузочных/восстановительных тренировок пропущено при расчёте: ${rec.recoveryEvidenceExcluded}${rec.recoveryEvidenceLastDate?` · последняя ${rec.recoveryEvidenceLastDate}`:''}. Результаты остаются в истории.`;metrics.append(note)}
    if(rec.calibration?.applied){const calibration=document.createElement('div');calibration.className='te410-week';calibration.textContent=`Личная поправка: ${Math.round((rec.calibration.factor-1)*1000)/10}% · проверено ${rec.calibration.samples} прошлых прогнозов`;metrics.append(calibration)}
+   if(rec.prediction||rec.predictionStats?.count||rec.enduranceModel?.days){
+     const predict=document.createElement('details');predict.className='te410-week';
+     const label=document.createElement('summary');label.textContent='Прогноз и точность подбора';predict.append(label);
+     const line=t=>{const el=document.createElement('div');el.className='small muted';el.textContent=t;predict.append(el)};
+     const f=rec.prediction,stats=rec.predictionStats,m=rec.enduranceModel;
+     if(f){line('Прогноз: ≈ '+fmt(f.predictedReps)+' повт. при RPE '+fmt(f.targetRpe)+' · '+fmt(f.weight,6)+' кг. '+(f.predictedRpe>10?'Цель '+fmt(f.targetReps)+' повт. выше прогнозируемого предела.':'При '+fmt(f.targetReps)+' повт. расчётное RPE ≈ '+fmt(f.predictedRpe)+'.'));}
+     if(m?.applied)line('Работоспособность в подходе '+(m.position+1)+': '+fmt(m.retention*100)+'% от первого · проверено на '+m.validationDays+' независимых тренировках.');
+     else if(m?.days)line('Индивидуальная выносливость: '+m.days+' сопоставимых дней из минимум 6; поправка пока не подтверждена.');
+     if(stats?.count){
+       line('Проверено '+stats.count+' подходов за '+stats.days+' дней · попадание в повторы '+fmt(stats.repsHit)+'% · в RPE '+fmt(stats.effortHit)+'% · в обе цели '+fmt(stats.jointHit)+'%.');
+       line('Средняя абсолютная ошибка: '+fmt(stats.repMAE)+' повт. при одинаковом усилии; '+fmt(stats.rpeMAE)+' RPE при одинаковом числе повторов. Признаки завышения: '+stats.tooHeavy+' · занижения: '+stats.tooLight+'.');
+     }else line('Статистика появится после выполнения подходов с сохранённым прогнозом.');
+     line('Наблюдательный режим: прогноз не меняет рабочие веса и 1ПМ.');metrics.append(predict);
+   }
    if(rec.conflict){const warning=document.createElement('div');warning.className='te410-week';warning.textContent=rec.conflict;metrics.append(warning)}
 
    if(['test_attempt','isolation_test','backoff'].includes(rec.methodStage)||['UNVRSL','SLDR','DS','FST-7'].includes(WorkoutDomain.method(item.e,item.s))){const stages=document.createElement('details'),head=document.createElement('summary');head.textContent='Вес по этапам';stages.append(head);pending.forEach(({e,s},i)=>{const row=document.createElement('div');row.className='small muted';const r=s.recommendation;if(!r)return;row.textContent=`${s.phaseLabel||s.label||s.role||`Подход ${i+1}`}: ${WorkoutDomain.weightText(e,s.recommendedW??r.weight,workoutRegistry,s)} кг · ${r.repRange.lo===r.repRange.hi?r.repRange.lo:`${r.repRange.lo}–${r.repRange.hi}`} повт.`;stages.append(row)});metrics.append(stages)}

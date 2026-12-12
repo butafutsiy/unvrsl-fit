@@ -26,3 +26,14 @@ This branch is a compatibility-first trial, not a complete rewrite. It preserves
 ## Limitations
 
 The model is an engineering heuristic, not a prospectively validated physiological prediction. Actual athlete-history backtesting, clinical/rehabilitation constraints, and expanded special-method models remain separate work. Existing special-method rules remain in use. The full repository CI has pre-existing unrelated client/nutrition/iOS failures also present on the previous main revision; release-critical training tests must pass before Pages deployment.
+
+
+## Predictive engine pilot — v753
+
+The predictive pilot is observational. It never changes the prescription, official strength estimate, or completed/manual weights. Ordinary external-load, per-dumbbell and stack exercises only, outside light/recovery days and supersets. The current model predicts repetitions at a fixed target RPE and the required RPE at a fixed repetition target; these are conditional views of the same estimated capacity, not independent outcome predictions.
+
+A position-specific capacity-retention estimate requires six distinct comparable days, using three recent held-out days, improvement over the no-fatigue baseline, bounded retention and robust dispersion. Historical same-load pairs and matching prescribed rest/tempo are used; actual rest durations are not measured. Current first-set evidence, where available, anchors the subsequent prediction.
+
+A compact versioned snapshot is written only on auto-application or explicit acceptance at the exact predicted weight. It is not created retroactively, modified after completion, or counted after manual load changes, dismissal, invalid technique, inconsistent effort, or context mismatch. The ordinary workout payload persists the snapshot; no schema migration or external telemetry. The recommendation detail shows recent matched predictions (up to 100), conditional absolute errors, target attainment, and directional miss counts. These metrics are per context, not a population-wide accuracy claim.
+
+The pilot is not yet a prospectively validated physiological model. Actual rest measurement, special-method prediction, personal progression/volume changes, and automatic predictive weight adjustments remain outside this release.

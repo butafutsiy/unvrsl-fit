@@ -1714,6 +1714,102 @@
     if(!out.applied)out.factor=1;
     return out;
   }
+  // Predictive v1: only comparable ordinary sets, no change to 1RM or
+  // prescription. Learn capacity retention at each position from independent
+  // historical days, validating against a no-fatigue baseline on later days.
+  function predictionContext(e,s,session,reg){
+    return JSON.stringify([reg.identity(e),equipmentIdentity(e,s),loadType(recordedEquipment(e,s),reg),
+      s.techniqueId??e.techniqueId??e.techniqueVariant??'',method(e,s),setRole(e,s),
+      s.tempo??e.tempo??'',s.rest??e.rest??'',!!e.superGroup,e.superPos??0,
+      e.implementCount??e.equipmentProfile?.implementCount??null,e.loadedSides??e.equipmentProfile?.loadedSides??null,e.implementWeight??e.equipmentProfile?.implementWeight??null]);
+  }
+  function predictiveCapacity(e,s,session,reg){
+    if(!complete(e,s,reg)||unsafeLoadEvidence(s)||effortConflict(s))return null;
+    const r=performedReps(e,s),felt=effortRpe(s),w=loadForEstimate(recordedEquipment(e,s),s,session,reg);
+    if(!(w>0&&r>=1&&r<=12&&felt>=7&&felt<=10))return null;
+    return r===1&&felt===10?w:w*(1+(r+10-felt)/30);
+  }
+  function setEnduranceModel(e,s,current,rows,reg){
+    const out={retention:1,days:0,validationDays:0,applied:false,position:null,baselineError:null,personalError:null};
+    if(method(e,s)!=='STANDARD'||setRole(e,s)!=='standard'||e.superGroup||!['external_total','per_dumbbell','machine_stack'].includes(loadType(e,reg)))return out;
+    const work=(e.set||[]).filter(x=>!warmup(x)&&method(e,x)==='STANDARD'&&setRole(e,x)==='standard');
+    const pos=work.indexOf(s);out.position=pos;
+    if(pos<1||pos>5)return out;
+    const context=predictionContext(e,s,current,reg),days=new Map(),now=sessionTime(current);
+    const visited=new Set();
+    for(const x of rows){
+      const old=x.exercise,session=x.session;
+      if(visited.has(old.set)||session.isLoadCalibration||isLightEvidence(session,old,x.set)||old.superGroup||!loadComparable(e,old,reg,s,x.set))continue;
+      visited.add(old.set);
+      const age=now-sessionTime(session);
+      if(now>1e11&&(age<0||age>90*86400000))continue;
+      const sets=(old.set||[]).filter(y=>!warmup(y)&&method(old,y)==='STANDARD'&&setRole(old,y)==='standard');
+      const first=sets[0],later=sets[pos];
+      if(!first||!later||sets.slice(0,pos+1).some(y=>!complete(old,y,reg)||unsafeLoadEvidence(y)||effortConflict(y))||
+        sets.slice(0,pos+1).some(y=>predictionContext(old,y,session,reg)!==context))continue;
+      const a=predictiveCapacity(old,first,session,reg),b=predictiveCapacity(old,later,session,reg);
+      if(!(a>0&&b>0)||Math.abs(number(first.w)-number(later.w))>Math.max(.01,number(first.w)*.025))continue;
+      const ratio=b/a,date=sessionDate(session);
+      if(!date||ratio<.65||ratio>1.10)continue;
+      const list=days.get(date)||[];list.push(ratio);days.set(date,list);
+    }
+    const samples=[...days.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([,v])=>median(v)).slice(-12);
+    out.days=samples.length;if(samples.length<6)return out;
+    const train=samples.slice(0,-3),holdout=samples.slice(-3),retention=median(train);
+    const baseline=median(holdout.map(v=>Math.abs(v-1))),personal=median(holdout.map(v=>Math.abs(v-retention)));
+    out.validationDays=holdout.length;out.baselineError=baseline;out.personalError=personal;
+    if(retention<.8||retention>.99||median(train.map(v=>Math.abs(v-retention)))>.04||personal>.05||personal>baseline*.8||baseline-personal<.005)return out;
+    out.retention=retention;out.applied=true;return out;
+  }
+  function performancePrediction(e,s,session,reg,weight,strength,model,currentRows){
+    const target=repRange(e,s),effort=effortTarget(e,s,session),w=number(weight);
+    if(method(e,s)!=='STANDARD'||setRole(e,s)!=='standard'||e.superGroup||!['external_total','per_dumbbell','machine_stack'].includes(loadType(e,reg))||
+       isLightEvidence(session,e,s)||!(w>0)||target.lo<3||target.hi>12||effort.lo<6||effort.hi>10||
+       strength.currentSessionCount<2||strength.provisional)return null;
+    const first=currentRows.find(x=>(e.set||[]).includes(x.set)&&setRole(x.exercise,x.set)==='standard'&&predictionContext(x.exercise,x.set,session,reg)===predictionContext(e,s,session,reg));
+    const actual=first?predictiveCapacity(first.exercise,first.set,session,reg):null;
+    const base=actual??strength.estimate,capacity=base*(model.applied?model.retention:1);
+    const n=30*(capacity/w-1),targetRpe=(effort.lo+effort.hi)/2,targetReps=(target.lo+target.hi)/2;
+    if(!Number.isFinite(n)||n<1||n>18)return null;
+    const reps=n-10+targetRpe,rpe=10+targetReps-n;
+    if(reps<0||reps>20||rpe<1||rpe>13)return null;
+    return {version:753,weight:w,context:predictionContext(e,s,session,reg),capacity:Number(capacity.toFixed(3)),
+      predictedReps:Number(reps.toFixed(2)),predictedRpe:Number(rpe.toFixed(2)),targetReps,targetRpe,
+      repMin:target.lo,repMax:target.hi,rpeMin:effort.lo,rpeMax:effort.hi,
+      personal:!!model.applied,retention:model.retention,source:actual!=null?'first_set':'historical_strength'};
+  }
+  function predictionAccuracy(e,s,current,rows,reg){
+    const out={count:0,days:0,repMAE:null,rpeMAE:null,repBias:null,rpeBias:null,repsHit:null,effortHit:null,jointHit:null,tooHeavy:0,tooLight:0,modelVersion:753};
+    const context=predictionContext(e,s,current,reg),seen=new Set(),results=[];
+    for(const x of rows){
+      const f=x.set.predictionSnapshot,session=x.session,old=x.exercise;
+      if(!f||f.version!==753||!Number.isFinite(f.weight)||!Number.isFinite(f.recordedAt)||!['auto','recommendation'].includes(x.set.weightSource)||x.set.manualOverride||
+         f.context!==context||predictionContext(old,x.set,session,reg)!==context||session.isLoadCalibration||
+         isLightEvidence(session,old,x.set)||unsafeLoadEvidence(x.set)||effortConflict(x.set)||
+         !complete(old,x.set,reg)||Math.abs((number(x.set.w)??-1)-f.weight)>1e-6)continue;
+      const felt=effortRpe(x.set),reps=performedReps(old,x.set);
+      if(!(felt>=6&&felt<=10&&reps>=1&&reps<=20)||![f.predictedReps,f.predictedRpe,f.targetReps,f.targetRpe,f.repMin,f.repMax,f.rpeMin,f.rpeMax].every(Number.isFinite))continue;
+      const ownerIndex=(session.ex||[]).findIndex(ex=>(ex.set||[]).includes(x.set));
+      if(ownerIndex<0)continue;
+      const key=String(session.id??sessionDate(session))+':'+ownerIndex+':'+(old.set||[]).indexOf(x.set);
+      if(seen.has(key))continue;seen.add(key);
+      // Both errors are conditional on the other actual outcome; do not
+      // conflate a target with an independently predicted RPE.
+      const repError=reps+f.targetRpe-felt-f.predictedReps;
+      const rpeError=felt+f.targetReps-reps-f.predictedRpe;
+      const repHit=reps>=f.repMin&&reps<=f.repMax,effortHit=felt>=f.rpeMin&&felt<=f.rpeMax;
+      results.push({date:sessionDate(session),repError,rpeError,repHit,effortHit,heavy:reps<f.repMin&&felt>=f.rpeMin||felt>f.rpeMax&&reps<=f.repMax,light:reps>=f.repMax&&felt<f.rpeMin});
+      if(results.length>=100)break;
+    }
+    if(!results.length)return out;
+    const mean=key=>results.reduce((a,x)=>a+x[key],0)/results.length,round=x=>Number(x.toFixed(2));
+    return {...out,count:results.length,days:new Set(results.map(x=>x.date)).size,
+      repMAE:round(results.reduce((a,x)=>a+Math.abs(x.repError),0)/results.length),
+      rpeMAE:round(results.reduce((a,x)=>a+Math.abs(x.rpeError),0)/results.length),
+      repBias:round(mean('repError')),rpeBias:round(mean('rpeError')),repsHit:round(mean('repHit')*100),effortHit:round(mean('effortHit')*100),
+      jointHit:round(results.filter(x=>x.repHit&&x.effortHit).length/results.length*100),
+      tooHeavy:results.filter(x=>x.heavy).length,tooLight:results.filter(x=>x.light).length};
+  }
   function boundedProgression(weight,previous,p,rebase=false) {
     if(previous==null||weight==null)return {weight,limited:false};
     const inverse=p.loadType==='bodyweight_assisted',harder=inverse?weight<previous:weight>previous;
@@ -2382,8 +2478,12 @@
         reasonCodes.push(finalCheck.code);reason+='; вес ограничен финальной проверкой';
       }
     }
+    const enduranceModel=setEnduranceModel(e,set,session,workingHistory,reg);
+    const forecastWeight=nextSetSuggestion?.policyVersion===541?nextSetSuggestion.weight:peakRebase||weeklyCalculated?weight:nextSetSuggestion?.weight??weight;
+    const prediction=action==='stop'||anomalous?null:performancePrediction(e,set,session,reg,forecastWeight,strength,enduranceModel,currentRows);
+    const predictionStats=predictionAccuracy(e,set,session,workingHistory,reg);
     return {
-      weight,
+      weight,prediction,enduranceModel,predictionStats,
       strengthBasis:baselineFromStandard?'standard':activeMethod==='STANDARD'?'standard':'method',
       currentOneRepMax:strength.estimate??null,
       trainingMax:strength.trainingMax??null,
@@ -2415,7 +2515,7 @@
       peakRebase:!!peakRebase,
       profileWarnings:prescription.warnings,
       scope:nextSetSuggestion?'next_set':'next_session',
-      proposalKey:proposalFingerprint([p.correctionPolicy?541:469,session.id,setRole(e,set),range,effortBand,band,set.programW,p,session.wellbeing,session.readiness,session.readinessAdjusted,returnPlan,series,calibration,curve,systemStrength?.bodyWeight,systemStrength?.estimate,finalCheck,action,suspectRows.size,unsafeRecent.map(x=>[x.session.id,x.set.w,unsafeLoadEvidence(x.set)]),currentRows.map(x=>[x.set.w,x.set.actualReps??x.set.r,effortRpe(x.set),unsafeLoadEvidence(x.set)]),strength.points.map(x=>[x.session.id,x.value]),set.attemptNumber]),
+      proposalKey:proposalFingerprint([p.correctionPolicy?541:469,session.id,setRole(e,set),range,effortBand,band,set.programW,p,session.wellbeing,session.readiness,session.readinessAdjusted,returnPlan,series,calibration,curve,systemStrength?.bodyWeight,systemStrength?.estimate,finalCheck,action,prediction,suspectRows.size,unsafeRecent.map(x=>[x.session.id,x.set.w,unsafeLoadEvidence(x.set)]),currentRows.map(x=>[x.set.w,x.set.actualReps??x.set.r,effortRpe(x.set),unsafeLoadEvidence(x.set)]),strength.points.map(x=>[x.session.id,x.value]),set.attemptNumber]),
       raw,
       previous: prior,
       basis:ids.length?{date:sessionDate(latest[0]?.session??strength.source?.session),weight:prior??number(strength.source?.set.w),planned:seed||null,estimatedOneRepMax:baselineFromStandard?Number(strength.estimate.toFixed(1)):latestOneRepMax!=null?Number(latestOneRepMax.toFixed(1)):safeTaskRebase?Number(taskOnlyMax.toFixed(1)):null,descriptiveOnly:safeTaskRebase,sets:latest.map(x=>({weight:number(x.set.w),reps:performedReps(x.exercise,x.set),rpe:effort(x)}))}:null,
@@ -2480,18 +2580,29 @@
     const checked=validateFinalLoad(weight,constraints.profile,constraints);
     return checked.valid?checked.weight:null;
   }
+  function storePredictionSnapshot(set,result,weight){
+    // Only store a forecast when its weight exactly matches the accepted or
+    // generated load. No retroactive predictions for historical sets.
+    const f=result.prediction;
+    if(f&&f.version===753&&Number.isFinite(f.weight)&&Math.abs(weight-f.weight)<1e-6){
+      if(set.predictionSnapshot?.proposalKey===result.proposalKey&&set.predictionSnapshot?.weight===weight)return;
+      set.predictionSnapshot={...f,proposalKey:result.proposalKey,recordedAt:Date.now()};
+    }else delete set.predictionSnapshot;
+  }
   function acceptRecommendation(set,result) {
     const weight=applicationWeight(result);
     if(set.ok||set.skipped||result.canApply===false||result.action==='stop'||weight==null)return false;
     if(!set.recommendationRestore)set.recommendationRestore={w:set.w,selectedW:set.selectedW,plannedW:set.plannedW,weightSource:set.weightSource,manualOverride:set.manualOverride};
     set.w=weight;set.selectedW=weight;set.plannedW=weight;set.weightSource='recommendation';set.manualOverride=false;
     set.recommendationDecision={status:'applied',proposalKey:result.proposalKey,weight,at:Date.now()};
+    storePredictionSnapshot(set,result,weight);
     delete set.dismissedRecommendation;return true;
   }
   function dismissRecommendation(set,result) {
     if(set.ok||set.skipped)return false;
     if(set.recommendationRestore&&set.weightSource==='recommendation'&&set.w===set.recommendationDecision?.weight)Object.assign(set,set.recommendationRestore);
     delete set.recommendationRestore;
+    delete set.predictionSnapshot;
     set.selectedW=set.w;
     set.dismissedRecommendation=result.proposalKey;
     set.recommendationDecision={status:'dismissed',proposalKey:result.proposalKey,at:Date.now()};return true;
@@ -2505,6 +2616,7 @@
     set.w = weight;
     set.selectedW=weight;
     set.weightSource = "auto";
+    storePredictionSnapshot(set,result,weight);
     return true;
   }
   function prepareTestBlocks(session,reg) {
@@ -2930,7 +3042,7 @@
     loadComparable,equipmentIdentity,recordedEquipment,
     weekProfiles,
     upgradePercentageWeeks,upgradeSessionVolume,allocateWeek,bandPrescription,cycleProfiles,dayRoles,validatePrescription,exerciseKind,applyWeekProfile,generateCycle,fatigueSignals,isRecoveryForAutoweight,isLightEvidence,boundedProgression,
-    strengthEstimate,currentStrengthEstimate,returnToTraining,personalRepCurve,unsafeLoadEvidence,wholeBodyAdded,bodyweightSystemStrength,
+    strengthEstimate,currentStrengthEstimate,returnToTraining,personalRepCurve,setEnduranceModel,predictionAccuracy,unsafeLoadEvidence,wholeBodyAdded,bodyweightSystemStrength,
     setDecision,
     effortTarget,
     recommend,
