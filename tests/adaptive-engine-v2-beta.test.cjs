@@ -106,3 +106,45 @@ test('personal curve requires independent days and out-of-sample improvement bef
  assert.equal(A.personalRepCurve(n.ex[0],n.ex[0].set[0],n,A.history(n.ex[0],samples.slice(0,5),reg),reg,reference).applied,false);
  const r=rec(n,samples);assert.equal(r.personalCurve.applied,true);
 });
+
+test('invalid heavy history never anchors working weights, pain requires review',()=>{
+ for(const flag of ['techniqueFailed','partial','incomplete','painReported','techniqueDangerous']){
+  const bad=past('bad','2026-11-18',200,5,9);bad.ex[0].set[0][flag]=true;
+  const r=rec(now(),[heavy,bad]);assert.equal(r.previous,100,flag);assert.ok(r.weight<=100,flag);
+  assert.equal(r.currentOneRepMax,120);assert.equal(r.unsafeHistoryExcluded,1);
+  if(['painReported','techniqueDangerous'].includes(flag))assert.equal(r.canApply,false);
+ }
+});
+test('pain on a light day is not hidden by normal-history filtering',()=>{
+ const bad=past('bad','2026-11-18',70,5,9,{dayRole:'Light'});bad.ex[0].set[0].pain=true;
+ assert.equal(rec(now(),[heavy,bad]).canApply,false);
+});
+test('coarse rack permits an easier step after severe failure and stops if none exists',()=>{
+ for(const [loads,expected,canApply] of [[[60,80,100,120],80,true],[[100,120],100,false]]){
+  const n=now();n.ex[0].equipmentProfile={availableLoads:loads};
+  n.ex[0].set=[set(100,3,10),set(100,'','',{ok:false})];
+  const r=rec(n,[heavy],1);
+  assert.equal(r.nextSetSuggestion.weight,expected);assert.equal(r.canApply,canApply);
+  assert.equal(r.nextSetSuggestion.safetyOverride,true);
+ }
+});
+test('assisted top working set means the least assistance',()=>{
+ const R=A.registry([{id:'assist',n:'Assisted',loadType:'bodyweight_assisted',type:'compound'}]);
+ const e={exerciseId:'assist',n:'Assisted',set:[set(20,8,8),set(40,8,8)]};
+ const old={id:'a',date:'2026-11-01',ended:1,bodyWeight:100,ex:[e]};
+ const n={id:'b',date:'2026-11-20',bodyWeight:100,ex:[{...e,set:[set(30,'','',{ok:false})]}]};
+ assert.equal(A.recommend(n.ex[0],n.ex[0].set[0],n,[old],R).previous,20);
+});
+test('pull-up system strength is separate, and mass change can reduce added load to zero',()=>{
+ const R=A.registry([{id:'pull',n:'Pull-up',loadType:'bodyweight_added',type:'compound'}]);
+ const e={exerciseId:'pull',n:'Pull-up',set:[set(20,8,8)]};
+ const old={id:'a',date:'2026-11-01',ended:1,bodyWeight:80,ex:[e]};
+ const n={id:'b',date:'2026-11-20',bodyWeight:100,ex:[{...e,set:[set(20,'','',{ok:false,weightMode:'auto'})]}]};
+ const r=A.recommend(n.ex[0],n.ex[0].set[0],n,[old],R);
+ assert.equal(r.currentOneRepMax,26.7);assert.equal(r.systemStrength.estimate,133.3);
+ assert.equal(r.systemMassAdjusted,true);assert.equal(r.weight,0);assert.equal(r.canApply,true);
+ assert.equal(A.applyAuto(n.ex[0].set[0],r),true);assert.equal(n.ex[0].set[0].w,0);
+ delete old.bodyWeight;
+ assert.equal(A.recommend(n.ex[0],n.ex[0].set[0],n,[old],R).systemMassAdjusted,false);
+ assert.equal(A.wholeBodyAdded({n:'Push-up',loadType:'bodyweight_added'},R),false);
+});
