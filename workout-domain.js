@@ -318,7 +318,10 @@
     const recent=rows.filter(x=>!isRecoveryForAutoweight(x.session||x.workout||{})).slice(-2),signals=new Set();
     for(const x of recent){if(x.actualRpe>x.targetRpe+.5)signals.add('effort');if(x.actualReps!=null&&x.actualReps<x.minReps)signals.add('reps');if(x.e1rm>0&&x.previousE1rm>0&&x.e1rm<x.previousE1rm*.95)signals.add('strength');if(x.techniqueFailed)signals.add('technique');if(x.fatigueHigh)signals.add('fatigue');if(x.wellbeing==='poor')signals.add('wellbeing');}
     if(recent.length===2&&recent.every(x=>x.skippedSets>0))signals.add('skipped');
-    return {suggestDeload:signals.size>=2,signals:[...signals]};
+    const weights={effort:20,reps:20,strength:25,technique:15,fatigue:10,wellbeing:5,skipped:5};
+    const score=[...signals].reduce((sum,key)=>sum+(weights[key]||0),0);
+    return {suggestDeload:signals.size>=2,signals:[...signals],score:recent.length?score:null,
+      evidenceCount:recent.length,level:!recent.length?'unknown':score>=70?'high':score>=40?'elevated':score>=20?'watch':'normal'};
   }
   Object.values(weekProfiles).forEach(p=>{Object.values(p).filter(Array.isArray).forEach(Object.freeze);Object.freeze(p)});Object.freeze(weekProfiles);
   const types = new Set([
@@ -1862,6 +1865,7 @@
       }
     }
     const currentRows = [];
+    let unsafeToday=false;
     if (!session.ended) {
       let stop = false;
       for (const ex of session.ex || []) {
@@ -1870,6 +1874,7 @@
             stop = true;
             break;
           }
+          if(s.ok&&!s.skipped&&loadComparable(e,ex,reg,set,s)&&(s.pain||s.painReported||s.techniqueDangerous))unsafeToday=true;
           if ((complete(ex, s, reg)||(s.ok&&performedReps(ex,s)===0&&(setRole(ex,s)==="test_attempt"||s.failedAttempt===true))) && comparable(e, ex, reg, set, s))
             currentRows.push({ exercise: ex, set: s });
         }
@@ -2166,6 +2171,7 @@
     const reliable=effortKnown>0&&recent.length>0||!!lastToday&&effortRpe(lastToday.set)!=null||
       testWeekSuggestion&&ids.length>0||
       (baselineFromStandard&&strength.points.some(x=>effortRpe(x.set)!=null));
+    if(unsafeToday){action='stop';reason='Зафиксирована боль или потеря контроля: прекрати упражнение, автоматические рекомендации заблокированы';reasonCodes.push('SAFETY_STOP');}
     return {
       weight,
       strengthBasis:baselineFromStandard?'standard':activeMethod==='STANDARD'?'standard':'method',
@@ -2273,7 +2279,7 @@
     set.recommendationDecision={status:'dismissed',proposalKey:result.proposalKey,at:Date.now()};return true;
   }
   function applyAuto(set, result) {
-    if (set.ok || set.skipped || set.manualOverride || set.weightSource === "manual" || result.canApply===false || result.planPreserved || result.action === "stop" || (result.proposalKey&&set.dismissedRecommendation===result.proposalKey))
+    if (set.ok || set.skipped || set.manualOverride || set.weightSource === "manual" || set.recommendationDecision?.status==='applied' || result.canApply===false || result.planPreserved || result.action === "stop" || (result.proposalKey&&set.dismissedRecommendation===result.proposalKey))
       return false;
     if(set.recommendationOriginalWeight===undefined)set.recommendationOriginalWeight=set.w;
     const weight=recommendationWeight(result);
