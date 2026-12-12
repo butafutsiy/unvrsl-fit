@@ -158,11 +158,14 @@
           const useLive=immediateNext&&A.method(ex,set)==='STANDARD'&&A.setRole(ex,set)==='standard'&&
             !rec.peakRebase&&!!rec.nextSetSuggestion&&rec.canApply!==false;
           const liveAutoUpdate=useLive&&set.weightSource==='auto'&&set.liveAutoKey!==rec.proposalKey;
+          const beforeWork=A.method(ex,set)==='STANDARD'&&A.setRole(ex,set)==='standard'&&!rec.peakRebase&&!rec.nextSetSuggestion&&
+            !(cur.ex||[]).some(e=>(e.set||[]).some(s=>s.ok&&!s.skipped&&!A.warmup(s)&&A.loadComparable(ex,e,workoutRegistry,set,s)));
+          const rebaseBeforeStart=beforeWork&&set.weightSource==='auto'&&set.initialAutoKey!==rec.proposalKey;
           if ((set.weightMode==='auto'||(!set.weightMode&&ex.programWeightMode === "adaptive")) &&
               suggested > 0 && (rec.sessionIds.length > 0 || rec.nextSetSuggestion || rec.strength?.estimate > 0) &&
               set.recommendationDecision?.status !== 'applied' &&
               !set.dismissedRecommendation && !rec.planPreserved &&
-              (!set.autoInitialApplied||livePeakUpgrade||liveBackoffUpdate||recoveryUpgrade||rollingUpgrade||liveAutoUpdate)) {
+              (!set.autoInitialApplied||livePeakUpgrade||liveBackoffUpdate||recoveryUpgrade||rollingUpgrade||liveAutoUpdate||rebaseBeforeStart)) {
             const before = set.w;
             const initialBase=rec.nextSetSuggestion?(ex.set||[]).filter(s=>s.ok&&!s.warmup).at(-1)?.w:null;
             const initialRec=useLive?{...rec,weeklyCalculated:false,peakRebase:false}:rec.nextSetSuggestion&&rec.nextSetSuggestion.policyVersion!==541&&A.setRole(ex,set)!=='backoff'?{...rec,weeklyCalculated:false,nextSetSuggestion:null,weight:initialBase}:rec;
@@ -170,6 +173,7 @@
               set.plannedW = set.w;
               set.selectedW=set.w;set.autoInitialWeight=set.w;set.autoInitialApplied=true;
               if(useLive)set.liveAutoKey=rec.proposalKey;
+              if(beforeWork)set.initialAutoKey=rec.proposalKey;
               if(rec.peakRebase)set.peakAutoRevision=575;
               if(rec.currentOneRepMax>0)set.rollingAutoRevision=584;
               if(rec.recoveryEvidenceExcluded>0)set.recoveryAutoRevision=577;
@@ -270,11 +274,18 @@
     const factor = cur?.trainingReadinessDone && cur?.readinessAdjusted
       ? (A.number(cur?.readiness?.factor) || 1)
       : 1;
-    return A.roundWeight(
-      (A.number(v) || 0) * Math.min(1, Math.max(.9, factor)),
-      A.profile(ex, workoutRegistry, st.exerciseWeightProfiles || {}),
-      factor < 1 ? "down" : undefined,
-    );
+    const p=A.profile(ex,workoutRegistry,st.exerciseWeightProfiles||{});
+    const original=A.number(v)||0,coefficient=Math.min(1, Math.max(.9, factor));
+    if(coefficient===1)return A.roundWeight(original,p);
+    if(p.loadType==='bodyweight_assisted'){
+      const bw=A.number(cur?.bodyWeight);
+      return bw>0?A.roundWeight(Math.max(0,bw-(bw-original)*coefficient),p,'up'):original;
+    }
+    if(p.loadType==='per_side'){
+      const sides=A.number(ex.loadedSides??ex.equipmentProfile?.loadedSides),base=A.number(ex.implementWeight??ex.equipmentProfile?.implementWeight);
+      if(sides>0&&base!=null)return A.roundWeight(Math.max(0,((original*sides+base)*coefficient-base)/sides),p,'down');
+    }
+    return A.roundWeight(original*coefficient,p,'down');
   };
   const api = { run, schedule, syncWeights, whenIdle:()=>pendingCalculation||Promise.resolve(false), readinessWeight, history: recommendationHistory, version: 603 };
   W.trainingLoadModel292 = api;
