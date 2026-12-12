@@ -58,7 +58,10 @@ jobs:
             tests/method-recommendations-v438.test.cjs \
             tests/canonical-periodization.test.cjs \
             tests/strength-analytics.test.cjs \
-            tests/equipment-theme-share-v405.test.cjs
+            tests/equipment-theme-share-v405.test.cjs \
+            tests/weekly-recap-ui.test.cjs \
+            tests/weekly-missions-v766.test.cjs \
+            tests/character-v765.test.cjs
       - name: Require complete canonical catalog
         run: |
           node scripts/audit-exercises.cjs --strict
