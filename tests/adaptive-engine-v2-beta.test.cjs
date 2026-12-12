@@ -194,3 +194,50 @@ test('auto and accept cannot bypass final bounds with a rewritten proposal weigh
  const target=set(100,'','',{ok:false});
  assert.equal(A.acceptRecommendation(target,forged),true);assert.equal(target.w,90);
 });
+
+function predictiveFixture(count=6){
+ const R=A.registry([{id:'bench',n:'Bench',type:'compound',loadType:'external_total'}]);
+ const f=(w,r,rpe,extra={})=>set(w,r,rpe,{targetRepMin:6,targetRepMax:10,targetRpeMin:7,targetRpeMax:8,...extra});
+ const e=sets=>({exerciseId:'bench',n:'Bench',rest:120,set:sets});
+ const hist=Array.from({length:count},(_,i)=>({id:'h'+i,date:'2026-10-'+String(1+3*i).padStart(2,'0'),ended:1,ex:[e([f(100,10,8),f(100,8,8),f(100,6,9)])]}));
+ const current={id:'forecast',date:'2026-11-20',ex:[e([f(100,10,8),f(100,'','',{ok:false,weightMode:'auto'}),f(100,'','',{ok:false,weightMode:'auto'})])]};
+ const rec=(session=current,history=hist,index=1)=>A.recommend(session.ex[0],session.ex[0].set[index],session,history,R);
+ return {R,f,e,hist,current,rec};
+}
+test('per-position endurance is learned from six independent days and later validation, not applied to load',()=>{
+ const f=predictiveFixture(),r=f.rec();
+ assert.equal(r.enduranceModel.days,6);assert.equal(r.enduranceModel.validationDays,3);
+ assert.equal(r.enduranceModel.applied,true);assert.ok(Math.abs(r.enduranceModel.retention-20/21)<1e-6);
+ assert.equal(r.prediction.predictedReps,7.5);assert.equal(r.prediction.predictedRpe,8);
+ assert.equal(A.recommendationWeight(r),100);assert.equal(r.predictionStats.count,0);
+ assert.equal(predictiveFixture(5).rec().enduranceModel.applied,false);
+ const third=f.rec(f.current,f.hist,2);assert.ok(third.enduranceModel.retention<r.enduranceModel.retention);
+ f.current.ex[0].rest=180;assert.equal(f.rec().enduranceModel.applied,false);
+});
+test('a forecast is saved only for the actual applied weight, frozen when completed and scored prospectively',()=>{
+ const f=predictiveFixture(),r=f.rec(),s=f.current.ex[0].set[1];
+ assert.equal(s.predictionSnapshot,undefined);assert.equal(A.applyAuto(s,r),true);
+ assert.equal(s.predictionSnapshot.predictedReps,7.5);
+ const snapshot=JSON.stringify(s.predictionSnapshot);
+ s.ok=true;s.r=8;s.rpe=8;assert.equal(A.applyAuto(s,r),false);assert.equal(JSON.stringify(s.predictionSnapshot),snapshot);
+ f.current.ended=1;
+ const next={id:'next',date:'2026-11-21',ex:[f.e([f.f(100,'','',{ok:false})])]};
+ const stats=f.rec(next,[...f.hist,f.current],0).predictionStats;
+ assert.equal(stats.count,1);assert.equal(stats.days,1);assert.equal(stats.repMAE,0);assert.equal(stats.rpeMAE,0);assert.equal(stats.jointHit,100);
+ s.r=7;s.rpe=9;const missed=f.rec(next,[...f.hist,f.current],0).predictionStats;
+ assert.equal(missed.repMAE,2);assert.equal(missed.rpeMAE,2);assert.equal(missed.tooHeavy,1);
+ s.w=105;assert.equal(f.rec(next,[...f.hist,f.current],0).predictionStats.count,0);
+ s.w=100;s.weightSource='manual';assert.equal(f.rec(next,[...f.hist,f.current],0).predictionStats.count,0);
+});
+test('accepted prediction disappears on dismissal; unmatched auto proposal never creates a false forecast',()=>{
+ const f=predictiveFixture(),r=f.rec(),s=f.current.ex[0].set[1];
+ assert.equal(A.acceptRecommendation(s,r),true);assert.ok(s.predictionSnapshot);
+ assert.equal(A.dismissRecommendation(s,r),true);assert.equal(s.predictionSnapshot,undefined);
+ const other=f.f(95,'','',{ok:false});const changed={...r,weight:95,nextSetSuggestion:null,weeklyCalculated:false,peakRebase:false};
+ assert.equal(A.applyAuto(other,changed),true);assert.equal(other.predictionSnapshot,undefined);
+});
+test('light days and duplicate dates cannot supply independent endurance validation',()=>{
+ const f=predictiveFixture();f.hist[5].dayRole='Light';assert.equal(f.rec().enduranceModel.applied,false);
+ delete f.hist[5].dayRole;f.hist[5].date=f.hist[4].date;assert.equal(f.rec().enduranceModel.days,5);
+ assert.equal(f.rec().enduranceModel.applied,false);
+});
