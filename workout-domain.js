@@ -1566,8 +1566,8 @@
     if(!last)return {days:null,factor:1,active:false};
     const days=Math.floor((now-last)/86400000);
     // Conservative only after prolonged absence; never change historical strength.
-    const factor=days>=60?.85:days>=36?.90:days>=22?.95:1;
-    return {days,factor,active:factor<1};
+    const factor=days>=90?.85:days>=60?.90:days>=36?.95:1;
+    return {days,factor,active:factor<1,checkSuggested:days>=22};
   }
   function forecastCalibration(e,s,current,rows,reg) {
     const result={factor:1,samples:0,applied:false};
