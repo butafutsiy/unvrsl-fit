@@ -851,6 +851,33 @@
     // A dumbbell estimate uses one dumbbell; a plate-loaded implement uses total load.
     return ['per_dumbbell','bodyweight_added'].includes(loadType(e,reg))?number(s.w):effectiveLoad(e,s,session,reg,weights);
   }
+  // External kilograms remain the stored programme/display unit.
+  // Whole-body pull-ups and dips additionally have a system-mass estimate.
+  // Floor-supported push-ups do not lift 100% of body mass, so exclude them.
+  function wholeBodyAdded(e,reg){
+    if(loadType(e,reg)!=='bodyweight_added')return false;
+    const row=reg?.resolve(e)||{};
+    return /weighted_pullup|weighted_dip|pull.?up|chin.?up|\bdip\b|подтяг|брусь/i.test([row.id,row.n,e.exerciseId,e.n,e.name].filter(Boolean).join(' '));
+  }
+  function bodyweightSystemStrength(e,s,session,rows,reg){
+    const body=bodyWeightAt(session);
+    if(!wholeBodyAdded(e,reg)||!(body>0))return null;
+    const observations=[];
+    for(const x of rows){
+      if(unsafeLoadEvidence(x.set)||isRecoveryForAutoweight(x.session)||!loadComparable(e,x.exercise,reg,s,x.set)||
+        method(x.exercise,x.set)!=='STANDARD'||setRole(x.exercise,x.set)!=='standard'||x.exercise.superGroup)continue;
+      const mass=bodyWeightAt(x.session),w=number(x.set.w)??0;
+      if(!(mass>0)||w<0||x.set.effortUncertain||x.set.effortCensored)continue;
+      const proof=strengthEvidence(mass+w,performedReps(x.exercise,x.set),number(x.set.actualRpe??x.set.rpe),number(x.set.actualRir??x.set.rir));
+      if(!(proof.confidenceWeight>0))continue;
+      const light=isLightEvidence(x.session,x.exercise,x.set);
+      observations.push({date:sessionDate(x.session),sessionId:x.session.id,estimate:proof.estimate,
+        confidenceWeight:light?Math.min(.2,proof.confidenceWeight):proof.confidenceWeight,
+        tier:light?'auxiliary':proof.tier});
+    }
+    const estimate=currentStrengthEstimate(observations,{nowMs:sessionTime(session)>1e11?sessionTime(session):Date.now()});
+    return {...estimate,bodyWeight:body,additionalEquivalent:estimate.estimate!=null?Math.max(0,estimate.estimate-body):null};
+  }
   function fromEstimateLoad(value,e,session,reg) {
     const type=loadType(e,reg);
     if(type==='bodyweight_added')return value;
@@ -2251,6 +2278,21 @@
     const reliable=effortKnown>0&&recent.length>0||!!lastToday&&effortRpe(lastToday.set)!=null||
       testWeekSuggestion&&ids.length>0||
       (baselineFromStandard&&strength.points.some(x=>effortRpe(x.set)!=null));
+    const systemStrength=wholeBodyAdded(e,reg)?bodyweightSystemStrength(e,set,session,workingHistory,reg):null;
+    let systemMassAdjusted=false;
+    // Keep explicitly prescribed external-load percentages compatible with
+    // saved cycles. Free/adaptive starting loads can account for body mass.
+    if(systemStrength?.estimate>0&&!systemStrength.provisional&&ordinary&&!band&&!lastToday&&!anomalous&&!deload&&top&&prior!=null){
+      const oldBody=bodyWeightAt(top.session),newBody=systemStrength.bodyWeight;
+      if(oldBody>0&&Math.abs(oldBody-newBody)>=1&&oldRpe!=null&&!unsafeRecent.length){
+        // Maintain the intended total load from the old working weight;
+        // never mistake a change in body mass for an external-weight PR.
+        const intended=Math.max(0,weight+oldBody-newBody);
+        weight=roundWeight(intended,p,'down');raw=weight;
+        systemMassAdjusted=true;reasonCodes.push('BODY_MASS_ADJUSTED');
+        reason+='; дополнительный вес скорректирован с учётом изменения массы тела';
+      }
+    }
     if(ordinary&&unsafeRecent.length&&!lastToday&&prior!=null){
       weight=roundWeight(p.loadType==='bodyweight_assisted'?Math.max(prior,weight):Math.min(prior,weight),p);
       raw=weight;action='hold';reason='Проблемные подходы исключены: использована последняя корректная рабочая нагрузка';reasonCodes.push('UNSAFE_HISTORY_EXCLUDED');
@@ -2279,7 +2321,7 @@
       strengthMaxChangePct:strength.maxChangePct??null,
       strengthSourceSessions:strength.currentSourceSessions??[],
       percentageBasis,
-      series,calibration,personalCurve:curve,reasonCodes,repetitionGoal,
+      series,calibration,personalCurve:curve,systemStrength,systemMassAdjusted,reasonCodes,repetitionGoal,
       unsafeHistoryExcluded:candidateHistory.length-candidates.length,
       recoveryEvidenceExcluded:skippedRecovery.length,
       recoveryEvidenceLastDate:allHistory.find(x=>isRecoveryForAutoweight(x.session))?.session?sessionDate(allHistory.find(x=>isRecoveryForAutoweight(x.session)).session):null,
@@ -2294,7 +2336,7 @@
       peakRebase:!!peakRebase,
       profileWarnings:prescription.warnings,
       scope:nextSetSuggestion?'next_set':'next_session',
-      proposalKey:proposalFingerprint([p.correctionPolicy?541:469,session.id,setRole(e,set),range,effortBand,band,set.programW,p,session.readiness,session.readinessAdjusted,returnPlan,series,calibration,curve,unsafeRecent.map(x=>[x.session.id,x.set.w,unsafeLoadEvidence(x.set)]),currentRows.map(x=>[x.set.w,x.set.actualReps??x.set.r,effortRpe(x.set),unsafeLoadEvidence(x.set)]),strength.points.map(x=>[x.session.id,x.value]),set.attemptNumber]),
+      proposalKey:proposalFingerprint([p.correctionPolicy?541:469,session.id,setRole(e,set),range,effortBand,band,set.programW,p,session.readiness,session.readinessAdjusted,returnPlan,series,calibration,curve,systemStrength?.bodyWeight,systemStrength?.estimate,unsafeRecent.map(x=>[x.session.id,x.set.w,unsafeLoadEvidence(x.set)]),currentRows.map(x=>[x.set.w,x.set.actualReps??x.set.r,effortRpe(x.set),unsafeLoadEvidence(x.set)]),strength.points.map(x=>[x.session.id,x.value]),set.attemptNumber]),
       raw,
       previous: prior,
       basis:ids.length?{date:sessionDate(latest[0]?.session??strength.source?.session),weight:prior??number(strength.source?.set.w),planned:seed||null,estimatedOneRepMax:baselineFromStandard?Number(strength.estimate.toFixed(1)):latestOneRepMax!=null?Number(latestOneRepMax.toFixed(1)):safeTaskRebase?Number(taskOnlyMax.toFixed(1)):null,descriptiveOnly:safeTaskRebase,sets:latest.map(x=>({weight:number(x.set.w),reps:performedReps(x.exercise,x.set),rpe:effort(x)}))}:null,
@@ -2802,7 +2844,7 @@
     loadComparable,equipmentIdentity,recordedEquipment,
     weekProfiles,
     upgradePercentageWeeks,upgradeSessionVolume,allocateWeek,bandPrescription,cycleProfiles,dayRoles,validatePrescription,exerciseKind,applyWeekProfile,generateCycle,fatigueSignals,isRecoveryForAutoweight,isLightEvidence,boundedProgression,
-    strengthEstimate,currentStrengthEstimate,returnToTraining,personalRepCurve,unsafeLoadEvidence,
+    strengthEstimate,currentStrengthEstimate,returnToTraining,personalRepCurve,unsafeLoadEvidence,wholeBodyAdded,bodyweightSystemStrength,
     setDecision,
     effortTarget,
     recommend,
