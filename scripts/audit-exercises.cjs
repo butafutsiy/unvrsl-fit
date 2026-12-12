@@ -12,9 +12,13 @@ const rows = context.window.UNVRSL_EXERCISES;
 const hasMedia = (value) => Boolean(value) && (value.startsWith("assets/")
   ? fs.existsSync(path.join(root, value.split(/[?#]/)[0]))
   : true);
+// The pendulum squat ships with written coaching until its demonstration is ready.
+// Keep reporting missing assets and reject broken paths even for this entry.
+const textOnly = e => e.id === "canon:pendulum_squat" &&
+  e.mediaUnavailable === true && !e.image && !e.gif && !!e.instructions?.ru;
 const fields = {
   id: (e) => e.id,
-  media: (e) => [e.gif, e.image].some(hasMedia),
+  media: (e) => textOnly(e) || [e.gif, e.image].some(hasMedia),
   description: (e) => e.description,
   muscles: (e) => e.bp && e.tg && e.secondary?.length,
   equipment: (e) => e.eq,
@@ -41,6 +45,7 @@ const report = {
   total: rows.length,
   complete: rows.length - incomplete.length,
   incomplete,
+  textOnly: rows.filter(textOnly).map(e => e.id),
   missingGIF: rows.filter((e) => !e.gif).map((e) => ({ id: e.id, name: e.n })),
   missingImage: rows
     .filter((e) => ![e.gif, e.image].some(hasMedia))
@@ -49,7 +54,7 @@ const report = {
     .filter((e) => !fields.step(e))
     .map((e) => ({ id: e.id, name: e.n })),
   duplicateIds: rows.map((e) => e.id).filter((id, i, a) => a.indexOf(id) !== i),
-  note: "Completeness checks fields and local media files, not external URL availability or coaching accuracy. No fallback satisfies a missing field.",
+  note: "Completeness checks fields and local media files, not external URL availability or coaching accuracy. Approved text-only entries are listed separately.",
 };
 fs.mkdirSync(path.join(root, "docs"), { recursive: true });
 fs.writeFileSync(

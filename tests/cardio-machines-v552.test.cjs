@@ -26,7 +26,7 @@ test('eleven machines have unique IDs, linked barefoot static illustrations, and
     assert.equal(e.image,`assets/cardio/${e.cardioMachine.id}.svg`);
     assert.equal(e.gif,'');
   }
-  assert.equal(w.UNVRSL_EXERCISES.length,248);
+  assert.equal(w.UNVRSL_EXERCISES.length,249);
   assert.ok(!w.UNVRSL_EXERCISES.some(e=>['cardio:upper-body-ergometer','cardio:versaclimber'].includes(e.id)));
   const fs=require('node:fs'),path=require('node:path');
   for(const e of rows){

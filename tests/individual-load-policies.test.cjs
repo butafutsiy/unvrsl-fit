@@ -10,11 +10,11 @@ function fixture(id,w=100,equipment={weightStep:2.5},actual={r:10,rpe:9}){
  const session={id:'now',started:Date.UTC(2026,9,24),ex:[e],bodyWeight:95};
  return {e,done,pending,session,rec:()=>A.recommend(e,pending,session,[],reg)};
 }
-test('all 248 real IDs have an explicit, independent audited record',()=>{
- assert.equal(Object.keys(P.definitions).length,248);const counts={};
+test('all 249 real IDs have an explicit, independent audited record',()=>{
+ assert.equal(Object.keys(P.definitions).length,249);const counts={};
  for(const row of catalog){const p=P.definitions[row.id];assert.ok(p,row.id);assert.equal(p.name,row.n);counts[p.status]=(counts[p.status]||0)+1;
   if(p.response){assert.ok(P.validate(p),row.id);const a=P.resolve(row,row),b=P.resolve(row,row);a.response.H1=99;assert.notEqual(b.response.H1,99,row.id);}}
- assert.deepEqual(counts,{nonweighted:31,needs_equipment:190,special_handler:16,review_metadata:11});
+ assert.deepEqual(counts,{nonweighted:31,needs_equipment:191,special_handler:16,review_metadata:11});
 });
 test('every weight-bearing canonical ID uses its own valid policy on actual equipment',()=>{
  for(const row of catalog.filter(r=>P.definitions[r.id].response)){
@@ -149,4 +149,14 @@ test('squat weekly baseline respects the effort corridor instead of exceeding it
  const old={id:'old',started:Date.UTC(2026,9,1),ended:1,ex:[{...f.e,set:[{...target,w:154.5,r:6,rpe:8,ok:true}]}]};
  const r=A.recommend(f.e,f.pending,f.session,[old],reg);
  assert.equal(r.strength.estimate,195.7);assert.equal(r.calculatedWeight,147.5);assert.ok(r.reasonCodes.includes('WEEKLY_EFFORT_CLAMP'));assert.deepEqual(r.targetEffort,{lo:7,hi:8});assert.equal(f.pending.w,160);
+});
+
+test('Pendulum squat uses total plates and keeps history separate from hack squat',()=>{
+ const row=reg.resolve('Маятниковый присед');
+ assert.equal(row.id,'canon:pendulum_squat');
+ for(const name of ['Pendulum Squat','Пендулум скват','Panatta','Foreman']) assert.equal(reg.resolve(name),row);
+ assert.equal(A.profile(row,reg).loadType,'external_total');
+ const sessions=[{id:'demo',ended:true,date:'2026-12-12',ex:[{exerciseId:row.id,n:row.n,set:[{w:20,r:10,actualReps:10,ok:true}]}]}];
+ assert.equal(A.history(row,sessions,reg)[0].set.w,20);
+ assert.equal(A.history('Гакк-присед',sessions,reg).length,0);
 });
