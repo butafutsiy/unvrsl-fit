@@ -104,7 +104,7 @@
     const restore=base&&entry?`<button class="btn full" style="margin-top:9px" onclick="calendarPlannerRestoreV234('${encodeURIComponent(key)}')">Вернуть по тренировочному циклу</button>`:'';
     W.modal?.(`<div class="sheet-grabber"></div><div class="cp234-head"><div><h2>${escx(dateTitle(key))}</h2><div class="muted">Планирование тренировки</div></div><button class="btn cp234-close" onclick="closeModal()">×</button></div>${results}${planHtml}<button class="btn primary full" style="margin-top:12px" onclick="calendarPlannerAddV234('${encodeURIComponent(key)}')">${plan?'Изменить тренировку':'＋ Добавить тренировку'}</button>${restore}`)
   };
-  document.addEventListener('click',e=>{const b=e.target.closest?.('[data-cp777-session]');if(!b)return;W.openSession?.(b.dataset.cp777Session)});
+  document.addEventListener?.('click',e=>{const b=e.target.closest?.('[data-cp777-session]');if(!b)return;W.openSession?.(b.dataset.cp777Session)});
   W.calendarPlannerDeleteV234=token=>{
     const key=decodeURIComponent(String(token||''));
     if(!planForDate(key))return;

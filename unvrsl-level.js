@@ -321,7 +321,13 @@
   #home .ul777-level-open{border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;min-height:44px;display:inline-flex;align-items:center;gap:4px;flex-shrink:0;padding:0 2px;cursor:pointer}
   #home .ul777-hud>.ul720-details{display:none}
   #home .ul777-xp{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;margin:0 0 2px}
-  #home .ul777-hud>.uwr-home-button{min-height:44px;margin:0 0 3px;border-radius:12px}
+  /* v778: recap belongs to the same neutral card family as the three RPG tiles. */
+  html:root body #home .ul777-hud>.uwr-home-button{box-sizing:border-box;grid-column:1/-1;width:100%;min-height:46px;margin:0 0 3px;padding:10px 12px;border:1px solid transparent;border-radius:12px;background:var(--panel2)!important;color:var(--text)!important;box-shadow:none!important;font-size:13px;font-weight:650;gap:8px;display:flex;align-items:center;justify-content:center;transition:opacity .15s ease,transform .15s ease}
+  html:root body #home .ul777-hud>.uwr-home-button>svg{width:18px;height:18px;stroke-width:1.6;color:var(--muted);flex:none}
+  html:root body #home .ul777-hud>.uwr-home-button>span{color:inherit;text-align:center}
+  html:root body #home .ul777-hud>.uwr-home-button:active{opacity:.78;transform:scale(.99);box-shadow:none!important}
+  html:root body #home .ul777-hud>.uwr-home-button:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+  @media(prefers-reduced-motion:reduce){html:root body #home .ul777-hud>.uwr-home-button{transition:none}html:root body #home .ul777-hud>.uwr-home-button:active{transform:none}}
   #home .ul777-hud>.ul767-tile{background:var(--panel2);border-color:transparent;border-radius:12px}
   #home .ul777-hud>.ul767-tile>summary{min-height:74px;padding:8px 3px;grid-template-columns:1fr;grid-template-rows:19px 17px 15px;justify-items:center;gap:3px}
   #home .ul777-hud>.ul767-tile>summary:after{display:none}
