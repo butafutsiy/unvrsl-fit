@@ -370,16 +370,16 @@
     const techSection=(title,body,open=false)=>'<details class="ex763-tech"'+(open?' open':'')+'><summary>'+esc(title)+'</summary><div>'+body+'</div></details>';
     const mediaBlock=e.mediaUnavailable&&!gif?"":'<div class="exercise-media catalog392-media">'+(gif?'<img data-exercise-media data-animated="'+(/\.gif(?:\?|$)/i.test(gif)?1:0)+'" data-still="'+esc(still)+'" data-src="'+esc(gif)+'" alt="'+esc(e.n)+'" width="400" height="400" decoding="async">':'<span>Для этого упражнения ещё нет проверенного изображения</span>')+'</div>';
     const mediaCredit=e.mediaUnavailable||e.mediaProvenance?.kind?.startsWith('generated')?'':e.id==='canon:machine_shoulder_press'?'<p class="muted small">Анимация © FitnessProgramer. Использование требует разрешения правообладателя.</p>':'<p class="muted small">© Gym visual &mdash; https://gymvisual.com/</p>';
-    const tabs=[["stats","Показатели"],["tech","Техника"],["history","История"]];
+    const tabs=[["stats","Расчёт"],["tech","Техника"],["history","История"]];
     modal(
       '<div class="row between"><h2>'+esc(e.n)+'</h2><button class="btn" onclick="closeModal()" aria-label="Закрыть">✕</button></div>'+
       '<div class="ex763-root"><div class="ex763-tags">'+[target,eq,kind].filter(Boolean).map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>'+
+      (mediaBlock?'<div class="ex764-media">'+mediaBlock+(canToggle?'<button id="motion745" type="button" class="btn full">'+(paused?"Показать движение":"Показать стоп-кадр")+'</button>':'')+'</div>':'')+
       '<div class="ex763-tabs" role="tablist" aria-label="Карточка упражнения">'+tabs.map(([id,label],i)=>'<button type="button" id="ex763-tab-'+id+'" role="tab" data-detail-tab="'+id+'" aria-controls="ex763-panel-'+id+'" aria-selected="'+(i===0)+'" tabindex="'+(i===0?0:-1)+'">'+label+'</button>').join('')+'</div>'+
       '<section class="ex763-pane" role="tabpanel" id="ex763-panel-stats" aria-labelledby="ex763-tab-stats">'+maxCard+
       '<div class="ex763-heading"><h3>Последняя тренировка</h3>'+(groups.length?'<button type="button" data-detail-history>Вся история ›</button>':'')+'</div>'+
       (groups.length?detailHistoryCard763(groups[0]):'<p class="muted small">Завершённых подходов пока нет.</p>')+'</section>'+
       '<section class="ex763-pane" role="tabpanel" id="ex763-panel-tech" aria-labelledby="ex763-tab-tech" hidden>'+
-      mediaBlock+(canToggle?'<button id="motion745" type="button" class="btn full">'+(paused?"Показать движение":"Показать стоп-кадр")+'</button>':'')+
       '<div class="ex763-muscles"><div><small>Основные мышцы</small><b>'+esc(target)+'</b></div><div><small>Дополнительные мышцы</small><span>'+esc((e.secondary||[]).map(ruTarget).join(", ")||"Не указаны")+'</span></div><div><small>Тип нагрузки</small><span>'+esc(typeLabel)+'</span></div></div>'+
       (e.effortGuide?'<p class="muted small">'+esc(e.effortGuide)+'</p>':'')+
       '<h3>Техника выполнения</h3>'+techSection("Исходное положение",'<p>'+esc(c.start||"Не заполнено")+'</p>',true)+techSection("Движение",list(c.sequence),true)+techSection("Дыхание",'<p>'+esc(c.breathing||"Не заполнено")+'</p>')+techSection("Технические акценты",list(c.cues))+techSection("Частые ошибки",list(c.mistakes))+techSection("Безопасность",list(c.safety))+mediaCredit+'</section>'+
@@ -397,7 +397,6 @@
         if(panel)panel.hidden=!selected;
         if(selected&&focus)button.focus();
       }
-      if(id==="tech")observe(root);
     };
     tabButtons.forEach((button,i)=>{
       button.onclick=()=>selectTab(button.dataset.detailTab);
@@ -421,6 +420,7 @@
       toggle.textContent=play?"Показать стоп-кадр":"Показать движение";
       observer.observe(img);
     };
+    observe(root);
   };
   W.historySetsFor = historySetsFor = (n, sourceId) =>
     A.history({ n, sourceId }, st.sessions, workoutRegistry).map((x) => ({
@@ -554,7 +554,10 @@
     #modal .ex763-session th:last-child,#modal .ex763-session td:last-child{text-align:right}
     #modal .ex763-session tbody tr:last-child td{border-bottom:0}
     #modal #ex763-history-list{display:grid;gap:8px}
-    #modal .ex763-pane .catalog392-media{width:min(100%,26vh,250px)!important;margin:0 auto}
+    #modal .ex764-media{display:grid;gap:8px;min-width:0}
+    #modal .ex764-media .catalog392-media{width:100%!important;height:clamp(150px,25vh,220px)!important;aspect-ratio:auto;margin:0!important;border:1px solid var(--border);border-radius:14px;box-sizing:border-box}
+    #modal .ex764-media .catalog392-media img{width:100%;height:100%;min-height:0;max-height:100%;object-fit:contain!important}
+    #modal .ex764-media #motion745{margin:0;min-height:42px;padding:8px 12px;font-size:14px}
     #modal .ex763-muscles{border:1px solid var(--border);border-radius:14px;padding:0 12px}
     #modal .ex763-muscles>div{display:grid;gap:4px;padding:9px 0;border-bottom:1px solid var(--border);font-size:14px}
     #modal .ex763-muscles>div:last-child{border-bottom:0}
