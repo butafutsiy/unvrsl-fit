@@ -29,7 +29,7 @@
     // display the same RPE-aware estimate as the strength model, even for
     // deloads; without effort keep legacy Epley chart behaviour.
     const e=Number(effort);
-    const value=w*(Number.isFinite(e)&&e>=4&&e<=10?1+(r+10-e)/30:r===1?1:1+r/30);
+    const value=w*(r===1&&e===10?1:Number.isFinite(e)&&e>=4&&e<=10?1+(r+10-e)/30:r===1?1:1+r/30);
     return Number.isFinite(value)?Math.round(value*10)/10:null;
   }
   const average=values=>values.length?values.reduce((sum,v)=>sum+v,0)/values.length:null;
@@ -63,6 +63,9 @@
           const unsafe=!!(s.techniqueFailed||s.techniqueDangerous||s.pain||s.painReported||s.incomplete||s.partial||s.failedAttempt);
           const eligible=!invalid&&!unsafe&&!p.deload&&!D.warmup(s)&&!['bodyweight_only','bodyweight_assisted'].includes(type)&&w>0&&
             typeof D.strengthEvidence==='function'?D.strengthEvidence(w,reps,effort,rir):null;
+          if(eligible?.confidenceWeight>0&&D.isLightEvidence?.(session,e,s)){
+            eligible.tier='auxiliary';eligible.confidenceWeight=Math.min(.2,eligible.confidenceWeight);
+          }
           const entry={w,r,method,role,rpe:effort,rir,e1,
             strengthEvidence:eligible?.confidenceWeight>0?eligible:null};p.entries.push(entry);p.sets++;row.sets++;
           if(w>p.maxWeight||(w===p.maxWeight&&r>p.maxReps)){p.maxWeight=w;p.maxReps=r}
