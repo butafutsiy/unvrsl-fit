@@ -1,6 +1,6 @@
 'use strict';
 (()=>{
-  const W=window,D=document,root=D.getElementById('progressRoot'),PUBLIC_RELEASE='v776';
+  const W=window,D=document,root=D.getElementById('progressRoot'),PUBLIC_RELEASE='v777';
   W.__unvrslPublicRelease=PUBLIC_RELEASE;
   const MEASURES=[['chest','Грудь'],['waist','Талия'],['abdomen','Живот'],['hips','Ягодицы'],['thigh','Бедро'],['arm','Рука'],['calf','Икра']];
   const telegramView=new URLSearchParams(W.location.search).get('view')==='telegram',websiteView=new URLSearchParams(W.location.search).get('view')==='website',previewView=new URLSearchParams(W.location.search).get('view')==='preview',readOnly=telegramView||websiteView||previewView;

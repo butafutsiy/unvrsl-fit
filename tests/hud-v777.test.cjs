@@ -1,0 +1,5 @@
+'use strict';
+const {test}=require('node:test'),a=require('node:assert/strict'),L=require('../unvrsl-level.js');
+test('HUD has one calendar, compact labels, rank and unchanged XP',()=>{const m=L.derive({today:'2026-12-12',completed:['2026-12-12']}),h=L.html(m,true);a.match(h,/ul777-hud/);a.match(h,/ul777-emblem/);a.match(h,/data-ul777-open="levels"/);a.equal((h.match(/class="ul777-icon"/g)||[]).length,3);a.doesNotMatch(h,/Миссии недели|class="ul718-week"/);a.equal(m.xp,100);a.ok(h.indexOf('Итоги недели')<h.indexOf('Достижения'))});
+test('date range handles month and year boundaries',()=>{const d=(a,b)=>[{date:a},{date:b}];a.equal(L.weekRange(d('2026-12-07','2026-12-13')),'7–13 декабря');a.equal(L.weekRange(d('2026-11-30','2026-12-06')),'30 ноября – 6 декабря');a.match(L.weekRange(d('2026-12-28','2027-01-03')),/2026.*2027/)});
+test('sheet contains actual panel content not the summary tile',()=>{const h=L.sheetContent({children:[{tagName:'SUMMARY',outerHTML:'<summary>Tile</summary>'},{tagName:'DIV',outerHTML:'<div>Real content</div>'}]},'missions');a.match(h,/Real content/);a.doesNotMatch(h,/Tile/);a.match(h,/closeModal/)});

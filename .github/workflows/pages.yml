@@ -69,7 +69,8 @@ jobs:
             tests/metabolic-layout-v772.test.cjs \
             tests/home-order-v773.test.cjs \
             tests/mission-copy-v775.test.cjs \
-            tests/unified-calendar-v776.test.cjs
+            tests/unified-calendar-v776.test.cjs \
+            tests/hud-v777.test.cjs
       - name: Require complete canonical catalog
         run: |
           node scripts/audit-exercises.cjs --strict
