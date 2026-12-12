@@ -1604,6 +1604,58 @@
     if(!result.applied)result.factor=1;
     return result;
   }
+  // Fit a rep/load slope only from comparable paired early working sets.
+  // Validate on later independent days before allowing a bounded correction.
+  // This predicts working load; the official e1RM and graph are unchanged.
+  function personalRepCurve(e,s,current,rows,reg,reference) {
+    const out={factor:1,k:30,days:0,validationDays:0,applied:false,standardError:null,personalError:null};
+    if(method(e,s)!=='STANDARD'||setRole(e,s)!=='standard'||e.superGroup||
+      intensityBand(current,e,s)||!['external_total','per_dumbbell','machine_stack'].includes(loadType(e,reg)))return out;
+    const target=repRange(e,s),effort=effortTarget(e,s,current);
+    const targetN=(target.lo+target.hi)/2+10-(effort.lo+effort.hi)/2;
+    const refN=reference?performedReps(reference.exercise,reference.set)+10-effortRpe(reference.set):null;
+    if(!(targetN>=3&&targetN<=12&&refN>=3&&refN<=12)||Math.abs(targetN-refN)<2)return out;
+    const dates=new Map();
+    const currentTime=sessionTime(current);
+    for(const x of rows){
+      if(x.exercise.superGroup||x.session.isLoadCalibration||isLightEvidence(x.session,x.exercise,x.set)||
+        !loadComparable(e,x.exercise,reg,s,x.set)||method(x.exercise,x.set)!=='STANDARD'||setRole(x.exercise,x.set)!=='standard'||
+        (e.tempo||'')!==(x.exercise.tempo||'')||(e.rest||'')!==(x.exercise.rest||''))continue;
+      const age=currentTime-sessionTime(x.session);
+      if(currentTime>1e11&&(age<0||age>90*86400000))continue;
+      const pos=(x.exercise.set||[]).filter(y=>!warmup(y)).indexOf(x.set);
+      if(pos<0||pos>1||!e1rm(x.exercise,x.set,x.session,reg))continue;
+      const felt=effortRpe(x.set),n=performedReps(x.exercise,x.set)+10-felt,w=loadForEstimate(x.exercise,x.set,x.session,reg);
+      if(!(felt>=7.5&&felt<=10&&n>=3&&n<=10&&w>0))continue;
+      const date=sessionDate(x.session);
+      if(!date)continue;
+      const a=dates.get(date)||[];
+      a.push({w,n,pos,sessionId:x.session.id,exercise:x.exercise});dates.set(date,a);
+    }
+    const pairs=[...dates.entries()].sort((a,b)=>a[0].localeCompare(b[0])).flatMap(([date,points])=>{
+      const a=points.find(p=>p.pos===0),b=points.find(p=>p.pos===1&&p.exercise===a?.exercise);
+      if(!a||!b||Math.abs(a.n-b.n)<3)return [];
+      const [low,high]=a.n<b.n?[a,b]:[b,a];
+      if(!(low.w>high.w*1.05))return [];
+      const k=(high.w*high.n-low.w*low.n)/(low.w-high.w);
+      if(!(k>=18&&k<=48))return [];
+      return [{date,low,high,k}];
+    }).slice(-12);
+    out.days=pairs.length;
+    if(pairs.length<6)return out;
+    const train=pairs.slice(0,-3),validation=pairs.slice(-3),k=median(train.map(p=>p.k));
+    if(k<20||k>45||median(train.map(p=>Math.abs(p.k-k)))>4)return out;
+    const error=(p,slope)=>Math.abs(p.low.w*(slope+p.low.n)/(slope+p.high.n)/p.high.w-1);
+    const standard=median(validation.map(p=>error(p,30))),personal=median(validation.map(p=>error(p,k)));
+    out.k=Number(k.toFixed(2));out.validationDays=validation.length;
+    out.standardError=Number(standard.toFixed(4));out.personalError=Number(personal.toFixed(4));
+    if(!(personal<=.03&&personal<=standard*.8&&standard-personal>=.003))return out;
+    const relative=(k+refN)/(k+targetN)/((30+refN)/(30+targetN));
+    out.factor=Math.max(.975,Math.min(1.025,relative));
+    out.applied=Math.abs(out.factor-1)>=.005;
+    if(!out.applied)out.factor=1;
+    return out;
+  }
   function boundedProgression(weight,previous,p,rebase=false) {
     if(previous==null||weight==null)return {weight,limited:false};
     const inverse=p.loadType==='bodyweight_assisted',harder=inverse?weight<previous:weight>previous;
@@ -1695,7 +1747,9 @@
     }):null;
     const analogousMax=analogous?median(analogous.map(x=>e1rm(x.exercise,x.set,x.session,reg)).filter(x=>x>0)):null;
     const prescriptionMax=estimatedOneRepMax==null?null:analogousMax>0?analogousMax*.7+estimatedOneRepMax*.3:estimatedOneRepMax;
-    const projectedEffective=prescriptionMax==null?null:prescriptionMax*calibration.factor/(1+(targetReps+10-(targetMin+target)/2)/30);
+    const curve=eligible?personalRepCurve(e,set,session,workingHistory,reg,top):{factor:1,k:30,days:0,applied:false};
+    const forecastFactor=calibration.applied?calibration.factor:curve.factor;
+    const projectedEffective=prescriptionMax==null?null:prescriptionMax*forecastFactor/(1+(targetReps+10-(targetMin+target)/2)/30);
     const effectivePrior=top?loadForEstimate(top.exercise,top.set,top.session,reg):prior;
     const projectedRaw=projectedEffective==null?null:fromEstimateLoad(projectedEffective,e,session,reg);
     let projected=projectedEffective!=null&&projectedEffective>=effectivePrior*.72&&projectedEffective<=effectivePrior*1.32?projectedRaw:null;
@@ -1754,7 +1808,7 @@
       stableOneRepMax>0&&!!corridor&&corridor.every(x=>x!=null);
     if(eligible&&corridor&&corridor.every(x=>x!=null)){
       const role=session.dayRole||session.role||'Middle',position=role==='Heavy'?.85:role==='Light'?.15:.5;
-      projected=Math.max(corridor[0],Math.min(corridor[1],(corridor[0]+(corridor[1]-corridor[0])*position)*calibration.factor));
+      projected=Math.max(corridor[0],Math.min(corridor[1],(corridor[0]+(corridor[1]-corridor[0])*position)*forecastFactor));
       weeklyApplied=!!band&&prescription.valid;
     }
     // A low-intensity set cannot redefine the programme 1RM. When the
@@ -2031,6 +2085,7 @@
       if(trend==='plateau')reason+='; три сопоставимые тренировки без прироста';
       if(changedRepBand)reasonCodes.push('TARGET_REBASE');
       if(calibration.applied)reason+=`; поправка по прошлым прогнозам ${Math.round((calibration.factor-1)*1000)/10}%`;
+      else if(curve.applied)reason+=`; персональная кривая нагрузки, проверена на ${curve.validationDays} последующих тренировках`;
     }
     if(ordinary&&p.correctionPolicy&&!p.correctionPolicy.blocked&&policyContext(e,set,session)&&prior!=null&&!anomalous&&!changedRepBand&&series?.sameTarget){
       if(series.full&&series.uniform&&series.effortKnown&&series.completed>=2&&series.mastered){
@@ -2190,7 +2245,7 @@
       strengthMaxChangePct:strength.maxChangePct??null,
       strengthSourceSessions:strength.currentSourceSessions??[],
       percentageBasis,
-      series,calibration,reasonCodes,repetitionGoal,
+      series,calibration,personalCurve:curve,reasonCodes,repetitionGoal,
       recoveryEvidenceExcluded:skippedRecovery.length,
       recoveryEvidenceLastDate:allHistory.find(x=>isRecoveryForAutoweight(x.session))?.session?sessionDate(allHistory.find(x=>isRecoveryForAutoweight(x.session)).session):null,
       analogousSessionId:analogous?.[0]?.session.id??null,
@@ -2204,7 +2259,7 @@
       peakRebase:!!peakRebase,
       profileWarnings:prescription.warnings,
       scope:nextSetSuggestion?'next_set':'next_session',
-      proposalKey:proposalFingerprint([p.correctionPolicy?541:469,session.id,setRole(e,set),range,effortBand,band,set.programW,p,session.readiness,session.readinessAdjusted,returnPlan,series,calibration,currentRows.map(x=>[x.set.w,x.set.actualReps??x.set.r,effortRpe(x.set)]),strength.points.map(x=>[x.session.id,x.value]),set.attemptNumber]),
+      proposalKey:proposalFingerprint([p.correctionPolicy?541:469,session.id,setRole(e,set),range,effortBand,band,set.programW,p,session.readiness,session.readinessAdjusted,returnPlan,series,calibration,curve,currentRows.map(x=>[x.set.w,x.set.actualReps??x.set.r,effortRpe(x.set)]),strength.points.map(x=>[x.session.id,x.value]),set.attemptNumber]),
       raw,
       previous: prior,
       basis:ids.length?{date:sessionDate(latest[0]?.session??strength.source?.session),weight:prior??number(strength.source?.set.w),planned:seed||null,estimatedOneRepMax:baselineFromStandard?Number(strength.estimate.toFixed(1)):latestOneRepMax!=null?Number(latestOneRepMax.toFixed(1)):safeTaskRebase?Number(taskOnlyMax.toFixed(1)):null,descriptiveOnly:safeTaskRebase,sets:latest.map(x=>({weight:number(x.set.w),reps:performedReps(x.exercise,x.set),rpe:effort(x)}))}:null,
@@ -2712,7 +2767,7 @@
     loadComparable,equipmentIdentity,recordedEquipment,
     weekProfiles,
     upgradePercentageWeeks,upgradeSessionVolume,allocateWeek,bandPrescription,cycleProfiles,dayRoles,validatePrescription,exerciseKind,applyWeekProfile,generateCycle,fatigueSignals,isRecoveryForAutoweight,isLightEvidence,boundedProgression,
-    strengthEstimate,currentStrengthEstimate,returnToTraining,
+    strengthEstimate,currentStrengthEstimate,returnToTraining,personalRepCurve,
     setDecision,
     effortTarget,
     recommend,
