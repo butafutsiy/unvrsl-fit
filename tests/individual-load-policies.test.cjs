@@ -14,7 +14,7 @@ test('all 250 real IDs have an explicit, independent audited record',()=>{
  assert.equal(Object.keys(P.definitions).length,250);const counts={};
  for(const row of catalog){const p=P.definitions[row.id];assert.ok(p,row.id);assert.equal(p.name,row.n);counts[p.status]=(counts[p.status]||0)+1;
   if(p.response){assert.ok(P.validate(p),row.id);const a=P.resolve(row,row),b=P.resolve(row,row);a.response.H1=99;assert.notEqual(b.response.H1,99,row.id);}}
- assert.deepEqual(counts,{nonweighted:31,needs_equipment:192,special_handler:16,review_metadata:11});
+ assert.deepEqual(counts,{nonweighted:32,needs_equipment:192,special_handler:16,review_metadata:10});
 });
 test('every weight-bearing canonical ID uses its own valid policy on actual equipment',()=>{
  for(const row of catalog.filter(r=>P.definitions[r.id].response)){
@@ -66,7 +66,7 @@ test('changed future rep task is not mistaken for a failed comparable set',()=>{
 test('danger and metadata conflicts block application without touching facts',()=>{
  const f=fixture('canon:high_bar_squat');f.done.pain=true;const before=JSON.stringify(f.session),r=f.rec();
  assert.equal(r.canApply,false);assert.equal(A.applyAuto(f.pending,r),false);assert.equal(JSON.stringify(f.session),before);
- for(const id of ['og:0009','og:0011','og:0795']){
+ for(const id of ['og:0009','og:0011']){
   const x=fixture(id);assert.equal(x.rec().canApply,false,id);assert.equal(x.rec().correctionPolicy.status,'review_metadata');
  }
 });
@@ -169,4 +169,14 @@ test('Seated horizontal leg press keeps stack loads separate from incline and un
  const sessions=[{id:'demo',ended:true,date:'2026-12-12',ex:[{exerciseId:row.id,n:row.n,set:[{w:160,r:10,actualReps:10,ok:true}]}]}];
  assert.equal(A.history(row,sessions,reg)[0].set.w,160);
  for(const other of ['canon:leg_press','og:2611','og:0740']) assert.equal(A.history(reg.resolve(other),sessions,reg).length,0);
+});
+test('standing curl keeps its old lookup and never proposes external load',()=>{
+ const row=reg.resolve('Сгибание одной ноги стоя в тренажёре');
+ assert.equal(row.id,'og:0795');
+ assert.equal(row.loadType,'bodyweight_only');
+ assert.equal(row.resultRule.e1rm,false);
+ assert.doesNotMatch(JSON.stringify(row.coaching),/валик|тренажёр/);
+ const rec=fixture(row.id).rec();
+ assert.equal(rec.canApply,false);
+ assert.equal(rec.correctionPolicy.status,'nonweighted');
 });
