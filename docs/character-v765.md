@@ -1,0 +1,3 @@
+# v765 — CHARACTER / ACHIEVEMENTS / QUEST
+
+Read-only extension of the existing personal home level card. Uses the same deduplicated completed-workout source and actual recorded working sets, capped repetitions, conditioning blocks and optional readiness check-ins. Profile shows last 28 days, historical achievement milestones and current planned-day completion. No changes to XP, rank decay, prescription, workouts, nutrition, database or offline-client public view. Achievements recompute when underlying history is corrected. No plan means no prescribed mission. Uses shared CSS theme variables; collapsed panels preserve open state on redraw.
