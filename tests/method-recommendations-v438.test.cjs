@@ -62,9 +62,9 @@ test('test back-off cannot be replaced by the normal next-set suggestion',()=>{
   const s=now([bench([work(150,1,9)],{n:'Жим лёжа — тест 1–3ПМ'}),bench([waiting(0,5)],{n:'Жим лёжа — back-off 70%'})],{w:8,c:'B'});
   const r=rec(s,1);assert.equal(r.weight,105);assert.equal(r.nextSetSuggestion,null);
 });
-test('estimated single follows the requested formula; confirmed single is stored separately',()=>{
-  const e=bench([work(150,1,10)]);assert.equal(A.e1rm(e,e.set[0],now([e]),reg),155);
-  assert.ok(Math.abs(A.estimateMaxFromSet(e.set[0])-155)<1e-9);
+test('maximal single equals actual weight; no artificial 1RM increase',()=>{
+  const e=bench([work(150,1,10)]);assert.equal(A.e1rm(e,e.set[0],now([e]),reg),150);
+  assert.ok(Math.abs(A.estimateMaxFromSet(e.set[0])-150)<1e-9);
 });
 test('wrong equipment and a future session never inflate the recommendation',()=>{
   const other=past('other','2026-09-26',[bench([work(200,3,8)],{equipmentProfileId:'other'})]);

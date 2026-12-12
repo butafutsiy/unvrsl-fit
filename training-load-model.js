@@ -120,9 +120,11 @@
           if(!fatigueCache.has(fatigueKey)){
             const observations=eligibleHistory.flatMap(old=>{
               const match=(old.ex||[]).find(x=>(x.set||[]).some(s=>A.loadComparable(ex,x,workoutRegistry,set,s)&&A.method(ex,set)===A.method(x,s)));if(!match)return [];
-              const done=(match.set||[]).filter(x=>A.loadComparable(ex,match,workoutRegistry,set,x)&&A.complete(A.recordedEquipment(match,x),x,workoutRegistry)),target=A.effortTarget(match,done[0]||{},old),range=A.repRange(match,done[0]||{});
+              const done=(match.set||[]).filter(x=>!A.isLightEvidence(old,match,x)&&!A.warmup(x)&&A.loadComparable(ex,match,workoutRegistry,set,x)&&A.complete(A.recordedEquipment(match,x),x,workoutRegistry));
+              if(!done.length)return [];
+              const target=A.effortTarget(match,done[0],old),range=A.repRange(match,done[0]||{});
               const estimate=A.strengthEstimate(ex,A.history(ex,[old],workoutRegistry),workoutRegistry,[],set).estimate;
-              return [{e1rm:estimate,actualRpe:done.length?Math.max(...done.map(x=>A.effortRpe(x)||0)):null,targetRpe:target.hi,actualReps:done.length?Math.min(...done.map(x=>A.number(x.actualReps??x.r)||0)):null,minReps:range.lo,techniqueFailed:(match.set||[]).some(x=>x.techniqueFailed),skippedSets:(match.set||[]).filter(x=>x.skipped).length,wellbeing:old.wellbeing?.status||old.wellbeing,fatigueHigh:old.wellbeing?.fatigueHigh===true}];
+              return [{e1rm:estimate,actualRpe:done.some(x=>A.effortRpe(x)!=null)?Math.max(...done.map(x=>A.effortRpe(x)||0)):null,targetRpe:target.hi,actualReps:Math.min(...done.map(x=>A.performedReps(match,x))),minReps:range.lo,techniqueFailed:(match.set||[]).some(x=>x.techniqueFailed),skippedSets:(match.set||[]).filter(x=>x.skipped).length,wellbeing:old.wellbeing?.status||old.wellbeing,fatigueHigh:old.wellbeing?.fatigueHigh===true}];
             });
             observations.forEach((x,i)=>{x.previousE1rm=observations[i-1]?.e1rm;});
             fatigueCache.set(fatigueKey,A.fatigueSignals(observations));
@@ -150,17 +152,28 @@
           const liveBackoffUpdate=A.setRole(ex,set)==='backoff'&&set.weightSource==='auto'&&
             !rec.backoffPending&&rec.canApply!==false&&
             rec.proposalKey!==set.backoffAutoKey&&!set.ok&&!set.skipped&&!set.manualOverride;
+          // Live adjustment only for the immediate next ordinary working set.
+          // Later rows keep the initial plan until their own turn arrives.
+          const immediateNext=(ex.set||[]).find(s=>!s.ok&&!s.skipped&&!A.warmup(s))===set;
+          const useLive=immediateNext&&A.method(ex,set)==='STANDARD'&&A.setRole(ex,set)==='standard'&&
+            !rec.peakRebase&&!!rec.nextSetSuggestion&&rec.canApply!==false;
+          const liveAutoUpdate=useLive&&set.weightSource==='auto'&&set.liveAutoKey!==rec.proposalKey;
+          const beforeWork=A.method(ex,set)==='STANDARD'&&A.setRole(ex,set)==='standard'&&!rec.peakRebase&&!rec.nextSetSuggestion&&
+            !(cur.ex||[]).some(e=>(e.set||[]).some(s=>s.ok&&!s.skipped&&!A.warmup(s)&&A.loadComparable(ex,e,workoutRegistry,set,s)));
+          const rebaseBeforeStart=beforeWork&&set.weightSource==='auto'&&set.initialAutoKey!==rec.proposalKey;
           if ((set.weightMode==='auto'||(!set.weightMode&&ex.programWeightMode === "adaptive")) &&
               suggested > 0 && (rec.sessionIds.length > 0 || rec.nextSetSuggestion || rec.strength?.estimate > 0) &&
               set.recommendationDecision?.status !== 'applied' &&
               !set.dismissedRecommendation && !rec.planPreserved &&
-              (!set.autoInitialApplied||livePeakUpgrade||liveBackoffUpdate||recoveryUpgrade||rollingUpgrade)) {
+              (!set.autoInitialApplied||livePeakUpgrade||liveBackoffUpdate||recoveryUpgrade||rollingUpgrade||liveAutoUpdate||rebaseBeforeStart)) {
             const before = set.w;
             const initialBase=rec.nextSetSuggestion?(ex.set||[]).filter(s=>s.ok&&!s.warmup).at(-1)?.w:null;
-            const initialRec=rec.nextSetSuggestion&&rec.nextSetSuggestion.policyVersion!==541&&A.setRole(ex,set)!=='backoff'?{...rec,weeklyCalculated:false,nextSetSuggestion:null,weight:initialBase}:rec;
+            const initialRec=useLive?{...rec,weeklyCalculated:false,peakRebase:false}:rec.nextSetSuggestion&&rec.nextSetSuggestion.policyVersion!==541&&A.setRole(ex,set)!=='backoff'?{...rec,weeklyCalculated:false,nextSetSuggestion:null,weight:initialBase}:rec;
             if ((!rec.nextSetSuggestion||A.number(initialBase)>0)&&A.applyAuto(set, initialRec)) {
               set.plannedW = set.w;
               set.selectedW=set.w;set.autoInitialWeight=set.w;set.autoInitialApplied=true;
+              if(useLive)set.liveAutoKey=rec.proposalKey;
+              if(beforeWork)set.initialAutoKey=rec.proposalKey;
               if(rec.peakRebase)set.peakAutoRevision=575;
               if(rec.currentOneRepMax>0)set.rollingAutoRevision=584;
               if(rec.recoveryEvidenceExcluded>0)set.recoveryAutoRevision=577;
@@ -261,11 +274,18 @@
     const factor = cur?.trainingReadinessDone && cur?.readinessAdjusted
       ? (A.number(cur?.readiness?.factor) || 1)
       : 1;
-    return A.roundWeight(
-      (A.number(v) || 0) * Math.min(1, Math.max(.85, factor)),
-      A.profile(ex, workoutRegistry, st.exerciseWeightProfiles || {}),
-      factor < 1 ? "down" : undefined,
-    );
+    const p=A.profile(ex,workoutRegistry,st.exerciseWeightProfiles||{});
+    const original=A.number(v)||0,coefficient=Math.min(1, Math.max(.9, factor));
+    if(coefficient===1)return A.roundWeight(original,p);
+    if(p.loadType==='bodyweight_assisted'){
+      const bw=A.number(cur?.bodyWeight);
+      return bw>0?A.roundWeight(Math.max(0,bw-(bw-original)*coefficient),p,'up'):original;
+    }
+    if(p.loadType==='per_side'){
+      const sides=A.number(ex.loadedSides??ex.equipmentProfile?.loadedSides),base=A.number(ex.implementWeight??ex.equipmentProfile?.implementWeight);
+      if(sides>0&&base!=null)return A.roundWeight(Math.max(0,((original*sides+base)*coefficient-base)/sides),p,'down');
+    }
+    return A.roundWeight(original*coefficient,p,'down');
   };
   const api = { run, schedule, syncWeights, whenIdle:()=>pendingCalculation||Promise.resolve(false), readinessWeight, history: recommendationHistory, version: 603 };
   W.trainingLoadModel292 = api;

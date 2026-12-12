@@ -22,7 +22,7 @@ test('eight-week phases use one percentage table and no ordinary isolation durin
 test('formula and external pull-up load exclude body mass',()=>{
  const e=ex('pull');assert.equal(A.e1rm(e,work(20,6,8),{bodyWeight:100},reg),25.3);
  assert.equal(A.e1rm(e,work(20,6,8),{},reg),25.3);
- assert.ok(Math.abs(A.estimateMaxFromSet(work(150,1,10))-155)<1e-9);
+ assert.ok(Math.abs(A.estimateMaxFromSet(work(150,1,10))-150)<1e-9);
  assert.equal(A.e1rm(e,work(0,6,8),{bodyWeight:100},reg),null);
 });
 test('different IDs, technique, equipment, method and partial sets cannot contaminate strength',()=>{

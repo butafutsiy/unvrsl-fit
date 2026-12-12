@@ -48,7 +48,17 @@ jobs:
             tests/program-day-effort-v545.test.cjs \
             tests/program-save.test.cjs \
             tests/program-flow-v386.test.cjs \
-            tests/program-parameter-overrides-v381.test.cjs
+            tests/program-parameter-overrides-v381.test.cjs \
+            tests/adaptive-engine-v2-beta.test.cjs \
+            tests/adaptive-load-series.test.cjs \
+            tests/automatic-pending-load.test.cjs \
+            tests/weekly-calculated-weight.test.cjs \
+            tests/strength-guard-v591.test.cjs \
+            tests/individual-load-policies.test.cjs \
+            tests/method-recommendations-v438.test.cjs \
+            tests/canonical-periodization.test.cjs \
+            tests/strength-analytics.test.cjs \
+            tests/equipment-theme-share-v405.test.cjs
       - name: Require complete canonical catalog
         run: |
           node scripts/audit-exercises.cjs --strict

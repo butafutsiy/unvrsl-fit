@@ -144,9 +144,9 @@ test('an explicit legacy set goal is not reinterpreted through an inherited exer
  assert.deepEqual(A.effortTarget(f.e,f.pending,ended),{lo:6.5,hi:7.5});
 });
 
-test('squat weekly baseline retains prescribed effort and 152.5 kg for the screenshot strength estimate',()=>{
+test('squat weekly baseline respects the effort corridor instead of exceeding it',()=>{
  const f=fixture('canon:high_bar_squat',160);f.e.set=[f.pending];Object.assign(f.session,{programWeekIntensityMin:75,programWeekIntensityMax:80,dayRole:'Heavy'});
  const old={id:'old',started:Date.UTC(2026,9,1),ended:1,ex:[{...f.e,set:[{...target,w:154.5,r:6,rpe:8,ok:true}]}]};
  const r=A.recommend(f.e,f.pending,f.session,[old],reg);
- assert.equal(r.strength.estimate,195.7);assert.equal(r.calculatedWeight,152.5);assert.deepEqual(r.targetEffort,{lo:7,hi:8});assert.equal(f.pending.w,160);
+ assert.equal(r.strength.estimate,195.7);assert.equal(r.calculatedWeight,147.5);assert.ok(r.reasonCodes.includes('WEEKLY_EFFORT_CLAMP'));assert.deepEqual(r.targetEffort,{lo:7,hi:8});assert.equal(f.pending.w,160);
 });
