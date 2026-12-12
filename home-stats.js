@@ -228,9 +228,7 @@
     if(host.__homeStatsHtml!==html){host.innerHTML=html;host.__homeStatsHtml=html}
     const cards=[...root.children].filter(x=>x!==host&&x.classList?.contains('card'));
     const clientMode=isClientMode();
-    const calendar=root.querySelector(':scope > .calendar-card'),clientPlan=root.querySelector(':scope > .client-plan-card-v255');
-    const calendarAnchor=calendar&&(root.querySelector(':scope > .weekly-checkin-card')||root.querySelector(':scope > .ul718-card')||calendar);
-    const anchor=clientMode?(clientPlan||calendarAnchor||cards[1]||cards[0]):(calendarAnchor||cards[0]);
+    const anchor=clientMode?(root.querySelector(':scope > .client-plan-card-v255')||cards[1]||cards[0]):(root.querySelector(':scope > .calendar-card')||cards[0]);
     if(anchor){if(anchor.nextElementSibling!==host)anchor.after(host)}else if(root.firstElementChild!==host)root.prepend(host);
     window.dispatchEvent(new CustomEvent('unvrsl:home-progress-rendered'));
     requestAnimationFrame(()=>{const h=document.getElementById('homeHeatWrap');if(h)h.scrollLeft=h.scrollWidth});

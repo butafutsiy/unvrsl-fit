@@ -168,7 +168,7 @@
  function missionsHtml(m){
  if(!m)return '';
  const progress=m.items.filter(q=>q.done).length;
- return '<details class="ul765-section ul766-quests ul767-tile" data-panel="missions"><summary><span class="ul767-tile-label">Миссии недели</span><b>'+progress+' / '+m.items.length+'</b></summary><p class="ul718-muted">3 задания из '+m.total+' вариантов · обновляются в понедельник. '+(m.planned?'Только в рамках расписания.':'Если тренируешься по своему плану, задания зачтутся после записи занятия.')+'</p>'+m.items.map(q=>'<div class="ul765-award '+(q.done?'earned':'locked')+'"><div class="ul765-medal" aria-hidden="true">'+(q.done?'✓':'◇')+'</div><div><strong>'+q.name+'</strong><small>'+q.description+'</small><small>'+Math.min(q.value,q.target)+' / '+q.target+' тренировочных дней</small><div class="ul765-track"><div style="width:'+Math.min(100,Math.round(q.value/q.target*100))+'%"></div></div></div></div>').join('')+'<p class="ul718-muted">Не нужно добавлять подходы, увеличивать веса или тренироваться в дни отдыха ради миссий.</p></details>';
+ return '<details class="ul765-section ul766-quests ul767-tile" data-panel="missions"><summary><span class="ul767-tile-label">Миссии недели</span><b>'+progress+' / '+m.items.length+'</b></summary><p class="ul718-muted">Новые задания каждый понедельник. '+(m.planned?'Только в рамках расписания.':'Если тренируешься по своему плану, задания зачтутся после записи занятия.')+'</p>'+m.items.map(q=>'<div class="ul765-award '+(q.done?'earned':'locked')+'"><div class="ul765-medal" aria-hidden="true">'+(q.done?'✓':'◇')+'</div><div><strong>'+q.name+'</strong><small>'+q.description+'</small><small>'+Math.min(q.value,q.target)+' / '+q.target+' тренировочных дней</small><div class="ul765-track"><div style="width:'+Math.min(100,Math.round(q.value/q.target*100))+'%"></div></div></div></div>').join('')+'<p class="ul718-muted">Не нужно добавлять подходы, увеличивать веса или тренироваться в дни отдыха ради миссий.</p></details>';
 }
  function recapButton(){return '<button type="button" class="uwr-home-button" onclick="UNVRSLWeeklyRecap.open()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 19v-5m7 5V9m7 10V4"/></svg><span>Итоги недели</span></button>'}
  function characterHtml(c){
@@ -250,18 +250,12 @@
  function arrangeHome(root){
  const children=Array.from(root.children),find=cls=>children.find(n=>n.classList.contains(cls));
  const calendar=find('calendar-card'),card=find('ul718-card'),checkin=find('weekly-checkin-card'),stats=find('home-stats-v254');
- // Preserve separate client home layouts that have no weekly calendar.
+ // Preserve separate client home layouts without a calendar.
  if(!calendar){if(checkin&&card&&checkin.nextElementSibling!==card)checkin.after(card);return}
- // Keep the calendar first; move only known home modules and preserve their nodes.
- if(root.firstElementChild!==calendar)root.prepend(calendar);
- let anchor=calendar;
- for(const node of [card,checkin]){
-  if(!node)continue;
-  if(anchor.nextElementSibling!==node)anchor.after(node);
-  anchor=node;
- }
- // Home stats normally mount after the calendar; the home modules now extend that anchor.
- if(stats&&!find('client-plan-card-v255')&&anchor.nextElementSibling!==stats)anchor.after(stats);
+ const ordered=[checkin,card,calendar].filter(Boolean);
+ if(root.firstElementChild!==ordered[0])root.prepend(ordered[0]);
+ for(let i=1;i<ordered.length;i++)if(ordered[i-1].nextElementSibling!==ordered[i])ordered[i-1].after(ordered[i]);
+ if(stats&&!find('client-plan-card-v255')&&calendar.nextElementSibling!==stats)calendar.after(stats);
 }
  function install(W,D){
   styles(D);let queued=false;
@@ -278,9 +272,9 @@
    }
    const model=derive({completed:records,planned,today:key(today),owner:own||'local'});
    if(own&&records.length){try{const k='unvrsl:rank-v720:'+own,raw=W.localStorage.getItem(k),last=raw===null?null:Number(raw);if(last!==null&&Number.isFinite(last)&&model.level>last)W.toast?.('Новый уровень: '+model.name+'! Персонаж прокачался.');else if(last!==null&&Number.isFinite(last)&&model.level<last)W.toast?.('Текущий уровень: '+model.name+'. Можно вернуться к тренировкам в своём темпе.');if(last===null||model.level!==last)W.localStorage.setItem(k,String(model.level))}catch(_){}}
-   const markup=html(model),old=root.querySelector(':scope > .ul718-card'),checkin=root.querySelector(':scope > .weekly-checkin-card'),calendarCard=root.querySelector(':scope > .calendar-card');
+   const markup=html(model),old=root.querySelector(':scope > .ul718-card'),checkin=root.querySelector(':scope > .weekly-checkin-card');
    root.querySelectorAll(':scope > .card.streak').forEach(n=>n.remove());
-   if(!old||old.dataset.signature!==markup||!Array.from(old.children).some(n=>n.classList.contains('uwr-home-button'))){const t=D.createElement('template');t.innerHTML=markup;const node=t.content.firstElementChild;node.dataset.signature=markup;if(old){const open=new Map([...old.querySelectorAll('details[data-panel]')].map(x=>[x.dataset.panel,x.open]));[...node.querySelectorAll('details[data-panel]')].forEach(x=>{x.open=!!open.get(x.dataset.panel)});old.replaceWith(node);}else if(calendarCard)calendarCard.after(node);else if(checkin)checkin.after(node);else root.prepend(node)}
+   if(!old||old.dataset.signature!==markup||!Array.from(old.children).some(n=>n.classList.contains('uwr-home-button'))){const t=D.createElement('template');t.innerHTML=markup;const node=t.content.firstElementChild;node.dataset.signature=markup;if(old){const open=new Map([...old.querySelectorAll('details[data-panel]')].map(x=>[x.dataset.panel,x.open]));[...node.querySelectorAll('details[data-panel]')].forEach(x=>{x.open=!!open.get(x.dataset.panel)});old.replaceWith(node);}else if(checkin)checkin.after(node);else root.prepend(node)}
    arrangeHome(root);
    // Only remove obsolete standalone entries; never remove a nested recap button.
    Array.from(root.children).filter(n=>n.classList.contains('uwr-home-button')).forEach(n=>n.remove());

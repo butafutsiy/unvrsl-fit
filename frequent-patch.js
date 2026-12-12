@@ -2,7 +2,7 @@
 (()=>{
  const sources=[
   'premium-ui.js?v=561','stable-ui.js?v=561','mockup-ui.js?v=561','density-ui.js?v=561',
-  'mobile-final-fix.js?v=561','home-stats.js?v=773',
+  'mobile-final-fix.js?v=561','home-stats.js?v=775',
   'client-nav-hotfix.js?v=561','trainer-shell.js?v=561'
  ];
  const seen=new Set();
@@ -151,7 +151,7 @@ async function loadCloudModules(){
  if(cloudModulesLoaded||cloudModulesLoading)return;cloudModulesLoading=true;
  try{
   if(!window.supabase)await loadExternalScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');
-  await loadSequence(['cloud-config.js','cloud.js?v=667','auth-ux.js?v=667','auth-handoff.js?v=667','trainer-style.js','trainer.js?v=561','trainer-nav-patch.js','progression.js','cloud-patch.js','cloud-programs.js?v=676','app-mode.js?v=561','client-link.js?v=678','auth-password.js?v=671','checkin.js?v=773','checkin-singleton-fix.js','online-progress.js?v=710','client-ui-fix.js?v=561','trainer-plan-controls.js','client-avatars.js?v=693','trainer-direct-ui.js?v=716','offline-progress.js?v=736','offline-schedule.js?v=693','trainer-client-archive.js?v=678','trainer-control-model.js?v=718','strength-monitor.js?v=745','trainer-clients-canonical.js?v=718']);
+  await loadSequence(['cloud-config.js','cloud.js?v=667','auth-ux.js?v=667','auth-handoff.js?v=667','trainer-style.js','trainer.js?v=561','trainer-nav-patch.js','progression.js','cloud-patch.js','cloud-programs.js?v=676','app-mode.js?v=561','client-link.js?v=678','auth-password.js?v=671','checkin.js?v=775','checkin-singleton-fix.js','online-progress.js?v=710','client-ui-fix.js?v=561','trainer-plan-controls.js','client-avatars.js?v=693','trainer-direct-ui.js?v=716','offline-progress.js?v=736','offline-schedule.js?v=693','trainer-client-archive.js?v=678','trainer-control-model.js?v=718','strength-monitor.js?v=745','trainer-clients-canonical.js?v=718']);
   cloudModulesLoaded=true;
  }catch(e){console.warn('UNVRSL cloud modules',e)}finally{cloudModulesLoading=false;window.__unvrslCloudModulesSettledV257=true;window.__unvrslCloudModulesSettledV260=true;window.dispatchEvent(new CustomEvent('unvrsl:cloud-modules-settled',{detail:{loaded:cloudModulesLoaded,release:260}}))}
 }
@@ -162,7 +162,7 @@ const cloudChain=loadCloudModules();window.__unvrslCloudModulesPromiseV316=cloud
 
 const criticalSources=[
  'premium-ui.js?v=561','stable-ui.js?v=561','mockup-ui.js?v=561','density-ui.js?v=561',
- 'mobile-final-fix.js?v=561','home-stats.js?v=773',
+ 'mobile-final-fix.js?v=561','home-stats.js?v=775',
  'client-nav-hotfix.js?v=561','trainer-shell.js?v=561'
 ];
 const criticalChain=loadSequence(criticalSources,loadCriticalScript).finally(()=>{
