@@ -1,5 +1,5 @@
 import { weeklyRecapText } from "./weekly-recap-runtime.mjs";
-import { poolFor } from "./notification-copy-v718.mjs";
+import { poolFor, resolveTone, quietTone } from "./notification-copy-v718.mjs";
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 import { strengthForWorkout } from "./strength-runtime.mjs";
 const app="https://butafutsiy.github.io/unvrsl-fit/?telegram=1";
@@ -937,14 +937,17 @@ async function pickPhrase(admin,recipient,event,group,pool){
  console.warn("phrase_rotation_unavailable");
  return pool[hash(event+"|"+recipient+"|"+group)%pool.length];
 }
+function offlineTone(prefs,rules){
+ return resolveTone(prefs?.tone_styles,prefs?.tone||resolveTone(rules?.tone_styles,rules?.tone||"humor"));
+}
 function completionPool(tone){return poolFor("completion",tone,completionNeutral,completionHumor)}
 function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
 function smartPool(key,tone){
  const parts=key.split(":");const stage=Number(parts[4]);
  if(parts.length!==5||parts[0]!=="inactivity"||!["start","return"].includes(parts[3])||!jokes[stage])return null;
  const first=parts[3]==="start";
- const groups=tone==="neutral"?(first?neutralStart:neutralMessages):(first?starters:jokes);
- return tone==="neutral"?groups[stage]:poolFor("inactivity",tone,neutralMessages[stage],groups[stage]);
+ const groups=quietTone(tone)?(first?neutralStart:neutralMessages):(first?starters:jokes);
+ return quietTone(tone)?groups[stage]:poolFor("inactivity",tone,neutralMessages[stage],groups[stage]);
 }
 
 // Use the same calculations as the trainer UI. One achievement summary inside
@@ -1376,11 +1379,11 @@ async function offlineProgressDispatch(admin,token,request){
    let records=[];if(strength){try{records=await offlineRecordDetails(admin,l,e)}catch{records=[]}}
    const hasMeasures=!strength&&Object.values(e.measurements||{}).some(v=>offlineNumber(v)!=null);
    const phraseKey=strength?(records.length?"record":"strength"):hasMeasures?"measurement":"weight";
-   const toneResult=await admin.from("offline_notification_rules").select("tone,enabled,records_enabled,paused_until").eq("trainer_id",l.trainer_id).eq("offline_client_id",l.offline_client_id).maybeSingle();
+   const toneResult=await admin.from("offline_notification_rules").select("tone,tone_styles,enabled,records_enabled,paused_until").eq("trainer_id",l.trainer_id).eq("offline_client_id",l.offline_client_id).maybeSingle();
    if(toneResult.error)throw Error("rule_query_failed");const localDay=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Irkutsk"}).format(new Date());if(toneResult.data?.enabled!==true||toneResult.data?.records_enabled===false||toneResult.data?.paused_until>=localDay||l.notification_preferences?.records===false||l.notification_preferences?.pause>=localDay){await finish("skipped");skipped++;continue}
-   const quiet=(l.notification_preferences?.tone||toneResult.data?.tone)==="neutral";
+   const tone=offlineTone(l.notification_preferences,toneResult.data);
    const neutral=(e.entry_source==="client"?neutralCopy.offlineSelf:neutralCopy.offlineTrainer)[phraseKey],legacy=(e.entry_source==="client"?offlineSelfPhrases:offlinePhrases)[phraseKey];
-   const pool=poolFor(phraseKey,l.notification_preferences?.tone||toneResult.data?.tone||"humor",neutral,legacy);
+   const pool=poolFor(phraseKey,tone,neutral,legacy);
    const heading=await pickPhrase(admin,l.telegram_id,"record:"+row.id,"offline:"+e.entry_source+":"+phraseKey,pool);
    const changes=records.map(x=>x.title+": "+num(x.from)+" → "+num(x.to)+" "+x.unit);
    let message=strength?heading+"\n\n"+cleanText(e.exercise_name,100)+"\n"+num(e.weight_kg)+" кг × "+num(e.reps)+(e.is_deload?"\nРазгрузочный подход":!records.some(x=>x.kind==="estimate")&&e.e1rm>0?"\nРасчётный 1ПМ: "+num(e.e1rm)+" кг":"")+(changes.length?"\n\n"+changes.join("\n"):""):heading+"\n\n"+(e.weight_kg>0?"Вес: "+num(e.weight_kg)+" кг\n":"")+Object.entries({chest:"Грудь",waist:"Талия",abdomen:"Живот",hips:"Ягодицы",thigh:"Бедро",arm:"Рука",calf:"Икра"}).filter(([k])=>Number(e.measurements?.[k])>0).map(([k,label])=>label+": "+num(e.measurements[k])+" см").join("\n");
@@ -2025,6 +2028,9 @@ async function offlinePilotDispatch(admin,token,request){
    if(!l||l.revoked_at||!l.notify_enabled||String(l.telegram_id)!==String(row.telegram_id)||(l.expires_at!=="infinity"&&!(Date.parse(l.expires_at)>Date.now()))){await finish("skipped");continue}
    const c=await admin.from("offline_clients").select("id").eq("id",l.offline_client_id).eq("trainer_id",l.trainer_id).is("archived_at",null).maybeSingle();
    if(c.error)throw Error("pilot_client_query_failed");if(!c.data){await finish("skipped");continue}
+   const toneResult=await admin.from("offline_notification_rules").select("tone,tone_styles").eq("trainer_id",l.trainer_id).eq("offline_client_id",l.offline_client_id).maybeSingle();
+   if(toneResult.error)throw Error("rule_query_failed");
+   const tone=offlineTone(l.notification_preferences,toneResult.data||current);
    let message="";
    const choose=(key,pool=offlinePilotPhrases[key])=>pickPhrase(admin,l.telegram_id,"schedule:"+row.id,"offline:"+key,pool);
    if(row.kind==="before"){
@@ -2034,7 +2040,6 @@ async function offlinePilotDispatch(admin,token,request){
     const dateFormat=new Intl.DateTimeFormat("ru-RU",{timeZone:"Asia/Irkutsk",day:"2-digit",month:"2-digit"});
     const today=dateFormat.format(now)===dateFormat.format(new Date(row.session_start));
     const kind=current?.reason==="before_180"?"before180":"morning";
-    const tone=l.notification_preferences?.tone||current?.tone||"humor";
     const legacy=kind==="before180"?[]:today?offlinePilotPhrases.before:beforeNextDayPhrases;
     message=(today?"Сегодня тренировка в ":"Тренировка "+dateFormat.format(new Date(row.session_start))+" в ")+when+".\n\n"+await choose(kind,poolFor(kind,tone,kind==="before180"?["До тренировки три часа. Можно спокойно собраться."]:neutralCopy.before,legacy));
    }else if(row.kind==="after"){
@@ -2044,19 +2049,18 @@ async function offlinePilotDispatch(admin,token,request){
     const e=await eventQuery.limit(1);
     if(e.error)throw Error("pilot_attendance_query_failed");
     const key=e.data?.length?"afterConfirmed":"afterUnconfirmed";
-    message=await choose(key,key==="afterConfirmed"?poolFor("completion",l.notification_preferences?.tone||current?.tone||"humor",neutralCopy[key],offlinePilotPhrases[key]):neutralCopy[key]);
+    message=await choose(key,key==="afterConfirmed"?poolFor("completion",tone,neutralCopy[key],offlinePilotPhrases[key]):poolFor("afterMissing",tone,neutralCopy[key],[]));
    }else if(row.kind==="weekly_weight"&&current){
-    const neutral=current.tone==="neutral";
-    if(current.reason==="weekly_both")message=await choose("weekly_combined",poolFor("weekly_combined",(l.notification_preferences?.tone||current.tone),weeklyCombinedNeutral,weeklyCombinedPhrases));
-    else if(current.reason==="weekly_checkin_missing")message=await choose("weekly_checkin_missing",poolFor("weekly_checkin_missing",(l.notification_preferences?.tone||current.tone),["Еженедельный чек-ин пока не заполнен. Заполни его, когда удобно."]));
-    else if(current.reason==="weekly_checkin")message=await choose("weekly_checkin",poolFor("weekly_checkin",(l.notification_preferences?.tone||current.tone),weeklyCheckinNeutral,weeklyCheckinPhrases));
-    else message=await choose("weekly_weight",poolFor("weight",(l.notification_preferences?.tone||current.tone),neutralCopy.weeklyWeight,weeklyWeightPhrases));
+    if(current.reason==="weekly_both")message=await choose("weekly_combined",poolFor("weekly_combined",tone,weeklyCombinedNeutral,weeklyCombinedPhrases));
+    else if(current.reason==="weekly_checkin_missing")message=await choose("weekly_checkin_missing",poolFor("weekly_checkin_missing",tone,["Еженедельный чек-ин пока не заполнен. Заполни его, когда удобно."]));
+    else if(current.reason==="weekly_checkin")message=await choose("weekly_checkin",poolFor("weekly_checkin",tone,weeklyCheckinNeutral,weeklyCheckinPhrases));
+    else message=await choose("weekly_weight",poolFor("weight",tone,neutralCopy.weeklyWeight,weeklyWeightPhrases));
    }else if(row.kind==="recovery"&&current){
-    message=await choose("recovery",poolFor("recovery",(l.notification_preferences?.tone||current.tone),neutralCopy.recovery,recoveryPhrases));
+    message=await choose("recovery",poolFor("recovery",tone,neutralCopy.recovery,recoveryPhrases));
    }else if(row.kind==="inactivity"&&current){
     const reason=current.reason;
     const prefix=reason==="both"?"Давно нет отметок о тренировках и новых результатов.":reason==="training"?"Давно нет отметок о проведённых тренировках.":"Давно нет новых замеров или силовых результатов.";
-    message=prefix+"\n\n"+await choose("inactivity",poolFor("inactivity",(l.notification_preferences?.tone||current.tone),neutralCopy.inactivityEnding,notificationExtraPhrases.liveOfflineInactivity));
+    message=prefix+"\n\n"+await choose("inactivity",poolFor("inactivity",tone,neutralCopy.inactivityEnding,notificationExtraPhrases.liveOfflineInactivity));
    }else if(row.kind==="inactivity"){
     const since=new Date(Date.now()-7*86400000).toISOString();
     const [m,s]=await Promise.all([
@@ -2078,8 +2082,8 @@ async function offlinePilotDispatch(admin,token,request){
 
 async function renderSiteNotice(admin,n){
  if(n.copy_ready||!n.copy_event)return n.body;
- const pref=await admin.from("unvrsl_telegram_links").select("smart_inactivity_tone").eq("user_id",n.recipient).maybeSingle();
- const tone=pref.data?.smart_inactivity_tone||"mix";
+ const pref=await admin.from("unvrsl_telegram_links").select("smart_inactivity_tone,tone_styles").eq("user_id",n.recipient).maybeSingle();
+ const tone=resolveTone(pref.data?.tone_styles,pref.data?.smart_inactivity_tone||"mix");
  const pool=poolFor(n.copy_event,tone,[n.body]);
  const message=await pickPhrase(admin,n.recipient,n.event_key,"site:"+n.copy_event,pool)||n.body;
  await admin.from("unvrsl_site_notices_v718").update({body:message,copy_ready:true}).eq("id",n.id).eq("copy_ready",false);
@@ -2141,7 +2145,7 @@ async function siteNoticeMessage(admin,row,link){
   if(relation.error)return null;
   const checkDone=!relation.data?.length||!(link.notify_weekly_checkin??link.smart_inactivity_enabled)||!!c.data?.length,weightDone=!(link.notify_weight??link.smart_inactivity_enabled)||(c.data||[]).some(x=>Number(x.weight_kg)>0)||(w.data||[]).some(x=>Number(x.weight_kg)>0);
   if(n.copy_event==="weight"&&weightDone||n.copy_event.startsWith("weekly_checkin")&&checkDone||n.copy_event==="weekly_combined"&&checkDone&&weightDone)return null;
-  if(n.copy_event==="weekly_combined"&&(checkDone||weightDone)){const key=checkDone?"weight":"weekly_checkin";return await pickPhrase(admin,row.recipient,row.event_key,"site:"+key,poolFor(key,link.smart_inactivity_tone,[checkDone?"Можно записать вес, если это входит в твой план.":"Еженедельный чек-ин ещё не заполнен."]))}
+  if(n.copy_event==="weekly_combined"&&(checkDone||weightDone)){const key=checkDone?"weight":"weekly_checkin";return await pickPhrase(admin,row.recipient,row.event_key,"site:"+key,poolFor(key,resolveTone(link.tone_styles,link.smart_inactivity_tone),[checkDone?"Можно записать вес, если это входит в твой план.":"Еженедельный чек-ин ещё не заполнен."]))}
  }
  return renderSiteNotice(admin,n);
 }
@@ -2169,7 +2173,7 @@ async function dispatch(req,admin,token,request=fetch){
   if(claim.error||!claim.data)continue;
   const finish=async status=>{await out().update({status,finished_at:now()}).eq("id",row.id).eq("status","claimed")};
   try{
-   const link=await admin.from("unvrsl_telegram_links").select("telegram_id,notification_enabled,notify_programs,notify_workouts,reminder_days,reminder_tz,smart_inactivity_enabled,smart_inactivity_tone,notify_own_workouts,notify_recovery,smart_inactivity_paused_until,notify_morning,notify_weekly_checkin,notify_weight,notify_achievements,notify_coach_morning,notify_coach_evening,notify_weekly_recap").eq("user_id",row.recipient).maybeSingle();
+   const link=await admin.from("unvrsl_telegram_links").select("telegram_id,notification_enabled,notify_programs,notify_workouts,reminder_days,reminder_tz,smart_inactivity_enabled,smart_inactivity_tone,tone_styles,notify_own_workouts,notify_recovery,smart_inactivity_paused_until,notify_morning,notify_weekly_checkin,notify_weight,notify_achievements,notify_coach_morning,notify_coach_evening,notify_weekly_recap").eq("user_id",row.recipient).maybeSingle();
    if(link.error)throw Error("link_query_failed");
    const l=link.data,test=row.event_key.startsWith("test:"),smartTest=row.event_key.startsWith("test:smart:"),completionTest=row.event_key.startsWith("test:completion:");
    if(!l?.notification_enabled||((row.kind==="assigned"||row.kind==="updated")&&!l.notify_programs)||(row.kind==="workout"&&!l.notify_workouts)||(row.kind==="workout_self"&&!l.notify_own_workouts)||(row.kind==="reminder"&&!test&&!l.reminder_days?.length)){await finish("skipped");skipped++;continue}
@@ -2201,7 +2205,7 @@ async function dispatch(req,admin,token,request=fetch){
     if(!valid.data?.some(x=>x.event_key===row.event_key)){await finish("skipped");skipped++;continue}
    }
    const pick=(group,pool)=>pickPhrase(admin,l.telegram_id,"online:"+row.id,group,pool);
-   const tone=l.smart_inactivity_tone,quiet=tone==="neutral";
+   const tone=resolveTone(l.tone_styles,l.smart_inactivity_tone),quiet=quietTone(tone);
    let message=null;
    if(completionTest)message=await pick("online:completion",completionPool(tone));
    else if(smartTest)message=await pick("online:inactivity",smartPool("inactivity:"+row.event_key.split(":")[2]+":preview:return:7",tone));
@@ -2212,8 +2216,8 @@ async function dispatch(req,admin,token,request=fetch){
     let achievements=null;
     try{if(l.notify_achievements!==false)achievements=await achievementDetails(admin,row,strengthCache)}catch{console.warn("strength_summary_unavailable")}
     if(achievements?.items?.length){
-     const heading=await pick("online:achievement-heading",neutralCopy.achievementHeading);
-     const ending=achievements.name||quiet?null:await pick("online:achievement-joke",achievementJokes);
+     const heading=await pick("online:achievement-heading",poolFor("record",tone,neutralCopy.achievementHeading));
+     const ending=achievements.name||quiet||Array.isArray(tone)||!["mix","humor"].includes(tone)?null:await pick("online:achievement-joke",achievementJokes);
      message=achievementMessage(achievements,ending,heading);
     }else message=row.kind==="workout_self"?await pick("online:completion",completionPool(tone)):messages.workout;
    }else if(row.kind==="inactivity")message=await pick("online:inactivity",smartPool(row.event_key,tone));

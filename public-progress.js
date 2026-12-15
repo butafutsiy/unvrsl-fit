@@ -1,6 +1,6 @@
 'use strict';
 (()=>{
-  const W=window,D=document,root=D.getElementById('progressRoot'),PUBLIC_RELEASE='v783';
+  const W=window,D=document,root=D.getElementById('progressRoot'),PUBLIC_RELEASE='v784';
   W.__unvrslPublicRelease=PUBLIC_RELEASE;
   const MEASURES=[['chest','Грудь'],['waist','Талия'],['abdomen','Живот'],['hips','Ягодицы'],['thigh','Бедро'],['arm','Рука'],['calf','Икра']];
   const telegramView=new URLSearchParams(W.location.search).get('view')==='telegram',websiteView=new URLSearchParams(W.location.search).get('view')==='website',previewView=new URLSearchParams(W.location.search).get('view')==='preview',readOnly=telegramView||websiteView||previewView;
@@ -267,8 +267,30 @@
   };
   W.publicProgressChartPointV326=W.publicProgressWeightPointV327;
 
-  function clientNotificationPrefs(){const prefs=data?.notificationPreferences||{};return '<div class="pp726-notify"><h3>Типы уведомлений</h3>'+[["morning","Утром в день тренировки · 09:00"],["before","За 3 часа до занятия"],["after","После тренировки"],["recovery","Дни восстановления"],["checkin","Чек-ин · Пн 09:00, повтор 21:00"],["weight","Взвешивание"],["records","Новые замеры и силовые"],["inactivity","После перерыва"]].map(([k,label])=>'<label class="pp726-toggle"><span>'+label+'</span><input type="checkbox" id="pp726-'+k+'" '+(prefs[k]!==false?'checked':'')+'></label>').join('')+'<label class="pp726-field">Стиль сообщений<select id="pp726-tone">'+[['trainer','Как настроил тренер'],['friendly','Friendly'],['irony','Irony'],['savage','Savage'],['mix','Mix'],['neutral','Без юмора']].map(([v,label])=>'<option value="'+v+'" '+((prefs.tone||'trainer')===v?'selected':'')+'>'+label+'</option>').join('')+'</select></label><label class="pp726-field">Пауза по (включительно)<input type="date" id="pp726-pause" value="'+E(prefs.pause||'')+'"></label><p class="muted">Учитываются также настройки и расписание тренера. Ночью плановые сообщения не отправляются.</p><button class="ufb-main" type="button" onclick="publicNotificationPrefsV726()">Сохранить</button></div>'}
-  W.publicNotificationPrefsV726=async()=>{const preferences={};for(const k of ["morning","before","after","recovery","checkin","weight","records","inactivity"])preferences[k]=D.getElementById('pp726-'+k)?.checked===true;preferences.tone=D.getElementById('pp726-tone')?.value||'trainer';preferences.pause=D.getElementById('pp726-pause')?.value||null;if(previewView){W.toast?.('Предпросмотр: настройки не сохранены');return}try{const r=await bounded(fetch('https://fibvmnkxvhthqopwknfv.supabase.co/functions/v1/unvrsl-offline-progress-view',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'notification_preferences',launch,initData,preferences})}),12000);const b=await r.json();if(!r.ok||!b.preferences)throw Error('Не удалось сохранить настройки');data.notificationPreferences=b.preferences;W.toast?.('Настройки сохранены');W.publicCabinetSettingsV715()}catch(error){W.alert?.(error.message)}};
+  function clientNotificationPrefs(){
+    const prefs=data?.notificationPreferences||{},defaults=data?.notificationDefaults||{},ui=W.UNVRSLNotificationSettings;
+    const kinds=[["before","За 3 часа до занятия"],["after","После тренировки"],["recovery","Дни восстановления"],["checkin","Чек-ин · Пн 09:00, повтор 21:00"],["weight","Взвешивание"],["records","Новые замеры и силовые"],["inactivity","После перерыва"]];
+    const toggle=([k,label])=>'<label class="pp726-toggle"><span>'+label+'</span><input type="checkbox" id="pp726-'+k+'" '+(prefs[k]!==false?'checked':'')+'></label>';
+    const inheritedTone=!Array.isArray(prefs.tone_styles)&&(!prefs.tone||prefs.tone==='trainer'),inheritedTime=!ui.clock(prefs.workout_morning_time,null);
+    const styles=inheritedTone?ui.select(defaults.tone_styles,defaults.tone):ui.select(prefs.tone_styles,prefs.tone);
+    return '<div class="pp726-notify"><h3>Типы уведомлений</h3>'+toggle(['morning','Утром в день тренировки'])+
+      ui.timeInput('pp726-morning-time','pp726-morning',inheritedTime?defaults.workout_morning_time:prefs.workout_morning_time,{enabled:prefs.morning!==false,inheritId:'pp726-inherit-time',inherited:inheritedTime,suffix:'по Иркутску'})+
+      kinds.map(toggle).join('')+'<h3>Стиль сообщений</h3>'+ui.choices('pp726',styles,{allowInherit:true,inherit:inheritedTone})+
+      '<label class="pp726-field">Пауза по (включительно)<input type="date" id="pp726-pause" value="'+E(prefs.pause||'')+'"></label><p class="muted">Учитываются также настройки и расписание тренера. Ночью плановые сообщения не отправляются.</p><button class="ufb-main" type="button" onclick="publicNotificationPrefsV726()">Сохранить</button></div>';
+  }
+  W.publicNotificationPrefsV726=async()=>{
+    if(previewView){W.toast?.('Предпросмотр: настройки не сохранены');return}
+    const ui=W.UNVRSLNotificationSettings,group=D.getElementById('pp726-styles'),inherit=ui.hasInheritedStyles(group),styles=ui.selected(group);
+    if(!inherit&&!styles.length)return W.toast?.('Выбери хотя бы один стиль сообщений');
+    const time=D.getElementById('pp726-inherit-time')?.checked?null:D.getElementById('pp726-morning-time')?.value;
+    if(time!==null&&!ui.validClock(time))return W.toast?.('Выбери время напоминания с 07:00 до 21:59');
+    const old=data?.notificationPreferences||{},wasInherited=!Array.isArray(old.tone_styles)&&(!old.tone||old.tone==='trainer');
+    const preferences={tone:old.tone||'trainer',workout_morning_time:time,pause:D.getElementById('pp726-pause')?.value||null};
+    if(inherit){preferences.tone='trainer';preferences.tone_styles=null;}
+    else if(wasInherited||styles.join(',')!==ui.select(old.tone_styles,old.tone).join(',')){preferences.tone=ui.legacyTone(styles);preferences.tone_styles=styles;}
+    for(const k of ["morning","before","after","recovery","checkin","weight","records","inactivity"])preferences[k]=D.getElementById('pp726-'+k)?.checked===true;
+    try{const r=await bounded(fetch('https://fibvmnkxvhthqopwknfv.supabase.co/functions/v1/unvrsl-offline-progress-view',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'notification_preferences',launch,initData,preferences})}),12000);const b=await r.json();if(!r.ok||!b.preferences)throw Error('Не удалось сохранить настройки');data.notificationPreferences=b.preferences;W.toast?.('Настройки сохранены');W.publicCabinetSettingsV715()}catch(error){W.alert?.(error.message)}
+  };
   function viewControls(){return `<details class="pp-cabinet-settings"><summary>Настройки кабинета <span>⌄</span></summary>${websiteView?'<div class="pp-view-tools"><div><b>Личный доступ</b><small>Для уведомлений попроси тренера отправить Telegram-ссылку.</small></div><button type="button" onclick="window.location.reload()">Обновить</button></div>':`<div class="pp-view-tools"><div><b>Уведомления</b><small>${previewView&&data?.previewNotifyKnown!==true?'Статус уведомлений не подтверждён':notifyEnabled?'Новые записи приходят в Telegram':'Новые записи без уведомлений'}</small></div><button type="button" onclick="publicProgressViewSettings()">${notifyEnabled?'Выключить':'Включить'}</button></div>${clientNotificationPrefs()}<div class="pp-view-links"><button type="button" onclick="publicProgressRefresh()">Обновить</button><a href="https://t.me/unvrsl_fit_bot?startapp" onclick="return publicProgressFullApp(event)">Полная версия ›</a></div>`}</details>`;}
   W.publicProgressSection=(e,id)=>{e.preventDefault();D.getElementById(id)?.scrollIntoView?.({behavior:'smooth',block:'start'});return false};
   W.publicProgressFullApp=e=>{if(previewView){e.preventDefault();W.toast?.('Предпросмотр: переход в полную версию отключён');return false}if(W.Telegram?.WebApp?.initData){e.preventDefault();const u=new URL('index.html',W.location.href);u.search='?telegram=1&full=1';u.hash='';W.location.assign(u.href);return false}return true};

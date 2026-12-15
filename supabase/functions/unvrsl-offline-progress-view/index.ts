@@ -80,7 +80,11 @@ async function withTrainerContact(admin,envelope,access,bot){
   const {trainer_id,offline_client_id}=link.data;
   const client=await admin.from("offline_clients").select("id").eq("trainer_id",trainer_id).eq("id",offline_client_id).is("archived_at",null).maybeSingle();
   if(client.error||!client.data)return envelope;
-  const [username,home]=await Promise.all([trainerUsername(admin,trainer_id,bot),cabinetHome(admin,trainer_id,offline_client_id).catch(()=>null)]);envelope.data.trainerTelegram=username;envelope.data.home=home;if(!access.website)envelope.data.notificationPreferences=link.data.notification_preferences||{};
+  const [username,home]=await Promise.all([trainerUsername(admin,trainer_id,bot),cabinetHome(admin,trainer_id,offline_client_id).catch(()=>null)]);envelope.data.trainerTelegram=username;envelope.data.home=home;if(!access.website){
+   envelope.data.notificationPreferences=link.data.notification_preferences||{};
+   const defaults=await admin.from("offline_notification_rules").select("workout_morning_time,tone_styles,tone").eq("trainer_id",trainer_id).eq("offline_client_id",offline_client_id).maybeSingle();
+   if(!defaults.error&&defaults.data)envelope.data.notificationDefaults=defaults.data;
+  }
  }catch{}
  return envelope;
 }
@@ -120,8 +124,22 @@ async function handler(req,admin,bot){
   clean.tone=prefs.tone==="trainer"?null:prefs.tone;
   if(prefs.pause!==null&&(typeof prefs.pause!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(prefs.pause)||!Number.isFinite(Date.parse(prefs.pause))||new Date(prefs.pause).toISOString().slice(0,10)!==prefs.pause))return json({error:"invalid_settings"},400);
   clean.pause=prefs.pause;
+  const styles=prefs.tone_styles,time=prefs.workout_morning_time;
+  if(styles!=null&&(!Array.isArray(styles)||styles.length<1||styles.length>4||!styles.every(s=>["friendly","irony","savage","neutral"].includes(s))))return json({error:"invalid_settings"},400);
+  if(time!=null&&(typeof time!=="string"||!/^(0[7-9]|1[0-9]|2[01]):[0-5][0-9]$/.test(time)))return json({error:"invalid_settings"},400);
+  if(styles!==undefined)clean.tone_styles=styles==null?null:[...new Set(styles)];
+  if(time!==undefined)clean.workout_morning_time=time;
   const access=await admin.rpc("unvrsl_offline_view_access",{p_hash:hash,p_id:id,p_tg:proof.telegram_id,p_action:"read",p_notify:false});
   if(access.error||!access.data?.data)return json({error:"link_invalid"},404);
+  if(styles===undefined||time===undefined){
+   let previous=admin.from("offline_progress_view_links").select("notification_preferences").eq("telegram_id",proof.telegram_id).is("revoked_at",null).gt("expires_at",new Date().toISOString());
+   previous=hash?previous.eq("token_hash",hash):previous.eq("id",id);
+   const savedPrefs=await previous.maybeSingle();
+   if(savedPrefs.error||!savedPrefs.data)return json({error:"settings_failed"},400);
+   const old=savedPrefs.data.notification_preferences||{};
+   if(styles===undefined&&Object.hasOwn(old,"tone_styles"))clean.tone_styles=old.tone_styles;
+   if(time===undefined&&Object.hasOwn(old,"workout_morning_time"))clean.workout_morning_time=old.workout_morning_time;
+  }
   let q=admin.from("offline_progress_view_links").update({notification_preferences:clean}).eq("telegram_id",proof.telegram_id).is("revoked_at",null).gt("expires_at",new Date().toISOString());
   q=hash?q.eq("token_hash",hash):q.eq("id",id);
   const saved=await q.select("id").maybeSingle();if(saved.error||!saved.data)return json({error:"settings_failed"},400);

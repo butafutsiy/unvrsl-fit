@@ -1,3 +1,4 @@
+import { botHumor } from "./notification-bot-humor-v784.mjs";
 // Original client copy; coach messages are factual.
 export const copy = {
   "morning": [
@@ -481,4 +482,24 @@ export const copy = {
     ]
   ]
 };
-export function poolFor(event,tone,neutral=[],legacy=[]){if(tone==='neutral')return neutral.length?neutral:legacy;const group=copy[event];if(!group)return legacy.length?legacy:neutral;const i=['friendly','irony','savage'].indexOf(tone);return i>=0?group[i]:[...group.flat(),...legacy];}
+const styles=['friendly','irony','savage','neutral'];
+export function resolveTone(selected,legacy='humor'){
+ if(!Array.isArray(selected))return legacy;
+ const valid=[...new Set(selected.filter(x=>styles.includes(x)))];
+ return valid.length?valid:legacy;
+}
+export function quietTone(tone){return tone==='neutral'||Array.isArray(tone)&&tone.length===1&&tone[0]==='neutral'}
+export function poolFor(event,tone,neutral=[],legacy=[]){
+ const canonical=copy[event],extension=botHumor[event]||{};
+ const group=[0,1,2].map((i)=>[...(canonical?.[i]||[]),...(extension[styles[i]]||[])]);
+ const unique=items=>[...new Set(items)];
+ if(quietTone(tone))return neutral.length?neutral:legacy;
+ if(Array.isArray(tone)){
+  const pool=unique(tone.flatMap(x=>x==='neutral'?neutral:group[styles.indexOf(x)]||[]));
+  return pool.length?pool:neutral;
+ }
+ const i=styles.indexOf(tone);
+ if(i>=0&&group[i]?.length)return unique(group[i]);
+ const pool=unique([...group.flat(),...legacy]);
+ return pool.length?pool:neutral;
+}
