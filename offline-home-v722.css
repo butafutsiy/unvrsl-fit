@@ -232,3 +232,29 @@ html[data-theme=dark] .cw{--cw-gold:#f5ca45}
 :is(#ofpWeightPanel,#publicWeightPanel) .cw-history summary::after{margin-left:5px!important}
 :is(#ofpWeightPanel,#publicWeightPanel) .cw-history summary{font-weight:500!important}
 .cw .cw-history>span{top:0;line-height:42px}
+/* Trainer journal: week grid lives inside the existing offline-clients pane. */
+.offline-journal{min-width:0;max-width:100%;color:var(--text)}
+.offline-journal>header{margin:8px 0 12px}
+.offline-journal>header span{font-size:11px;letter-spacing:.13em;font-weight:800;color:var(--muted)}
+.offline-journal h2{margin:5px 0;font-size:clamp(20px,5vw,28px);line-height:1.15}
+.oj-summary{display:grid;gap:4px;padding:13px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+.oj-summary span,.oj-caption{color:var(--muted);font-size:12px}
+.offline-journal nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:12px 0}
+.offline-journal nav button{min-width:0;min-height:44px;padding:3px;font-size:13px}
+.offline-journal nav button[aria-pressed=true]{background:var(--text);color:var(--panel);border-color:var(--text)}
+.oj-scroll{overflow:auto;max-width:100%;border:1px solid var(--line);border-radius:14px}
+.oj-grid{border-collapse:separate;border-spacing:0;width:100%;font-size:12px}
+.oj-grid th,.oj-grid td{vertical-align:top;padding:4px;border-bottom:1px solid var(--line);border-right:1px solid var(--line)}
+.oj-grid th{font-weight:780;background:var(--panel)}
+.oj-grid :is(th,td):not(:first-child){min-width:108px}
+.oj-grid th:first-child{position:sticky;left:0;z-index:1;min-width:46px;color:var(--muted)}
+.oj-grid .oj-today{background:var(--text);color:var(--panel)}
+.oj-grid .offline-slot{display:block;width:100%;text-align:left;min-height:46px;margin:2px 0;padding:5px;border-radius:8px;background:var(--panel);opacity:1;overflow-wrap:anywhere}
+.oj-grid .offline-slot time,.oj-grid .offline-slot-arrow{display:none}
+.oj-grid .offline-slot b,.oj-grid .offline-slot :is(small,.offline-status){font-size:11px}
+.oj-grid .offline-slot:has(.done){border-left:3px solid #289669}
+.oj-grid .offline-slot:has(.skipped){border-left:3px solid #d65353}
+.oj-grid .offline-slot:has(.moved){border-left:3px solid #be8537}
+.oj-history{list-style:none;padding:0}
+.oj-history li{display:grid;gap:4px;padding:9px 0;border-bottom:1px solid var(--line)}
+.oj-history span{font-size:12px;color:var(--muted)}

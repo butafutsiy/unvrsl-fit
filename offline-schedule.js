@@ -14,7 +14,7 @@
     {n:7,short:'ВС',name:'Воскресенье'}
   ];
   const cache={selectedDay:weekday(new Date()),clients:[],slots:[],blocks:[],events:[],exceptions:[],loaded:false,renderToken:0};
-  let listOwner='',lowBalanceOnly=false,sortBalance=false,clientSearch='';
+  let listOwner='',lowBalanceOnly=false,sortBalance=false,clientSearch='',journalTab='grid';
 
   const A=value=>Array.isArray(value)?value:[];
   const E=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -27,7 +27,10 @@
   };
   const dateObject=value=>new Date(`${String(value).slice(0,10)}T12:00:00`);
   function weekday(value){const d=value instanceof Date?value:dateObject(value);return d.getDay()||7}
-  function monday(value=new Date()){
+  function irkutskDate(now=new Date()){
+    return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Irkutsk',year:'numeric',month:'2-digit',day:'2-digit'}).format(now)
+  }
+  function monday(value=irkutskDate()){
     const d=value instanceof Date?new Date(value):dateObject(value);d.setHours(12,0,0,0);d.setDate(d.getDate()-(weekday(d)-1));return d
   }
   function dateForWeekday(day){const d=monday();d.setDate(d.getDate()+Number(day)-1);return localDate(d)}
@@ -47,13 +50,13 @@
 
   function currentWeekBounds(){const start=localDate(monday()),end=dateObject(start);end.setDate(end.getDate()+6);return{start,end:localDate(end)}}
   function periodStart(kind){
-    const n=new Date();n.setHours(12,0,0,0);
+    const n=dateObject(irkutskDate());
     if(kind==='today')return localDate(n);
     if(kind==='week')return localDate(monday(n));
     return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-01`
   }
   function finance(kind){
-    const from=periodStart(kind),rows=cache.events.filter(row=>row.event_type==='completed'&&row.session_date>=from);
+    const from=periodStart(kind),rows=cache.events.filter(row=>row.event_type==='completed'&&row.session_date>=from&&row.session_date<=irkutskDate());
     return{count:rows.length,cents:rows.reduce((sum,row)=>sum+Number(row.revenue_cents||0),0)}
   }
 
@@ -111,6 +114,7 @@
 
   function scheduleRow(row){
     const completed=eventForOccurrence(row.slot.id,row.originalDate),disabled=!row.client||completed||row.status==='skipped'||row.status==='moved-away';
+    if(row.status==='moved-away')return '<div class="offline-slot oj-moved-away"><time>'+E(row.displayTime)+'</time><span class="offline-slot-main"><b>'+E(row.client?.display_name||'Занятие')+'</b>'+occurrenceStatus(row)+'</span></div>';
     return `<button type="button" class="offline-slot ${row.client?'occupied':'free'} ${disabled?'disabled':''}" ${row.client&&!disabled?`onclick="offlineOccurrenceMenuV390('${E(row.slot.id)}','${E(row.originalDate)}','${E(row.displayDate)}','${E(row.displayTime)}')"`:row.client?`onclick="offlineOccurrenceMenuV390('${E(row.slot.id)}','${E(row.originalDate)}','${E(row.displayDate)}','${E(row.displayTime)}')"`:`onclick="offlineFillSlotV390('${E(row.slot.id)}')"`}><time>${E(row.displayTime)}</time><span class="offline-slot-main"><b>${row.client?E(row.client.display_name):'Свободно'}</b>${row.client?occurrenceStatus(row):'<small>Назначить клиента</small>'}</span><span class="offline-slot-arrow">›</span></button>`
   }
 
@@ -139,8 +143,26 @@
     return rows.map(clientCard).join('')||'<div class="card muted" role="status">Клиенты по запросу и фильтру не найдены.</div>';
   }
 
+  const journalTabs=[['day','Дни'],['grid','Сетка'],['clients','Клиенты'],['payments','Оплаты'],['finance','Финансы'],['history','История']];
+  function journalGrid(){
+    const days=DAYS.slice(0,occurrenceRows(7).length?7:6).map(day=>({...day,rows:occurrenceRows(day.n)}));
+    const times=[...new Set(days.flatMap(day=>day.rows.map(row=>row.displayTime)))].sort();
+    if(!times.length)return '<p class="card muted">В аккаунте пока нет записей в расписании. Нажми «Дни», чтобы добавить занятие.</p>';
+    return `<div class="oj-scroll" role="region" aria-label="Недельное расписание, прокручивается по горизонтали" tabindex="0"><table class="oj-grid"><thead><tr><th scope="col">Время</th>${days.map(day=>`<th scope="col" class="${dateForWeekday(day.n)===irkutskDate()?'oj-today':''}">${day.short}<br>${E(dateForWeekday(day.n).slice(8))}</th>`).join('')}</tr></thead><tbody>${times.map(tm=>`<tr><th scope="row">${E(tm)}</th>${days.map(day=>`<td>${day.rows.filter(row=>row.displayTime===tm).map(scheduleRow).join('')}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="oj-caption">Пустая ячейка не означает свободное окно.</p>`
+  }
+  function journalSummary(){
+    const rows=occurrenceRows(weekday(irkutskDate())).filter(row=>row.client&&row.status!=='moved-away');
+    const done=row=>!!eventForOccurrence(row.slot.id,row.originalDate);
+    const skips=rows.filter(row=>row.status==='skipped'&&!done(row)).length;
+    return `<div class="oj-summary"><b>Сегодня · ${E(displayDate(irkutskDate()))}</b><span>По расписанию: ${rows.length} · проведено: ${rows.filter(done).length} · пропуски: ${skips}</span><span>Начислено: ${money(finance('today').cents)}. Это не сумма оплат.</span></div>`
+  }
+  function journalHistory(){
+    const labels={completed:'Проведено',manual_debit:'Ручное списание',manual_credit:'Ручное пополнение'};
+    const rows=cache.events.filter(row=>row.session_date>=dateForWeekday(1)&&row.session_date<=dateForWeekday(7));
+    return rows.length?`<ul class="oj-history">${rows.map(row=>`<li><b>${E(clientById(row.offline_client_id)?.display_name||'Клиент из архива')}</b><span>${E(displayDate(row.session_date))} · ${E(labels[row.event_type]||'Изменение абонемента')} · остаток ${E(row.balance_after??'—')}</span></li>`).join('')}</ul>`:'<p class="card muted">На этой неделе в аккаунте ещё нет записанных операций.</p>'
+  }
   function renderOfflinePane(root){
-    root.innerHTML=`${scheduleHtml()}${metricsHtml()}
+    const clientsHtml=`
       <div class="section">ОФЛАЙН-КЛИЕНТЫ</div>
       ${cache.clients.length?`<div class="clients-search"><input type="search" aria-label="Поиск офлайн-клиентов" placeholder="Имя клиента" value="${E(clientSearch)}" autocomplete="off"></div>
       <div class="clients-tools offline-list-filters">
@@ -148,7 +170,10 @@
         <button type="button" class="btn" aria-pressed="${sortBalance}" data-balance-sort>По остатку</button>
       </div>`:''}
       <div id="offlineClientList">${clientListHtml()}</div>`;
-    const list=root.querySelector('#offlineClientList');
+    const panels={grid:journalGrid,day:scheduleHtml,clients:()=>clientsHtml,finance:()=>'<p class="oj-caption">Начисления за проведённые занятия. Оплаты в эти суммы не входят.</p>'+metricsHtml(),history:journalHistory,payments:()=>'<p class="card muted">Журнал оплат не подключён. Тарифы и абонементы на сайте доступны в карточках клиентов.</p>'};
+    root.innerHTML=`<section class="offline-journal"><header><span>UNVRSL FIT · ЖУРНАЛ ТРЕНЕРА</span><h2>${E(displayDate(dateForWeekday(1)))} – ${E(displayDate(dateForWeekday(occurrenceRows(7).length?7:6)))}</h2></header>${journalSummary()}<nav aria-label="Разделы журнала">${journalTabs.map(([key,label])=>`<button class="btn" type="button" data-oj-tab="${key}" aria-pressed="${key===journalTab}">${label}</button>`).join('')}</nav><div class="oj-panel">${panels[journalTab]()}</div></section>`;
+    root.querySelectorAll('[data-oj-tab]').forEach(button=>button.addEventListener('click',()=>{journalTab=button.dataset.ojTab;renderOfflinePane(root);root.querySelector('[data-oj-tab="'+journalTab+'"]')?.focus({preventScroll:true})}));
+    const list=root.querySelector('#offlineClientList');if(!list)return;
     const update=()=>{list.innerHTML=clientListHtml()};
     root.querySelector('input[type="search"]')?.addEventListener('input',event=>{clientSearch=event.target.value;update()});
     root.querySelector('[data-balance-filter]')?.addEventListener('click',event=>{
@@ -163,7 +188,7 @@
     const root=D.getElementById('offlineClientsPane');if(!root)return;
     const owner=W.cloud?.user?.id;
     if(listOwner!==owner){
-      listOwner=owner;lowBalanceOnly=false;sortBalance=false;clientSearch='';cache.loaded=false;
+      listOwner=owner;lowBalanceOnly=false;sortBalance=false;clientSearch='';cache.loaded=false;journalTab='grid';cache.selectedDay=weekday(irkutskDate());
     }
     const token=++cache.renderToken;if(!cache.loaded||!root.children.length)root.innerHTML='<div class="card muted">Загружаю расписание…</div>';
     const current=()=>token===cache.renderToken&&owner===W.cloud?.user?.id&&root.isConnected;
@@ -299,6 +324,6 @@
     @media(max-width:430px){.offline-schedule-card{padding:11px;border-radius:23px}.offline-week-tabs{gap:3px}.offline-week-tabs button{height:36px;font-size:11px}.offline-day-head{padding-top:14px}.offline-slot{grid-template-columns:50px minmax(0,1fr) 14px;padding:11px}.offline-finance{gap:5px}.offline-finance article{padding:12px 9px}.offline-finance b{font-size:16px}.offline-finance small{font-size:10px}.offline-form-grid{grid-template-columns:1fr}.offline-wide{grid-column:auto}.offline-card-balance{align-items:flex-start;flex-direction:column}.offline-card-balance>div{align-self:flex-end;margin-top:-31px}}
   `;D.head.appendChild(style);
 
-  W.unvrslOfflineScheduleV391=W.unvrslOfflineScheduleV390={DAYS,weekday,monday,dateForWeekday,scheduleSummary,occurrenceRows,finance,hydrate:value=>Object.assign(cache,value||{}),version:REV,render:renderOffline};
+  W.unvrslOfflineScheduleV391=W.unvrslOfflineScheduleV390={DAYS,weekday,monday,dateForWeekday,scheduleSummary,occurrenceRows,finance,irkutskDate,journalGrid,journalSummary,journalHistory,hydrate:value=>Object.assign(cache,value||{}),version:REV,render:renderOffline};
   install();
 })();

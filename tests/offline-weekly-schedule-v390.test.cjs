@@ -104,3 +104,27 @@ test('startup keeps the trainer shell hidden until the canonical owner is ready'
   assert.match(index,/frequent-patch\.js\?v=\d+/);
   assert.equal(sw.match(/SW_RELEASE = "(v\d+)"/)[1],release)
 });
+
+test('week grid shows every participant, not treating unbooked cells as open slots',()=>{
+  const api=runtime(),date=api.dateForWeekday(1);
+  api.hydrate({clients:[{id:'one',display_name:'Один <тест>'},{id:'two',display_name:'Два'}],slots:[
+    {id:'a',offline_client_id:'one',weekday:1,start_time:'09:00'},
+    {id:'b',offline_client_id:'two',weekday:1,start_time:'09:00'},
+    {id:'free',offline_client_id:null,weekday:2,start_time:'09:00'}
+  ],events:[{event_type:'completed',idempotency_key:'slot:a:'+date}]});
+  const html=api.journalGrid();
+  assert.match(html,/Один &lt;тест&gt;/);
+  assert.match(html,/Два/);
+  assert.match(html,/Проведено/);
+  assert.equal((html.match(/Свободно/g)||[]).length,1);
+});
+
+test('moved-out sessions are not actionable in the old slot and week dates use Irkutsk',()=>{
+  const api=runtime(),monday=api.dateForWeekday(1),wednesday=api.dateForWeekday(3);
+  assert.equal(api.irkutskDate(new Date('2026-12-15T16:00:00Z')),'2026-12-16');
+  api.hydrate({clients:[{id:'one',display_name:'Клиент'}],slots:[{id:'a',offline_client_id:'one',weekday:1,start_time:'09:00'}],exceptions:[
+    {schedule_slot_id:'a',original_date:monday,exception_type:'move',new_date:wednesday,new_time:'20:00'}
+  ]});
+  assert.equal((api.journalGrid().match(/onclick="offlineOccurrenceMenuV390/g)||[]).length,1);
+  assert.match(api.journalGrid(),/oj-moved-away/);
+});
