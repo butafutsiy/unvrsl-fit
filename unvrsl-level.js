@@ -407,7 +407,7 @@
   styles(D);let queued=false;
   D.addEventListener('click',e=>{const trigger=e.target.closest?.('.ul777-hud [data-ul777-open],.ul777-hud .ul767-tile>summary');if(!trigger||typeof W.modal!=='function')return;const card=trigger.closest('.ul777-hud'),k=trigger.dataset.ul777Open||trigger.parentElement.dataset.panel;const detail=Array.from(card.querySelectorAll('details[data-panel]')).find(el=>el.dataset.panel===k);const content=sheetContent(detail,k);if(content){e.preventDefault();W.modal(content);}});
   function refresh(){
-   queued=false;const root=D.getElementById('home');if(!root)return;
+   const root=D.getElementById('home');if(!root)return;
    let state;try{state=typeof st!=='undefined'?st:W.st}catch(_){return}if(!state||!W.UNVRSLActivity)return;
    let c;try{c=typeof cloud!=='undefined'?cloud:W.cloud}catch(_){}
    const own=String(c?.user?.id||'')||null,records=W.UNVRSLActivity.completedWorkouts(state.sessions||[],[],{ownerId:own,currentId:state.current?.id,includeWorkload:true,includeSession:true});
@@ -433,7 +433,12 @@
    Array.from(root.children).filter(n=>n.classList.contains('uwr-home-button')).forEach(n=>n.remove());
 
   }
-  function queue(){if(!queued){queued=true;W.requestAnimationFrame(refresh)}}
+  // Home is rebuilt by the base renderer, including on late cloud sync.
+  // Finish the combined calendar/HUD in the same rendering turn; scheduling
+  // from a mutation observer to rAF can leave a frame of the legacy markup.
+  function flush(){if(!queued)return;queued=false;refresh()}
+  function queue(){if(!queued){queued=true;W.queueMicrotask(flush)}}
+  W.unvrslPrepareHomeLevel=()=>{queued=false;refresh()};
   function start(){const root=D.getElementById('home');if(!root)return;new MutationObserver(changes=>{const card=root.querySelector(':scope > .ul718-card, :scope > .calendar-card > .ul718-card');if(changes.some(x=>x.target===root)||!card||!Array.from(card.children).some(n=>n.classList.contains('uwr-home-button')))queue()}).observe(root,{childList:true,subtree:true});queue()}
   if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',start,{once:true});else start();
   for(const event of ['unvrsl:history-updated','unvrsl:cloud-ready','unvrsl:auth-changed','unvrsl:storage-hydrated'])W.addEventListener(event,queue);

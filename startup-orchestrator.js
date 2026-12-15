@@ -113,6 +113,8 @@
     finalizing=true;setProgress(97);
     try{
       await paintFinalInterface();
+      // A late local/role redraw may have replaced Home during the boot paint.
+      if(D.getElementById('home')?.classList.contains('active'))W.unvrslPrepareHomeLevel?.();
       D.getElementById('unvrsl-stability-v313')?.remove();
       D.getElementById('unvrsl-ui-stability-v313-style')?.remove();
       D.documentElement?.classList.add(READY_CLASS,LEGACY_READY_CLASS);
