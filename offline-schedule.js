@@ -192,7 +192,16 @@
     }
     const token=++cache.renderToken;if(!cache.loaded||!root.children.length)root.innerHTML='<div class="card muted">Загружаю расписание…</div>';
     const current=()=>token===cache.renderToken&&owner===W.cloud?.user?.id&&root.isConnected;
-    try{await loadData();if(current())renderOfflinePane(root)}
+    try{
+      const imported=W.UnvrslOfflineJournalV786;
+      const doc=owner&&imported?await imported.load(W.cloud):null;
+      if(!current())return;
+      if(doc){
+        imported.render({root,cloud:W.cloud,doc});
+        return
+      }
+      await loadData();if(current())renderOfflinePane(root)
+    }
     catch(error){if(current())root.innerHTML=`<div class="card"><div class="title">Не удалось загрузить расписание</div><div class="muted" style="margin-top:7px">${E(error?.message||'Проверь подключение')}</div><button class="btn full" style="margin-top:12px" onclick="renderOfflineClients()">Повторить</button></div>`}
   }
 
