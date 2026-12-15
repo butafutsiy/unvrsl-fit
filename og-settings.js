@@ -60,7 +60,7 @@ async function openCloudAccount(){await loadCloudModules();if(typeof cloudAccoun
   if(window.__unvrslRepRangeGhostLoaderV283)return;
   window.__unvrslRepRangeGhostLoaderV283=true;
   const s=document.createElement('script');
-  s.src='./rep-range-ghost.js?v=443';
+  s.src='./rep-range-ghost.js?v=781';
   s.async=false;
   s.dataset.unvrslRepRangeGhost='283';
   document.body.appendChild(s);

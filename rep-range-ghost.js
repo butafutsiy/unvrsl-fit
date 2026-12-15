@@ -74,7 +74,9 @@
 
     const wrapped=function(s,group){
       const html=cur.apply(this,arguments);
-      if(!html||!s||!group||group.entries?.every(e=>e.mode==='cardio'))return html;
+      // Only the original built-in routine may fall back to this static
+      // table. Generated, assigned and custom workouts have their own targets.
+      if(!html||!s||!group||s.programId||s.planId||s.programName||!sourceRoutine(s)||group.entries?.every(e=>e.mode==='cardio'))return html;
 
       let method='';
       try{method=typeof methodType==='function'?methodType(group.entries):''}catch(_){
@@ -96,8 +98,11 @@
       domRows.forEach((row,i)=>{
         const m=meta[i];
         if(!m?.t)return;
-        const inputs=row.querySelectorAll('input'),inp=inputs?.[1];
-        if(!inp)return;
+        const inputs=row.querySelectorAll('input'),inp=inputs?.[1],set=m.set;
+        // Never paint a second target over the canonical set prescription.
+        // Leave the actual-reps value and manual-input handlers alone as well.
+        if(!inp||!set||inp.classList.contains('rep-target-placeholder')||set.targetRepLabel||
+          [set.targetRepMin,set.targetRepMax,set.rMin,set.rMax,set.plannedReps].some(v=>Number(v)>0))return;
 
         inp.setAttribute('placeholder',W.WorkoutDomain.legReps(m.src)?`${m.t.label} / ${m.t.label}`:m.t.label);
         inp.setAttribute('aria-label',`Повторы, цель ${m.t.label}`);
