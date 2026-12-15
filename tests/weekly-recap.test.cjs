@@ -12,9 +12,26 @@ test('working weight and estimated max from the same press share a single labele
  assert.equal(R.strengthGroups(records).length,1);
  const markup=R.strengthMarkup(records);
  assert.equal(markup.split(name).length-1,1);
- assert.match(markup,/Расчётный 1ПМ: 25,4 → 29,8 кг на гантель/);
- assert.match(markup,/Рабочий вес: 20 → 22 кг на гантель/);
+ assert.match(markup,/Расчётный 1ПМ \(оценка\): 25,4 → 29,8 кг на гантель/);
+ assert.match(markup,/Рекорд рабочего веса: 20 → 22 кг на гантель/);
  const m={...R.derive([],'2026-02-05'),records};
  assert.match(R.message(m),/Упражнений с прогрессом: 1/);
  assert.equal(R.strengthGroups([...records,{...records[0],id:JSON.stringify(['s2','other setup','estimate'])}]).length,2);
+});
+test('a same-load repetition record uses the logged set weight, not a stale draft weight',()=>{
+ const D=require('../workout-domain.js'),M=require('../strength-monitor.js');
+ const exercise={n:'Тяга блока',exerciseId:'cable-test',loadType:'machine_stack',method:'STANDARD',equipmentProfileId:'cable-a',implementCount:1};
+ const registry=D.registry([exercise]);
+ const mk=(id,date,w,actualWeight,r,extra={})=>({id,date,ended:1,ex:[{...exercise,...extra,set:[{ok:true,w,actualWeight,r,rpe:8}]}]});
+ const a=mk('a','2026-03-01',29,32,12),b=mk('b','2026-03-02',29,32,16);
+ const sameNameOtherMachine=mk('c','2026-03-03',29,32,18,{equipmentProfileId:'cable-b'});
+ const rows=A.completedWorkouts([a,b,sameNameOtherMachine],[],{includeSession:true,includeWorkload:true});
+ const m=R.derive(rows,'2026-03-04',{domain:D,registry,monitor:M});
+ assert.equal(m.tonnage,32*(16+18));
+ assert.deepEqual(m.records.map(r=>[r.sessionId,r.kind,r.from,r.to]),[['b','reps',12,16]]);
+ assert.match(R.strengthMarkup(m.records),/Рекорд повторов при том же весе: 32 кг на стеке/);
+ assert.equal(b.ex[0].set[0].w,29);
+ const legacy=mk('d','2026-03-04',32,null,17);
+ const legacyRows=A.completedWorkouts([a,b,legacy],[],{includeSession:true,includeWorkload:true});
+ assert.ok(R.derive(legacyRows,'2026-03-04',{domain:D,registry,monitor:M}).records.some(r=>r.sessionId==='d'&&r.to===17));
 });

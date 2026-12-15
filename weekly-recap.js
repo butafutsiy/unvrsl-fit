@@ -10,16 +10,36 @@
   const from=d.toISOString().slice(0,10);d.setUTCDate(d.getUTCDate()+6);
   return {from,until:d.toISOString().slice(0,10)};
  }
+ function recordedSession(session,domain){
+  if(!session||!Array.isArray(session.ex)||!domain?.number)return session;
+  let changed=false;
+  const ex=session.ex.map(e=>{
+   if(!Array.isArray(e.set))return e;
+   let exerciseChanged=false;
+   const set=e.set.map(s=>{
+    if(!s||!(s.ok??(s.completed===true||s.done===true||s.status==='completed'))||s.skipped)return s;
+    const recorded=domain.number(s.actualWeight);
+    if(!(recorded>=0)||recorded==null||recorded===domain.number(s.w??s.weight))return s;
+    changed=exerciseChanged=true;
+    return {...s,w:recorded};
+   });
+   return exerciseChanged?{...e,set}:e;
+  });
+  return changed?{...session,ex}:session;
+ }
  function derive(records,today,{previous=false,level=null,domain=null,registry=null,monitor=null,planned=null}={}){
   const {from,until}=bounds(today,previous),end=until<today?until:today;
   const rows=records.filter(x=>x.date>=from&&x.date<=end);
+  // A finished set can keep a stale working/prefill value in w. Use its
+  // logged weight for both tonnage and all historical record comparisons.
+  const actual=new Map(records.filter(x=>x.date<=end&&x.session).map(x=>[x,recordedSession(x.session,domain)]));
   const sum=k=>rows.reduce((n,x)=>n+(Number(x.workload?.[k])||0),0);
   const active=new Set(rows.map(x=>x.date));
   const plan=Array.isArray(planned)?[...new Set(planned.filter(d=>d>=from&&d<=until))]:[];
   const xp=level?.rankScore?level.rankScore(rows,end).lifetimeXP:null;
-  let tonnage=null;if(domain?.tonnage&&registry&&rows.every(x=>x.session)){try{tonnage=rows.reduce((n,x)=>n+domain.tonnage(x.session,registry),0);if(!Number.isFinite(tonnage))tonnage=null}catch(_){}}
+  let tonnage=null;if(domain?.tonnage&&registry&&rows.every(x=>x.session)){try{tonnage=rows.reduce((n,x)=>n+domain.tonnage(actual.get(x),registry),0);if(!Number.isFinite(tonnage))tonnage=null}catch(_){}}
   let prs=null;if(monitor?.scan&&domain&&registry){try{
-    const history=records.filter(x=>x.date<=end&&x.session).map(x=>({...x.session,id:x.id,date:x.date}));
+    const history=records.filter(x=>x.date<=end&&x.session).map(x=>({...actual.get(x),id:x.id,date:x.date}));
     const scan=monitor.scan(history,domain,registry,end);
     prs=scan.records.filter(x=>x.date>=from&&x.date<=end&&x.kind!=='effort');
   }catch(_){}}
@@ -27,7 +47,7 @@
  }
  function range(m){const d=s=>s.slice(8,10)+'.'+s.slice(5,7);return d(m.from)+' – '+d(m.until)+'.'+m.until.slice(0,4)}
  function metrics(m){return [[m.planned?m.done+' / '+m.planned:fmt(m.workouts),m.planned?'Дней по плану':'Тренировок'],[m.tonnage==null?'—':fmt(m.tonnage/1000)+' т','Тоннаж'],[fmt(m.sets),'Рабочих подходов'],[m.xp==null?'—':'+'+fmt(m.xp),'XP за неделю']]}
- const metricNames={weight:'Рабочий вес',estimate:'Расчётный 1ПМ',single:'Одиночный подход',test:'Тест 1ПМ',reps:'Повторы при том же весе'};
+ const metricNames={weight:'Рекорд рабочего веса',estimate:'Расчётный 1ПМ (оценка)',single:'Рекорд одиночного подхода',test:'Рекорд теста 1ПМ',reps:'Рекорд повторов при том же весе'};
  function strengthGroups(records){
   const groups=new Map();
   for(const record of records||[]){
@@ -53,7 +73,7 @@
  }
  function message(m){return ['UNVRSL FIT · Итоги недели',range(m),m.closed?'Завершённая неделя':'Неделя в процессе',...metrics(m).map(([v,k])=>k+': '+v),'Тренировочных дней: '+m.days,'Повторений (до 20 на подход): '+m.reps,...(m.records==null?[]:[strengthCount(m.records)]),'https://butafutsiy.github.io/unvrsl-fit/'].join('\n')}
  function teaser(){return '<button type="button" class="uwr-home-button" onclick="UNVRSLWeeklyRecap.open()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 19v-5m7 5V9m7 10V4"/></svg><span>Итоги недели</span></button>'}
- function markup(m,prev,partial){return '<div class="uwr-dialog"><h2 class="uwr-sheet-title">Итоги недели</h2><div class="uwr-tabs"><button type="button" aria-pressed="'+(!prev)+'" onclick="UNVRSLWeeklyRecap.open(false)">Эта неделя</button><button type="button" aria-pressed="'+prev+'" onclick="UNVRSLWeeklyRecap.open(true)">Прошлая неделя</button></div><section class="uwr-story"><div class="uwr-brand">'+logoMarkup+'<small>WEEKLY RECAP</small></div><div class="uwr-date">'+range(m)+' · '+(m.closed?'Итоги':'В процессе')+'</div><h3>Твоя неделя.</h3><div class="uwr-grid">'+metrics(m).map(([v,k])=>'<div><b>'+esc(v)+'</b><small>'+esc(k)+'</small></div>').join('')+'</div><div class="uwr-week">'+m.calendar.map((d,i)=>'<div><small>'+['Пн','Вт','Ср','Чт','Пт','Сб','Вс'][i]+'</small><b class="'+(d.done?'done':d.future?'future':'')+'">'+(d.done?'✓':'·')+'</b></div>').join('')+'</div><div class="uwr-note">'+(m.records?.length?strengthCount(m.records):!m.workouts?'Пока нет завершённых тренировок.':m.records==null?'Силовые достижения пока недоступны.':'Каждая тренировка – часть прогресса.')+'</div>'+(m.records?.length?strengthMarkup(m.records):'')+'<div class="uwr-footer">SHOW UP. GET STRONGER.</div></section><p class="uwr-hint">'+(partial?'Показана доступная локальная история. После синхронизации данные могут обновиться. ':'')+'XP – заработанный опыт до списаний за неактивность. Учитываются завершённые тренировки. Достижения сравниваются с доступной историей.</p><div class="uwr-actions"><button type="button" class="btn primary" onclick="UNVRSLWeeklyRecap.share()">Поделиться</button><button type="button" class="btn" onclick="UNVRSLWeeklyRecap.telegram()">Telegram</button><button type="button" class="btn" onclick="UNVRSLWeeklyRecap.saveImage()">Сохранить фото</button></div></div>'}
+ function markup(m,prev,partial){return '<div class="uwr-dialog"><h2 class="uwr-sheet-title">Итоги недели</h2><div class="uwr-tabs"><button type="button" aria-pressed="'+(!prev)+'" onclick="UNVRSLWeeklyRecap.open(false)">Эта неделя</button><button type="button" aria-pressed="'+prev+'" onclick="UNVRSLWeeklyRecap.open(true)">Прошлая неделя</button></div><section class="uwr-story"><div class="uwr-brand">'+logoMarkup+'<small>WEEKLY RECAP</small></div><div class="uwr-date">'+range(m)+' · '+(m.closed?'Итоги':'В процессе')+'</div><h3>Твоя неделя.</h3><div class="uwr-grid">'+metrics(m).map(([v,k])=>'<div><b>'+esc(v)+'</b><small>'+esc(k)+'</small></div>').join('')+'</div><div class="uwr-week">'+m.calendar.map((d,i)=>'<div><small>'+['Пн','Вт','Ср','Чт','Пт','Сб','Вс'][i]+'</small><b class="'+(d.done?'done':d.future?'future':'')+'">'+(d.done?'✓':'·')+'</b></div>').join('')+'</div><div class="uwr-note">'+(m.records?.length?strengthCount(m.records):!m.workouts?'Пока нет завершённых тренировок.':m.records==null?'Силовые достижения пока недоступны.':'Новых силовых рекордов по доступной истории нет.')+'</div>'+(m.records?.length?strengthMarkup(m.records):'')+'<div class="uwr-footer">SHOW UP. GET STRONGER.</div></section><p class="uwr-hint">'+(partial?'Показана доступная локальная история. После синхронизации данные могут обновиться. ':'')+'XP – заработанный опыт до списаний за неактивность. Учитываются завершённые тренировки. Рекорды сравниваются с доступной историей сопоставимых подходов. Расчётный 1ПМ – оценка, а не вес выполненного подхода.</p><div class="uwr-actions"><button type="button" class="btn primary" onclick="UNVRSLWeeklyRecap.share()">Поделиться</button><button type="button" class="btn" onclick="UNVRSLWeeklyRecap.telegram()">Telegram</button><button type="button" class="btn" onclick="UNVRSLWeeklyRecap.saveImage()">Сохранить фото</button></div></div>'}
  let W,D,last=null;
  function open(previous=false){
   const source=W.homeStatsRecapSource?.();if(!source)return W.toast?.('История ещё загружается');
