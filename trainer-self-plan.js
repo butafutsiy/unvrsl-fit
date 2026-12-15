@@ -308,6 +308,13 @@
     }
   }
   install();
+  const planRoot=document.getElementById('plan');
+  // Late role and program renderers may replace the page or wrap planPage.
+  // Restore missing sections before paint, without another network-only render.
+  if(planRoot&&typeof MutationObserver==='function')new MutationObserver(()=>{
+    if(!planRoot.classList.contains('active')||!isTrainer())return;
+    if(!planRoot.querySelector(':scope > .trainer-self-profile-v111')||!planRoot.querySelector(':scope > .trainer-self-plan-v110'))renderSelf();
+  }).observe(planRoot,{childList:true});
   [200,700,1600,3000,7000].forEach(t=>setTimeout(install,t));
   window.addEventListener('pageshow',()=>{install();if(isTrainer()&&document.getElementById('plan')?.classList.contains('active'))renderSelf()},{passive:true});
 })();

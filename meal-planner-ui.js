@@ -541,10 +541,11 @@
     }catch(err){const out=D.getElementById('mp-error');if(out){out.textContent=err.message;out.scrollIntoView?.({block:'nearest'});}else W.toast?.(err.message);}
   });
   function mount(){
-    const plan=D.getElementById('plan');if(!plan)return;
+    const plan=D.getElementById('plan'),anchor=D.getElementById('np311PlanMount');
+    if(!plan||!anchor)return;
     let button=D.getElementById('mealPlannerEntry');
     if(!button){button=D.createElement('button');button.id='mealPlannerEntry';button.type='button';button.className='card mp-entry';button.dataset.mp='open';}
-    const anchor=D.getElementById('np311PlanMount');if(anchor){if(anchor.nextElementSibling!==button)anchor.after(button);}else if(!button.isConnected)plan.append(button);
+    if(anchor.nextElementSibling!==button)anchor.after(button);
     const data=state()?.mealNutritionV1,key=data?.protocol,target=data?.target;
     const html=`<div><div class="title">Меню и дневник питания</div><div class="muted">${key?esc(protocolTitles[key]||'Свои КБЖУ')+(target?' · '+rangeText(target,'k')+' ккал':''):'Выбери протокол после расчёта КБЖУ'}</div></div><span aria-hidden="true">›</span>`;
     if(button.dataset.mpEntrySignature!==html){button.innerHTML=html;button.dataset.mpEntrySignature=html;}

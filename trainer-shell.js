@@ -35,7 +35,19 @@
   }
   function renderTrainerPage(id){
     if(id==='programs'&&typeof window.trainerProgramsPage==='function')window.trainerProgramsPage();
-    if(id==='clients'&&typeof window.clientsPage==='function')Promise.resolve(window.clientsPage()).catch(e=>console.warn('trainer clients',e));
+    if(id==='clients'){
+      const page=ensurePage(id);
+      // A trainer can tap this tab while its cloud module is still loading.
+      // Show a local loading state; do not invoke an obsolete client renderer.
+      if(!window.__unvrslTrainerClientsCanonicalV391||typeof window.clientsPage!=='function'){
+        if(!page.querySelector('[data-clients-loading]'))page.innerHTML='<header class="clients-header"><h1>Клиенты</h1></header><div class="card muted" data-clients-loading role="status"></div>';
+        const status=page.querySelector('[data-clients-loading]');
+        const message=window.__unvrslCloudModulesSettledV260?'Не удалось загрузить раздел. Проверь подключение.':'Загружаем раздел…';
+        if(status&&status.textContent!==message)status.textContent=message;
+        return;
+      }
+      Promise.resolve(window.clientsPage()).catch(e=>console.warn('trainer clients',e));
+    }
   }
   function syncShell(renderActive=false){
     if(syncing)return;syncing=true;
@@ -86,6 +98,7 @@
     const observer=new MutationObserver(()=>schedule(false));observer.observe(navEl,{childList:true});navEl.__trainerShellV252Observer=observer;
   }
   syncShell(false);
+  window.addEventListener('unvrsl:trainer-clients-ready',()=>{if(isTrainer()&&document.querySelector('.page.active')?.id==='clients')renderTrainerPage('clients')},{passive:true});
   for(const event of ['unvrsl:modules-ready','unvrsl:cloud-ready','unvrsl:cloud-modules-settled'])window.addEventListener(event,()=>syncShell(true),{passive:true});
   window.addEventListener('pageshow',()=>syncShell(true),{passive:true});
   window.addEventListener('focus',()=>syncShell(true),{passive:true});

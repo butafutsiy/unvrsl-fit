@@ -413,8 +413,9 @@
     D.addEventListener('change',onFieldChange);W.unvrslNutritionPlannerV311={calculate,recommendedActivityFactor,bmrFor,goalResult,refreshActivityPreview,formHtml,resultHtml,readInputs,ensureStyle,version:VERSION};
     const start=()=>{ensureStyle();renderCard()};
     if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',start,{once:true});else start();
-    let queued=false;const plan=D.getElementById('plan');if(plan)new MutationObserver(()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;renderCard()})}).observe(plan,{childList:true,subtree:true});
-    D.addEventListener('click',e=>{if(e.target?.closest?.('[data-p="plan"]'))setTimeout(renderCard,60)},true);
+    const plan=D.getElementById('plan');
+    // Rebuild nutrition alongside the plan, not in the next visible frame.
+    if(plan)new MutationObserver(renderCard).observe(plan,{childList:true});
   }
   return {calculate,recommendedActivityFactor,bmrFor,goalResult,validate,refreshActivityPreview,boot,version:VERSION};
 });

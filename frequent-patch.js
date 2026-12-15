@@ -14,7 +14,7 @@
 })();
 function exerciseUseIndex(){const ids=new Map(),names=new Map(),pairs=new Map();const add=(m,k,n)=>m.set(k,(m.get(k)||0)+n);st.sessions.forEach(s=>s.ex.forEach(e=>{const n=e.set.filter(x=>x.ok).length;if(!n)return;const id=String(e.sourceId||''),name=baseExerciseName(e.n).toLowerCase();if(id){add(ids,id,n);add(pairs,JSON.stringify([id,name]),n)}add(names,name,n)}));return {ids,names,pairs}}
 function exerciseUseCount(ex,index=exerciseUseIndex()){const sid=String(ex?.rawId||ex?.sourceId||''),target=baseExerciseName(ex?.custom?ex.n:ruExerciseName(ex?.n||'')).toLowerCase();return (index.names.get(target)||0)+(sid?(index.ids.get(sid)||0)-(index.pairs.get(JSON.stringify([sid,target]))||0):0)}
-renderBodyFilters=function(){const el=$('#bodyFilters');if(!el)return;const parts=['all','favorites','frequent','recent','upper legs','chest','back','shoulders','upper arms','lower legs','waist','cardio'];el.innerHTML=parts.map(bp=>`<button class="filterchip ${exBody===bp?'on':''}" onclick="setExerciseBody('${bp}')">${bp==='all'?'Все':bp==='favorites'?'★ Избранные':bp==='frequent'?'Частые':bp==='recent'?'Недавние':BP_RU[bp]||bp}</button>`).join('')}
+renderBodyFilters=function(){const el=$('#bodyFilters');if(!el||el.closest('#exercises[data-canonical-catalog="392"]'))return;const parts=['all','favorites','frequent','recent','upper legs','chest','back','shoulders','upper arms','lower legs','waist','cardio'];el.innerHTML=parts.map(bp=>`<button class="filterchip ${exBody===bp?'on':''}" onclick="setExerciseBody('${bp}')">${bp==='all'?'Все':bp==='favorites'?'★ Избранные':bp==='frequent'?'Частые':bp==='recent'?'Недавние':BP_RU[bp]||bp}</button>`).join('')}
 const _renderExerciseResultsFrequent=renderExerciseResults;
 renderExerciseResults=function(){if(exBody!=='frequent')return _renderExerciseResultsFrequent();const el=$('#exList');if(!el)return;const q=exQuery.trim().toLowerCase();const index=exerciseUseIndex();let filtered=catalogRecords().map(e=>({e,c:exerciseUseCount(e,index)})).filter(x=>x.c>0).filter(x=>{const e=x.e,rn=e.custom?e.n:ruExerciseName(e.n),hay=`${rn} ${e.n} ${ruTarget(e.tg)} ${BP_RU[e.bp]||''}`.toLowerCase();return !q||hay.includes(q)}).sort((a,b)=>b.c-a.c).slice(0,100);el.innerHTML=filtered.map(x=>{const html=exerciseLibRow(x.e);return html.replace('</b>',`</b><div class="muted small">${x.c} выполненных подходов</div>`)}).join('')||'<div class="card muted">После первых тренировок здесь появятся часто используемые упражнения.</div>'}
 
@@ -163,7 +163,7 @@ const cloudChain=loadCloudModules();window.__unvrslCloudModulesPromiseV316=cloud
 const criticalSources=[
  'premium-ui.js?v=561','stable-ui.js?v=561','mockup-ui.js?v=561','density-ui.js?v=561',
  'mobile-final-fix.js?v=561','home-stats.js?v=775',
- 'client-nav-hotfix.js?v=561','trainer-shell.js?v=561'
+ 'client-nav-hotfix.js?v=561','trainer-shell.js?v=561','trainer-self-plan.js?v=780'
 ];
 const criticalChain=loadSequence(criticalSources,loadCriticalScript).finally(()=>{
  window.__unvrslCriticalModulesReadyV320=true;
@@ -177,7 +177,7 @@ function startDeferredModules(){
  if(deferredStarted)return deferredPromise;deferredStarted=true;
  const safe=(promise,label)=>promise.catch(e=>{console.warn(label,e);return{failed:true,label}});
  const templates=safe(loadSequence(['popular-programs.js?v=561','female-program-templates.js?v=561']),'program templates');
- const programs=safe(loadSequence(['anton-gorkusha-plan.js?v=561','anton-plan-rules.js?v=561','trainer-self-plan.js?v=561','client-free-workout.js?v=561']),'program modules');
+ const programs=safe(loadSequence(['anton-gorkusha-plan.js?v=561','anton-plan-rules.js?v=561','client-free-workout.js?v=561']),'program modules');
  const workout=safe(loadSequence(['wake-lock.js?v=561','workout-duration.js?v=561','cardio-timer.js?v=561','advanced-training.js?v=561','workout-template-ux.js?v=561','cardio-exercise-library.js?v=561','client-workout-scroll.js?v=587']),'workout modules');
  const stats=safe(loadSequence(['profile-strength-core.js?v=590','sheet-swipe.js?v=642','stats-dashboard.js?v=621','stats-authority.js?v=561']),'stats modules');
  deferredPromise=Promise.allSettled([templates,programs,workout,stats]).finally(()=>{

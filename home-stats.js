@@ -251,10 +251,21 @@
   window.homeProgressRefresh=renderHomeProgress;
   window.homeStatsWeightRange=function(k){range=k;renderHomeProgress(false)};
 
+  let queued=false;
+  function refreshBeforePaint(){
+    if(queued)return;
+    queued=true;
+    queueMicrotask(()=>{queued=false;if(document.getElementById('home')?.classList.contains('active'))renderHomeProgress(false)});
+  }
   function installHomeWrap(){
     const cur=window.home;if(typeof cur!=='function'||cur.__homeStatsV254)return;
-    const base=cur;const wrapped=function(){const r=base.apply(this,arguments);setTimeout(()=>{if(document.getElementById('home')?.classList.contains('active'))renderHomeProgress(false)},0);return r};wrapped.__homeStatsV254=true;window.home=wrapped;try{home=wrapped}catch(e){}
+    const base=cur;const wrapped=function(){const r=base.apply(this,arguments);refreshBeforePaint();return r};wrapped.__homeStatsV254=true;window.home=wrapped;try{home=wrapped}catch(e){}
   }
+  // An auth/cloud renderer can replace the wrapper and rebuild the whole page.
+  const homeRoot=document.getElementById('home');
+  if(homeRoot&&typeof MutationObserver==='function')new MutationObserver(()=>{
+    if(!homeRoot.querySelector(':scope > .home-stats-v254')||homeRoot.querySelector(':scope > .dash-weight-card'))refreshBeforePaint();
+  }).observe(homeRoot,{childList:true});
 
   for(const event of ['unvrsl:history-updated','unvrsl:cloud-ready','unvrsl:auth-changed','unvrsl:storage-hydrated'])window.addEventListener(event,()=>{ensureOwner();if(document.getElementById('home')?.classList.contains('active'))renderHomeProgress(true)});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&document.getElementById('home')?.classList.contains('active'))renderHomeProgress(false)});

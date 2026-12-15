@@ -18,11 +18,12 @@ test('startup reveals the current shell after storage and program hydration',()=
  assert.doesNotMatch(html,/controllerchange|location\.reload\(\)/);
 });
 
-test('trainer Plan has one deferred owner and no polling renderer',()=>{
+test('trainer Plan has one critical owner and no polling renderer',()=>{
  const trainer=read('trainer-self-plan.js'),loader=read('frequent-patch.js');
  assert.match(trainer,/stableHtml\(hosts\.history/);
  assert.doesNotMatch(trainer,/setInterval\([^\n]*renderSelf/);
  assert.equal((loader.match(/'trainer-self-plan\.js\?v=\d+'/g)||[]).length,1);
+ assert.match(loader,/const criticalSources=\[[^\]]*trainer-self-plan\.js/);
  assert.doesNotMatch(loader,/trainer-self-plan-v110/);
 });
 
