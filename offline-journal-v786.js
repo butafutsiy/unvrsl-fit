@@ -89,9 +89,16 @@ function render({root,cloud,doc}){
   function formStart(title){const f=el('form',null,body);el('h3',title,f);button(f,'Отмена',()=>{s.form=null;paint()});return f}
   function choose(f,selected='',inactive=false,excluded=[]){const select=field(f,'Клиент','select',{required:true});el('option','Выбери клиента',select).value='';for(const c of C){const o=el('option',c.name,select);o.value=c.id;o.disabled=(!inactive&&!!c.paused)||excluded.includes(c.id)}select.value=selected;return select}
   function submit(f,txt,action){const b=el('button',txt,f,'btn primary');b.type='submit';f.addEventListener('submit',e=>{e.preventDefault();action()})}
+  async function openProfile(c){
+   if(!c||s.pending)return;
+   if(c.profileId){if(typeof W.offlineClientDetail==='function')W.offlineClientDetail(c.profileId);else W.toast?.('Профили ещё загружаются');return}
+   const form={type:'profile',clientId:c.id,loading:true,existing:[]};s.form=form;paint();
+   try{const r=await cloud.client.from('offline_clients').select('id,display_name').eq('trainer_id',owner).is('archived_at',null).order('display_name');if(r.error)throw r.error;if(s.form!==form||W.cloud?.user?.id!==owner)return;const used=new Set(C.map(x=>x.profileId).filter(Boolean));form.existing=arr(r.data).filter(x=>!used.has(x.id))}catch(_){form.error='Не удалось загрузить список существующих профилей.'}finally{if(s.form===form&&W.cloud?.user?.id===owner){form.loading=false;paint()}}
+  }
+  function profileActions(parent,c,share=false){if(!c)return;button(parent,c.profileId?'Профиль':'Создать профиль',()=>openProfile(c));if(c.profileId&&share)button(parent,'Поделиться',()=>{if(typeof W.offlineProgressShareV321==='function')W.offlineProgressShareV321(c.profileId);else W.toast?.('Профили ещё загружаются')})}
   async function commit(event,question){
    if(s.pending||!W.confirm(question)||W.cloud?.user?.id!==owner)return;
-   s.pending=true;s.error='';const rev=s.doc.revision;for(const b of section.querySelectorAll('button,input,select'))b.disabled=true;
+   s.pending=true;s.error='';let openProfileId=null;const rev=s.doc.revision;for(const b of section.querySelectorAll('button,input,select'))b.disabled=true;
    try{
     const {data,error}=await cloud.client.rpc('offline_journal_action_v786',{p_revision:rev,p_event:event});
     if(error)throw error;
@@ -101,10 +108,11 @@ function render({root,cloud,doc}){
      if(!arr(row.payload?.payments).some(x=>x.id===event.id))throw Error('Оплата не найдена в журнале');
      s.paymentNotice='Оплата внесена · '+fmt(event.amount)+' · '+name(event.clientId);
     }
+    if(event.type==='profile'){openProfileId=arr(row.payload?.clients).find(x=>x.id===event.clientId)?.profileId;if(!openProfileId)throw Error('Профиль не найден после сохранения')}
     s.doc=row;s.form=['schedule','move','remove'].includes(event.type)&&s.form?.type==='slot'?s.form:null;
    }catch(e){try{const fresh=await load(cloud);if(fresh)s.doc=fresh}catch(_){}
-    s.error='Не удалось подтвердить операцию. Проверь журнал перед повтором.';s.form=null;
-   }finally{s.pending=false;paint()}
+    s.error=event.type==='profile'&&/Профиль|Журнал изменился/.test(String(e?.message||''))?String(e.message):'Не удалось подтвердить операцию. Проверь журнал перед повтором.';s.form=null;
+   }finally{s.pending=false;paint();if(openProfileId){W.toast?.('Профиль связан с журналом');W.offlineClientDetail?.(openProfileId)}}
   }
   const rate=c=>Number(c?.block)>0?fmt(c.price/c.block):'—';
   function openSlot(date,time){
@@ -126,7 +134,8 @@ function render({root,cloud,doc}){
    const main=el('div',null,box,'journal787-visit-main');el('strong',row.displayName||name(row.clientId),main);
    el('small',rate(c)+' / занятие · '+(c?.balance??'—')+' осталось',main);
    if(!can)el('small',status[row.status]||'—',main);
-   if(can){const actions=el('div',null,main,'journal787-visit-actions');
+   const actions=el('div',null,main,'journal787-visit-actions');profileActions(actions,c);
+   if(can){
     button(actions,'Пропустил',()=>commit({type:'attendance',sessionId:row.id,status:'skip'},'Отметить пропуск без списания?'));
     button(actions,'Оплата',()=>{s.payClient=row.clientId;s.tab='payments';s.form=null;paint()});
    }
@@ -158,7 +167,19 @@ function render({root,cloud,doc}){
    if(price){const hint=info('',f);const update=()=>{hint.textContent='Остаток к доплате: '+fmt(Math.max(0,Number(price.value)-Number(a.value)))};price.oninput=a.oninput=update;update()}
    submit(f,'Записать оплату',()=>{const event={type:'payment',id:key,clientId:c.id,date:d.value,amount:Number(a.value),addedSessions:n?Number(n.value):0};if(price)event.blockPrice=Number(price.value);commit(event,'Записать '+fmt(event.amount)+' для '+c.name+'?')});
   }
-  if(s.form?.type==='attendance'){
+  if(s.form?.type==='profile'){
+   const c=clients.get(s.form.clientId),f=formStart('Профиль · '+(c?.name||'Клиент'));
+   if(!c){info('Клиент не найден.',f);return}
+   if(s.form.loading){info('Проверяю существующие профили…',f)}else{
+    const existing=s.form.existing||[],pick=field(f,'Профиль','select');el('option','Создать новый',pick).value='';
+    for(const x of existing){const o=el('option','Привязать: '+x.display_name,pick);o.value=x.id}
+    const n=field(f,'Имя в личном кабинете','text',{required:true,maxLength:120,value:c.name});
+    pick.onchange=()=>{n.disabled=!!pick.value;n.required=!pick.value};
+    info('Создание профиля не списывает занятия и не меняет оплаты. Ссылку можно выдать позже.',f);
+    if(s.form.error)info(s.form.error,f);
+    submit(f,'Сохранить профиль',()=>commit({type:'profile',clientId:c.id,displayName:n.value.trim(),profileId:pick.value||null},pick.value?'Связать выбранный профиль с '+c.name+'?':'Создать личный профиль для '+c.name+'?'));
+   }
+  }else if(s.form?.type==='attendance'){
    const r=s.form.row;
    if(!actionable(sessions.find(x=>x.id===r.id))){s.form=null;paint();return}
    const f=formStart(name(r.clientId)+' · '+pretty(r.date)+' · '+r.time);
@@ -184,8 +205,8 @@ function render({root,cloud,doc}){
    if(!rows.length)info('В этом слоте никого нет.',panel);
    for(const row of rows){
     const card=el('article',null,panel);el('strong',row.displayName||name(row.clientId),card);el('small',status[row.status]||'—',card);
+    const actions=el('div',null,card,'journal787-visit-actions');profileActions(actions,clients.get(row.clientId),true);
     if(!editable(row))continue;
-    const actions=el('div',null,card,'journal787-visit-actions');
     button(actions,'Перенести',()=>{s.form={type:'move',row};paint()});
     const key=id();button(actions,'Убрать',()=>commit({type:'remove',id:key,sessionId:row.id},'Убрать '+name(row.clientId)+' из этого слота? Остаток не изменится.'));
    }
@@ -309,7 +330,7 @@ function render({root,cloud,doc}){
    for(const c of shown){
     const row=el('article',null,body,'journal787-client'),main=el('div',null,row);
     el('h3',c.name,main);info('Тариф: '+fmt(c.price)+' / '+(c.block??'—')+(c.paused?' · пауза':''),main);
-    if(c.profileId)button(main,'Профиль / замеры',()=>W.offlineClientDetail?.(c.profileId));
+    const profileButtons=el('div',null,main,'journal787-visit-actions');profileActions(profileButtons,c,true);
     const actions=el('div',null,row,'journal787-balance');
     const adjust=n=>commit({type:'balance',id:id(),clientId:c.id,delta:n},(n<0?'Уменьшить':'Увеличить')+' остаток на одно занятие для '+c.name+'?');
     const minus=iconButton(actions,'minus','Уменьшить остаток: '+c.name,()=>adjust(-1),'journal787-round');minus.disabled=!!c.paused;

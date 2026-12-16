@@ -47,23 +47,18 @@ async function cabinetHome(admin,trainerId,clientId){
  const shift=(n)=>{const d=new Date(date);d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
  const scope=t=>admin.from(t);
  const count=async from=>{const r=await scope('offline_session_events').select('id',{count:'exact',head:true}).eq('trainer_id',trainerId).eq('offline_client_id',clientId).eq('event_type','completed').gte('session_date',from).lte('session_date',today);return r.error?null:r.count};
- const [block,slots,week,month,year]=await Promise.all([
+ const [block,calendar,week,month,year]=await Promise.all([
  scope('offline_membership_blocks').select('total_sessions,sessions_remaining').eq('trainer_id',trainerId).eq('offline_client_id',clientId).eq('status','active').order('started_on',{ascending:false}).limit(2),
- scope('offline_weekly_slots').select('id,weekday,start_time,is_active').eq('trainer_id',trainerId).eq('offline_client_id',clientId).eq('is_active',true),
+ admin.rpc('offline_effective_schedule_v787',{p_trainer_id:trainerId,p_offline_client_id:clientId,p_from:today,p_to:shift(28)}),
  count(shift(-weekday)),count(today.slice(0,7)+'-01'),count(today.slice(0,4)+'-01')
  ]);
  const remaining=client.data.sessions_remaining;
  const active=block.error||block.data?.length!==1?null:block.data[0];
  const total=active&&active.sessions_remaining===remaining&&active.total_sessions>=remaining?active.total_sessions:null;
- let next=null,scheduleKnown=!slots.error&&Array.isArray(slots.data)&&slots.data.length<1000;
- if(scheduleKnown&&slots.data.length){
-  const ids=slots.data.map(s=>s.id),end=shift(28);
-  const [exceptions,completed]=await Promise.all([
-   scope('offline_schedule_exceptions').select('schedule_slot_id,original_date,exception_type,new_date,new_time').eq('trainer_id',trainerId).in('schedule_slot_id',ids).or('and(original_date.gte.'+today+',original_date.lte.'+end+'),and(new_date.gte.'+today+',new_date.lte.'+end+')').limit(1000),
-   scope('offline_session_events').select('schedule_slot_id,session_date,scheduled_time').eq('trainer_id',trainerId).eq('offline_client_id',clientId).eq('event_type','completed').gte('session_date',today).lte('session_date',end).limit(1000)
-  ]);
-  if(exceptions.error||completed.error||exceptions.data?.length>=1000||completed.data?.length>=1000)scheduleKnown=false;
-  else next=scheduleNext({today,time,slots:slots.data,exceptions:exceptions.data||[],completed:completed.data||[]});
+ let next=null,scheduleKnown=!calendar.error&&Array.isArray(calendar.data)&&calendar.data.length<1000;
+ if(scheduleKnown){
+  const upcoming=calendar.data.filter(s=>s.session_status==='planned').map(s=>({date:s.session_date,time:String(s.scheduled_time||'').slice(0,5)})).filter(s=>s.date>=today&&/^([01]\d|2[0-3]):[0-5]\d$/.test(s.time)&&(s.date!==today||s.time>time)).sort((a,b)=>(a.date+' '+a.time).localeCompare(b.date+' '+b.time));
+  next=upcoming[0]||null;
  }
  return {today,remaining:Number.isInteger(remaining)&&remaining>=0?remaining:null,total,scheduleKnown,next,activity:{week,month,year}};
 }

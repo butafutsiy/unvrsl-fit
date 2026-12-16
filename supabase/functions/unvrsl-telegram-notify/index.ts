@@ -2048,7 +2048,12 @@ async function offlinePilotDispatch(admin,token,request){
     if(row.source==="schedule"){const time=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Irkutsk",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date(row.session_start));eventQuery=eventQuery.eq("scheduled_time",time)}
     const e=await eventQuery.limit(1);
     if(e.error)throw Error("pilot_attendance_query_failed");
-    const key=e.data?.length?"afterConfirmed":"afterUnconfirmed";
+    const schedule=await admin.rpc("offline_effective_schedule_v787",{p_trainer_id:l.trainer_id,p_offline_client_id:l.offline_client_id,p_from:day,p_to:day});
+    if(schedule.error)throw Error("pilot_journal_attendance_query_failed");
+    const clock=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Irkutsk",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(row.session_start));
+    const journal=(schedule.data||[]).find(x=>x.schedule_origin==="journal"&&String(x.scheduled_time).slice(0,5)===clock);
+    const confirmed=journal?journal.session_status==="done":!!e.data?.length;
+    const key=confirmed?"afterConfirmed":"afterUnconfirmed";
     message=await choose(key,key==="afterConfirmed"?poolFor("completion",tone,neutralCopy[key],offlinePilotPhrases[key]):poolFor("afterMissing",tone,neutralCopy[key],[]));
    }else if(row.kind==="weekly_weight"&&current){
     if(current.reason==="weekly_both")message=await choose("weekly_combined",poolFor("weekly_combined",tone,weeklyCombinedNeutral,weeklyCombinedPhrases));

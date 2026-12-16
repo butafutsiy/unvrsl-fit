@@ -318,7 +318,7 @@
   }
 
   function enhanceClientDetail(id){
-    const session=D.querySelector('#sheet .ofp-sessions');if(!session)return;const block=activeBlock(id);
+    const session=D.querySelector('#sheet .ofp-sessions');if(!session||session.dataset.journalLinked==='true')return;const block=activeBlock(id);
     session.querySelector('div:first-child span')?.replaceChildren(D.createTextNode(block?`${block.sessions_used} проведено · ${money(block.session_price_cents)} за занятие`:'Добавь новый абонемент'));
     if(D.querySelector('#sheet .offline-membership-actions'))return;
     const actions=D.createElement('div');actions.className='offline-membership-actions';actions.innerHTML=`<button class="btn" onclick="offlineMembershipSheetV390('${E(id)}')">Новый блок</button><button class="btn" onclick="offlineSessionHistoryV390('${E(id)}')">История занятий</button>`;session.after(actions)
