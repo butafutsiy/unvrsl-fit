@@ -97,6 +97,10 @@ function render({root,cloud,doc}){
     if(error)throw error;
     const row=(Array.isArray(data)?data[0]:data)||await load(cloud);
     if(!row||row.trainer_id!==owner)throw Error('Не удалось проверить результат');
+    if(event.type==='payment'&&s.form?.type==='eveningPayment'){
+     if(!arr(row.payload?.payments).some(x=>x.id===event.id))throw Error('Оплата не найдена в журнале');
+     s.paymentNotice='Оплата внесена · '+fmt(event.amount)+' · '+name(event.clientId);
+    }
     s.doc=row;s.form=['schedule','move','remove'].includes(event.type)&&s.form?.type==='slot'?s.form:null;
    }catch(e){try{const fresh=await load(cloud);if(fresh)s.doc=fresh}catch(_){}
     s.error='Не удалось подтвердить операцию. Проверь журнал перед повтором.';s.form=null;
@@ -127,10 +131,12 @@ function render({root,cloud,doc}){
     button(actions,'Оплата',()=>{s.payClient=row.clientId;s.tab='payments';s.form=null;paint()});
    }
   }
-  function paymentForm(){
-   el('h3','Оплаты и остатки',body);
-   const f=el('form',null,body,'journal787-payment'),client=choose(f,s.payClient||'',true);
-   client.onchange=()=>{s.payClient=client.value;paint()};
+  function paymentForm(parent=body,inline=false){
+   const title=el('h3',inline?'Добавить оплату':'Оплаты и остатки',parent);
+   if(inline){title.tabIndex=-1;title.className='journal-quick-payment-title'}
+   const f=el('form',null,parent,'journal787-payment'),client=choose(f,s.payClient||'',true);
+   if(inline)button(f,'Закрыть форму',()=>{s.form=null;paint()});
+   client.onchange=()=>{s.payClient=client.value;if(inline)s.payMode=Number(clients.get(client.value)?.debt)>0?'topup':'block';paint()};
    const c=clients.get(client.value);
    if(c){const tile=el('div',null,f,'journal787-payment-tile');el('small','Текущий остаток',tile);el('strong',(c.balance??'—')+' зан.',tile);el('small',fmt(c.price)+' / '+(c.block??'—')+' зан. · Долг '+fmt(c.debt),tile)}
    const seg=el('div',null,f,'journal787-segments');
@@ -144,6 +150,11 @@ function render({root,cloud,doc}){
    const n=s.payMode==='block'?field(f,'Занятий в новом блоке','number',{required:true,min:'1',step:'1',value:c.block||''}):null;
    const price=n?field(f,'Полная цена блока, ₽','number',{required:true,min:'1',step:'1',value:c.price||''}):null;
    const a=field(f,'Получено, ₽','number',{required:true,min:'1',step:'1'}),d=field(f,'Дата','date',{required:true,value:today()});
+   if(inline){
+    const suggested=Number(price?c.price:c.debt);
+    if(s.payMode==='topup'&&suggested>0)a.max=String(suggested);
+    if(suggested>0||price)button(f,'Внести всю сумму',()=>{a.value=price?price.value:String(suggested);a.dispatchEvent(new Event('input',{bubbles:true}));a.focus()});
+   }
    if(price){const hint=info('',f);const update=()=>{hint.textContent='Остаток к доплате: '+fmt(Math.max(0,Number(price.value)-Number(a.value)))};price.oninput=a.oninput=update;update()}
    submit(f,'Записать оплату',()=>{const event={type:'payment',id:key,clientId:c.id,date:d.value,amount:Number(a.value),addedSessions:n?Number(n.value):0};if(price)event.blockPrice=Number(price.value);commit(event,'Записать '+fmt(event.amount)+' для '+c.name+'?')});
   }
@@ -256,6 +267,31 @@ function render({root,cloud,doc}){
      const actions=el('div',null,row,'journal-evening-actions');
      iconButton(actions,'check','Был: '+person,()=>commit({type:'attendance',sessionId:r.id,status:'done'},'Подтвердить посещение и списать одно занятие?'),'journal787-round');
      iconButton(actions,'skip','Пропуск: '+person,()=>commit({type:'attendance',sessionId:r.id,status:'skip'},'Отметить пропуск без списания?'),'journal787-round');
+    }
+   }
+   const billing=el('section',null,body,'journal-evening-billing');
+   el('h3','Ближайшие оплаты',billing);
+   const renew=c=>!c.paused&&c.balance!=null&&Number(c.balance)<=2;
+   const due=C.filter(c=>Number(c.debt)>0||renew(c)).sort((a,b)=>
+    Number(Number(b.debt)>0)-Number(Number(a.debt)>0)||Number(a.balance)-Number(b.balance)||a.name.localeCompare(b.name,'ru'));
+   const openPayment=(c)=>{
+    s.payClient=c?.id||'';s.payMode=Number(c?.debt)>0?'topup':'block';s.paymentNotice='';s.form={type:'eveningPayment'};paint();
+    root.querySelector('.journal-quick-payment-title')?.focus();
+   };
+   const add=button(billing,'Добавить оплату',()=>openPayment(),'btn journal-evening-payment');add.prepend(icon('payments'));
+   if(s.paymentNotice)el('p',s.paymentNotice,billing,'journal-payment-notice').setAttribute('role','status');
+   if(s.form?.type==='eveningPayment')paymentForm(billing,true);
+   if(!due.length)info('Нет долгов и ближайших продлений.',billing);
+   else{
+    const list=el('ul',null,billing,'journal-evening-list');
+    for(const c of due){
+     const row=el('li',null,list),details=el('div',null,row),hasDebt=Number(c.debt)>0;
+     el('strong',c.name,details);
+     if(c.balance!=null)el('small','Остаток '+c.balance+' зан.',details);
+     if(hasDebt)el('small','Долг '+fmt(c.debt),details,'skip');
+     if(renew(c))el('small','Абонемент '+fmt(c.price)+' / '+c.block+' зан.',details);
+     const payButton=button(row,hasDebt?'Доплата':'Абонемент',()=>openPayment(c));
+     payButton.setAttribute('aria-label',(hasDebt?'Доплата: ':'Абонемент: ')+c.name);
     }
    }
    const next=sessions.filter(r=>r.date>now).map(r=>r.date).sort()[0];

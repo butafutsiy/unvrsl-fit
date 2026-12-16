@@ -339,3 +339,19 @@
 @media (max-width: 425px) {
   .journal786 .journal-add span { display: none; }
 }
+
+.journal-evening-billing {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 11px;
+  background: var(--j-surface);
+}
+.journal-evening-billing li > div { min-width: 0; overflow-wrap: anywhere; }
+.journal-evening-billing li > .btn { flex: 0 0 auto; padding-inline: 8px; }
+.journal-evening-billing .journal-evening-payment { display: flex; justify-content: center; align-items: center; gap: 8px; }
+.journal-quick-payment-title { scroll-margin-top: 105px; }
+
+.journal-payment-notice { color: var(--j-good); }
