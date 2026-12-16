@@ -172,7 +172,13 @@
       <div id="offlineClientList">${clientListHtml()}</div>`;
     const panels={grid:journalGrid,day:scheduleHtml,clients:()=>clientsHtml,finance:()=>'<p class="oj-caption">Начисления за проведённые занятия. Оплаты в эти суммы не входят.</p>'+metricsHtml(),history:journalHistory,payments:()=>'<p class="card muted">Журнал оплат не подключён. Тарифы и абонементы на сайте доступны в карточках клиентов.</p>'};
     root.innerHTML=`<section class="offline-journal"><header><span>UNVRSL FIT · ЖУРНАЛ ТРЕНЕРА</span><h2>${E(displayDate(dateForWeekday(1)))} – ${E(displayDate(dateForWeekday(occurrenceRows(7).length?7:6)))}</h2></header>${journalSummary()}<nav aria-label="Разделы журнала">${journalTabs.map(([key,label])=>`<button class="btn" type="button" data-oj-tab="${key}" aria-pressed="${key===journalTab}">${label}</button>`).join('')}</nav><div class="oj-panel">${panels[journalTab]()}</div></section>`;
-    root.querySelectorAll('[data-oj-tab]').forEach(button=>button.addEventListener('click',()=>{journalTab=button.dataset.ojTab;renderOfflinePane(root);root.querySelector('[data-oj-tab="'+journalTab+'"]')?.focus({preventScroll:true})}));
+    const nav=root.querySelector('.offline-journal nav');
+    const icon=W.UnvrslOfflineJournalV786?.icon;
+    if(icon)nav.classList.add('journal787-tiles');
+    root.querySelectorAll('[data-oj-tab]').forEach(button=>{
+      if(icon)button.prepend(icon(button.dataset.ojTab));
+      button.addEventListener('click',()=>{journalTab=button.dataset.ojTab;renderOfflinePane(root);root.querySelector('[data-oj-tab="'+journalTab+'"]')?.focus({preventScroll:true})});
+    });
     const list=root.querySelector('#offlineClientList');if(!list)return;
     const update=()=>{list.innerHTML=clientListHtml()};
     root.querySelector('input[type="search"]')?.addEventListener('input',event=>{clientSearch=event.target.value;update()});
