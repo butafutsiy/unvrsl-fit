@@ -2006,13 +2006,9 @@ const offlinePilotPhrases={
 };
 async function offlinePilotDispatch(admin,token,request){
  const out=()=>admin.from("offline_notification_pilot"),now=new Date(),iso=now.toISOString(),stats={sent:0,skipped:0,failed:0};
- const due=await admin.rpc("offline_notification_due_v705",{p_now:iso});
+ const due=await admin.rpc("offline_notification_prepare_v793",{p_now:iso});
  const candidateKey=x=>[x.link_id,x.kind,Date.parse(x.due_at),x.session_start?Date.parse(x.session_start):0,String(x.telegram_id)].join("|");
  const live=new Map((due.data||[]).map(x=>[candidateKey(x),x]));
- if(!due.error&&due.data?.length){
-  const enqueue=await out().upsert(due.data.map(({tone,...x})=>({...x,source:"schedule"})),{onConflict:"link_id,kind,due_at",ignoreDuplicates:true});
-  if(enqueue.error)console.warn("offline_schedule_enqueue_failed",enqueue.error.code);
- }
  const pending=await out().select("id,link_id,telegram_id,kind,due_at,expires_at,session_start,source,reason").eq("status","pending").lte("due_at",iso).order("due_at",{ascending:true}).limit(5);
  if(pending.error)return {...stats,failed:1};
  for(const row of pending.data||[]){
@@ -2031,7 +2027,17 @@ async function offlinePilotDispatch(admin,token,request){
    const toneResult=await admin.from("offline_notification_rules").select("tone,tone_styles").eq("trainer_id",l.trainer_id).eq("offline_client_id",l.offline_client_id).maybeSingle();
    if(toneResult.error)throw Error("rule_query_failed");
    const tone=offlineTone(l.notification_preferences,toneResult.data||current);
-   let message="";
+   let message="",effectiveSession=null;
+   // Recheck the live journal immediately before composing any reminder. A moved,
+   // removed or reassigned entry must not produce a message for its former time.
+   if(row.kind==="before"||row.kind==="after"){
+    const day=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Irkutsk",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(row.session_start));
+    const clock=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Irkutsk",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(row.session_start));
+    const result=await admin.rpc("offline_effective_schedule_v787",{p_trainer_id:l.trainer_id,p_offline_client_id:l.offline_client_id,p_from:day,p_to:day});
+    if(result.error)throw Error("pilot_live_schedule_query_failed");
+    effectiveSession=(result.data||[]).find(x=>String(x.scheduled_time).slice(0,5)===clock);
+    if(!effectiveSession||row.kind==="before"&&effectiveSession.session_status!=="planned"){await finish("skipped");continue}
+   }
    const choose=(key,pool=offlinePilotPhrases[key])=>pickPhrase(admin,l.telegram_id,"schedule:"+row.id,"offline:"+key,pool);
    if(row.kind==="before"){
     const when=new Intl.DateTimeFormat("ru-RU",{timeZone:"Asia/Irkutsk",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(row.session_start));
@@ -2041,18 +2047,19 @@ async function offlinePilotDispatch(admin,token,request){
     const today=dateFormat.format(now)===dateFormat.format(new Date(row.session_start));
     const kind=current?.reason==="before_180"?"before180":"morning";
     const legacy=kind==="before180"?[]:today?offlinePilotPhrases.before:beforeNextDayPhrases;
-    message=(today?"Сегодня тренировка в ":"Тренировка "+dateFormat.format(new Date(row.session_start))+" в ")+when+".\n\n"+await choose(kind,poolFor(kind,tone,kind==="before180"?["До тренировки три часа. Можно спокойно собраться."]:neutralCopy.before,legacy));
+    const prefix=(today?"Сегодня тренировка в ":"Тренировка "+dateFormat.format(new Date(row.session_start))+" в ")+when+".";
+    if(kind==="before180"&&remaining<165){
+     const hours=Math.floor(remaining/60),mins=remaining%60;
+     const timeLeft=(hours?hours+" ч ":"")+(mins?mins+" мин":"");
+     message=prefix+"\n\nДо начала около "+timeLeft.trim()+". Время в расписании актуальное.";
+    }else message=prefix+"\n\n"+await choose(kind,poolFor(kind,tone,kind==="before180"?["До тренировки три часа. Можно спокойно собраться."]:neutralCopy.before,legacy));
    }else if(row.kind==="after"){
     const day=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Irkutsk",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(row.session_start));
     let eventQuery=admin.from("offline_session_events").select("id").eq("trainer_id",l.trainer_id).eq("offline_client_id",l.offline_client_id).eq("event_type","completed").eq("session_date",day);
     if(row.source==="schedule"){const time=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Irkutsk",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date(row.session_start));eventQuery=eventQuery.eq("scheduled_time",time)}
     const e=await eventQuery.limit(1);
     if(e.error)throw Error("pilot_attendance_query_failed");
-    const schedule=await admin.rpc("offline_effective_schedule_v787",{p_trainer_id:l.trainer_id,p_offline_client_id:l.offline_client_id,p_from:day,p_to:day});
-    if(schedule.error)throw Error("pilot_journal_attendance_query_failed");
-    const clock=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Irkutsk",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(row.session_start));
-    const journal=(schedule.data||[]).find(x=>x.schedule_origin==="journal"&&String(x.scheduled_time).slice(0,5)===clock);
-    const confirmed=journal?journal.session_status==="done":!!e.data?.length;
+    const confirmed=effectiveSession?.schedule_origin==="journal"?effectiveSession.session_status==="done":!!e.data?.length;
     const key=confirmed?"afterConfirmed":"afterUnconfirmed";
     message=await choose(key,key==="afterConfirmed"?poolFor("completion",tone,neutralCopy[key],offlinePilotPhrases[key]):poolFor("afterMissing",tone,neutralCopy[key],[]));
    }else if(row.kind==="weekly_weight"&&current){
