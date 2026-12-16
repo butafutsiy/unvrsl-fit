@@ -124,7 +124,13 @@ function render({root,cloud,doc}){
   function visit(row,parent){
    const b=el('span',null,parent,'journal786-slot '+row.status);
    b.append(icon(row.status==='done'?'check':row.status==='skip'?'skip':'dot'));
-   el('strong',row.displayName||name(row.clientId),b);
+   const fullName=row.displayName||name(row.clientId);
+   const parts=String(fullName).trim().split(/\s+/);
+   const rest=parts.slice(1).map(part=>part.replace(/^[^\p{L}\p{N}]+/u,'')).filter(Boolean);
+   const shortName=rest.length?parts[0]+' '+rest.map(part=>part[0]+'.').join(''):fullName;
+   b.title=fullName;
+   el('strong',fullName,b,'journal-slot-full');
+   el('strong',shortName,b,'journal-slot-compact');
   }
   function visitDay(row,parent){
    const c=clients.get(row.clientId),can=actionable(row)&&!c?.paused;

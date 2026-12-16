@@ -355,3 +355,103 @@
 .journal-quick-payment-title { scroll-margin-top: 105px; }
 
 .journal-payment-notice { color: var(--j-good); }
+
+
+/* Compact weekly calendar and client directory, without changing their actions. */
+.journal-slot-compact { display: none; }
+@media (max-width: 600px) {
+  #clients #offlineClientsPane .journal786 { padding: 2px 0; }
+  #clients #offlineClientsPane .journal-header { margin-bottom: 8px; }
+  #clients #offlineClientsPane .journal786 h2 { font-size: 19px; line-height: 1.16; }
+  #clients #offlineClientsPane .journal-period { font-size: 12px; margin-top: 3px; }
+  #clients #offlineClientsPane .journal786-body { gap: 6px; }
+  #clients #offlineClientsPane .journal787-plan { padding: 8px 10px; border-radius: 12px; font-size: 13px; }
+  #clients #offlineClientsPane .journal787-plan-bar { height: 5px; margin: 5px 0; }
+  #clients #offlineClientsPane .journal787-legend { gap: 3px 8px; font-size: 10px; }
+  #clients #offlineClientsPane .journal787-tiles { gap: 4px; margin: 7px 0 8px; }
+  #clients #offlineClientsPane .journal787-tiles button {
+    display: flex; justify-content: center; align-items: center;
+    gap: 4px; min-height: 38px !important; padding: 4px 3px !important;
+    font-size: 11px !important; line-height: 1.15; border-radius: 10px;
+  }
+  #clients #offlineClientsPane .journal787-tiles button .journal-icon { width: 16px; height: 16px; }
+  #clients #offlineClientsPane .journal787-tiles [data-journal-tab=evening] { min-height: 36px !important; }
+  #clients #offlineClientsPane .journal786-controls { gap: 4px; }
+  #clients #offlineClientsPane .journal-period-controls { gap: 3px; }
+  #clients #offlineClientsPane .journal-period-controls > strong { min-width: 5.2em; font-size: 11px; }
+  #clients #offlineClientsPane .journal786-controls .btn {
+    min-height: 34px !important; font-size: 11px !important;
+    margin: 0 !important; padding: 4px 7px !important; border-radius: 9px;
+  }
+  #clients #offlineClientsPane .journal-period-controls > button,
+  #clients #offlineClientsPane .journal-add { min-width: 32px !important; }
+  /* Use the page's scrolling instead of a second, vertically clipped grid. */
+  #clients #offlineClientsPane .journal786-scroll {
+    max-height: none; overflow: auto; overscroll-behavior-x: contain;
+    overscroll-behavior-y: auto; border-radius: 9px;
+  }
+  #clients #offlineClientsPane .journal-grid {
+    width: 100%; min-width: calc(33px + 45px * var(--journal-columns, 6));
+    table-layout: fixed;
+  }
+  #clients #offlineClientsPane .journal-grid tr > :first-child { width: 33px; font-size: 9px; }
+  #clients #offlineClientsPane .journal-grid tr > :not(:first-child) { padding: 1px; }
+  #clients #offlineClientsPane .journal-grid th { line-height: 1.1; }
+  #clients #offlineClientsPane .journal-grid button.journal-day-link {
+    min-height: 25px !important; padding: 1px !important; gap: 1px;
+  }
+  #clients #offlineClientsPane .journal-day-link small { font-size: 9px; line-height: 1; }
+  #clients #offlineClientsPane .journal-day-link strong { font-size: 11px; line-height: 1; }
+  #clients #offlineClientsPane .journal-time-button {
+    min-height: 22px !important; padding: 0 !important; font-size: 10px !important;
+  }
+  #clients #offlineClientsPane .journal-grid td { vertical-align: middle; }
+  #clients #offlineClientsPane .journal-grid button.journal787-cell {
+    min-height: 23px !important; padding: 0 !important; gap: 1px;
+    border-radius: 4px; border-width: 0;
+  }
+  #clients #offlineClientsPane .journal786-slot {
+    display: grid; grid-template-columns: minmax(0, 1fr);
+    gap: 0; align-items: center; min-width: 0;
+    padding: 2px 1px 2px 2px; border-radius: 4px;
+    font-size: 10px; line-height: 1.13;
+  }
+  #clients #offlineClientsPane .journal786-slot .journal-icon { display: none; }
+  #clients #offlineClientsPane .journal-slot-full { display: none; }
+  #clients #offlineClientsPane .journal-slot-compact {
+    display: block; min-width: 0;
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    font-size: inherit; line-height: inherit; font-weight: 650;
+  }
+  /* Status remains visible by color and a small symbol within the available width. */
+  #clients #offlineClientsPane .journal786-slot:is(.done,.skip) .journal-slot-compact:before {
+    display: inline; margin-right: 1px; font-size: 8px;
+  }
+  #clients #offlineClientsPane .journal786-slot.done .journal-slot-compact:before { content: '✓'; color: var(--j-good); }
+  #clients #offlineClientsPane .journal786-slot.skip .journal-slot-compact:before { content: '×'; color: var(--j-bad); }
+  #clients #offlineClientsPane .journal787-cell > .journal-icon { width: 12px; height: 12px; }
+  #clients #offlineClientsPane .journal786-scroll + p { font-size: 10px; line-height: 1.35; }
+  #clients #offlineClientsPane .journal787-segments .btn {
+    min-height: 35px !important; padding: 4px 6px !important;
+    font-size: 12px !important; border-radius: 10px !important;
+  }
+  #clients #offlineClientsPane .journal787-client {
+    padding: 6px 8px; border-radius: 10px; gap: 5px;
+  }
+  #clients #offlineClientsPane .journal787-client > div:first-child { min-width: 0; }
+  #clients #offlineClientsPane .journal787-client h3 { font-size: 14px; line-height: 1.2; overflow-wrap: normal; }
+  #clients #offlineClientsPane .journal787-client p { font-size: 11px; line-height: 1.2; margin: 3px 0; }
+  #clients #offlineClientsPane .journal787-client .journal787-visit-actions { gap: 4px; margin-top: 3px; }
+  #clients #offlineClientsPane .journal787-client .journal787-visit-actions .btn {
+    min-height: 32px !important; padding: 4px 6px !important;
+    font-size: 11px !important; line-height: 1.2; margin: 0 !important; border-radius: 8px;
+  }
+  #clients #offlineClientsPane .journal787-balance { gap: 3px; }
+  #clients #offlineClientsPane .journal787-balance .journal787-round {
+    width: 34px; min-width: 34px; height: 34px; min-height: 34px !important;
+  }
+  #clients #offlineClientsPane .journal787-balance strong { font-size: 14px; min-width: 2.4ch; }
+  #clients #offlineClientsPane .journal787-balance .journal-icon { width: 15px; height: 15px; }
+  #clients #offlineClientsPane .journal-finance th,
+  #clients #offlineClientsPane .journal-finance td { font-size: 11px; padding: 5px 4px; }
+}

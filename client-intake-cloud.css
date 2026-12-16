@@ -270,3 +270,33 @@ html[data-theme] body #clients #clientList .client-card .catalog-meta {color:var
   .clients-stat {padding-inline:8px}
   .uf-owner-actions {grid-template-columns:1fr}
 }
+
+
+/* Mobile trainer directory: prioritize the clients, not the surrounding controls. */
+@media(max-width:600px) {
+  html body #clients .clients-header { margin: 5px 0 8px; gap: 6px; }
+  html body #clients .clients-header h1 { font-size: 23px; }
+  html body #clients .clients-header .btn { min-height: 38px !important; font-size: 13px !important; padding: 0 10px !important; }
+  html body #clients #unvrslOwnerPanel:not(:empty) { margin: 0 0 6px; }
+  html body #clients .uf-owner-entry { min-height: 44px; padding: 6px 9px; border-radius: 11px; }
+  html body #clients .uf-owner-entry b { font-size: 13px; }
+  html body #clients .uf-owner-entry small { font-size: 11px; margin-top: 2px; }
+  html body #clients .clients-mode { margin: 0 0 6px; padding: 3px; gap: 3px; border-radius: 11px; }
+  html body #clients .clients-mode button { min-height: 35px !important; font-size: 12px; padding: 4px 6px; border-radius: 8px; }
+  html body #clients .clients-tools { gap: 5px; margin: 0 0 7px; }
+  html body #clients .clients-tools > .btn,
+  html body #clients .clients-feedback { min-height: 36px !important; padding: 4px 8px !important; font-size: 12px !important; border-radius: 10px; }
+  html body #clients .clients-feedback { margin: 0 0 5px !important; }
+  html[data-theme] body #clients #clientList .clients-online-row { margin: 4px 0 !important; border-radius: 11px !important; }
+  html[data-theme] body #clients #clientList .clients-online-row .client-card { padding: 6px 7px 5px 9px; min-height: 44px; }
+  html[data-theme] body #clients #clientList .client-card .uca-client-copy b { font-size: 13px; line-height: 1.2; }
+  html[data-theme] body #clients #clientList .client-card .uca-name-row { gap: 6px; }
+  html[data-theme] body #clients #clientList .client-card .uca-badge { width: 27px; height: 27px; flex-basis: 27px; }
+  html[data-theme] body #clients #clientList .client-card .catalog-meta { margin-top: 2px; font-size: 10px; line-height: 1.25; }
+  html body #clients .clients-row-status { margin: 3px 0; gap: 4px; }
+  html body #clients .clients-status { font-size: 10px; padding: 2px 5px; }
+  html body #clients .tc-client-details { margin: 0 8px 3px; }
+  html body #clients .tc-client-details summary { min-height: 34px; font-size: 11px; }
+  html body #clients .tc-client-event-count { font-size: 10px; }
+  html body #clients .clients-review-action { min-height: 36px !important; font-size: 11px !important; margin: 0 8px 6px; }
+}

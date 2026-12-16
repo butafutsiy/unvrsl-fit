@@ -31,11 +31,12 @@
         <h1>Клиенты</h1>
         <button type="button" class="btn primary" aria-label="Добавить клиента" onclick="unvrslAddClientV391()">＋ Клиент</button>
       </header>
+      <div id="unvrslOwnerPanel"></div>
       <div class="clients-mode" role="tablist" aria-label="Тип клиентов">
         <button type="button" id="clientsOnlineTab" class="on" data-tab="online" role="tab" aria-selected="true" aria-controls="onlineClientsPane" onclick="offlineSwitchTab('online')">Онлайн</button>
         <button type="button" id="clientsOfflineTab" data-tab="offline" role="tab" aria-selected="false" aria-controls="offlineClientsPane" tabindex="-1" onclick="offlineSwitchTab('offline')">Офлайн</button>
       </div>
-      <div id="unvrslOwnerPanel"></div><button type="button" class="btn full" style="margin:8px 0" onclick="UNVRSLFeedback.openTrainer('all',null)">Обратная связь · все клиенты</button>
+      <button type="button" class="btn full clients-feedback" onclick="UNVRSLFeedback.openTrainer('all',null)">Обратная связь · все клиенты</button>
       <div class="clients-tools">
         <button type="button" class="btn" id="clientsInviteHistory" onclick="unvrslTelegramInviteMenu('clients')">Приглашения</button>
         <button type="button" class="btn" onclick="unvrslOpenClientArchive()">Архив клиентов</button>
