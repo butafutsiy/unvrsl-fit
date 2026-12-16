@@ -12,8 +12,7 @@ const actionable=row=>row?.status==='planned'&&!row.locked&&row.date<=today();
 const editable=row=>row?.status==='planned'&&!row.locked&&row.date>=today();
 const id=()=>crypto.randomUUID();
 const status={done:'Проведено',skip:'Пропуск',planned:'Запланировано',unmarked:'Без отметки'};
-const gridStatus={...status,planned:'В плане'};
-const tabs=[['day','Дни'],['grid','Сетка'],['clients','Клиенты'],['payments','Оплаты'],['finance','Финансы'],['history','История']];
+const tabs=[['day','Дни'],['grid','Сетка'],['clients','Клиенты'],['payments','Оплаты'],['finance','Финансы'],['history','История'],['evening','Вечерняя сводка']];
 const paths={
  day:'m3 6 1.5 1.5L7 5m3 1h11M3 12l1.5 1.5L7 11m3 1h11m-18 6 1.5 1.5L7 17m3 1h11',
  grid:'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm3-2v4m8-4v4M3 10h18m-12 0v11m6-11v11M3 15.5h18',
@@ -21,6 +20,7 @@ const paths={
  payments:'M20 9V7a2 2 0 0 0-2-2H6a3 3 0 0 0 0 6h13a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H6a3 3 0 0 1-3-3V8m18 5h-5a2 2 0 0 0 0 4h5',
  finance:'M3 21h18M4 13h4v8H4zm6-9h4v17h-4zm6 5h4v12h-4z',
  history:'M3 11a9 9 0 1 1 2.5 7.3M3 5v6h6m3-4v5l3 2',
+ evening:'M3 18h18M5 22h14M6 15a6 6 0 1 1 12 0M12 2v3M4 7l2 2m14-2-2 2',
  check:'m5 12 4 4L19 6',
  plus:'M12 5v14M5 12h14',
  minus:'M5 12h14',
@@ -103,12 +103,16 @@ function render({root,cloud,doc}){
    }finally{s.pending=false;paint()}
   }
   const rate=c=>Number(c?.block)>0?fmt(c.price/c.block):'—';
-  function openSlot(date,time){s.gridScroll=section.querySelector('.journal786-scroll')?.scrollLeft??0;s.form={type:'slot',date,time};paint()}
+  function openSlot(date,time){
+   const grid=section.querySelector('.journal786-scroll');
+   if(grid){s.gridScroll=grid.scrollLeft;s.gridScrollTop=grid.scrollTop}
+   s.form={type:'slot',date,time};paint();
+   root.querySelector('.journal787-slot-editor h3')?.focus();
+  }
   function visit(row,parent){
    const b=el('span',null,parent,'journal786-slot '+row.status);
+   b.append(icon(row.status==='done'?'check':row.status==='skip'?'skip':'dot'));
    el('strong',row.displayName||name(row.clientId),b);
-   const marker=el('small',null,b);
-   marker.append(icon(row.status==='done'?'check':row.status==='skip'?'skip':'dot'),gridStatus[row.status]||'—');
   }
   function visitDay(row,parent){
    const c=clients.get(row.clientId),can=actionable(row)&&!c?.paused;
@@ -156,8 +160,15 @@ function render({root,cloud,doc}){
   }else if(s.form?.type==='slot'){
    const {date:d,time:t}=s.form;
    const panel=el('article',null,body,'journal787-slot-editor');
-   el('h3','Тренировочный слот · '+fullDate(d)+' · '+t,panel);
+   const heading=el('h3','Слот · '+t,panel);heading.tabIndex=-1;
    button(panel,'‹ К расписанию',()=>{s.form=null;paint()});
+   if(s.tab==='grid'){
+    const label=el('label','Дата слота',panel,'journal-slot-date'),picker=el('select',null,label);
+    const weekday=new Intl.DateTimeFormat('ru-RU',{weekday:'long',timeZone:'UTC'});
+    for(const slotDay of days){const option=el('option',weekday.format(new Date(slotDay))+' · '+fullDate(slotDay),picker);option.value=slotDay}
+    picker.value=d;
+    picker.onchange=()=>{s.date=picker.value;s.form={type:'slot',date:picker.value,time:t};paint();root.querySelector('.journal-slot-date select')?.focus()};
+   }else el('small',fullDate(d),panel);
    const rows=sessions.filter(r=>r.date===d&&r.time===t);
    if(!rows.length)info('В этом слоте никого нет.',panel);
    for(const row of rows){
@@ -178,13 +189,14 @@ function render({root,cloud,doc}){
    submit(f,'Подтвердить перенос',()=>{if(d.value===r.date&&t.value===r.time)return;commit({type:'move',id:key,sessionId:r.id,date:d.value,time:t.value},'Перенести только '+name(r.clientId)+' на '+fullDate(d.value)+' в '+t.value+'?')});
   }else if(['grid','day'].includes(s.tab)){
    const controls=el('div',null,body,'journal786-controls');
-   const change=n=>{s.date=offset(s.date,n);s.week=start(s.date);s.gridScroll=0;paint()};
+   const change=n=>{s.date=offset(s.date,n);s.week=start(s.date);s.gridScroll=s.gridScrollTop=0;paint()};
    const period=el('div',null,controls,'journal-period-controls');
    iconButton(period,'previous',s.tab==='grid'?'Предыдущая неделя':'Предыдущий день',()=>change(s.tab==='grid'?-7:-1));
    el('strong',s.tab==='grid'?pretty(days[0])+'–'+pretty(days.at(-1)):pretty(date),period);
    iconButton(period,'next',s.tab==='grid'?'Следующая неделя':'Следующий день',()=>change(s.tab==='grid'?7:1));
-   button(controls,'Сегодня',()=>{s.date=today();s.week=start(s.date);s.gridScroll=0;paint()});
-   button(controls,'+ Разовое занятие',()=>{s.form={type:'schedule'};paint()});
+   button(controls,'Сегодня',()=>{s.date=today();s.week=start(s.date);s.gridScroll=s.gridScrollTop=0;paint()});
+   const newSession=iconButton(controls,'plus','Разовое занятие',()=>{s.form={type:'schedule'};paint()},'btn journal-add');
+   newSession.title='Разовое занятие';el('span','Разовое',newSession);
    if(s.tab==='day'){
     const dayTiles=el('div',null,body,'journal787-days');
     for(const d of days){
@@ -200,18 +212,21 @@ function render({root,cloud,doc}){
    else{
     const wrap=el('div',null,body,'journal786-scroll');wrap.tabIndex=0;wrap.setAttribute('role','region');wrap.setAttribute('aria-label','Недельная сетка');
     const table=el('table',null,wrap,'journal-grid'),tr=el('tr',null,el('thead',null,table));
+    table.style.setProperty('--journal-columns',days.length);
     el('th','Время',tr).scope='col';
     const weekday=new Intl.DateTimeFormat('ru-RU',{weekday:'short',timeZone:'UTC'});
     const now=today();
     for(const d of days){
-     const th=el('th',null,tr,d===now?'journal-today':null);th.scope='col';
+     const th=el('th',null,tr,d===date?'journal-selected-date':null);th.scope='col';
      const b=button(th,null,()=>{s.date=d;setTab('day')},'journal-day-link');
      el('small',weekday.format(new Date(d)),b);el('strong',pretty(d),b);
      if(d===now)b.setAttribute('aria-current','date');
     }
     const b=el('tbody',null,table);
     for(const t of [...new Set(week.map(a=>a.time))].sort()){
-     const row=el('tr',null,b);el('th',t,row).scope='row';
+     const row=el('tr',null,b),timeCell=el('th',null,row);timeCell.scope='row';
+     const timeButton=button(timeCell,t,()=>openSlot(date,t),'journal-time-button');
+     timeButton.setAttribute('aria-label','Управление слотом '+t+' · '+fullDate(date));
      for(const d of days){
       const td=el('td',null,row,d===now?'journal-today':null),rows=week.filter(x=>x.date===d&&x.time===t);
       const cell=button(td,null,()=>openSlot(d,t),'journal787-cell');
@@ -222,7 +237,33 @@ function render({root,cloud,doc}){
       else cell.textContent='–';
      }
     }
-    info('Нажми на ячейку, чтобы открыть запись. Пустая ячейка не означает свободное окно.',body);
+    info('Нажми на время или ячейку, чтобы изменить запись. Пустая ячейка не означает свободное окно.',body);
+   }
+  }else if(s.tab==='evening'){
+   const now=today(),rows=sessions.filter(r=>r.date===now).sort((a,b)=>a.time.localeCompare(b.time));
+   el('h3','Вечерняя сводка · '+pretty(now),body);
+   const done=rows.filter(r=>r.status==='done').length,skip=rows.filter(r=>r.status==='skip').length;
+   info('Были '+done+' · Пропустили '+skip+' · Без отметки '+(rows.length-done-skip),body);
+   if(!rows.length)info('На сегодня записей нет.',body);
+   const list=el('ul',null,body,'journal-evening-list');
+   for(const r of rows){
+    const row=el('li',null,list),details=el('div',null,row);
+    const person=r.displayName||name(r.clientId);
+    el('strong',r.time+' · '+person,details);
+    const can=actionable(r)&&!clients.get(r.clientId)?.paused;
+    el('small',r.status==='planned'?'Без отметки':status[r.status]||'Без отметки',details,r.status);
+    if(can){
+     const actions=el('div',null,row,'journal-evening-actions');
+     iconButton(actions,'check','Был: '+person,()=>commit({type:'attendance',sessionId:r.id,status:'done'},'Подтвердить посещение и списать одно занятие?'),'journal787-round');
+     iconButton(actions,'skip','Пропуск: '+person,()=>commit({type:'attendance',sessionId:r.id,status:'skip'},'Отметить пропуск без списания?'),'journal787-round');
+    }
+   }
+   const next=sessions.filter(r=>r.date>now).map(r=>r.date).sort()[0];
+   el('h3',next?'Следующий тренировочный день · '+pretty(next):'Следующий тренировочный день',body);
+   if(!next)info('Будущих записей пока нет.',body);
+   else{
+    const upcoming=el('ul',null,body,'journal-evening-list');
+    for(const r of sessions.filter(r=>r.date===next).sort((a,b)=>a.time.localeCompare(b.time)))el('li',r.time+' · '+(r.displayName||name(r.clientId)),upcoming);
    }
   }else if(s.tab==='clients'){
    const seg=el('div',null,body,'journal787-segments');
@@ -303,7 +344,7 @@ function render({root,cloud,doc}){
   }
   root.replaceChildren(section);
   const grid=section.querySelector('.journal786-scroll');
-  if(grid&&s.gridScroll)grid.scrollLeft=s.gridScroll;
+  if(grid){grid.scrollLeft=s.gridScroll??0;grid.scrollTop=s.gridScrollTop??0}
  }
  paint();
 }

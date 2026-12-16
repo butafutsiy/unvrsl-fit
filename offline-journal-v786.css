@@ -48,7 +48,7 @@
   justify-items: center;
   align-content: center;
   gap: 6px;
-  min-height: 72px;
+  min-height: 56px;
   min-width: 0;
   padding: 8px 4px;
   text-align: center;
@@ -161,28 +161,31 @@
 }
 
 .journal786 button.journal-day-link { display: grid; justify-items: center; align-content: center; }
+.journal786 .journal-grid button.journal-day-link { min-height: 34px; }
 .journal-day-link small { color: var(--muted); text-transform: uppercase; font-size: 11px; }
 .journal-day-link strong { font-size: 14px; }
-.journal786 button.journal787-cell { display: grid; gap: 3px; align-content: start; padding: 2px; }
+.journal786 button.journal787-cell { display: grid; gap: 2px; align-content: start; padding: 1px; min-height: 34px; }
 .journal786 button.journal787-cell:not(:has(.journal786-slot)) { place-content: center; color: var(--muted); }
 
 .journal786-slot {
   display: grid;
-  gap: 2px;
+  grid-template-columns: 11px minmax(0, 1fr);
+  align-items: start;
+  gap: 3px;
   border-inline-start: 2px solid var(--line);
   border-radius: 7px;
   background: var(--j-raised);
-  padding: 5px 6px;
+  padding: 3px;
   font-size: 12px;
+  line-height: 1.15;
   overflow-wrap: anywhere;
 }
 
-.journal786-slot small { display: flex; align-items: center; gap: 3px; font-size: 11px; color: var(--muted); }
-.journal786-slot .journal-icon { width: 12px; height: 12px; stroke-width: 2.4; }
+.journal786-slot .journal-icon { width: 11px; height: 11px; margin-top: 1px; stroke-width: 2.5; color: var(--muted); }
 .journal786-slot.done { border-color: var(--j-good); background: color-mix(in srgb, var(--j-good) 10%, var(--j-raised)); }
 .journal786-slot.skip { border-color: var(--j-bad); background: color-mix(in srgb, var(--j-bad) 10%, var(--j-raised)); }
-.journal786-slot.done small { color: var(--j-good); }
-.journal786-slot.skip small { color: var(--j-bad); }
+.journal786-slot.done .journal-icon { color: var(--j-good); }
+.journal786-slot.skip .journal-icon { color: var(--j-bad); }
 
 @media (hover: hover) {
   .journal786 :is(button.journal787-cell,button.journal-day-link,button.journal787-slot-heading):hover {
@@ -291,4 +294,48 @@
 #offlineClientsPane :is(.journal786, .offline-journal) .journal787-tiles button:focus-visible {
   outline: 2px solid var(--j-active-line);
   outline-offset: 2px;
+}
+
+#offlineClientsPane .journal786 .journal787-tiles [data-journal-tab=evening] {
+  grid-column: 1 / -1;
+  grid-auto-flow: column;
+  justify-content: center;
+  align-items: center;
+  min-height: 44px;
+}
+
+#offlineClientsPane .journal786 .journal787-tiles [data-journal-tab=evening] .journal-icon { width: 21px; height: 21px; }
+.journal786 .journal-grid { table-layout: fixed; min-width: calc(46px + 79px * var(--journal-columns, 6)); }
+.journal786 .journal-grid tr > :first-child { width: 46px; min-width: 0; padding: 0; }
+.journal786 .journal-grid tr > :not(:first-child) { width: auto; min-width: 0; padding: 2px; }
+.journal-grid thead .journal-selected-date { background: var(--j-active); }
+.journal-grid .journal-time-button {
+  width: 100%;
+  min-height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}
+.journal-grid .journal-time-button:hover, .journal-grid .journal-time-button:active { background: var(--j-active); }
+.journal-grid .journal-time-button:focus-visible { outline: 2px solid var(--j-active-line); outline-offset: -2px; }
+.journal787-slot-editor h3 { scroll-margin-top: 105px; }
+.journal-slot-date { display: grid; gap: 5px; font-size: 13px; color: var(--muted); }
+.journal786 .journal-add { display: inline-flex; gap: 4px; align-items: center; justify-content: center; min-width: 44px; }
+.journal-evening-list { margin: 0; padding: 0; list-style: none; }
+.journal-evening-list li {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 6px; min-height: 40px; padding: 6px 0; border-top: 1px solid var(--line);
+}
+.journal-evening-list small { display: block; color: var(--muted); font-size: 12px; }
+.journal-evening-list .done { color: var(--j-good); }
+.journal-evening-list .skip { color: var(--j-bad); }
+.journal-evening-actions { display: flex; gap: 4px; flex: none; }
+
+@media (max-width: 425px) {
+  .journal786 .journal-add span { display: none; }
 }
