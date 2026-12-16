@@ -455,3 +455,123 @@
   #clients #offlineClientsPane .journal-finance th,
   #clients #offlineClientsPane .journal-finance td { font-size: 11px; padding: 5px 4px; }
 }
+
+
+/* Shared typography, surfaces and rhythm for every journal tab. */
+#clients #offlineClientsPane .journal786 {
+  --j-name-size: 15px;
+  --j-section-size: 17px;
+  --j-body-size: 13px;
+  --j-meta-size: 12px;
+  --j-button-size: 12px;
+  --j-control-size: 38px;
+  --j-space: 8px;
+  --j-card-radius: 12px;
+  font-size: var(--j-body-size);
+  line-height: 1.3;
+}
+#clients #offlineClientsPane .journal786-body > h3,
+#clients #offlineClientsPane .journal786 :is(form,.journal-billing,.journal787-slot-editor) > h3 {
+  font-size: var(--j-section-size); line-height: 1.2; font-weight: 720; margin: 0;
+}
+#clients #offlineClientsPane .journal786 :is(article,form,.journal-evening-billing,.journal-finance-forecast) {
+  padding: var(--j-space);
+  border-radius: var(--j-card-radius);
+  gap: 6px;
+}
+#clients #offlineClientsPane .journal786 :is(.journal787-client h3,.journal787-visit-main > strong,.journal-evening-list li > div > strong,.journal-ledger-content > strong,.journal-ledger-content summary,.journal-billing-copy > strong) {
+  font-size: var(--j-name-size); font-weight: 680; line-height: 1.2;
+}
+#clients #offlineClientsPane .journal786 :is(p,.journal-slot-date,.journal787-visit-main small,.journal-evening-list small,.journal-ledger-content time,.journal-ledger-content small,.journal787-payment-tile small) {
+  font-size: var(--j-meta-size); line-height: 1.3;
+}
+#clients #offlineClientsPane .journal786 :is(.journal787-visit-actions,.journal787-segments,.journal-evening-actions) { gap: 4px; }
+#clients #offlineClientsPane .journal786 :is(.journal787-visit-actions,.journal787-segments,.journal-evening-billing,.journal786-body > form,.journal787-slot-editor) .btn {
+  min-height: var(--j-control-size) !important; height: auto; margin: 0 !important;
+  padding: 4px 8px !important; font-size: var(--j-button-size) !important;
+  font-weight: 650; line-height: 1.2; border-radius: 9px;
+}
+#clients #offlineClientsPane .journal786 .journal787-round {
+  width: var(--j-control-size); min-width: var(--j-control-size); height: var(--j-control-size);
+  min-height: var(--j-control-size) !important;
+}
+#clients #offlineClientsPane .journal786 .journal787-round .journal-icon { width: 16px; height: 16px; }
+#clients #offlineClientsPane .journal786 .journal787-visit {
+  grid-template-columns: var(--j-control-size) minmax(0,1fr);
+  align-items: center; gap: 7px; padding: 6px 0 0;
+}
+#clients #offlineClientsPane .journal786 .journal787-visit-main { gap: 2px; }
+#clients #offlineClientsPane .journal786 .journal787-slot-heading {
+  min-height: 30px !important; font-size: var(--j-name-size); border-radius: 8px;
+}
+#clients #offlineClientsPane .journal786 .journal787-slot-heading small { font-size: var(--j-meta-size); padding: 2px 6px; }
+#clients #offlineClientsPane .journal786 .journal787-days { gap: 3px; }
+#clients #offlineClientsPane .journal786 .journal787-days button {
+  min-height: 48px !important; padding: 3px 1px !important; gap: 1px; border-radius: 9px;
+}
+#clients #offlineClientsPane .journal786 .journal787-days small { font-size: 10px; line-height: 1.1; }
+#clients #offlineClientsPane .journal786 .journal787-days strong { font-size: var(--j-name-size); line-height: 1.15; }
+#clients #offlineClientsPane .journal786 .journal787-payment-tile {
+  padding: var(--j-space); gap: 2px; border-radius: var(--j-card-radius);
+}
+#clients #offlineClientsPane .journal786 .journal787-payment-tile > strong { font-size: 20px; line-height: 1.1; }
+#clients #offlineClientsPane .journal786 form label { gap: 3px; font-size: var(--j-meta-size); line-height: 1.25; }
+#clients #offlineClientsPane .journal786 :is(form,.journal-slot-date) :is(input,select) {
+  box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%;
+  min-height: 37px !important; padding: 6px 8px !important; margin: 0 !important;
+  font-size: 16px !important; line-height: 1.2; border-radius: 9px;
+}
+#clients #offlineClientsPane .journal786 .journal-finance-frame,
+#clients #offlineClientsPane .journal786 .journal-ledger { border-radius: var(--j-card-radius); }
+#clients #offlineClientsPane .journal786 .journal-ledger { padding: 0 var(--j-space); }
+#clients #offlineClientsPane .journal786 .journal-ledger li {
+  grid-template-columns: 28px minmax(0,1fr) auto; gap: 7px; padding: 7px 0;
+}
+#clients #offlineClientsPane .journal786 .journal-ledger-icon { width: 28px; height: 28px; border-radius: 8px; }
+#clients #offlineClientsPane .journal786 .journal-ledger-icon .journal-icon { width: 15px; height: 15px; }
+#clients #offlineClientsPane .journal786 .journal-ledger-amount { font-size: var(--j-body-size); font-weight: 700; }
+#clients #offlineClientsPane .journal786 .journal-ledger-content summary { min-height: 22px; }
+#clients #offlineClientsPane .journal786 .journal-evening-list li { min-height: 34px; padding: 5px 0; gap: 5px; font-size: var(--j-body-size); }
+#clients #offlineClientsPane .journal786 .journal-evening-list li > div:first-child { min-width: 0; }
+#clients #offlineClientsPane .journal786 .journal-debt { padding: var(--j-space); border-radius: var(--j-card-radius); font-size: var(--j-body-size); }
+
+.journal-billing-heading,.journal-billing-group-heading {
+  display:flex; align-items:center; justify-content:space-between; gap:6px; min-width:0;
+}
+.journal-billing-heading h3 { font-size:var(--j-section-size,17px); line-height:1.2; margin:0; }
+.journal-billing-total {
+  display:grid; gap:3px; padding:var(--j-space,8px);
+  border-radius:var(--j-card-radius,12px); border:1px solid var(--line); background:var(--j-raised); min-width:0;
+}
+.journal-billing-total > strong { font-size:23px; line-height:1.15; font-weight:750; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.journal-billing-total > small { font-size:var(--j-meta-size,12px); color:var(--muted); line-height:1.2; }
+.journal-billing-group { min-width:0; }
+.journal-billing-group-heading { padding:5px 0; color:var(--text); font-size:var(--j-body-size,13px); }
+.journal-billing-group-heading small { color:var(--muted); font-size:var(--j-meta-size,12px); text-align:right; font-variant-numeric:tabular-nums; }
+.journal-billing-list li { align-items:center; }
+.journal-billing-copy { display:grid; gap:2px; min-width:0; flex:1; }
+.journal-billing-side { display:grid; justify-items:end; text-align:right; gap:2px; flex:0 0 auto; max-width:46%; }
+#clients #offlineClientsPane .journal786 .journal-billing-side > strong { font-size:var(--j-name-size); font-variant-numeric:tabular-nums; }
+.journal-finance-forecast {
+  display:grid; min-width:0; background:var(--j-surface); border:1px solid var(--line);
+}
+
+@media (max-width:600px) {
+  #clients #offlineClientsPane .journal786 {
+    --j-name-size:14px; --j-section-size:15px; --j-body-size:12px; --j-meta-size:11px;
+    --j-button-size:11px; --j-control-size:34px; --j-space:7px; --j-card-radius:10px;
+  }
+  #clients #offlineClientsPane .journal786 .journal787-client { padding:6px 8px; gap:5px; }
+  #clients #offlineClientsPane .journal786 .journal787-client .journal787-visit-actions .btn { min-height:32px !important; padding:4px 6px !important; }
+  #clients #offlineClientsPane .journal786 .journal787-visit-main { overflow-wrap:normal; }
+  #clients #offlineClientsPane .journal786 .journal-finance th,
+  #clients #offlineClientsPane .journal786 .journal-finance td { font-size:var(--j-meta-size); padding:5px 4px; }
+  #clients #offlineClientsPane .journal786 .journal-billing-total > strong { font-size:20px; }
+  #clients #offlineClientsPane .journal786 .journal-billing-list li { padding:6px 0; }
+  #clients #offlineClientsPane .journal786 .journal-billing-side .btn { min-height:30px !important; }
+}
+
+#clients #offlineClientsPane .journal786 .journal787-legend { font-size:var(--j-meta-size); }
+#clients #offlineClientsPane .journal786 .journal-finance th,
+#clients #offlineClientsPane .journal786 .journal-finance td { font-size:var(--j-meta-size); }
+#clients #offlineClientsPane .journal786 .journal-finance tbody small { font-size:var(--j-meta-size); line-height:1.2; }

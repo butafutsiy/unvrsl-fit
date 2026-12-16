@@ -40,6 +40,42 @@ function icon(key){
  svg.append(path);
  return svg;
 }
+
+/* Forecast only: the current balance already includes confirmed attendance.
+   Future unlocked planned sessions consume the balance in chronological order.
+   No forecast changes balances, payments or the journal's confirmed totals. */
+function renewalForecast(clients,sessions,now){
+ const byClient=new Map();
+ for(const r of arr(sessions)){
+  if(!r?.clientId||!r.date)continue;
+  if(!byClient.has(r.clientId))byClient.set(r.clientId,[]);
+  byClient.get(r.clientId).push(r);
+ }
+ const result=[];
+ for(const c of arr(clients)){
+  if(!c||!c.id||c.paused||c.balance==null||c.balance==='')continue;
+  const balance=Number(c.balance);
+  if(!Number.isInteger(balance))continue;
+  const entries=byClient.get(c.id)||[];
+  const byTime=(a,b)=>a.date.localeCompare(b.date)||String(a.time||'').localeCompare(String(b.time||''));
+  const scheduled=entries.filter(r=>r.status==='planned'&&!r.locked&&r.date>=now).sort(byTime);
+  const completedToday=entries.filter(r=>r.status==='done'&&r.date===now).sort(byTime);
+  let target=null,reason='';
+  if(balance<=0){
+   if(completedToday.length){target=completedToday.at(-1);reason='ended'}
+   else if(scheduled.length){target=scheduled[0];reason='next'}
+   else reason='undated';
+  }else if(scheduled.length>=balance){target=scheduled[balance-1];reason='last'}
+  else if(balance<=2){reason='insufficient'}
+  else continue;
+  const price=Number(c.price);
+  result.push({clientId:c.id,name:String(c.name||'Клиент'),balance,amount:Number.isFinite(price)&&price>0?price:null,
+   block:c.block??null,date:target?.date||null,time:target?.time||null,reason});
+ }
+ return result.sort((a,b)=>(a.date||'9999-12-31').localeCompare(b.date||'9999-12-31')||
+  String(a.time||'').localeCompare(String(b.time||''))||a.balance-b.balance||a.name.localeCompare(b.name,'ru'));
+}
+
 const views=new WeakMap();
 function el(tag,txt,parent,css){const n=D.createElement(tag);if(txt!=null)n.textContent=txt;if(css)n.className=css;if(parent)parent.append(n);return n}
 function button(parent,txt,fn,css='btn'){const b=el('button',txt,parent,css);b.type='button';b.addEventListener('click',fn);return b}
@@ -69,6 +105,7 @@ function render({root,cloud,doc}){
   const name=c=>clients.get(c)?.name||'Клиент';
   const date=s.date,days=Array.from({length:sessions.some(a=>a.date===offset(s.week,6))||date===offset(s.week,6)?7:6},(_,i)=>offset(s.week,i));
   const week=sessions.filter(a=>days.includes(a.date));
+  const renewals=renewalForecast(C,sessions,today());
   const info=(a,n)=>el('p',a,n,'muted');
   const section=el('section',null,null,'journal786'),head=el('header',null,section,'journal-header');
   el('h2','Журнал офлайн-клиентов',head);
@@ -104,7 +141,7 @@ function render({root,cloud,doc}){
     if(error)throw error;
     const row=(Array.isArray(data)?data[0]:data)||await load(cloud);
     if(!row||row.trainer_id!==owner)throw Error('Не удалось проверить результат');
-    if(event.type==='payment'&&s.form?.type==='eveningPayment'){
+    if(event.type==='payment'&&s.form?.type==='billingPayment'){
      if(!arr(row.payload?.payments).some(x=>x.id===event.id))throw Error('Оплата не найдена в журнале');
      s.paymentNotice='Оплата внесена · '+fmt(event.amount)+' · '+name(event.clientId);
     }
@@ -143,7 +180,7 @@ function render({root,cloud,doc}){
    const actions=el('div',null,main,'journal787-visit-actions');profileActions(actions,c);
    if(can){
     button(actions,'Пропустил',()=>commit({type:'attendance',sessionId:row.id,status:'skip'},'Отметить пропуск без списания?'));
-    button(actions,'Оплата',()=>{s.payClient=row.clientId;s.tab='payments';s.form=null;paint()});
+    button(actions,'Оплата',()=>{s.tab='payments';openPayment(c)});
    }
   }
   function paymentForm(parent=body,inline=false){
@@ -173,6 +210,72 @@ function render({root,cloud,doc}){
    if(price){const hint=info('',f);const update=()=>{hint.textContent='Остаток к доплате: '+fmt(Math.max(0,Number(price.value)-Number(a.value)))};price.oninput=a.oninput=update;update()}
    submit(f,'Записать оплату',()=>{const event={type:'payment',id:key,clientId:c.id,date:d.value,amount:Number(a.value),addedSessions:n?Number(n.value):0};if(price)event.blockPrice=Number(price.value);commit(event,'Записать '+fmt(event.amount)+' для '+c.name+'?')});
   }
+
+  function openPayment(c,mode){
+   s.payClient=c?.id||'';s.payMode=mode||(Number(c?.debt)>0?'topup':'block');s.paymentNotice='';
+   s.form={type:'billingPayment'};paint();
+   root.querySelector('.journal-quick-payment-title')?.focus();
+  }
+  function forecastTotal(rows){return rows.reduce((total,x)=>total+(x.amount??0),0)}
+  function forecastAmount(rows){return rows.length&&rows.every(x=>x.amount==null)?'Тариф не задан':fmt(forecastTotal(rows))+(rows.some(x=>x.amount==null)?' + тариф не задан':'')}
+  function renderBilling(parent){
+   const now=today(),billing=el('section',null,parent,'journal-evening-billing journal-billing');
+   const head=el('div',null,billing,'journal-billing-heading');
+   el('h3','Ближайшие оплаты',head);
+   const add=button(head,'Добавить',()=>openPayment(),'btn journal-evening-payment');add.prepend(icon('plus'));add.setAttribute('aria-label','Добавить оплату');
+   const dueToday=renewals.filter(x=>x.date===now),later=renewals.filter(x=>x.date&&x.date>now),undated=renewals.filter(x=>!x.date);
+   const debts=C.filter(c=>Number(c.debt)>0).sort((a,b)=>Number(b.debt)-Number(a.debt)||a.name.localeCompare(b.name,'ru'));
+   const total=el('div',null,billing,'journal-billing-total');
+   el('small','Ожидается сегодня · продления',total);
+   el('strong',dueToday.length?forecastAmount(dueToday):fmt(0),total);
+   el('small',dueToday.length?dueToday.length+' к продлению':'Сегодня продлений нет',total);
+   info('Прогноз по остаткам и расписанию. Оплата учитывается только после подтверждения.',billing);
+   if(s.paymentNotice)el('p',s.paymentNotice,billing,'journal-payment-notice').setAttribute('role','status');
+   if(s.form?.type==='billingPayment')paymentForm(billing,true);
+   const description=x=>{
+    if(x.reason==='last')return 'Последнее занятие блока';
+    if(x.reason==='ended')return 'Блок закончился сегодня';
+    if(x.reason==='next')return 'Нужен новый блок к занятию';
+    if(x.reason==='undated')return 'Блок закончился · нет записи';
+    return 'Мало занятий · дата пока неизвестна';
+   };
+   function renewalGroup(label,rows){
+    if(!rows.length)return;
+    const group=el('div',null,billing,'journal-billing-group');
+    const labelRow=el('div',null,group,'journal-billing-group-heading');
+    el('strong',label,labelRow);el('small',forecastAmount(rows),labelRow);
+    const list=el('ul',null,group,'journal-evening-list journal-billing-list');
+    for(const x of rows){
+     const c=clients.get(x.clientId);
+     if(!c)continue;
+     const row=el('li',null,list),details=el('div',null,row,'journal-billing-copy');
+     el('strong',x.name,details);
+     const when=x.date?(x.date===now?'Сегодня':pretty(x.date))+(x.time?' · '+x.time:'')+' · ':'';
+     el('small',when+'Остаток '+x.balance+' зан.',details);
+     el('small',description(x),details);
+     const side=el('div',null,row,'journal-billing-side');
+     el('strong',x.amount==null?'Нет тарифа':fmt(x.amount),side);
+     if(x.block)el('small',x.block+' зан.',side);
+     const b=button(side,'Абонемент',()=>openPayment(c,'block'));b.setAttribute('aria-label','Записать абонемент: '+x.name);
+    }
+   }
+   renewalGroup('Сегодня',dueToday);
+   renewalGroup('Ближайшие даты',later);
+   renewalGroup('Без даты',undated);
+   if(debts.length){
+    const group=el('div',null,billing,'journal-billing-group');
+    const labelRow=el('div',null,group,'journal-billing-group-heading');
+    el('strong','Долги и доплаты',labelRow);el('small',fmt(debts.reduce((a,c)=>a+Number(c.debt),0)),labelRow);
+    const list=el('ul',null,group,'journal-evening-list journal-billing-list');
+    for(const c of debts){
+     const row=el('li',null,list),details=el('div',null,row,'journal-billing-copy');
+     el('strong',c.name,details);el('small','Долг '+fmt(c.debt)+(c.paused?' · пауза':''),details,'skip');
+     const b=button(row,'Доплата',()=>openPayment(c,'topup'));b.setAttribute('aria-label','Записать доплату: '+c.name);
+    }
+   }
+   if(!renewals.length&&!debts.length)info('Нет долгов и ближайших продлений.',billing);
+  }
+
   if(s.form?.type==='profile'){
    const c=clients.get(s.form.clientId),f=formStart('Профиль · '+(c?.name||'Клиент'));
    if(!c){info('Клиент не найден.',f);return}
@@ -296,31 +399,7 @@ function render({root,cloud,doc}){
      iconButton(actions,'skip','Пропуск: '+person,()=>commit({type:'attendance',sessionId:r.id,status:'skip'},'Отметить пропуск без списания?'),'journal787-round');
     }
    }
-   const billing=el('section',null,body,'journal-evening-billing');
-   el('h3','Ближайшие оплаты',billing);
-   const renew=c=>!c.paused&&c.balance!=null&&Number(c.balance)<=2;
-   const due=C.filter(c=>Number(c.debt)>0||renew(c)).sort((a,b)=>
-    Number(Number(b.debt)>0)-Number(Number(a.debt)>0)||Number(a.balance)-Number(b.balance)||a.name.localeCompare(b.name,'ru'));
-   const openPayment=(c)=>{
-    s.payClient=c?.id||'';s.payMode=Number(c?.debt)>0?'topup':'block';s.paymentNotice='';s.form={type:'eveningPayment'};paint();
-    root.querySelector('.journal-quick-payment-title')?.focus();
-   };
-   const add=button(billing,'Добавить оплату',()=>openPayment(),'btn journal-evening-payment');add.prepend(icon('payments'));
-   if(s.paymentNotice)el('p',s.paymentNotice,billing,'journal-payment-notice').setAttribute('role','status');
-   if(s.form?.type==='eveningPayment')paymentForm(billing,true);
-   if(!due.length)info('Нет долгов и ближайших продлений.',billing);
-   else{
-    const list=el('ul',null,billing,'journal-evening-list');
-    for(const c of due){
-     const row=el('li',null,list),details=el('div',null,row),hasDebt=Number(c.debt)>0;
-     el('strong',c.name,details);
-     if(c.balance!=null)el('small','Остаток '+c.balance+' зан.',details);
-     if(hasDebt)el('small','Долг '+fmt(c.debt),details,'skip');
-     if(renew(c))el('small','Абонемент '+fmt(c.price)+' / '+c.block+' зан.',details);
-     const payButton=button(row,hasDebt?'Доплата':'Абонемент',()=>openPayment(c));
-     payButton.setAttribute('aria-label',(hasDebt?'Доплата: ':'Абонемент: ')+c.name);
-    }
-   }
+   renderBilling(body);
    const next=sessions.filter(r=>r.date>now).map(r=>r.date).sort()[0];
    el('h3',next?'Следующий тренировочный день · '+pretty(next):'Следующий тренировочный день',body);
    if(!next)info('Будущих записей пока нет.',body);
@@ -345,7 +424,8 @@ function render({root,cloud,doc}){
     const plus=iconButton(actions,'plus','Увеличить остаток: '+c.name,()=>adjust(1),'journal787-round');plus.disabled=!!c.paused;
    }
   }else if(s.tab==='payments'){
-   paymentForm();
+   renderBilling(body);
+   el('h3','История оплат',body);
    if(!pay.length)info('Платежей нет.',body);
    if(pay.length){
     const list=el('ul',null,body,'journal-ledger');
@@ -393,6 +473,11 @@ function render({root,cloud,doc}){
     const val=p.weekStart===s.week&&seed!=null?seed/100:totals[k].length?totals[k].reduce((a,b)=>a+b,0):null;
     el('td',val==null?'—':fmt(val),foot);
    }
+   const forecastRows=renewals.filter(x=>x.date&&days.includes(x.date));
+   const forecast=el('div',null,body,'journal-finance-forecast');
+   const forecastHead=el('div',null,forecast,'journal-billing-group-heading');
+   el('strong','Прогноз продлений на неделю',forecastHead);el('strong',forecastAmount(forecastRows),forecastHead);
+   info('Прогноз не входит в полученные оплаты.',forecast);
    const debt=el('div',null,body,'journal-debt');el('span','Текущие долги',debt);el('strong',fmt(C.reduce((sum,c)=>sum+Number(c.debt||0),0)),debt);
   }else{
    el('h3','История операций',body);
@@ -411,5 +496,5 @@ function render({root,cloud,doc}){
  }
  paint();
 }
-W.UnvrslOfflineJournalV786={load,render,icon};
+W.UnvrslOfflineJournalV786={load,render,icon,renewalForecast};
 })();
