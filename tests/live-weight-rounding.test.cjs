@@ -40,3 +40,33 @@ test('draft repair respects the set equipment snapshot, available loads and frac
  const cur={ex:[{n:'Жим лёжа',equipmentProfile:{weightStep:5},set:[{w:110*120/130,equipmentSnapshot:{weightStep:.5}},{w:110*120/130,equipmentSnapshot:{weightStep:5,availableLoads:[95,102,110]}}]}]};
  assert.equal(A.normalizePendingWeights(cur,reg),true);assert.deepEqual(cur.ex[0].set.map(s=>s.w),[101.5,102]);
 });
+
+test('displayed 68 kg HOLD is applied exactly and never rounded to 70 on render or reload',()=>{
+ const reg=A.registry([{id:'machine',n:'Тяга тренажёра',type:'compound',loadType:'machine_stack',weightProfile:{step:5}}]);
+ const done={w:68,r:10,rpe:8,ok:true},next={w:50},later={w:50};
+ const rec={weight:70,nextSetSuggestion:{policyVersion:541,weight:68,action:'hold'},proposalKey:'hold-68',canApply:true,finalLoadConstraints:{profile:{min:0,step:5,available:[]}}};
+ next.recommendation=rec;
+ const cur={ex:[{exerciseId:'machine',n:'Тяга тренажёра',set:[done,next,later]}]};
+ assert.equal(A.applicationWeight(rec),68);
+ assert.equal(A.acceptDisplayedRecommendation(next,rec),true);
+ assert.equal(A.normalizePendingWeights(cur,reg),false);
+ const restored=JSON.parse(JSON.stringify(cur));
+ assert.equal(A.normalizePendingWeights(restored,reg),false);
+ assert.deepEqual(restored.ex[0].set.map(s=>s.w),[68,68,50]);
+ assert.equal(restored.ex[0].set[1].recommendationDecision.weight,68);
+ A.dismissRecommendation(next,rec);assert.equal(next.w,50);
+});
+test('a stale displayed recommendation never silently applies a different weight',()=>{
+ const old={weight:68,proposalKey:'old',canApply:true};
+ const next={w:50,recommendation:{weight:70,proposalKey:'new',canApply:true}};
+ assert.equal(A.acceptDisplayedRecommendation(next,old),false);
+ assert.equal(next.w,50);
+ next.recommendation={...old,canApply:false};assert.equal(A.acceptDisplayedRecommendation(next,old),false);
+ next.recommendation={...old};assert.equal(A.acceptDisplayedRecommendation(next,old),true);assert.equal(next.w,68);
+});
+test('auto preserves a validated off-grid hold without a second rounding pass',()=>{
+ const reg=A.registry([{id:'machine',n:'Тяга тренажёра',type:'compound',loadType:'machine_stack',weightProfile:{step:5}}]);
+ const next={w:50},rec={weight:68,proposalKey:'auto-hold',canApply:true};
+ assert.equal(A.applyAuto(next,rec),true);next.autoInitialWeight=next.w;next.plannedW=next.w;
+ assert.equal(A.normalizePendingWeights({ex:[{exerciseId:'machine',set:[next]}]},reg),false);assert.equal(next.w,68);
+});

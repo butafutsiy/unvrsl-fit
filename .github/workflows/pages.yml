@@ -53,6 +53,7 @@ jobs:
             tests/adaptive-load-series.test.cjs \
             tests/automatic-pending-load.test.cjs \
             tests/weekly-calculated-weight.test.cjs \
+            tests/live-weight-rounding.test.cjs \
             tests/strength-guard-v591.test.cjs \
             tests/individual-load-policies.test.cjs \
             tests/method-recommendations-v438.test.cjs \

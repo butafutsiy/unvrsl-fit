@@ -485,6 +485,12 @@
     let changed = false;
     for (const e of session.ex || []) for (const s of e.set || []) {
       if (s.ok || s.skipped || s.manualOverride || s.weightSource === 'manual') continue;
+      // A validated/accepted HOLD can preserve an off-grid actual weight.
+      // Do not round it again; still repair legacy floating-point drafts.
+      const currentWeight=number(s.w);
+      const accepted=s.weightSource==='recommendation'&&s.recommendationDecision?.status==='applied'
+        ?number(s.recommendationDecision.weight):s.weightSource==='auto'?number(s.autoInitialWeight):null;
+      if(accepted!=null&&currentWeight===accepted&&Math.abs(accepted-Number(accepted.toFixed(6)))<1e-9)continue;
       const recorded = recordedEquipment(e,s);
       const p = profile(recorded, reg, overrides);
       if (!(p.step > 0) && !p.available?.length) continue;
@@ -2598,6 +2604,13 @@
     storePredictionSnapshot(set,result,weight);
     delete set.dismissedRecommendation;return true;
   }
+  // A stale button cannot silently accept a newly calculated weight.
+  function acceptDisplayedRecommendation(set,displayed,current=set.recommendation) {
+    if(!displayed||!current||displayed.planPreserved||current.planPreserved||
+       displayed.proposalKey!==current.proposalKey||
+       applicationWeight(displayed)!==applicationWeight(current))return false;
+    return acceptRecommendation(set,current);
+  }
   function dismissRecommendation(set,result) {
     if(set.ok||set.skipped)return false;
     if(set.recommendationRestore&&set.weightSource==='recommendation'&&set.w===set.recommendationDecision?.weight)Object.assign(set,set.recommendationRestore);
@@ -3046,7 +3059,7 @@
     setDecision,
     effortTarget,
     recommend,
-    acceptRecommendation,dismissRecommendation,recommendationWeight,
+    acceptRecommendation,acceptDisplayedRecommendation,dismissRecommendation,recommendationWeight,applicationWeight,
     applyAuto,
     prepareTestBlocks,
     summary,
