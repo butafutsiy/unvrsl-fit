@@ -322,8 +322,8 @@
     save();show('focus');
   }
   function inputDraft(row){const s=session(),f=s.focusState,key=F.token(row),e=s.ex[row.ei],set=e.set[row.si];
-    if(f.inputs?.key!==key)f.inputs={key,weight:set.w==null||F.needsCalibration(e,set,A,reg)?'':String(set.w),reps:set.repEntered||set.actualReps!=null?A.repsText(e,set.actualReps??set.r,false,set):'',rir:set.actualRir==null?'':String(set.actualRir),technique:true,pain:false};
-    return f.inputs;
+    if(f.inputs?.key!==key)f.inputs={key,weight:set.w==null||F.needsCalibration(e,set,A,reg)?'':String(set.w),weightTouched:false,reps:set.repEntered||set.actualReps!=null?A.repsText(e,set.actualReps??set.r,false,set):'',rir:set.actualRir==null?'':String(set.actualRir),technique:true,pain:false};
+    return F.syncDraftWeight(f.inputs,set,F.needsCalibration(e,set,A,reg));
   }
   function label(e,set,weight){const type=A.loadType(e,reg);if(type==='bodyweight_only')return 'Свой вес';if(type==='repetitions_only')return 'По повторениям';
     if(type==='time')return 'По времени';if(type==='distance')return 'По дистанции';
@@ -331,9 +331,10 @@
   }
   const measured=type=>['time','distance'].includes(type);
   const workSeconds=(e,set)=>N(set.seconds??set.workSeconds??e.workSeconds)??(N(set.min)||0)*60;
-  function loadCard(e,set,s,unknown){const type=A.loadType(e,reg),metric=measured(type),body=['bodyweight_only','repetitions_only'].includes(type),band=metric||body?null:A.intensityBand(s,e,set);
-    const target=type==='time'?workSeconds(e,set):N(set.distance??set.km),value=unknown?'Подобрать вес':metric&&target>0?`${fmt(target)} ${type==='time'?'сек':'км'}`:label(e,set,N(set.w));
-    const title=metric?'Задание по программе':body?'Нагрузка':unknown?'Первый рабочий вес ещё не подобран':e.programWeightMode==='prescribed'?'Вес по назначению':'Рекомендованный вес';
+  function loadCard(e,set,s,unknown,draft){const type=A.loadType(e,reg),metric=measured(type),body=['bodyweight_only','repetitions_only'].includes(type),band=metric||body?null:A.intensityBand(s,e,set);
+    const entered=draft?.weightTouched?F.parseWeight(draft.weight):null;
+    const target=type==='time'?workSeconds(e,set):N(set.distance??set.km),value=entered!=null&&!metric&&!body?label(e,set,entered):unknown?'Подобрать вес':metric&&target>0?`${fmt(target)} ${type==='time'?'сек':'км'}`:label(e,set,N(set.w));
+    const title=metric?'Задание по программе':body?'Нагрузка':entered!=null?'Введённый вес':unknown?'Первый рабочий вес ещё не подобран':e.programWeightMode==='prescribed'?'Вес по назначению':'Рекомендованный вес';
     const detail=metric?`${e.repLabel?`${esc(e.repLabel)} · `:''}Запиши фактическ${type==='time'?'ое время в секундах':'ую дистанцию в километрах'}. Автовес здесь не используется.`:unknown?'Без истории нельзя рассчитать рабочий вес. После разминки выполни 1–3 пробы с посильной нагрузкой: укажи повторы и запас, затем скорректируй вес на шаг оборудования.':body?'Запиши выполненные повторы и запас после подхода.':band?`План недели · ${fmt(band.lo*100)}–${fmt(band.hi*100)}% e1RM`:'Под сегодняшние повторы и запас';
     const numeric=value.match(/^(.*?) кг(.*)$/);
     return `<div class="wf-card wf-load"><div class="wf-sub">${title}</div><div class="wf-number ${unknown||metric||body?'wf-unset':''}">${numeric?`${esc(numeric[1])}<small> кг${esc(numeric[2])}</small>`:esc(value)}</div><div class="wf-sub">${detail}${e.equipmentProfile?.name&&!metric?` · ${esc(e.equipmentProfile.name)}`:''}</div>${set.recommendation?.conflict?`<div class="wf-banner wf-warning">${esc(set.recommendation.conflict)}</div>`:''}${unknown?'<button class="wf-secondary" data-wf-action="calibrate">Подобрать первый вес</button><div class="wf-sub">Если запас пока непонятен, выбери «Пока не могу оценить». По такой пробе вес автоматически не повышается.</div>':''}</div>`;
@@ -375,8 +376,8 @@
     return `<div class="wf-grid ${weighted?'':'wf-single'}">${weighted?`<label><span>${A.loadType(e,reg)==='per_dumbbell'?'Вес одной гантели, кг':'Фактический вес, кг'}</span><div class="wf-stepper"><button type="button" data-wf-weight="-1" aria-label="Уменьшить вес на шаг оборудования">−</button><input name="weight" inputmode="decimal" value="${esc(d.weight)}" placeholder="Вес" autocomplete="off"><button type="button" data-wf-weight="1" aria-label="Увеличить вес на шаг оборудования">+</button></div></label>`:''}<label><span>${metric}</span><input name="reps" inputmode="${A.legReps(e)?'text':'decimal'}" value="${esc(d.reps)}" placeholder="Факт" autocomplete="off"></label></div>${weighted&&A.pairedLoad(e,reg,set)?'<div class="wf-sub">Вес одной стороны. Можно ввести 25 / 25.</div>':''}${measured(type)?'<div class="wf-sub">Для времени и дистанции запас повторений (RIR) не требуется.</div>':rirMarkup(d.rir)}<label class="wf-check"><input name="technique" type="checkbox" ${d.technique?'checked':''}>Техника сохранена</label><label class="wf-check"><input name="pain" type="checkbox" ${d.pain?'checked':''}>Возникла боль</label>${calibration?'<div class="wf-sub">Разминка выполняется отдельно. При боли останови подбор веса.</div>':''}`;
   }
   function auto(row){const s=session(),e=s.ex[row.ei],set=e.set[row.si];
-    W.trainingLoadModel292?.run({exerciseIndices:[row.ei]});const rec=set.recommendation;
-    if(e.programWeightMode==='adaptive'&&rec&&(rec.sessionIds?.length||rec.nextSetSuggestion)&&rec.action!=='stop'&&A.applyAuto(set,rec))save();
+    // The model alone decides whether/when the next set is auto-updated.
+    W.trainingLoadModel292?.run({exerciseIndices:[row.ei]});
   }
   function focusMarkup(){const s=session(),f=s.focusState;
     if(f.rest){const snap=W.workoutTimerSnapshot?.();if(snap?.end>Date.now()&&snap.workoutId===String(s.id))return `<main class="wf-rest-screen"><div class="wf-rest-status">✓ Подход сохранён</div><h2 id="focus-title">${esc(f.rest.label)}</h2><section class="wf-rest-card"><div class="wf-timer" data-wf-countdown role="timer">${clock(Math.max(0,Math.ceil((snap.end-Date.now())/1000)))}</div><div class="wf-rest-track"><i data-wf-rest-fill></i></div><p class="wf-sub">До следующего подхода</p></section><div class="wf-rest-next"><small>Следующее действие</small><b>${esc(f.rest.nextLabel||'Завершить тренировку')}</b></div><button class="wf-primary" data-wf-action="continue">Продолжить сейчас →</button></main>`;delete f.rest;}
@@ -393,7 +394,7 @@
       <h2 id="focus-title">${esc(W.displayExerciseName?.(e.n)||e.n)}</h2>
       <div class="wf-meta"><span>Подход ${row.si+1} из ${e.set.length}</span><span class="wf-pill">${['time','distance'].includes(type)?esc(e.repLabel||'По программе'):`${A.repRangeText(e,range)} повт. · RIR ${fmt(10-effort.hi)}–${fmt(10-effort.lo)}`}</span></div>
       <div class="wf-progress">${e.set.map(x=>`<i class="${x.ok||x.skipped?'done':''}"></i>`).join('')}</div>
-      ${loadCard(e,set,s,unknown)}
+      ${loadCard(e,set,s,unknown,d)}
       ${warmupMarkup(row)}
       ${unknownMember&&!unknown?`<div class="wf-banner">Перед первым кругом подбери вес для ${esc(s.ex[unknownMember.ei].n)}.<button class="wf-secondary" data-wf-calibrate-index="${unknownMember.ei}">Подобрать вес до начала связки</button></div>`:''}
       ${f.notice?`<div class="wf-banner">${esc(f.notice)}</div>`:''}
@@ -558,7 +559,7 @@
     if(credit){
       // Save through the ordinary set validator. The consumed probe is omitted
       // from nested evidence, so it cannot become a second strength sample.
-      s.focusState.inputs={key:s.focusState.token,...attempt,weight:String(attempt.weight)};
+      s.focusState.inputs={key:s.focusState.token,...attempt,weight:String(attempt.weight),weightTouched:true};
       const timerBefore=W.workoutTimerSnapshot?.();W.stopTimer?.();view='focus';render();
       if(!record(root.querySelector('form[data-wf-form="work"]'),{calibrationAttempt:attempt})){
         rollback();s.focusState=previousFocus;view='calibration';save();render();message('Подход не записан. Проба сохранена для повторной попытки.');
@@ -566,12 +567,12 @@
         return;
       }
     }else{
-      if(unconfirmed){target.w=attempt.weight;target.weightSource='trial_unconfirmed';s.focusState.notice='Вес выбран без силовой оценки. Запас пока не оценён; автоматического повышения по этой пробе не будет.';}
+      if(unconfirmed){target.w=attempt.weight;target.selectedW=attempt.weight;target.plannedW=attempt.weight;target.manualOverride=true;target.weightSource='trial_unconfirmed';s.focusState.notice='Вес выбран без силовой оценки. Запас пока не оценён; автоматического повышения по этой пробе не будет.';}
       W.stopTimer?.();view='focus';
     }
     await (W.trainingLoadModel292?.schedule?.({exerciseIndices:[d.ei]})??W.trainingLoadModel292?.run?.({exerciseIndices:[d.ei]}));
     if(session()!==s)return;
-    if(!credit)for(const x of e.set||[]){const r=x.recommendation;if(e.programWeightMode==='adaptive'&&r?.sessionIds?.length&&A.applyAuto(x,r))e.weightDecision='calibrated';}
+    // schedule above uses the canonical model for calibration evidence too.
     // Keep validated test sets across sessions and abandoned workouts.
     // This stores evidence, not a fake completed workout; exercise, equipment,
     // technique and user ownership remain part of the saved comparison key.
@@ -584,7 +585,7 @@
           samples:ev.ex?.[0]?.set?.length||0,
           equipmentProfileId:e.equipmentProfileId||null};
         save();
-        const next=e.set?.find(x=>!x.ok&&!x.skipped),suggested=next?.recommendation?A.recommendationWeight(next.recommendation):null;
+        const next=e.set?.find(x=>!x.ok&&!x.skipped),suggested=next?.recommendation?A.applicationWeight(next.recommendation):null;
         s.focusState.notice=suggested>0
           ?`Тестовые подходы сохранены. Предварительный рабочий вес: ${A.weightText(e,suggested,reg,next)} кг. Дальше уточняем по рабочим подходам.`
           :`Тестовые подходы сохранены для упражнения. Расчётный 1ПМ: ${strength?.estimate?Number(strength.estimate.toFixed(1))+' кг':'пока предварительный'}. Продолжи тренировку.`;
@@ -596,7 +597,7 @@
   }
   root.addEventListener('toggle',event=>{if(!event.target.matches?.('[data-wf-warmup]')||!session())return;const f=session().focusState;if(f.warmupOpen!==event.target.open){f.warmupOpen=event.target.open;save();}},true);
   root.addEventListener('submit',event=>{event.preventDefault();if(event.target.dataset.wfForm==='work')record(event.target);else if(event.target.dataset.wfForm==='calibration')recordCalibration(event.target);else if(event.target.dataset.wfForm==='cardio')record(event.target)});
-  root.addEventListener('input',event=>{if(!session()||!event.target.name)return;if(event.target.dataset.wfWarmupField){const el=event.target.closest('[data-wf-warmup-row]'),f=session().focusState,key=`${el.dataset.ei}:${el.dataset.wfWarmupRow}`;((f.warmupInputs||={})[key]||={})[event.target.dataset.wfWarmupField]=event.target.value;save();return;}const form=event.target.form;if(!form?.dataset.wfForm)return;const d=readForm(form);if(view==='calibration')cur().loadCalibrationDraft.form=d;else cur().focusState.inputs={...cur().focusState.inputs,...d,touched:true};save()});
+  root.addEventListener('input',event=>{if(!session()||!event.target.name)return;if(event.target.dataset.wfWarmupField){const el=event.target.closest('[data-wf-warmup-row]'),f=session().focusState,key=`${el.dataset.ei}:${el.dataset.wfWarmupRow}`;((f.warmupInputs||={})[key]||={})[event.target.dataset.wfWarmupField]=event.target.value;save();return;}const form=event.target.form;if(!form?.dataset.wfForm)return;const d=readForm(form);if(view==='calibration')cur().loadCalibrationDraft.form=d;else cur().focusState.inputs={...cur().focusState.inputs,...d,touched:true,weightTouched:event.target.name==='weight'||cur().focusState.inputs?.weightTouched===true};save()});
   root.addEventListener('change',event=>{if(!event.target.matches('[data-wf-select]'))return;cur().focusState.token=event.target.value;delete cur().focusState.inputs;panel=null;save();render()});
   root.addEventListener('click',event=>{
     const b=event.target.closest('button');if(!b||b.disabled)return;
@@ -609,7 +610,7 @@
     if(b.dataset.wfCalibrateIndex!=null)return beginCalibration(Number(b.dataset.wfCalibrateIndex));
     if(b.dataset.wfWeight){const d=view==='calibration'?s.loadCalibrationDraft.form:inputDraft(row),e=view==='calibration'?s.ex[s.loadCalibrationDraft.ei]:s.ex[row.ei],input=b.form?.elements.weight;
       const current=F.parseWeight(input?.value??d.weight);if(current==null)return message('Сначала введи исходный вес.');
-      d.weight=String(A.moveWeight(current,Number(b.dataset.wfWeight),A.profile(e,reg,state().exerciseWeightProfiles||{})));if(input)input.value=d.weight;save();return;
+      d.weight=String(A.moveWeight(current,Number(b.dataset.wfWeight),A.profile(e,reg,state().exerciseWeightProfiles||{})));if(view!=='calibration')d.weightTouched=true;if(input)input.value=d.weight;save();return;
     }
     if(b.dataset.wfRir!=null){const value=b.dataset.wfRir,d=view==='calibration'?s.loadCalibrationDraft.form:inputDraft(row);d.rir=value;root.querySelectorAll('[data-wf-rir]').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));root.querySelector('[data-wf-effort]').textContent=effortLabel(value);root.querySelector('[data-wf-effort-word]').textContent=effortWord(value);root.querySelectorAll('[data-wf-rpe],[data-wf-help-rpe]').forEach(x=>x.textContent=value==='unknown'?'RPE –':Number(value)===6?'RPE ≲4':`RPE ${10-Number(value)}`);save();return;}
     if(b.dataset.wfStep){s.loadCalibrationDraft.step=Number(b.dataset.wfStep);s.loadCalibrationDraft.mode='advanced';save();render();return;}

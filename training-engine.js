@@ -88,7 +88,7 @@
  W.trainingInitializeSetWeights=initializeSetWeights;
  async function ensureLoadModel(){
   if(W.trainingLoadModel292?.run)return true;
-  if(!document.querySelector('script[data-unvrsl-load-model-v292]')){const s=document.createElement('script');s.src='training-load-model.js?v=753';s.async=false;s.dataset.unvrslLoadModelV292='1';document.body.appendChild(s)}
+  if(!document.querySelector('script[data-unvrsl-load-model-v292]')){const s=document.createElement('script');s.src='training-load-model.js?v=798';s.async=false;s.dataset.unvrslLoadModelV292='1';document.body.appendChild(s)}
   for(let i=0;i<40;i++){if(W.trainingLoadModel292?.run)return true;await new Promise(r=>setTimeout(r,50))}
   return !!W.trainingLoadModel292?.run
  }
@@ -139,12 +139,18 @@
  function todayWeight(v,ex,cur){
   if(N(v)==null)return null;
   try{const fn=W.unvrslTrainingReadinessWeightV292||W.trainingLoadModel292?.readinessWeight;if(typeof fn==='function'){const out=fn(num(v),ex,cur,step(ex));if(out!=null)return out}}catch(_){ }
-  const f=cur?.trainingReadinessDone&&cur?.readinessAdjusted?num(cur?.readiness?.factor)||1:1;return round(num(v)*f,step(ex))
+  const f=cur?.trainingReadinessDone&&cur?.readinessAdjusted?num(cur?.readiness?.factor)||1:1;return f===1?num(v):round(num(v)*f,step(ex))
  }
  function readinessPercent(cur){if(!cur?.trainingReadinessDone||!cur?.readinessAdjusted)return'';const p=Math.round(((num(cur?.readiness?.factor)||1)-1)*1000)/10;return`${p>0?'+':''}${String(p).replace('.',',')}%`}
  function v292Ready(group,cur){return Number(cur?.trainingLoadModelRevision)===292&&group.some(ex=>ex?.trainingProgression292?.actualEffort===true||(ex?.set||[]).some(s=>s?.recommendation?.testWeekSuggestion))&&group.some(ex=>(ex?.set||[]).some(s=>N(s?.recommendedW)!=null&&!!s?.trainingIntensity292))}
- function applyRecommendation(k){const cur=W.st?.current;if(!cur)return;const idx=groupIndices(cur,k),prescribed=idx.some(i=>cur.ex?.[i]?.programWeightMode==='prescribed');if(!prescribed){W.toast?.('Здесь вес выставляется автоматически');return}idx.forEach(i=>{const ex=cur.ex[i];if(ex?.programWeightMode!=='prescribed')return;(ex.set||[]).forEach(s=>{if(s.ok||s.manualOverride||s.weightSource==='manual'||s.recommendation?.action==='stop'||s.recommendation?.canApply===false||s.recommendation?.planPreserved||N(s.recommendedW)==null||!s.trainingIntensity292)return;if(!WorkoutDomain.acceptRecommendation(s,s.recommendation))return;s.baselineW=s.plannedW;s.baselineSource='prescribed_recommendation_v292';s.w=s.plannedW});ex.weightDecision='recommendation'});try{W.save?.();W.unvrslSyncWorkoutWeightsV604?.();enhanceDom()}catch(_){}setTimeout(enhanceDom,0);W.toast?.('Рекомендованный вес применён')}
- function restoreProgram(k){const cur=W.st?.current;if(!cur)return;groupIndices(cur,k).forEach(i=>{const ex=cur.ex[i];if(ex?.programWeightMode!=='prescribed')return;(ex.set||[]).forEach(s=>{if(s.ok||s.manualOverride||num(s.programW)<=0)return;s.plannedW=num(s.programW);s.baselineW=s.plannedW;s.baselineSource='program';s.w=todayWeight(s.plannedW,ex,cur)});ex.weightDecision='program'});try{W.save?.();W.unvrslSyncWorkoutWeightsV604?.();enhanceDom()}catch(_){}setTimeout(enhanceDom,0)}
+ // Legacy entry points use the same rendered next-set action, never a bulk recalculation.
+ function applyRecommendation(k){
+  const cur=W.st?.current,root=document.getElementById('start');if(!cur||!root)return;
+  const groups=typeof groupIndexedEntries==='function'?groupIndexedEntries(cur.ex):cur.ex.map((x,i)=>({entries:[x],indices:[i]}));
+  const index=groups.findIndex(g=>g.entries.some(ex=>key(ex)===k));
+  root.querySelectorAll('.exercise')[index]?.querySelector('.te200-rec-apply')?.click();
+ }
+ function restoreProgram(k){const cur=W.st?.current;if(!cur)return;groupIndices(cur,k).forEach(i=>{const ex=cur.ex[i];if(ex?.programWeightMode!=='prescribed')return;(ex.set||[]).forEach(s=>{if(s.ok||s.skipped||s.manualOverride||s.weightSource==='manual'||num(s.programW)<=0)return;WorkoutDomain.clearLoadDecision(s);s.plannedW=num(s.programW);s.baselineW=s.plannedW;s.baselineSource='program';s.w=todayWeight(s.plannedW,ex,cur);s.selectedW=s.w});ex.weightDecision='program'});try{W.save?.();W.unvrslSyncWorkoutWeightsV604?.();enhanceDom()}catch(_){}setTimeout(enhanceDom,0)}
  function readiness(){const g=id=>num(document.getElementById(id)?.value||3),sl=g('te200Sleep'),en=g('te200Energy'),so=g('te200Sore'),st=g('te200Stress'),pos=v=>(v-1)/4,neg=v=>(5-v)/4,score=Math.round(pos(sl)*25+pos(en)*30+neg(so)*30+neg(st)*15);let percent=0;if(score<30)percent=-10;else if(score<50)percent=-7.5;else if(score<70)percent=-5;else if(score<85)percent=-2.5;return{sleep:sl,energy:en,soreness:so,stress:st,score,percent,factor:1+percent/100,skipped:false,at:new Date().toISOString()}}
  function item(id,label,left,right){return `<div class="te200-item"><b><span>${label}</span><span id="${id}V">3</span></b><input id="${id}" data-touched="0" type="range" min="1" max="5" value="3" oninput="this.dataset.touched='1';document.getElementById('${id}V').textContent=this.value;trainingUpdateReadiness200()"><div class="te200-scale"><span>${left}</span><span>${right}</span></div></div>`}
  function readinessText(d){const p=num(d?.percent),label=p<0?`Убавить ${String(Math.abs(p)).replace('.',',')}%`:'Оставить базовый вес';return{label,meta:`Готовность ${d?.score??0}/100 · решение применяется только после нажатия кнопки`}}
@@ -206,7 +212,7 @@
  }
  function enhanceDom(){const cur=W.st?.current,root=document.getElementById('start');if(!cur||!root)return;if(root.contains(document.activeElement)&&document.activeElement?.matches?.('input,textarea,select'))return;const sig=domSignature(cur);if(root.dataset.te200Sig===sig&&root.querySelector('.te200-readiness'))return;const anchor=viewportAnchor(root);root.querySelectorAll('.te200-rec,.te200-auto,.te200-readiness,.te405-next').forEach(x=>x.remove());const cards=[...root.querySelectorAll('.exercise')],seen=new Set();
   const groups=typeof groupIndexedEntries==='function'?groupIndexedEntries(cur.ex):cur.ex.map((e,i)=>({entries:[e],indices:[i]}));
-  groups.forEach((group,index)=>{const ex=group.entries[0],card=cards[index];if(!card||['time','distance'].includes(WorkoutDomain.loadType(ex,workoutRegistry)))return;const pending=group.entries.flatMap(e=>(e.set||[]).filter(s=>!s.ok&&!s.skipped).map(s=>({e,s}))),item=pending.find(x=>x.s.recommendation);if(!item)return;
+  groups.forEach((group,index)=>{const ex=group.entries[0],card=cards[index];if(!card||['time','distance'].includes(WorkoutDomain.loadType(ex,workoutRegistry)))return;const pending=group.entries.flatMap(e=>(e.set||[]).filter(s=>!s.ok&&!s.skipped&&!s.testOmitted&&!WorkoutDomain.warmup(s)).map(s=>({e,s}))),item=pending.find(x=>x.s.recommendation);if(!item)return;
    const rec=item.s.recommendation;if(rec.proposalKey&&item.s.dismissedRecommendation===rec.proposalKey)return;
    const liveHint=item.s.recommendation?.nextSetSuggestion;
    const el=document.createElement('div');el.className='te200-rec';el.dataset.recommendationOwner=MATH_OWNER;
@@ -265,7 +271,7 @@
    }
    if(rec.conflict){const warning=document.createElement('div');warning.className='te410-week';warning.textContent=rec.conflict;metrics.append(warning)}
 
-   if(['test_attempt','isolation_test','backoff'].includes(rec.methodStage)||['UNVRSL','SLDR','DS','FST-7'].includes(WorkoutDomain.method(item.e,item.s))){const stages=document.createElement('details'),head=document.createElement('summary');head.textContent='Вес по этапам';stages.append(head);pending.forEach(({e,s},i)=>{const row=document.createElement('div');row.className='small muted';const r=s.recommendation;if(!r)return;row.textContent=`${s.phaseLabel||s.label||s.role||`Подход ${i+1}`}: ${WorkoutDomain.weightText(e,s.recommendedW??r.weight,workoutRegistry,s)} кг · ${r.repRange.lo===r.repRange.hi?r.repRange.lo:`${r.repRange.lo}–${r.repRange.hi}`} повт.`;stages.append(row)});metrics.append(stages)}
+   if(['test_attempt','isolation_test','backoff'].includes(rec.methodStage)||['UNVRSL','SLDR','DS','FST-7'].includes(WorkoutDomain.method(item.e,item.s))){const stages=document.createElement('details'),head=document.createElement('summary');head.textContent='Вес по этапам';stages.append(head);pending.forEach(({e,s},i)=>{const row=document.createElement('div');row.className='small muted';const r=s.recommendation;if(!r)return;row.textContent=`${s.phaseLabel||s.label||s.role||`Подход ${i+1}`}: ${WorkoutDomain.weightText(e,WorkoutDomain.applicationWeight(r)??WorkoutDomain.recommendationWeight(r),workoutRegistry,s)} кг · ${r.repRange.lo===r.repRange.hi?r.repRange.lo:`${r.repRange.lo}–${r.repRange.hi}`} повт.`;stages.append(row)});metrics.append(stages)}
    if(rec.equipmentName){const equipment=document.createElement('div');equipment.className='te410-equipment';equipment.textContent=`Оборудование: ${rec.equipmentName} · история считается отдельно`;metrics.append(equipment)}
    if(rec.correctionPolicy?.blocked){const warning=document.createElement('div');warning.className='te410-week';warning.textContent='Для этого упражнения проверь тип нагрузки и настройки оборудования перед применением';metrics.append(warning)}
    const context=document.createElement('div');context.className='te410-week';context.textContent=`W${cur.programWeekNumber||cur.w||1} · ${cur.dayRole||'Middle'} · ${cur.weeklyLoadProfile?.focus||cur.programWeekFocus||''} · ${ex.set?.length||0} подходов · RPE ${fmt(rec.targetEffort.lo)}–${fmt(rec.targetEffort.hi)}, RIR ${fmt(10-rec.targetEffort.hi)}–${fmt(10-rec.targetEffort.lo)}${!rec.weeklyCalculated&&rec.allowedWeightRange?` · коридор по повторам и RPE ≈ ${fmt(rec.allowedWeightRange.min)}–${fmt(rec.allowedWeightRange.max)} кг`:''}${rec.calculatedWeight!=null?` · расчёт ${fmt(rec.calculatedWeight,2)} кг`:''}`;metrics.append(context);
@@ -285,7 +291,7 @@
     };
     actions.append(button);
     const cancel=document.createElement('button');cancel.type='button';cancel.className='btn';cancel.textContent='Отменить';
-    cancel.onclick=()=>{for(const {s} of pending)if(s.recommendation)WorkoutDomain.dismissRecommendation(s,s.recommendation);W.save();enhanceDom()};
+    cancel.onclick=()=>{if(W.st?.current!==cur||!item.e.set.includes(item.s))return;if(item.s.recommendation?.proposalKey===rec.proposalKey)WorkoutDomain.dismissRecommendation(item.s,rec);W.save();W.unvrslSyncWorkoutWeightsV604?.();enhanceDom()};
     actions.append(cancel);el.append(actions);
    }
    card.querySelector('.row')?.insertAdjacentElement('afterend',el);

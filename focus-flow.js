@@ -109,5 +109,10 @@
     for(const [value,reps] of raw){const w=A.roundWeight(Math.min(value,weight*.94),profile,'down');if(w>0&&w<weight&&!out.some(x=>x.w===w))out.push({w,r:reps,ok:false,warmup:true});}
     return out.sort((a,b)=>a.w-b.w);
   }
-  return {steps,programEntries,queue,next,token,restAfter,parseWeight,calibrationAllowed,needsCalibration,groupCalibration,probeTarget,probeDecision,warmupPlan};
+  function syncDraftWeight(draft,set,unknown){
+    // Re-render changes the suggested value only until the athlete edits the weight.
+    if(!draft.weightTouched&&!(draft.weightTouched==null&&draft.touched))draft.weight=set.w==null||unknown?'':String(set.w);
+    return draft;
+  }
+  return {syncDraftWeight,steps,programEntries,queue,next,token,restAfter,parseWeight,calibrationAllowed,needsCalibration,groupCalibration,probeTarget,probeDecision,warmupPlan};
 });

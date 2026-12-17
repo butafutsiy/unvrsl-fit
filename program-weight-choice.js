@@ -34,7 +34,7 @@
     for(const field of ['assignedUserId','clientId','userId'])delete copy[field];
     const clearWeights=object=>{
       for(const field of ['w','weight','programW','plannedW','launchW','recommendedW','recommendationOriginalWeight','machineRecommendedW','assignedW','selectedW','actualWeight','autoInitialWeight','lightWeight','middleWeight','heavyWeight'])if(field in object)object[field]='';
-      for(const field of ['recommendation','manualOverride','weightDecision','equipmentCalibration','trainingProgression292','autoWeightSource','weightSource','trainingIntensity292','autoInitialApplied','weightPolicyRevision','recommendationDecision','recommendationRestore','actualReps','actualRpe','actualRir','ok','recordedAt'])delete object[field];
+      for(const field of ['recommendation','manualOverride','weightDecision','equipmentCalibration','trainingProgression292','autoWeightSource','weightSource','trainingIntensity292','autoInitialApplied','weightPolicyRevision','recommendationDecision','recommendationRestore','dismissedRecommendation','predictionSnapshot','liveAutoKey','initialAutoKey','peakAutoRevision','rollingAutoRevision','recoveryAutoRevision','backoffAutoKey','actualReps','actualRpe','actualRir','ok','recordedAt'])delete object[field];
     };
     const visit=node=>{
       if(!node||typeof node!=='object')return;

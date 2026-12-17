@@ -137,7 +137,7 @@ function applyReplacement(indices,oldToken,newToken,sourceId){
   // Kilograms, equipment and recommendations from another movement do not transfer.
   for(const set of e.set||[]){
    for(const key of ['programW','plannedW','baselineW','baselineSource','launchW','recommendedW','recommendation','recommendationRestore','recommendationDecision','dismissedRecommendation','trainingIntensity292','equipmentProfile','equipmentProfileId','equipmentSnapshot','loadType','implementCount','loadedSides','implementWeight'])delete set[key];
-   set.w='';set.manualOverride=false;set.weightSource='replacement';set.launchWeightCaptured206=true;
+   WorkoutDomain.clearLoadDecision(set);set.assignedW=null;set.programW=0;set.weightPolicyRevision=528;set.weightMode='auto';set.w='';set.manualOverride=false;set.weightSource='replacement';set.launchWeightCaptured206=true;
   }
  });
  save();closeModal();window.__replacement=null;startPage();window.trainingLoadModel292?.schedule?.({exerciseIndices:indices});toast(`Замена: ${newName}`)

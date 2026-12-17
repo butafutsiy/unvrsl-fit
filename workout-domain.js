@@ -490,7 +490,10 @@
       const currentWeight=number(s.w);
       const accepted=s.weightSource==='recommendation'&&s.recommendationDecision?.status==='applied'
         ?number(s.recommendationDecision.weight):s.weightSource==='auto'?number(s.autoInitialWeight):null;
-      if(accepted!=null&&currentWeight===accepted&&Math.abs(accepted-Number(accepted.toFixed(6)))<1e-9)continue;
+      if(accepted!=null&&currentWeight===accepted&&Math.abs(accepted-Number(accepted.toFixed(6)))<1e-9){
+        for(const field of ['selectedW','plannedW'])if(s[field]!==accepted){s[field]=accepted;changed=true;}
+        continue;
+      }
       const recorded = recordedEquipment(e,s);
       const p = profile(recorded, reg, overrides);
       if (!(p.step > 0) && !p.available?.length) continue;
@@ -504,7 +507,12 @@
           if (Math.abs(n - rounded) > 1e-9) { obj[key] = rounded; changed = true; }
         }
       };
-      repair(s, ['w','selectedW','plannedW','baselineW','launchW','recommendedW']);
+      repair(s, ['w','selectedW','plannedW','baselineW','launchW']);
+      // The proposal belongs to the calculator, not the legacy draft repair.
+      if(s.recommendation&&applicationWeight(s.recommendation)!=null){
+        const proposed=applicationWeight(s.recommendation);
+        if(s.recommendedW!==proposed){s.recommendedW=proposed;changed=true;}
+      }else repair(s,['recommendedW']);
       repair(s.recommendationDecision, ['weight']);
       // Restore is also used by “dismiss recommendation”; do not restore an
       // old floating-point calculation on the next render.
@@ -2580,11 +2588,16 @@
     return `v440:${(a>>>0).toString(16)}:${(b>>>0).toString(16)}`;
   }
   function applicationWeight(result){
+    if(!result)return null;
     const weight=recommendationWeight(result),constraints=result.finalLoadConstraints;
     if(weight==null||weight<0)return null;
     if(!constraints)return weight;
     const checked=validateFinalLoad(weight,constraints.profile,constraints);
     return checked.valid?checked.weight:null;
+  }
+  // Reset derived load state on an explicit movement/equipment change.
+  function clearLoadDecision(set){
+    for(const key of ['recommendation','recommendedW','recommendationOriginalWeight','recommendationDecision','recommendationRestore','dismissedRecommendation','predictionSnapshot','trainingIntensity292','autoInitialApplied','autoInitialWeight','autoWeightSource','liveAutoKey','initialAutoKey','peakAutoRevision','rollingAutoRevision','recoveryAutoRevision','backoffAutoKey','machineRecommendedW','liveRecommendedW','liveRecommendationAppliedV318','liveRecommendationAppliedAt','baselineW','baselineSource','launchW','plannedW','selectedW','weightSource','manualOverride'])delete set[key];
   }
   function storePredictionSnapshot(set,result,weight){
     // Only store a forecast when its weight exactly matches the accepted or
@@ -2597,7 +2610,7 @@
   }
   function acceptRecommendation(set,result) {
     const weight=applicationWeight(result);
-    if(set.ok||set.skipped||result.canApply===false||result.action==='stop'||weight==null)return false;
+    if(set.ok||set.skipped||!result||result.planPreserved||result.canApply===false||result.action==='stop'||weight==null)return false;
     if(!set.recommendationRestore)set.recommendationRestore={w:set.w,selectedW:set.selectedW,plannedW:set.plannedW,weightSource:set.weightSource,manualOverride:set.manualOverride};
     set.w=weight;set.selectedW=weight;set.plannedW=weight;set.weightSource='recommendation';set.manualOverride=false;
     set.recommendationDecision={status:'applied',proposalKey:result.proposalKey,weight,at:Date.now()};
@@ -2606,7 +2619,7 @@
   }
   // A stale button cannot silently accept a newly calculated weight.
   function acceptDisplayedRecommendation(set,displayed,current=set.recommendation) {
-    if(!displayed||!current||displayed.planPreserved||current.planPreserved||
+    if(!displayed||!current||displayed.planPreserved||current.planPreserved||displayed.canApply===false||displayed.action==='stop'||
        displayed.proposalKey!==current.proposalKey||
        applicationWeight(displayed)!==applicationWeight(current))return false;
     return acceptRecommendation(set,current);
@@ -2621,13 +2634,15 @@
     set.recommendationDecision={status:'dismissed',proposalKey:result.proposalKey,at:Date.now()};return true;
   }
   function applyAuto(set, result) {
-    if (set.ok || set.skipped || set.manualOverride || set.weightSource === "manual" || set.recommendationDecision?.status==='applied' || result.canApply===false || result.planPreserved || result.action === "stop" || (result.proposalKey&&set.dismissedRecommendation===result.proposalKey))
+    if (!result || set.ok || set.skipped || set.manualOverride || set.weightSource === "manual" || set.recommendationDecision?.status==='applied' || result.canApply===false || result.planPreserved || result.action === "stop" || (result.proposalKey&&set.dismissedRecommendation===result.proposalKey))
       return false;
     const weight=applicationWeight(result);
     if(weight==null)return false;
     if(set.recommendationOriginalWeight===undefined)set.recommendationOriginalWeight=set.w;
     set.w = weight;
     set.selectedW=weight;
+    set.plannedW=weight;
+    set.autoInitialWeight=weight;
     set.weightSource = "auto";
     storePredictionSnapshot(set,result,weight);
     return true;
@@ -3059,7 +3074,7 @@
     setDecision,
     effortTarget,
     recommend,
-    acceptRecommendation,acceptDisplayedRecommendation,dismissRecommendation,recommendationWeight,applicationWeight,
+    acceptRecommendation,acceptDisplayedRecommendation,dismissRecommendation,recommendationWeight,applicationWeight,clearLoadDecision,
     applyAuto,
     prepareTestBlocks,
     summary,

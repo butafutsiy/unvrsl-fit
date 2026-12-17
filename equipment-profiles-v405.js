@@ -75,7 +75,7 @@
   }
   function resetPending(e){
     for(const s of e.set||[])if(!s.ok&&!s.skipped){
-      for(const field of ['recommendation','recommendedW','recommendationOriginalWeight','recommendationDecision','dismissedRecommendation','launchW','plannedW','machineRecommendedW','manualOverride','weightSource','autoWeightSource','autoInitialApplied','autoInitialWeight','peakAutoRevision','rollingAutoRevision','recoveryAutoRevision','backoffAutoKey'])delete s[field];
+      A.clearLoadDecision(s);
       s.w='';s.selectedW='';s.programW=s.assignedW??0;
     }
     e.programWeightMode=(e.set||[]).some(s=>s.assignedW!=null)?'mixed':'adaptive';

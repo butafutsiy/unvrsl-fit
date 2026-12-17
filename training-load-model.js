@@ -131,7 +131,7 @@
           }
           rec.fatigue={...fatigueCache.get(fatigueKey)};
           if(rec.fatigue.suggestDeload)rec.reason+='; несколько признаков усталости: предложена ранняя разгрузка';
-          const suggested=A.recommendationWeight(rec);
+          const suggested=A.applicationWeight(rec);
           if (JSON.stringify(set.recommendation) !== JSON.stringify(rec) || set.recommendedW !== suggested) {
             set.recommendation = rec;
             set.recommendedW = suggested;
@@ -154,7 +154,8 @@
             rec.proposalKey!==set.backoffAutoKey&&!set.ok&&!set.skipped&&!set.manualOverride;
           // Live adjustment only for the immediate next ordinary working set.
           // Later rows keep the initial plan until their own turn arrives.
-          const immediateNext=(ex.set||[]).find(s=>!s.ok&&!s.skipped&&!A.warmup(s))===set;
+          const immediateNext=(ex.set||[]).find(s=>!s.ok&&!s.skipped&&!s.testOmitted&&!A.warmup(s))===set;
+          const laterLive=!!rec.nextSetSuggestion&&!immediateNext&&A.method(ex,set)==='STANDARD'&&A.setRole(ex,set)==='standard'&&!rec.peakRebase;
           const useLive=immediateNext&&A.method(ex,set)==='STANDARD'&&A.setRole(ex,set)==='standard'&&
             !rec.peakRebase&&!!rec.nextSetSuggestion&&rec.canApply!==false;
           const liveAutoUpdate=useLive&&set.weightSource==='auto'&&set.liveAutoKey!==rec.proposalKey;
@@ -164,11 +165,11 @@
           if ((set.weightMode==='auto'||(!set.weightMode&&ex.programWeightMode === "adaptive")) &&
               (suggested > 0 || suggested===0&&(rec.nextSetSuggestion?.safetyOverride||A.loadType(ex,workoutRegistry)==='bodyweight_added'&&rec.systemMassAdjusted)) && (rec.sessionIds.length > 0 || rec.nextSetSuggestion || rec.strength?.estimate > 0) &&
               set.recommendationDecision?.status !== 'applied' &&
-              !set.dismissedRecommendation && !rec.planPreserved &&
+              !set.dismissedRecommendation && !rec.planPreserved && !(laterLive&&set.autoInitialApplied) &&
               (!set.autoInitialApplied||livePeakUpgrade||liveBackoffUpdate||recoveryUpgrade||rollingUpgrade||liveAutoUpdate||rebaseBeforeStart)) {
             const before = set.w;
             const initialBase=rec.nextSetSuggestion?(ex.set||[]).filter(s=>s.ok&&!s.warmup).at(-1)?.w:null;
-            const initialRec=useLive?{...rec,weeklyCalculated:false,peakRebase:false}:rec.nextSetSuggestion&&rec.nextSetSuggestion.policyVersion!==541&&A.setRole(ex,set)!=='backoff'?{...rec,weeklyCalculated:false,nextSetSuggestion:null,weight:initialBase}:rec;
+            const initialRec=useLive?{...rec,weeklyCalculated:false,peakRebase:false}:rec.nextSetSuggestion&&(laterLive||rec.nextSetSuggestion.policyVersion!==541)&&A.setRole(ex,set)!=='backoff'?{...rec,weeklyCalculated:false,nextSetSuggestion:null,weight:initialBase}:rec;
             if ((!rec.nextSetSuggestion||A.number(initialBase)>0||A.number(initialBase)===0&&A.loadType(ex,workoutRegistry)==='bodyweight_added')&&A.applyAuto(set, initialRec)) {
               set.plannedW = set.w;
               set.selectedW=set.w;set.autoInitialWeight=set.w;set.autoInitialApplied=true;
@@ -178,7 +179,8 @@
               if(rec.currentOneRepMax>0)set.rollingAutoRevision=584;
               if(rec.recoveryEvidenceExcluded>0)set.recoveryAutoRevision=577;
               if(A.setRole(ex,set)==='backoff')set.backoffAutoKey=rec.proposalKey;
-              if (before !== set.w) changed = weightsChanged = true;
+              changed=true;
+              if (before !== set.w) weightsChanged = true;
               // A new prospective snapshot can change even when kilograms do not.
               if(set.predictionSnapshot)changed=true;
             }
@@ -278,7 +280,7 @@
       : 1;
     const p=A.profile(ex,workoutRegistry,st.exerciseWeightProfiles||{});
     const original=A.number(v)||0,coefficient=Math.min(1, Math.max(.9, factor));
-    if(coefficient===1)return A.roundWeight(original,p);
+    if(coefficient===1)return original;
     if(p.loadType==='bodyweight_assisted'){
       const bw=A.number(cur?.bodyWeight);
       return bw>0?A.roundWeight(Math.max(0,bw-(bw-original)*coefficient),p,'up'):original;
