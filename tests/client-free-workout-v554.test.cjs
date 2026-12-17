@@ -25,13 +25,15 @@ function setup(){
     setLabel:(_ex,s)=>s.w+' кг × '+s.r,profile:()=>({step:2.5})};
  const W={cloud:{user:{id:'user'}},UNVRSL_EXERCISES:exercises,catalogRecords:()=>exercises,ruExerciseName:s=>s,ruTarget:s=>s,
   UNVRSLCardio:{lookup:n=>exercises.find(e=>e.n===n),summary:e=>(e.cardio?.durationMin||30)+' мин'},
-  modal:html=>{output.push(html)},toast:msg=>{throw Error('Toast '+msg)},confirm:()=>true,
+  modal:html=>{output.push(html)},toast:msg=>{output.push({toast:msg})},confirm:()=>true,
   addEventListener(){},beginProgramDay:(id,wi,di)=>output.push({begin:[id,wi,di]})};
+ W.UNVRSLFreeWorkoutLive=require('../free-workout-live.js');
+ W.programWorkoutEntriesV799=(_pid,_wi,blocks)=>({ex:blocks.map(b=>({n:b.n,programExerciseId:b.id,set:b.sets.map(s=>({...s,ok:false}))}))});
  const ctx=vm.createContext({window:W,document:D,st:state,WorkoutDomain:domain,workoutRegistry:registry,
   save(){},setTimeout(){},queueMicrotask(f){f()},Date,Math});
  vm.runInContext(source,ctx);
- return {W,state,output,el,search(q){
-  W.clientFreeWorkoutOpenV334();
+ return {W,state,output,el,search(q,active=false){
+  if(active)W.clientFreeWorkoutAddActiveV799();else W.clientFreeWorkoutOpenV334();
   const input=el('cfwExercise');input.value=q;input.listeners.input();
   el('cfwResults').listeners.click({target:{closest:()=>({dataset:{cfwIndex:'0'}})}});
  }};
@@ -115,3 +117,5 @@ test('ordinary exercises retain sets, rep ranges, manual weight and RPE',()=>{
  assert.deepEqual([...ex.sets.map(s=>s.w)],[82.5,82.5,82.5]);
  assert.equal(ex.rpe,8);
 });
+
+test('active editor adds strength and cardio without modifying original draft or completed history',async()=>{const t=setup();t.search('жим штанги');t.W.clientFreeWorkoutAddV334();t.W.clientFreeWorkoutStartV334();const p=t.state.programs[0],draft=JSON.stringify(t.state.clientFreeWorkoutDraftV334),program=JSON.stringify(p),history=JSON.stringify(t.state.sessions);const original={n:'Жим штанги лёжа',programExerciseId:p.weeks[0].days[0].ex[0].id,set:[{ok:true,w:68,r:10},{ok:false,w:70}]};t.state.current={id:'active',programId:p.id,ex:[original]};t.W.clientFreeWorkoutManageActiveV799();assert.match(t.output.at(-1),/Убрать остаток/);t.search('жим штанги',true);assert.doesNotMatch(t.output.at(-1),/Твоя тренировка/);t.el('cfwWeight').value='22.5';await t.W.clientFreeWorkoutAddV334();assert.equal(t.state.current.ex[1].set[0].w,22.5);t.search('беговая',true);await t.W.clientFreeWorkoutAddV334();assert.equal(t.state.current.freeWorkoutLiveBlocks[1].kind,'cardio');await t.W.clientFreeWorkoutRemoveActiveV799(0);assert(original.set[0].ok);assert(original.set[1].skipped);assert.equal(JSON.stringify(t.state.clientFreeWorkoutDraftV334),draft);assert.equal(JSON.stringify(p),program);assert.equal(JSON.stringify(t.state.sessions),history);});

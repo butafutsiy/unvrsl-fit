@@ -52,7 +52,7 @@
   return{...matches[0],n:base(ex.n),method:/UNVRSL/i.test(matches.map(x=>x.n).join(' '))?'UNVRSL':'STANDARD',sets:matches.flatMap(x=>Array.from({length:Math.max(1,Number(x.s)||1)},()=>({w:num(x.w),r:num(x.r)})))}
  }
  function builtInSource(ex,cur){let r=null;try{if(typeof rmap!=='undefined'&&rmap?.get)r=rmap.get(`${cur?.w}-${cur?.c}`)}catch(_){}if(!r)r=(W.UNVRSL_ROUTINES||[]).find(x=>Number(x?.w)===Number(cur?.w)&&String(x?.c||'')===String(cur?.c||''));return sourceFromEntries(r?.e||[],ex)}
- function source(ex,cur){const p=program(cur);if(!p)return builtInSource(ex,cur);const week=p?.weeks?.[Math.max(0,(N(cur?.w)||1)-1)];if(!week)return null;let days=week.days||[];const exact=days.find(d=>String(d?.name||'')===String(cur?.c||''));if(exact)days=[exact,...days.filter(d=>d!==exact)];for(const d of days){const s=sourceFromEntries(d.ex||[],ex);if(s)return s}return null}
+ function source(ex,cur){const live=cur?.freeWorkoutLiveBlocks?.find(b=>ex.programExerciseId&&String(b.id)===String(ex.programExerciseId));if(live)return sourceFromEntries([live],ex);const p=program(cur);if(!p)return builtInSource(ex,cur);const week=p?.weeks?.[Math.max(0,(N(cur?.w)||1)-1)];if(!week)return null;let days=week.days||[];const exact=days.find(d=>String(d?.name||'')===String(cur?.c||''));if(exact)days=[exact,...days.filter(d=>d!==exact)];for(const d of days){const s=sourceFromEntries(d.ex||[],ex);if(s)return s}return null}
  function isOwnerEightWeekPlan(cur){
   if(!cur||program(cur)||cur.programId||cur.planId||cur.programName)return false;
   const w=N(cur.w);if(!(w>=1&&w<=8)||!cur.c)return false;
@@ -144,11 +144,19 @@
  function readinessPercent(cur){if(!cur?.trainingReadinessDone||!cur?.readinessAdjusted)return'';const p=Math.round(((num(cur?.readiness?.factor)||1)-1)*1000)/10;return`${p>0?'+':''}${String(p).replace('.',',')}%`}
  function v292Ready(group,cur){return Number(cur?.trainingLoadModelRevision)===292&&group.some(ex=>ex?.trainingProgression292?.actualEffort===true||(ex?.set||[]).some(s=>s?.recommendation?.testWeekSuggestion))&&group.some(ex=>(ex?.set||[]).some(s=>N(s?.recommendedW)!=null&&!!s?.trainingIntensity292))}
  // Legacy entry points use the same rendered next-set action, never a bulk recalculation.
+ function acceptLiveRecommendation(cur,item,rec,indices){
+  const {e,s}=item;
+  if(W.st?.current!==cur||!cur.ex.includes(e)||!e.set.includes(s))return false;
+  if(!WorkoutDomain.acceptDisplayedRecommendation(s,rec))return false;
+  s.recommendedW=s.w;e.weightDecision='recommendation';
+  W.save?.();W.unvrslSyncWorkoutWeightsV604?.();enhanceDom();W.trainingLoadModel292?.schedule?.({exerciseIndices:indices});return true;
+ }
  function applyRecommendation(k){
-  const cur=W.st?.current,root=document.getElementById('start');if(!cur||!root)return;
+  const cur=W.st?.current;if(!cur)return;
   const groups=typeof groupIndexedEntries==='function'?groupIndexedEntries(cur.ex):cur.ex.map((x,i)=>({entries:[x],indices:[i]}));
-  const index=groups.findIndex(g=>g.entries.some(ex=>key(ex)===k));
-  root.querySelectorAll('.exercise')[index]?.querySelector('.te200-rec-apply')?.click();
+  const group=groups.find(g=>g.entries.some(ex=>key(ex)===k));if(!group)return;
+  const item=group.entries.flatMap(e=>(e.set||[]).filter(s=>!s.ok&&!s.skipped&&!s.testOmitted&&!WorkoutDomain.warmup(s)).map(s=>({e,s}))).find(x=>x.s.recommendation);
+  if(item)acceptLiveRecommendation(cur,item,item.s.recommendation,group.indices);
  }
  function restoreProgram(k){const cur=W.st?.current;if(!cur)return;groupIndices(cur,k).forEach(i=>{const ex=cur.ex[i];if(ex?.programWeightMode!=='prescribed')return;(ex.set||[]).forEach(s=>{if(s.ok||s.skipped||s.manualOverride||s.weightSource==='manual'||num(s.programW)<=0)return;WorkoutDomain.clearLoadDecision(s);s.plannedW=num(s.programW);s.baselineW=s.plannedW;s.baselineSource='program';s.w=todayWeight(s.plannedW,ex,cur);s.selectedW=s.w});ex.weightDecision='program'});try{W.save?.();W.unvrslSyncWorkoutWeightsV604?.();enhanceDom()}catch(_){}setTimeout(enhanceDom,0)}
  function readiness(){const g=id=>num(document.getElementById(id)?.value||3),sl=g('te200Sleep'),en=g('te200Energy'),so=g('te200Sore'),st=g('te200Stress'),pos=v=>(v-1)/4,neg=v=>(5-v)/4,score=Math.round(pos(sl)*25+pos(en)*30+neg(so)*30+neg(st)*15);let percent=0;if(score<30)percent=-10;else if(score<50)percent=-7.5;else if(score<70)percent=-5;else if(score<85)percent=-2.5;return{sleep:sl,energy:en,soreness:so,stress:st,score,percent,factor:1+percent/100,skipped:false,at:new Date().toISOString()}}
@@ -280,12 +288,7 @@
     const actions=document.createElement('div');actions.className='te200-rec-actions';
     const button=document.createElement('button');button.type='button';button.className='te200-rec-apply';button.textContent='Применить';
     button.onclick=()=>{
-     const {e,s}=item;
-     if(W.st?.current!==cur||!cur.ex.includes(e)||!e.set.includes(s))return;
-     if(WorkoutDomain.acceptDisplayedRecommendation(s,rec)){
-      s.recommendedW=s.w;e.weightDecision='recommendation';
-      W.save();W.unvrslSyncWorkoutWeightsV604?.();enhanceDom();W.trainingLoadModel292?.schedule?.({exerciseIndices:group.indices});
-     }else{
+     if(!acceptLiveRecommendation(cur,item,rec,group.indices)){
       delete root.dataset.te200Sig;enhanceDom();W.toast?.('Рекомендация обновилась. Проверь вес и примени снова');
      }
     };

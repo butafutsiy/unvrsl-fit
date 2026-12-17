@@ -239,13 +239,10 @@ function programCycleSetTargets(b,q,x){
  return {role:x.role,...stage,...((testStage||q?.reps?.mode==='auto')?{targetRepMin:x.targetRepMin,targetRepMax:x.targetRepMax}:{}),
   ...((testStage||q?.effort?.mode==='auto')?{targetRpeMin:x.targetRpeMin,targetRpeMax:x.targetRpeMax}:{})};
 }
-function beginProgramDay(pid,wi,di){
- if(window.intakeDraftBlocked?.(programById(pid)))return;
- const p=programById(pid),d=p?.weeks?.[wi]?.days?.[di];if(!p||!d)return;if(st.current){toast('У вас есть незавершённая тренировка');nav('start');return;}
- let conditioning=[];try{conditioning=(d.conditioning||[]).map(x=>window.ConditioningClock.create(x))}catch(e){toast(e.message);return}
+function programWorkoutEntriesV799(pid,wi,blocks){
  const ex=[],resolved=b=>typeof window.programResolveExerciseParametersV381==='function'?window.programResolveExerciseParametersV381(pid,wi,b):null;
  const effort=(b,q)=>{const min=q?.effort?.rpeMin??b.rpeMin??b.rpe??8,max=q?.effort?.rpeMax??b.rpeMax??b.rpe??8;return{target:Math.round(((min+max)/2)*2)/2,targetRpeMin:min,targetRpeMax:max,targetRirMin:Math.max(0,10-max),targetRirMax:Math.max(0,10-min)}};
- (window.WorkoutFocusFlow?.programEntries(d.ex)||d.ex).forEach(b=>{
+ (window.WorkoutFocusFlow?.programEntries(blocks)||blocks).forEach(b=>{
   if(b.kind==='cardio'||b.cardioMachineId){
     const seconds=Number(b.durationSec||b.workSeconds||b.sets?.[0]?.workSeconds)||0;
     const objective=['distance','calories'].includes(b.cardio?.mode);
@@ -265,7 +262,15 @@ function beginProgramDay(pid,wi,di){
   else if(b.method==='FST-7')ex.push({n:`${b.n} — FST-7`,d:b.note||'',rest:30,fullRest:rest,g:group,sourceId:b.sourceId||null,...equipment,...ef,tempo,method:b.method,mode:'reps',set:(b.sets||[]).map((x,i)=>({n:i+1,w:+x.w||0,...programWorkoutRepTarget(b,q,x),rpe:'',...ef,...programCycleSetTargets(b,q,x),ok:false}))});
   else (b.sets||[]).forEach((x,i)=>{const suffix=b.method==='DS'?`DS DS${i+1}`:`${b.method} ${i+1}/${b.sets.length}`;ex.push({n:`${b.n} — ${suffix}`,phaseLabel:x.label||`${i+1}/${b.sets.length}`,phaseRole:x.role||null,d:b.note||'',rest:+x.rest||0,fullRest:rest,g:group,sourceId:b.sourceId||null,...equipment,...ef,tempo:x.tempo||tempo,method:b.method,mode:'reps',set:[{n:1,role:x.role,w:+x.w||0,...programWorkoutRepTarget(b,q,x),rpe:'',...ef,...programCycleSetTargets(b,q,x),ok:false}]})})
  });
- const first=d.ex[0],firstResolved=first?resolved(first):null,firstEffort=first?effort(first,firstResolved):{target:8,targetRpeMin:8,targetRpeMax:8,targetRirMin:2,targetRirMax:2};
+ const first=blocks[0],firstResolved=first?resolved(first):null,firstEffort=first?effort(first,firstResolved):{target:8,targetRpeMin:8,targetRpeMax:8,targetRirMin:2,targetRirMax:2};
+ return {ex,firstEffort};
+}
+window.programWorkoutEntriesV799=programWorkoutEntriesV799;
+function beginProgramDay(pid,wi,di){
+ if(window.intakeDraftBlocked?.(programById(pid)))return;
+ const p=programById(pid),d=p?.weeks?.[wi]?.days?.[di];if(!p||!d)return;if(st.current){toast('У вас есть незавершённая тренировка');nav('start');return;}
+ let conditioning=[];try{conditioning=(d.conditioning||[]).map(x=>window.ConditioningClock.create(x))}catch(e){toast(e.message);return}
+ const {ex,firstEffort}=programWorkoutEntriesV799(pid,wi,d.ex);
  st.current={id:uid('s'),date:iso(),w:wi+1,c:d.name,name:p.name,...firstEffort,tempo:'',started:Date.now(),ended:null,programId:String(p.id),programDayId:String(d.id),programName:p.name,programSchemaVersion:programModel.SCHEMA_VERSION,dayRole:d.role||'Middle',weeklyLoadProfile:p.weeks[wi].weeklyLoadProfile,deload:!!p.weeks[wi].deload,testWeek:!!p.weeks[wi].testWeek,ex,conditioning};save();closeModal();nav('start')
 }
 window.programBeginDayCoreV382=beginProgramDay;

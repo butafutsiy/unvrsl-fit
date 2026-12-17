@@ -43,13 +43,14 @@ const isTimed=x=>x?.kind==='conditioning';
     return `<article class="cfw-row" data-cfw-id="${E(x.id)}"><span class="cfw-row-icon" aria-hidden="true">${String(i+1).padStart(2,'0')}</span><button type="button" class="cfw-row-info" onclick="clientFreeWorkoutEditV334(${i})"><small>${cardio?'Кардио':'Силовое'}</small><b>${E(x.name)}</b><span>${E(data)}</span></button>${rowTools(x,i,items)}</article>`;
   }).join('');
 }
-    let selectedExercise=null,editingIndex=null,chooseCurrent=null;
-function builder(){
+    let selectedExercise=null,editingIndex=null,chooseCurrent=null,activeEditor=null,resumeFocus=false,liveBusy=false;
+function builder(active=null){
+  activeEditor=active;
   selectedExercise=null;editingIndex=null;chooseCurrent=null;
   let items=null,filter='all';
   W.modal?.(`<div class="sheet-grabber"></div>
-    <h2>Собрать тренировку</h2><div class="bt-template-bar"><button type="button" class="btn" onclick="cfwTemplateOpen()">Мои шаблоны <span>›</span></button></div>
-    <details class="cfw-add-panel" id="cfwAddPanel" ${draft().length?'':'open'}>
+    <h2>${active?'Добавить упражнение':'Собрать тренировку'}</h2>${active?'':`<div class="bt-template-bar"><button type="button" class="btn" onclick="cfwTemplateOpen()">Мои шаблоны <span>›</span></button></div>`}
+    <details class="cfw-add-panel" id="cfwAddPanel" ${active||!draft().length?'open':''}>
     <summary><span id="cfwAddPanelLabel">＋ Добавить упражнение</span><span class="cfw-add-chevron" aria-hidden="true">⌄</span></summary>
     <section class="cfw-surface cfw-pick">
       <div id="cfwSearchBox"><input id="cfwExercise" type="search" placeholder="Найти упражнение..." autocomplete="off" aria-label="Поиск упражнения"><div class="bt-tabs" id="cfwFilters"><button type="button" data-bt-filter="all" aria-pressed="true">Все</button><button type="button" data-bt-filter="recent" aria-pressed="false">Недавние</button><button type="button" data-bt-filter="favorite" aria-pressed="false">Избранное</button></div><div class="cfw-picker-meta" id="cfwPickerCount">Выбери упражнение</div><div id="cfwResults" class="cfw-picker-results" hidden role="listbox" aria-label="Упражнения"></div></div>
@@ -81,12 +82,12 @@ function builder(){
     </section>
     <button id="cfwAdd" class="btn primary full cfw-add" onclick="clientFreeWorkoutAddV334()" disabled>Добавить в тренировку</button>
     </details>
-    <div class="cfw-format-grid"><button type="button" class="btn" onclick="cfwBlockOpen('group')">＋ Связка<small>2–5 упражнений</small></button><details class="cfw-timed-menu"><summary>＋ На время<small>4 формата</small></summary><div>${['AMRAP','EMOM','HIIT','FORTIME'].map(t=>`<button type="button" class="btn" onclick="cfwBlockOpen('${t}')">${W.ConditioningClock?.TYPES[t]||t}</button>`).join('')}</div></details></div>
+    ${active?'':`<div class="cfw-format-grid"><button type="button" class="btn" onclick="cfwBlockOpen('group')">＋ Связка<small>2–5 упражнений</small></button><details class="cfw-timed-menu"><summary>＋ На время<small>4 формата</small></summary><div>${['AMRAP','EMOM','HIIT','FORTIME'].map(t=>`<button type="button" class="btn" onclick="cfwBlockOpen('${t}')">${W.ConditioningClock?.TYPES[t]||t}</button>`).join('')}</div></details></div>
     <section class="cfw-draft" aria-label="Упражнения тренировки">
       <div class="cfw-section-title"><b>Твоя тренировка</b><span id="cfwDraftCount" aria-live="polite">${countLabel()}</span></div>
       <div id="cfwRows" class="cfw-rows">${rows()}</div><p class="cfw-note" id="cfwOrderNote" ${draft().some(isTimed)?'':'hidden'}>Интервальные блоки выполняются отдельно после силовой части.</p>
-    </section>`,
-    `<div class="cfw-actions"><button class="btn cfw-clear" onclick="clientFreeWorkoutClearV334()"${draft().length?'':' disabled'}>Очистить</button><button class="btn primary" onclick="clientFreeWorkoutStartV334()"${draft().length?'':' disabled'}>Начать тренировку</button></div>`);
+    </section>`}`,
+    active?`<button class="btn full" onclick="clientFreeWorkoutManageActiveV799()">Назад</button>`:`<div class="cfw-actions"><button class="btn cfw-clear" onclick="clientFreeWorkoutClearV334()"${draft().length?'':' disabled'}>Очистить</button><button class="btn primary" onclick="clientFreeWorkoutStartV334()"${draft().length?'':' disabled'}>Начать тренировку</button></div>`);
   const input=D.getElementById('cfwExercise'),results=D.getElementById('cfwResults'),count=D.getElementById('cfwPickerCount'),chosen=D.getElementById('cfwSelected');
   if(!input||!results)return;
   let visible=[];
@@ -146,16 +147,16 @@ function builder(){
   render();
 }
     function readNumber(id,fallback,min,max){const n=N(D.getElementById(id)?.value);return n==null?fallback:Math.max(min,Math.min(max,n))}
-  W.clientFreeWorkoutOpenV334=builder;
+  W.clientFreeWorkoutOpenV334=()=>builder();
   function refreshRows(){const list=D.getElementById('cfwRows'),count=D.getElementById('cfwDraftCount');if(!list)return;list.innerHTML=rows();if(count)count.textContent=countLabel();const note=D.getElementById('cfwOrderNote');if(note)note.hidden=!draft().some(isTimed);D.querySelectorAll('.cfw-actions .btn').forEach(b=>b.disabled=!draft().length);}
   W.clientFreeWorkoutMoveV334=function(i,delta){const a=draft(),j=i+delta;if(!a[i]||!a[j]||isTimed(a[i])!==isTimed(a[j]))return;[a[i],a[j]]=[a[j],a[i]];if(editingIndex===i)editingIndex=j;else if(editingIndex===j)editingIndex=i;persist();refreshRows()};
   W.clientFreeWorkoutCancelEditV334=function(){builder()};
   W.clientFreeWorkoutEditV334=function(i){const x=draft()[i];if(!x)return;if(x.kind==='group'||isTimed(x))return blockEdit(i,x.kind==='group'?'group':x.config.type);if(!chooseCurrent)return;editingIndex=i;const panel=D.getElementById('cfwAddPanel');panel.open=true;chooseCurrent({id:x.exerciseId,name:x.name,kind:x.kind,cardioMachineId:x.cardioMachineId});const set=(id,v)=>{const el=D.getElementById(id);if(el)el.value=v??''};if(x.kind==='cardio'){const c=x.cardio||{};for(const [id,k] of Object.entries({cfwCardioMode:'mode',cfwCardioIntensity:'intensity',cfwCardioMinutes:'durationMin',cfwCardioDistanceGoal:'distanceKm',cfwCardioTargetKcal:'targetKcal',cfwCardioRounds:'rounds',cfwCardioWork:'workSeconds',cfwCardioRest:'restSeconds',cfwCardioDistance:'distanceKm',cfwCardioSpeed:'speedKmh',cfwCardioIncline:'inclinePct',cfwCardioResistance:'resistance',cfwCardioPower:'powerWatts',cfwCardioHr:'heartRate',cfwCardioKcal:'reportedKcal',cfwCardioMass:'weightKg'}))set(id,c[k]);D.getElementById('cfwCardioMode').dispatchEvent(new Event('change'));}else{for(const [id,k] of Object.entries({cfwSets:'sets',cfwRepMin:'repMin',cfwRepMax:'repMax',cfwRpe:'rpe',cfwRir:'rir',cfwWeight:'weight',cfwRest:'rest',cfwWeightMode:'weightMode'}))set(id,x[k]);D.getElementById('cfwWeightMode').dispatchEvent(new Event('change'));}D.getElementById('cfwAdd').textContent='Сохранить изменения';D.getElementById('cfwAddPanelLabel').textContent='Редактировать упражнение';if(!D.getElementById('cfwCancelEdit')){const b=D.createElement('button');b.id='cfwCancelEdit';b.type='button';b.className='btn full';b.textContent='Отмена';b.onclick=W.clientFreeWorkoutCancelEditV334;D.getElementById('cfwAdd').after(b);}panel.scrollIntoView({block:'start',behavior:'smooth'})};
   W.clientFreeWorkoutAddV334=function(){
-  const selected=selectedExercise;
+  const selected=selectedExercise,active=activeEditor;let entry=null;
   if(!selected)return W.toast?.('Выбери упражнение из списка');
   const common={id:editingIndex!=null?draft()[editingIndex]?.id:`cfw-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,7)}`,name:selected.name,exerciseId:selected.id,kind:selected.kind};
-  const put=x=>{if(editingIndex!=null&&draft()[editingIndex])draft()[editingIndex]=draft()[editingIndex].kind===x.kind?{...draft()[editingIndex],...x}:x;else addDraft(x)};
+  const put=x=>{if(active){entry=x;return}if(editingIndex!=null&&draft()[editingIndex])draft()[editingIndex]=draft()[editingIndex].kind===x.kind?{...draft()[editingIndex],...x}:x;else addDraft(x)};
   if(selected.kind==='cardio'){
     const value=id=>D.getElementById(id)?.value;
     const positiveOptional=(id,max)=>{const n=N(value(id));return n==null||n<=0?null:Math.min(n,max)};
@@ -171,6 +172,7 @@ function builder(){
     const rpe=Math.round(readNumber('cfwRpe',8,6,10)*2)/2;
     put({...common,weightMode:D.getElementById('cfwWeightMode')?.value||'manual',sets:Math.round(readNumber('cfwSets',3,1,12)),repMin,repMax,weight:readNumber('cfwWeight',0,0,999),rpe,rir:Number((10-rpe).toFixed(1)),rest:Math.round(readNumber('cfwRest',90,15,600))});
   }
+  if(active){if(entry)return appendActive(active,entry);return}
   W.BetaTraining?.remember(selected.name);persist();
   builder();
 };
@@ -180,9 +182,7 @@ function builder(){
   W.cfwTemplateSave=function(){try{W.BetaTraining.saveTemplate(D.getElementById('btTemplateName')?.value,draft());W.cfwTemplateOpen();W.toast?.('Шаблон сохранён')}catch(e){W.toast?.(e.message)}};
   W.cfwTemplateLoad=function(id){const t=W.BetaTraining.templates().find(x=>x.id===id);if(!t||draft().length&&!W.confirm('Заменить текущий набор упражнений шаблоном?'))return;draft().splice(0,draft().length,...t.items);persist();builder()};
   W.cfwTemplateRemove=function(id){if(!W.confirm('Удалить шаблон?'))return;W.BetaTraining.removeTemplate(id);W.cfwTemplateOpen()};
-  function program(){
-  const id=`free-workout-v335-${userId()}`,items=draft();
-  const ex=items.filter(x=>!isTimed(x)).map(item=>{
+  function programEntry(item){
     if(item.kind==='group')return JSON.parse(JSON.stringify(item.group));
     const meta=workoutRegistry.resolve({exerciseId:item.exerciseId,n:item.name})||{};
     const isCardio=item.kind==='cardio'||!!W.UNVRSLCardio?.lookup(item.name)?.cardioMachine;
@@ -198,7 +198,10 @@ function builder(){
       return {id:item.id,n:item.name,exerciseId:meta.id||item.exerciseId,sourceId:meta.id||null,bp:'cardio',kind:'cardio',loadType:'time',workMode:'timer',method:'STANDARD',cardioMachineId:machineId,cardio,durationSec,workSeconds:durationSec,rest:0,note:'Свободная тренировка',sets:[{label:'1',w:0,r:0,workSeconds:durationSec,reportedKcal:cardio.reportedKcal??null,weightKg:cardio.weightKg??null}]};
     }
     return{id:item.id,n:item.name,exerciseId:meta.id||item.exerciseId,sourceId:meta.id||null,loadType:meta.loadType,implementCount:meta.implementCount,bp:meta?.bp||'',tg:meta?.tg||'',eq:meta?.eq||'',method:'STANDARD',rpe:item.rpe,rir:item.rir??Math.max(0,10-item.rpe),tempo:'2-0-2',rest:item.rest,note:'Свободная тренировка',weightMode:item.weightMode||(item.weight>0?'manual':'auto'),programWeightMode:(item.weightMode==='manual'||item.weight>0)?'prescribed':'autoweight',repMin:item.repMin,repMax:item.repMax,sets:Array.from({length:item.sets},(_,i)=>({label:String(i+1),w:item.weight,r:item.repMin,rMin:item.repMin,rMax:item.repMax,rest:item.rest,targetRpeMin:item.rpe,targetRpeMax:item.rpe,targetRirMin:item.rir??Math.max(0,10-item.rpe),targetRirMax:item.rir??Math.max(0,10-item.rpe)}))};
-  });
+}
+function program(){
+  const id=`free-workout-v335-${userId()}`,items=draft();
+  const ex=items.filter(x=>!isTimed(x)).map(programEntry);
   const value={id,name:'Свободная тренировка',isFreeWorkout:true,isClientFreeWorkout:true,ownerUserId:userId(),created:Date.now(),updated:Date.now(),weeks:[{n:1,useIntensity:false,days:[{id:`${id}-day`,name:'Свободная тренировка',ex,conditioning:items.filter(isTimed).map(x=>W.ConditioningClock.normalize(x.config))}]}]};
   if(!Array.isArray(st.programs))st.programs=[];
   const index=st.programs.findIndex(x=>x?.id===id);
@@ -208,12 +211,56 @@ function builder(){
   return value;
 }
     W.clientFreeWorkoutStartV334=function(){if(st.current){W.nav('start');return W.toast('У вас есть незавершённая тренировка')}if(!draft().length)return W.toast?.('Сначала добавь упражнения');const p=program();if(typeof W.beginProgramDay!=='function'&&typeof beginProgramDay!=='function')return W.toast?.('Экран тренировки ещё загружается');(W.beginProgramDay||beginProgramDay)(p.id,0,0)};
+  const live=()=>W.UNVRSLFreeWorkoutLive;
+  function activeSession(){const c=st.current;return live()?.isActive(c,st.programs,userId())?c:null}
+  W.clientFreeWorkoutIsActiveV799=()=>!!activeSession();
+  W.clientFreeWorkoutManageActiveV799=function(fromFocus){
+    const c=activeSession();if(!c)return W.toast?.('Нет активной свободной тренировки');
+    if(typeof fromFocus==='boolean')resumeFocus=fromFocus;
+    activeEditor=null;
+    const groups=live().groups(c);
+    W.modal?.(`<h2>Изменить тренировку</h2><button class="btn primary full" onclick="clientFreeWorkoutAddActiveV799()">＋ Добавить упражнение</button><div class="cfw-rows" style="margin-top:14px">${groups.map(g=>`<article class="cfw-row" style="grid-template-columns:minmax(0,1fr) auto"><div class="cfw-row-info"><b>${E(g.names.join(' + '))}</b><span>${g.done} выполнено · ${g.pending} осталось</span></div>${g.pending?`<button type="button" class="btn" style="width:auto;height:auto;font-size:12px;padding:8px" onclick="clientFreeWorkoutRemoveActiveV799(${g.index})">${g.recorded?'Убрать остаток':'Убрать'}</button>`:''}</article>`).join('')||'<div class="cfw-empty">Добавь упражнение для продолжения тренировки.</div>'}</div>`,`<button class="btn full" onclick="clientFreeWorkoutDoneV799()">Готово</button>`);
+  };
+  W.clientFreeWorkoutAddActiveV799=()=>{const c=activeSession();if(c&&!liveBusy)builder(c)};
+  W.clientFreeWorkoutDoneV799=()=>{const resume=resumeFocus;resumeFocus=false;activeEditor=null;W.closeModal?.();if(resume&&activeSession())W.workoutFocus?.open()};
+  async function changeActive(c,mutate,message){
+    if(liveBusy||activeSession()!==c)return;
+    liveBusy=true;
+    try{
+      await W.trainingLoadModel292?.whenIdle?.();
+      if(activeSession()!==c)return W.toast?.('Тренировка уже изменилась');
+      if(!mutate())return W.toast?.('Не удалось изменить тренировку');
+      const saved=save();W.startPage?.();W.trainingLoadModel292?.schedule?.();W.clientFreeWorkoutManageActiveV799();W.toast?.(saved===false?'Изменено в текущей тренировке, но не удалось сохранить. Повтори сохранение.':message);
+    }catch(error){W.toast?.(error.message||'Не удалось изменить тренировку')}
+    finally{liveBusy=false}
+  }
+  async function appendActive(c,item){
+    return changeActive(c,()=>{
+      const block=programEntry(item),entries=W.programWorkoutEntriesV799?.(c.programId,Math.max(0,(c.w||1)-1),[block])?.ex;
+      if(!live().append(c,block,entries))return false;
+      W.BetaTraining?.remember(item.name);W.trainingInitializeSetWeights?.(c);return true;
+    },'Упражнение добавлено');
+  }
+  W.clientFreeWorkoutRemoveActiveV799=function(index){
+    const c=activeSession(),g=c&&live().groups(c).find(x=>x.index===index);if(!g?.pending||liveBusy)return;
+    if(!W.confirm(g.recorded?'Убрать оставшиеся подходы? Выполненные сохранятся.':'Убрать упражнение из текущей тренировки?'))return;
+    const ref=c.ex[index];
+    return changeActive(c,()=>live().remove(c,c.ex.indexOf(ref)),g.recorded?'Выполненные подходы сохранены':'Упражнение убрано');
+  };
+  function injectActive(){
+    if(!activeSession()||!D.querySelectorAll)return;
+    for(const root of D.querySelectorAll('#start .workout-head,#start .workout-finish-card')){
+      if(root.querySelector('[data-cfw-live-manage]'))continue;
+      const button=D.createElement('button');button.type='button';button.className='btn full';button.dataset.cfwLiveManage='1';button.style.marginTop='10px';button.textContent='＋ / − Изменить упражнения';button.onclick=()=>W.clientFreeWorkoutManageActiveV799(false);if(root.classList.contains('workout-head'))root.append(button);else root.prepend(button);
+    }
+  }
+  W.addEventListener('unvrsl:workout-rendered',injectActive,{passive:true});
   function inject(){
     const root=D.getElementById('plan');if(!root||!canUse()||root.querySelector('[data-client-free-v334]'))return;const card=D.createElement('div');card.dataset.clientFreeV334='1';card.innerHTML=`<div class="section">СВОБОДНАЯ ТРЕНИРОВКА</div><button type="button" class="card cfw-plan-card" onclick="clientFreeWorkoutOpenV334()"><div><span>Свой набор упражнений</span><b>Свободная тренировка</b><small>${draft().length?`${countLabel()} выбрано`:'Собери тренировку из нашей базы'}</small></div><strong>Собрать ›</strong></button>`;const profile=root.querySelector('#clientPlanProfileV255,.trainer-self-profile-v111');if(profile)profile.after(card);else root.prepend(card)
   }
   const style=D.createElement('style');style.id='client-free-workout-v334-style';style.textContent="\n.cfw-plan-card{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:20px}\n.cfw-plan-card span,.cfw-plan-card small{display:block;color:var(--muted);font-size:12px}\n.cfw-plan-card b{display:block;margin:5px 0;font-size:19px}\n.cfw-plan-card strong{color:var(--accent);font-size:13px;white-space:nowrap}\n.cfw-surface{margin:12px 0;padding:15px;border:1px solid var(--line);border-radius:20px;background:var(--panel)}\n.cfw-section-title{display:flex;align-items:center;gap:9px;margin:0 0 13px;font-size:15px;color:var(--text);font-weight:700}\n.cfw-section-title b{font-size:15px}\n.cfw-picker-meta{margin:8px 3px 0;color:var(--muted);font-size:12px}\n.cfw-picker-results{max-height:34vh;overflow:auto;margin-top:10px;border:1px solid var(--line);border-radius:16px;background:var(--panel2);overscroll-behavior:contain;-webkit-overflow-scrolling:touch}\n.cfw-picker-option{display:block;width:100%;min-height:62px;padding:12px;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--text)}\n.cfw-picker-option:last-child{border:0}\n.cfw-picker-option:active,.cfw-picker-option:focus-visible{background:color-mix(in srgb,var(--accent) 9%,var(--panel2))}\n.cfw-picker-option b,.cfw-picker-option small{display:block}\n.cfw-picker-option b{font-size:14px;line-height:1.35}\n.cfw-picker-option small{margin-top:4px;color:var(--muted);font-size:12px}\n.cfw-selected{display:flex;justify-content:space-between;align-items:center;gap:12px;border-radius:15px;padding:14px;background:color-mix(in srgb,var(--accent) 7%,var(--panel));border:1px solid color-mix(in srgb,var(--accent) 22%,var(--line))}\n.cfw-selected>div{min-width:0}\n.cfw-selected small,.cfw-selected b{display:block}\n.cfw-selected small{font-size:11px;color:var(--muted);margin-bottom:4px}\n.cfw-selected b{font-size:16px;line-height:1.25;color:var(--text);overflow-wrap:anywhere}\n.cfw-selected button{flex:none;border:0;background:transparent;color:var(--accent);font-size:13px;font-weight:700}\n.cfw-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 10px}\n.cfw-form label,.cfw-mode-field{display:flex;flex-direction:column;gap:6px;min-width:0}\n.cfw-form label>span,.cfw-mode-field>span{font-size:12px;color:var(--muted);font-weight:500}\n.cfw-form input,.cfw-form select,.cfw-mode-field select,#cfwExercise{width:100%;min-width:0;height:46px;border:1px solid var(--line);border-radius:13px;padding:0 12px;background:var(--panel);color:var(--text);font-size:15px;outline:none}\n.cfw-form :is(input,select):focus,#cfwExercise:focus{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 11%,transparent)}\n.cfw-form input:disabled{opacity:.45}\n.cfw-form label[hidden]{display:none!important}\n.cfw-wide{grid-column:1/-1}\n.cfw-reps-field{display:flex;flex-direction:column;gap:6px;min-width:0}\n.cfw-reps-field>span{font-size:12px;color:var(--muted);font-weight:500}\n.cfw-reps-range{display:flex;align-items:center;gap:5px;min-width:0;height:46px;border:1px solid var(--line);border-radius:13px;background:var(--panel);overflow:hidden}\n.cfw-form .cfw-reps-range input{flex:1 1 0;width:0;min-width:0;height:100%;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding:0 8px;text-align:center;font-size:15px;color:var(--text);appearance:textfield;-moz-appearance:textfield}\n.cfw-reps-range>span{flex:none;color:var(--muted);font-size:17px;font-weight:500}\n.cfw-reps-range:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 11%,transparent)}\n.cfw-effort-field{display:flex;flex-direction:column;gap:6px;min-width:0}\n.cfw-effort-field>span{font-size:12px;color:var(--muted);font-weight:500}\n.cfw-effort-range{display:grid;grid-template-columns:minmax(0,1fr) 1px minmax(0,1fr);align-items:center;min-width:0;height:46px;border:1px solid var(--line);border-radius:13px;background:var(--panel);overflow:hidden}\n.cfw-effort-range label{height:100%;min-width:0;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:3px;padding:0 5px}\n.cfw-effort-range label small{font-size:10px;font-weight:650;color:var(--muted);white-space:nowrap}\n.cfw-form .cfw-effort-range input{width:100%;flex:1 1 0;min-width:0;height:100%;padding:0 1px;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;outline:none;text-align:center;color:var(--text);font-size:15px;appearance:textfield;-moz-appearance:textfield}\n.cfw-effort-range input::-webkit-inner-spin-button,.cfw-reps-range input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}\n.cfw-effort-divider{display:block;width:1px;height:22px;background:var(--line)}\n.cfw-effort-range:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 11%,transparent)}\n.cfw-mode-field{margin-top:11px}\n.cfw-note{margin:9px 1px 0;color:var(--muted);font-size:12px;line-height:1.45}\n.cfw-interval-form{padding-top:12px;border-top:1px solid var(--line);margin-top:12px}\n.cfw-more{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}\n.cfw-more summary{font-size:13px;font-weight:650;color:var(--text);cursor:pointer;padding:3px 0}\n.cfw-more[open] .cfw-form{margin-top:12px}\n.cfw-add{margin-top:10px;min-height:48px;border-radius:15px}\n.cfw-add:disabled{opacity:.45}\n.cfw-draft{margin:22px 0 0}\n.cfw-draft .cfw-section-title{justify-content:space-between;margin:0 2px 10px}\n#cfwDraftCount{font-size:12px;color:var(--muted);font-weight:500}\n.cfw-rows{display:grid;gap:8px}\n.cfw-row{display:grid;grid-template-columns:36px minmax(0,1fr) 36px;gap:11px;align-items:center;padding:12px;border-radius:17px;background:var(--panel);border:1px solid var(--line)}\n.cfw-row-icon{display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:var(--panel2);color:var(--accent);font-size:20px;font-weight:600}\n.cfw-row-info{min-width:0}\n.cfw-row-info small,.cfw-row-info b,.cfw-row-info span{display:block}\n.cfw-row-info small{font-size:10px;color:var(--muted);margin-bottom:3px}\n.cfw-row-info b{font-size:14px;line-height:1.32;color:var(--text)}\n.cfw-row-info span{font-size:12px;color:var(--muted);margin-top:5px;line-height:1.4}\n.cfw-row>button{width:36px;height:36px;border:0;border-radius:12px;color:#ca5353;background:color-mix(in srgb,#ef7070 11%,var(--panel));font-size:21px}\n.cfw-empty{padding:17px;border:1px dashed var(--line);border-radius:16px;color:var(--muted);font-size:12px}\n.cfw-selected[hidden],.cfw-surface[hidden],.cfw-interval-form[hidden],#cfwSearchBox[hidden],#cfwResults[hidden],#cfwCardioMinutesBox[hidden]{display:none!important}\n@media(max-width:375px){.cfw-surface{padding:12px}.cfw-form{gap:9px}}\n";D.head.appendChild(style);
   function wrap(name){const base=W[name];if(typeof base!=='function'||base.__freeWorkoutV335)return;const wrapped=function(){const result=base.apply(this,arguments);queueMicrotask(inject);return result};Object.assign(wrapped,base);wrapped.__freeWorkoutV335=true;W[name]=wrapped;try{if(name==='planPage')planPage=wrapped;else if(name==='clientCleanPlanPage')clientCleanPlanPage=wrapped}catch(_){ }}
-  function install(){wrap('clientCleanPlanPage');wrap('planPage');inject()}
+  function install(){wrap('clientCleanPlanPage');wrap('planPage');inject();injectActive()}
   [0,200,700,1800,3500,7000].forEach(ms=>setTimeout(install,ms));W.addEventListener('unvrsl:deferred-modules-ready',install,{passive:true});W.addEventListener('pageshow',install,{passive:true});
 })();
 

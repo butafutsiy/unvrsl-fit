@@ -42,6 +42,7 @@ jobs:
             tests/owner-rope-pushdown-volume.test.js \
             tests/cardio-machines-v552.test.cjs \
             tests/client-free-workout-v554.test.cjs \
+            tests/free-workout-live-v799.test.cjs \
             tests/persistent-load-calibration-v557.test.cjs \
             tests/focus-cardio-v558.test.cjs \
             tests/cardio-compact-v561.test.cjs \
