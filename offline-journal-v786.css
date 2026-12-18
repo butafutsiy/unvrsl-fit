@@ -631,24 +631,48 @@
 .journal-client-financial .advance{color:var(--j-good);background:color-mix(in srgb,var(--j-good) 12%,transparent)}
 .journal-client-financial .debt{color:var(--j-bad);background:color-mix(in srgb,var(--j-bad) 12%,transparent)}
 
-/* The journal overview intentionally stays graphite in either app theme. */
-#clients #offlineClientsPane .journal-finance-overview{
- color-scheme:dark;--text:#f4f4f4;--muted:#aaa;--line:#393939;--j-raised:#242424;--j-good:#59ba65;--j-bad:#f06259;
- color:var(--text);background:#191919;border:1px solid #383838;border-radius:20px;padding:13px;margin:6px 0 11px;min-width:0;
+
+/* Pair the foreground and backgrounds in the same scope. The app applies
+   light/mono surface overrides globally, so explicitly own this small panel. */
+html body #clients #offlineClientsPane .journal-finance-overview{
+ --j-summary-bg:#19191b;--j-summary-tile:#252527;--j-summary-line:#3b3b40;
+ --j-summary-text:#f6f6f7;--j-summary-muted:#b4b4bd;--j-summary-positive:#73d182;--j-summary-negative:#ff8078;
+ --text:var(--j-summary-text);--muted:var(--j-summary-muted);--line:var(--j-summary-line);--j-raised:var(--j-summary-tile);
+ --j-good:var(--j-summary-positive);--j-bad:var(--j-summary-negative);
+ color:var(--j-summary-text)!important;background:var(--j-summary-bg)!important;
+ border:1px solid var(--j-summary-line);border-radius:18px;padding:12px;margin:6px 0 11px;min-width:0;
 }
-.journal-overview-head{display:grid;gap:3px;margin:0 0 11px}
-.journal-overview-head>strong{font-size:clamp(19px,5.6vw,27px);line-height:1.04;letter-spacing:-.03em}
-.journal-overview-head>small{font-size:11px;color:var(--muted)}
-#clients #offlineClientsPane .journal-finance-overview .journal-hero-card{background:#242424;border:0;border-radius:13px;padding:10px;gap:5px}
-.journal-finance-overview .journal-hero-card small{min-height:2.35em}
-.journal-finance-overview .journal-hero-card strong{font-size:clamp(16px,5.6vw,27px)}
-.journal-overview-periods{margin-bottom:10px}
-.journal-overview-period{border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:flex-start;gap:6px;padding:7px 0}
+html[data-theme="light"] body #clients #offlineClientsPane .journal-finance-overview{
+ --j-summary-bg:#fff;--j-summary-tile:#f1f2f5;--j-summary-line:#dedfe5;
+ --j-summary-text:#19191e;--j-summary-muted:#5b5e69;--j-summary-positive:#146c43;--j-summary-negative:#ae2630;
+}
+.journal-overview-head{display:grid;gap:3px;margin:0 0 9px}
+.journal-overview-head>strong{font-size:clamp(18px,5vw,24px);line-height:1.04;letter-spacing:-.03em}
+.journal-overview-head>small{font-size:11px;color:var(--j-summary-muted)}
+html body #clients #offlineClientsPane .journal-finance-overview .journal-hero-cards{background:transparent!important;margin:0 0 7px;gap:6px}
+html body #clients #offlineClientsPane .journal-finance-overview .journal-hero-card{
+ background:var(--j-summary-tile)!important;color:var(--j-summary-text)!important;
+ border:1px solid var(--j-summary-line);border-radius:11px;padding:8px 9px;gap:4px;
+}
+html body #clients #offlineClientsPane .journal-finance-overview .journal-hero-card strong{
+ color:var(--j-summary-text)!important;font-size:clamp(16px,5vw,24px);line-height:1.13;
+}
+html body #clients #offlineClientsPane .journal-finance-overview .journal-hero-card.received strong{color:var(--j-summary-positive)!important}
+html body #clients #offlineClientsPane .journal-finance-overview .journal-hero-card :is(small,span){color:var(--j-summary-muted)!important;line-height:1.2}
+.journal-finance-overview .journal-hero-card small{min-height:0}
+.journal-overview-periods{margin-bottom:8px}
+.journal-overview-period{border-top:1px solid var(--j-summary-line);display:flex;justify-content:space-between;align-items:flex-start;gap:6px;padding:6px 0}
 .journal-overview-period strong,.journal-overview-period small{display:block}
-.journal-overview-period small{color:var(--muted);font-size:10px;line-height:1.25}
-.journal-overview-period.day strong{font-size:clamp(14px,4.2vw,20px)}
+.journal-overview-period small{color:var(--j-summary-muted);font-size:10px;line-height:1.25}
+.journal-overview-period.day strong{font-size:clamp(13px,3.8vw,18px)}
 .journal-overview-period.month strong{font-size:12px}
 .journal-overview-amount{text-align:right;font-variant-numeric:tabular-nums}
-.journal-finance-overview .journal787-plan-head>strong{color:var(--muted);font-weight:550;font-size:12px}
-.journal-finance-overview .journal787-plan-bar{background:#303030}
-#clients #offlineClientsPane .journal-finance-overview .journal-finance-detail{background:transparent;color:var(--muted);border:0;box-shadow:none}
+.journal-finance-overview .journal787-plan-head>strong{color:var(--j-summary-muted);font-weight:550;font-size:12px}
+.journal-finance-overview .journal787-plan-bar{background:var(--j-summary-tile);height:6px;margin:6px 0}
+.journal-finance-overview .journal-outlook-row{padding:5px 0}
+html body #clients #offlineClientsPane .journal-finance-overview .journal-finance-detail.btn{
+ background:var(--j-summary-tile)!important;color:var(--j-summary-text)!important;
+ border:1px solid var(--j-summary-line)!important;box-shadow:none!important;
+ min-height:44px;font-size:13px;font-weight:650;border-radius:10px;
+}
+.journal-finance-overview .journal-finance-detail:focus-visible{outline:2px solid var(--j-summary-text);outline-offset:2px}

@@ -178,11 +178,11 @@ function render({root,cloud,doc}){
    ['Получено оплат',shortMoney(weekCash.received),weekCash.advances?'В т. ч. авансы '+shortMoney(weekCash.advances):null,'received'],
    ['Проведено занятий',String(weekDone),null,'']
   ]){const tile=el('div',null,cards,'journal-hero-card '+style);el('small',label,tile);el('strong',value,tile);if(detail)el('span',detail,tile);}
-  const periods=el('div',null,metrics,'journal-overview-periods');
+  const periods=el('div',null,metrics,'journal-overview-periods');periods.setAttribute('aria-label','Итоги за день и месяц');
   for(const [label,amounts,cls] of [[dayLabel,dayCash,'day'],['За месяц',monthCash,'month']]){
    const line=el('div',null,periods,'journal-overview-period '+cls);
    const desc=el('div',null,line);el('strong',label,desc);if(amounts.received!=null)el('small','Получено '+shortMoney(amounts.received),desc);
-   const numbers=el('div',null,line,'journal-overview-amount');el('strong',shortMoney(amounts.accrued),numbers);el('small',amounts.average==null?'Начислено':shortMoney(amounts.average)+' / занятие',numbers);
+   const numbers=el('div',null,line,'journal-overview-amount');el('strong',shortMoney(amounts.accrued),numbers).setAttribute('aria-label','Начислено '+shortMoney(amounts.accrued));el('small',amounts.average==null?'Начислено':shortMoney(amounts.average)+' / занятие',numbers);
   }
   const stat=el('div',null,metrics,'journal-overview-progress'),caption=el('div',null,stat,'journal787-plan-head');
   el('strong','Выполнение плана недели',caption);el('b',weekDone+' / '+week.length,caption);
