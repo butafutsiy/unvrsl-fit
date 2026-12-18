@@ -129,3 +129,15 @@ test('active modal edits, moves and removes without rewriting completed sets',as
  await t.W.clientFreeWorkoutSaveActiveV800();assert.equal(a.set.length,3);assert.equal(a.set[1].w,19.5);assert.deepEqual(a.set[0],{ok:true,w:18,r:8});
  await t.W.clientFreeWorkoutRemoveActiveV799(1);assert(a.set[1].skipped);assert.equal(a.set[0].w,18);
 });
+test('start with a saved workout closes the builder and resumes without replacing the draft',()=>{
+ const t=setup(),events=[];
+ t.state.current={id:'keep',ex:[{set:[{ok:true,w:18,r:8}]}]};
+ t.W.modal=(html,footer)=>t.output.push(html+footer);
+ t.W.closeModal=()=>events.push('close');t.W.nav=page=>events.push(page);
+ t.W.clientFreeWorkoutOpenV334();
+ assert.match(t.output.at(-1),/Продолжить тренировку/);
+ const saved=JSON.stringify(t.state);
+ t.W.clientFreeWorkoutStartV334();
+ assert.deepEqual(events,['close','start']);assert.equal(JSON.stringify(t.state),saved);
+ assert(!t.output.some(x=>x.begin));
+});
