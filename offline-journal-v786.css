@@ -610,12 +610,15 @@
 .journal787-visit.skip .journal-visit-status{color:var(--j-bad)}
 .journal787-visit>.journal787-visit-actions{grid-column:1/-1;margin-top:0}
 
-.journal-top-rollup{width:100%;border:1px solid var(--line);border-radius:12px;border-spacing:0;background:var(--j-raised);font-variant-numeric:tabular-nums}
-.journal-top-rollup :is(th,td){text-align:right;padding:5px 8px;vertical-align:top}
-.journal-top-rollup :is(th,td):first-child{text-align:left}
-.journal-top-rollup thead th{color:var(--muted);font-size:10px;font-weight:650}
-.journal-top-rollup tbody :is(th,td){border-top:1px solid var(--line)}
-.journal-top-rollup strong,.journal-top-rollup small{display:block;white-space:nowrap;line-height:1.15}
-.journal-top-rollup strong{font-size:clamp(11px,3.3vw,16px)}
-.journal-top-rollup small{margin-top:3px;color:var(--muted);font-size:clamp(9px,2.4vw,11px);font-weight:500}
-@media(max-width:365px){.journal-top-rollup :is(th,td){padding-inline:5px}}
+.journal-hero-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:6px 0 10px}
+.journal-hero-card{display:grid;align-content:start;gap:4px;padding:11px 9px;border:1px solid var(--line);border-radius:13px;background:var(--j-raised);font-variant-numeric:tabular-nums;min-width:0}
+.journal-hero-card small,.journal-hero-card span{color:var(--muted);font-size:clamp(10px,2.7vw,12px);line-height:1.2}
+.journal-hero-card strong{font-size:clamp(16px,5vw,25px);line-height:1.1;white-space:nowrap;letter-spacing:-.025em}
+.journal-hero-card.received strong{color:var(--j-good)}
+.journal-outlook{margin-top:7px}
+.journal-outlook-row{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:12px}
+.journal-outlook-row small{display:block;color:var(--muted);font-size:10px;line-height:1.2}
+.journal-outlook-values{text-align:right}
+.journal-outlook-values strong,.journal-outlook-debt strong{white-space:nowrap}
+.journal-outlook-debt strong{color:var(--j-bad)}
+.journal786 .journal-finance-detail{display:flex;justify-content:center;align-items:center;gap:6px;width:100%;margin-top:3px;min-height:40px}

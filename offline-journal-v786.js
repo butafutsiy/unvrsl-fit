@@ -153,28 +153,27 @@ function render({root,cloud,doc}){
   const weekCash=financeTotal(topRows.filter(r=>r.date>=s.week&&r.date<=weekLast));
   const dayCash=financeTotal(topRows.filter(r=>r.date===date));
   const monthCash=financeTotal(topRows.filter(r=>r.date>=monthBegin&&r.date<=monthLast));
-  const planned=week.filter(r=>r.status==='planned'&&!r.locked);
-  const knownRates=planned.map(r=>lessonPriceCents(r,clients.get(r.clientId))).filter(x=>x!=null);
-  const remaining=knownRates.reduce((n,x)=>n+x,0),missing=planned.length-knownRates.length;
+  const forecast=(rows,actual)=>{
+   const open=rows.filter(r=>r.status==='planned'&&!r.locked);
+   const amounts=open.map(r=>lessonPriceCents(r,clients.get(r.clientId))).filter(x=>x!=null);
+   return {total:actual!=null||amounts.length?(actual??0)+amounts.reduce((n,x)=>n+x,0):null,pending:open.length,missing:open.length-amounts.length};
+  };
+  const dayForecast=forecast(week.filter(r=>r.date===date),dayCash.accrued),weekForecast=forecast(week,weekCash.accrued);
   const renewalRows=renewals.filter(x=>x.date>=s.week&&x.date<=weekLast);
-  const metrics=el('section',null,section,'journal-top-summary');metrics.setAttribute('aria-label','Доходы и прогнозы');
+  const dayRenewals=renewalRows.filter(x=>x.date===date);
+  const metrics=el('section',null,section,'journal-top-summary');metrics.setAttribute('aria-label','Доходы за день, неделю и месяц');
   const shortMoney=v=>v==null?'—':fmt(v/100);
-  const rollup=el('table',null,metrics,'journal-top-rollup');
-  rollup.setAttribute('aria-label','Доходы за день, неделю и месяц');
-  const th=el('tr',null,el('thead',null,rollup));
-  for(const label of ['Период','Начислено','Получено'])el('th',label,th).scope='col';
-  const tb=el('tbody',null,rollup);
-  const monthLabel=new Intl.DateTimeFormat('ru-RU',{month:'long',timeZone:'UTC'}).format(new Date(monthBegin));
-  for(const [label,detail,amounts] of [[date===today()?'Сегодня':'День',pretty(date),dayCash],['Неделя',pretty(s.week)+'–'+pretty(days.at(-1)),weekCash],['Месяц',monthLabel,monthCash]]){
-   const tr=el('tr',null,tb),h=el('th',null,tr);h.scope='row';el('strong',label,h);el('small',detail,h);
-   const earned=el('td',null,tr);el('strong',shortMoney(amounts.accrued),earned);if(amounts.average!=null)el('small',shortMoney(amounts.average)+' / зан.',earned);
-   const paid=el('td',null,tr);el('strong',shortMoney(amounts.received),paid);if(amounts.advances)el('small','Авансы '+shortMoney(amounts.advances),paid);
-  }
-  const projections=el('div',null,metrics,'journal-top-finance');
-  for(const [label,value,detail] of [
-   ['Прогноз начислений',weekCash.accrued!=null||knownRates.length?shortMoney((weekCash.accrued??0)+remaining):'—',missing?'Без тарифа: '+missing:planned.length?'С учётом '+planned.length+' без отметки':'Все занятия отмечены'],
-   ['Прогноз продлений',renewalRows.length?forecastAmount(renewalRows):fmt(0),'Не входит в поступления']
-  ]){const tile=el('div',null,projections);el('small',label,tile);el('strong',value,tile);el('span',detail,tile);}
+  const cards=el('div',null,metrics,'journal-hero-cards');
+  const selectedLabel=date===today()?'Сегодня':'День';
+  const dayLabel=selectedLabel+' · '+pretty(date);
+  const avg=v=>v==null?null:shortMoney(v)+' / зан.';
+  const plusCash=v=>v==null?null:'Получено '+shortMoney(v);
+  for(const [label,value,detail,extra,style] of [
+   ['Начислено · '+dayLabel.toLowerCase(),shortMoney(dayCash.accrued),avg(dayCash.average),null,''],
+   ['Получено · '+dayLabel.toLowerCase(),shortMoney(dayCash.received),dayCash.advances?'Авансы '+shortMoney(dayCash.advances):null,null,'received'],
+   ['Начислено за неделю',shortMoney(weekCash.accrued),plusCash(weekCash.received),avg(weekCash.average),''],
+   ['Начислено за месяц',shortMoney(monthCash.accrued),plusCash(monthCash.received),avg(monthCash.average),'']
+  ]){const tile=el('div',null,cards,'journal-hero-card '+style);el('small',label,tile);el('strong',value,tile);if(detail)el('span',detail,tile);if(extra)el('span',extra,tile);}
   const stat=el('section',null,section,'journal787-plan'),caption=el('div',null,stat,'journal787-plan-head');
   el('strong','План недели',caption);el('b',weekDone+' / '+week.length,caption);
   const bar=el('div',null,stat,'journal787-plan-bar');bar.setAttribute('aria-hidden','true');
@@ -182,6 +181,20 @@ function render({root,cloud,doc}){
   el('span',null,bar,'skip').style.width=(week.length?100*weekSkip/week.length:0)+'%';
   const legend=el('div',null,stat,'journal787-legend');
   el('span','Были '+weekDone,legend,'done');el('span','Пропустили '+weekSkip,legend,'skip');el('span','Без отметки '+(week.length-weekDone-weekSkip),legend,'planned');
+  const outlook=el('div',null,stat,'journal-outlook');
+  const projection=(label,model,rr,past)=>{
+   const row=el('div',null,outlook,'journal-outlook-row');
+   const title=el('div',null,row);el('strong',label,title);
+   if(model.pending)el('small',model.pending+' без отметки'+(model.missing?' · без тарифа '+model.missing:''),title);
+   const vals=el('div',null,row,'journal-outlook-values');
+   el('strong',shortMoney(model.total),vals);
+   el('small',past?'':('Продления '+(rr.length?forecastAmount(rr):fmt(0))),vals);
+  };
+  projection('Прогноз на '+pretty(date),dayForecast,dayRenewals,date<today());
+  projection('Прогноз на неделю',weekForecast,renewalRows,weekLast<today());
+  const debt=el('div',null,outlook,'journal-outlook-row journal-outlook-debt');
+  el('span','Долги по оплатам',debt);el('strong',fmt(C.reduce((sum,c)=>sum+Number(c.debt||0),0)),debt);
+  const detail=button(outlook,'Финансы подробно',()=>{setTab('finance');root.querySelector('.journal786-body h3')?.scrollIntoView?.({block:'start'})},'btn journal-finance-detail');detail.prepend(icon('finance'));
   const nav=el('nav',null,section,'journal787-tiles');nav.setAttribute('aria-label','Разделы журнала');
   for(const [k,l] of tabs){const b=button(nav,l,()=>setTab(k));b.prepend(icon(k));b.dataset.journalTab=k;b.setAttribute('aria-pressed',String(k===s.tab))}
   const errs=el('div',s.error||'',section,'journal-error');errs.setAttribute('role','status');
