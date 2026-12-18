@@ -2,6 +2,8 @@
 (()=>{
 const W=window,D=document,T='offline_journal_state_v786';
 const arr=x=>Array.isArray(x)?x:[];
+const sortableBalance=x=>x==null||String(x).trim()===''||!Number.isFinite(Number(x))?Infinity:Number(x);
+const byBalance=(a,b)=>(sortableBalance(a.balance)-sortableBalance(b.balance))||a.name.localeCompare(b.name,'ru');
 const fmt=(x=0)=>Number(x).toLocaleString('ru-RU')+' ₽';
 const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Irkutsk'}).format(new Date());
 const offset=(d,n)=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
@@ -351,7 +353,7 @@ function render({root,cloud,doc}){
     const labelRow=el('div',null,group,'journal-billing-group-heading');
     el('strong',label,labelRow);el('small',forecastAmount(rows),labelRow);
     const list=el('ul',null,group,'journal-evening-list journal-billing-list');
-    for(const x of rows){
+    for(const x of [...rows].sort(byBalance)){
      const c=clients.get(x.clientId);
      if(!c)continue;
      const row=el('li',null,list),details=el('div',null,row,'journal-billing-copy');
@@ -525,7 +527,7 @@ function render({root,cloud,doc}){
   }else if(s.tab==='clients'){
    const seg=el('div',null,body,'journal787-segments');
    for(const [k,l] of [['all','Все'],['renew','Продления'],['check','Сверка']]){const b=button(seg,l,()=>{s.filter=k;paint()});b.setAttribute('aria-pressed',String(s.filter===k))}
-   const shown=C.filter(c=>s.filter==='all'||s.filter==='renew'&&!c.paused&&Number(c.balance)<=2||s.filter==='check'&&!c.reconciled);
+   const shown=C.filter(c=>s.filter==='all'||s.filter==='renew'&&!c.paused&&Number(c.balance)<=2||s.filter==='check'&&!c.reconciled).sort(byBalance);
    if(!shown.length)info('В этой группе нет клиентов.',body);
    for(const c of shown){
     const row=el('article',null,body,'journal787-client'),main=el('div',null,row);
