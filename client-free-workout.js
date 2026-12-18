@@ -217,9 +217,15 @@ function program(){
   W.clientFreeWorkoutManageActiveV799=function(fromFocus){
     const c=activeSession();if(!c)return W.toast?.('Нет активной свободной тренировки');
     if(typeof fromFocus==='boolean')resumeFocus=fromFocus;
-    activeEditor=null;
+    activeEditor=null;liveEdit=null;
     const groups=live().groups(c);
-    W.modal?.(`<h2>Изменить тренировку</h2><button class="btn primary full" onclick="clientFreeWorkoutAddActiveV799()">＋ Добавить упражнение</button><div class="cfw-rows" style="margin-top:14px">${groups.map(g=>`<article class="cfw-row" style="grid-template-columns:minmax(0,1fr) auto"><div class="cfw-row-info"><b>${E(g.names.join(' + '))}</b><span>${g.done} выполнено · ${g.pending} осталось</span></div>${g.pending?`<button type="button" class="btn" style="width:auto;height:auto;font-size:12px;padding:8px" onclick="clientFreeWorkoutRemoveActiveV799(${g.index})">${g.recorded?'Убрать остаток':'Убрать'}</button>`:''}</article>`).join('')||'<div class="cfw-empty">Добавь упражнение для продолжения тренировки.</div>'}</div>`,`<button class="btn full" onclick="clientFreeWorkoutDoneV799()">Готово</button>`);
+    const action=(label,fn,opts='')=>`<button type="button" class="btn" ${opts} style="width:auto;min-width:44px;min-height:44px;height:auto;font-size:12px;padding:6px 10px" onclick="${fn}">${label}</button>`;
+    const rows=groups.map(g=>`<article class="cfw-row" style="grid-template-columns:minmax(0,1fr);gap:8px"><div class="cfw-row-info"><b>${E(g.names.join(' + '))}</b><span>${g.done} выполнено · ${g.pending} осталось</span></div>${g.pending?`<div role="group" aria-label="Действия с упражнением" style="display:flex;flex-wrap:wrap;gap:6px">
+      ${action('↑',`clientFreeWorkoutMoveActiveV800(${g.index},-1)`,`aria-label="Переместить вверх" ${live().canMove(c,g.index,-1)?'':'disabled'}`)}
+      ${action('↓',`clientFreeWorkoutMoveActiveV800(${g.index},1)`,`aria-label="Переместить вниз" ${live().canMove(c,g.index,1)?'':'disabled'}`)}
+      ${g.indices.some(i=>editable(c,i))?action('Редактировать',`clientFreeWorkoutEditActiveV800(${g.index})`):''}
+      ${action(g.recorded?'Убрать остаток':'Убрать',`clientFreeWorkoutRemoveActiveV799(${g.index})`)}</div>`:''}</article>`).join('');
+    W.modal?.(`<h2>Изменить тренировку</h2><button class="btn primary full" onclick="clientFreeWorkoutAddActiveV799()">＋ Добавить упражнение</button><div class="cfw-rows" style="margin-top:14px">${rows||'<div class="cfw-empty">Добавь упражнение для продолжения тренировки.</div>'}</div>`,`<button class="btn full" onclick="clientFreeWorkoutDoneV799()">Готово</button>`);
   };
   W.clientFreeWorkoutAddActiveV799=()=>{const c=activeSession();if(c&&!liveBusy)builder(c)};
   W.clientFreeWorkoutDoneV799=()=>{const resume=resumeFocus;resumeFocus=false;activeEditor=null;W.closeModal?.();if(resume&&activeSession())W.workoutFocus?.open()};
@@ -241,6 +247,71 @@ function program(){
       W.BetaTraining?.remember(item.name);W.trainingInitializeSetWeights?.(c);return true;
     },'Упражнение добавлено');
   }
+  W.clientFreeWorkoutMoveActiveV800=function(index,delta){
+    const c=activeSession();if(!c||!live().canMove(c,index,delta))return;
+    const ref=c.ex[index];
+    return changeActive(c,()=>live().move(c,c.ex.indexOf(ref),delta),'Порядок обновлён');
+  };
+  const working=s=>!s.ok&&!s.skipped;
+  const cardioEntry=e=>e.kind==='cardio'||e.mode==='timer';
+  function editable(c,i){
+    const e=c.ex[i];if(!e?.programExerciseId||!e.set?.some(working)||c.loadCalibrationDraft?.ei===i)return false;
+    if(cardioEntry(e))return e.kind==='cardio'&&e.set.length===1&&!Object.keys(c.focusState?.cardioTimers||{}).some(k=>k.startsWith(`${i}:`));
+    return !e.method||e.method==='STANDARD';
+  }
+  let liveEdit=null;
+  W.clientFreeWorkoutEditActiveV800=function(index,member){
+    const c=activeSession(),g=c&&live().groups(c).find(x=>x.index===index);if(!g||liveBusy)return;
+    const choices=g.indices.filter(i=>editable(c,i)),i=member??(choices.length===1?choices[0]:null);
+    if(i==null){
+      if(!choices.length)return;
+      return W.modal?.(`<h2>Редактировать связку</h2>${choices.map(j=>`<button class="btn full" onclick="clientFreeWorkoutEditActiveV800(${index},${j})">${E(c.ex[j].n)}</button>`).join('')}`,`<button class="btn full" onclick="clientFreeWorkoutManageActiveV799()">Назад</button>`);
+    }
+    if(!choices.includes(i))return;
+    const e=c.ex[i],set=e.set.find(working),cardio=cardioEntry(e),mode=e.cardio?.mode??'steady';
+    const field=(id,label,value,min,max,step=1,extra='')=>`<label class="field"><span>${label}</span><input id="cfwLive${id}" type="number" inputmode="decimal" value="${E(value??'')}" min="${min}" max="${max}" step="${step}" ${extra}></label>`;
+    let fields;
+    if(cardio){
+      const o=e.cardio||{};
+      fields=mode==='interval'?field('Rounds','Раунды',o.rounds,1,100)+field('Work','Работа, сек',o.workSeconds,1,3600)+field('Break','Отдых, сек',o.restSeconds??0,0,3600)
+        :mode==='distance'?field('Goal','Дистанция, км',o.distanceKm,0.01,1000,0.01)
+        :mode==='calories'?field('Goal','Цель, ккал',o.targetKcal,1,10000)
+        :field('Goal','Время, мин',o.durationMin??(e.workSeconds||1800)/60,0.1,1440,0.1);
+    }else{
+      const count=e.set.filter(working).length,lo=set.targetRepMin??set.rMin??(Number(set.r)||8),hi=set.targetRepMax??set.rMax??lo;
+      fields=field('Count','Оставшиеся подходы',count,1,12,1,g.indices.length>1?'readonly':'')+field('Lo','Повторения от',lo,1,100)+field('Hi','Повторения до',hi,1,100)+field('Weight','Вес, кг (пусто — автоподбор)',set.weightMode==='auto'?'':set.assignedW??set.w,0,999,0.01)+field('Rpe','Целевой RPE',set.targetRpeMin??e.target??8,6,10,0.5)+field('Rest','Отдых, сек',e.rest??90,0,600);
+    }
+    liveEdit={c,e,cardio,mode};
+    W.modal?.(`<h2>Редактировать упражнение</h2><p><b>${E(e.n)}</b></p><p class="muted small">Изменения только в этой тренировке. Выполненные подходы сохранятся.</p><div class="cfw-form" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">${fields}</div>`,`<button class="btn full" onclick="clientFreeWorkoutManageActiveV799()">Отмена</button><button class="btn primary full" onclick="clientFreeWorkoutSaveActiveV800()">Сохранить</button>`);
+  };
+  W.clientFreeWorkoutSaveActiveV800=function(){
+    if(!liveEdit||liveBusy)return;
+    const {c,e,cardio,mode}=liveEdit;
+    const read=id=>N(D.getElementById('cfwLive'+id)?.value);
+    const ok=(v,min,max)=>Number.isFinite(v)&&v>=min&&v<=max;
+    const getBlock=()=>c.freeWorkoutLiveBlocks?.find(b=>String(b.id)===String(e.programExerciseId));
+    if(cardio){
+      const goal=read('Goal'),rounds=read('Rounds'),work=read('Work'),rest=read('Break');
+      const valid=mode==='interval'?[rounds,work,rest].every(Number.isInteger)&&ok(rounds,1,100)&&ok(work,1,3600)&&ok(rest,0,3600):mode==='distance'?ok(goal,0.01,1000):mode==='calories'?ok(goal,1,10000):ok(goal,0.1,1440);
+      if(!valid)return W.toast?.('Проверь параметры кардио');
+      return changeActive(c,()=>{
+        if(!editable(c,c.ex.indexOf(e)))return false;
+        const settings={...e.cardio,mode,...(mode==='interval'?{rounds,workSeconds:work,restSeconds:rest}:mode==='distance'?{distanceKm:goal}:mode==='calories'?{targetKcal:goal}:{durationMin:goal})};
+        const block=programEntry({id:e.programExerciseId,name:e.n,exerciseId:e.sourceId,kind:'cardio',cardioMachineId:e.cardioMachineId,cardio:settings});
+        const entry=W.programWorkoutEntriesV799?.(c.programId,Math.max(0,(c.w||1)-1),[block])?.ex?.[0];
+        if(!entry)return false;
+        Object.assign(e,{cardio:entry.cardio,workSeconds:entry.workSeconds,timedSeconds:entry.timedSeconds,set:entry.set});
+        c.freeWorkoutLiveBlocks=(c.freeWorkoutLiveBlocks||[]).filter(b=>b!==getBlock());c.freeWorkoutLiveBlocks.push(block);
+        return true;
+      },'Параметры кардио обновлены');
+    }
+    const values={count:read('Count'),lo:read('Lo'),hi:read('Hi'),weight:read('Weight'),rpe:read('Rpe'),rest:read('Rest')};
+    if(!ok(values.count,1,12)||!ok(values.lo,1,100)||!ok(values.hi,values.lo,100)||!ok(values.rpe,6,10)||!ok(values.rest,0,600))return W.toast?.('Проверь подходы, диапазон повторений, RPE и отдых');
+    return changeActive(c,()=>{
+      if(!live().editStrength(c,c.ex.indexOf(e),values,getBlock()))return false;
+      W.trainingInitializeSetWeights?.(c);return true;
+    },'Оставшиеся подходы обновлены');
+  };
   W.clientFreeWorkoutRemoveActiveV799=function(index){
     const c=activeSession(),g=c&&live().groups(c).find(x=>x.index===index);if(!g?.pending||liveBusy)return;
     if(!W.confirm(g.recorded?'Убрать оставшиеся подходы? Выполненные сохранятся.':'Убрать упражнение из текущей тренировки?'))return;

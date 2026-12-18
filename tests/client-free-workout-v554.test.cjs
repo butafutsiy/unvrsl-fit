@@ -119,3 +119,13 @@ test('ordinary exercises retain sets, rep ranges, manual weight and RPE',()=>{
 });
 
 test('active editor adds strength and cardio without modifying original draft or completed history',async()=>{const t=setup();t.search('жим штанги');t.W.clientFreeWorkoutAddV334();t.W.clientFreeWorkoutStartV334();const p=t.state.programs[0],draft=JSON.stringify(t.state.clientFreeWorkoutDraftV334),program=JSON.stringify(p),history=JSON.stringify(t.state.sessions);const original={n:'Жим штанги лёжа',programExerciseId:p.weeks[0].days[0].ex[0].id,set:[{ok:true,w:68,r:10},{ok:false,w:70}]};t.state.current={id:'active',programId:p.id,ex:[original]};t.W.clientFreeWorkoutManageActiveV799();assert.match(t.output.at(-1),/Убрать остаток/);t.search('жим штанги',true);assert.doesNotMatch(t.output.at(-1),/Твоя тренировка/);t.el('cfwWeight').value='22.5';await t.W.clientFreeWorkoutAddV334();assert.equal(t.state.current.ex[1].set[0].w,22.5);t.search('беговая',true);await t.W.clientFreeWorkoutAddV334();assert.equal(t.state.current.freeWorkoutLiveBlocks[1].kind,'cardio');await t.W.clientFreeWorkoutRemoveActiveV799(0);assert(original.set[0].ok);assert(original.set[1].skipped);assert.equal(JSON.stringify(t.state.clientFreeWorkoutDraftV334),draft);assert.equal(JSON.stringify(p),program);assert.equal(JSON.stringify(t.state.sessions),history);});
+test('active modal edits, moves and removes without rewriting completed sets',async()=>{
+ const t=setup(),a={n:'Первая тяга',programExerciseId:'a',set:[{ok:true,w:18,r:8},{w:20}]},b={n:'Вторая тяга',programExerciseId:'b',set:[{w:30}]};
+ t.state.current={id:'active',programId:'free-workout-v335-user',ex:[a,b]};
+ t.W.clientFreeWorkoutManageActiveV799();assert.match(t.output.at(-1),/Переместить вверх/);assert.match(t.output.at(-1),/Редактировать/);
+ await t.W.clientFreeWorkoutMoveActiveV800(1,-1);assert.equal(t.state.current.ex[0],b);
+ t.W.clientFreeWorkoutEditActiveV800(1);assert.match(t.output.at(-1),/Оставшиеся подходы/);
+ for(const [k,v] of Object.entries({Count:2,Lo:6,Hi:8,Weight:19.5,Rpe:8,Rest:75}))t.el('cfwLive'+k).value=String(v);
+ await t.W.clientFreeWorkoutSaveActiveV800();assert.equal(a.set.length,3);assert.equal(a.set[1].w,19.5);assert.deepEqual(a.set[0],{ok:true,w:18,r:8});
+ await t.W.clientFreeWorkoutRemoveActiveV799(1);assert(a.set[1].skipped);assert.equal(a.set[0].w,18);
+});
