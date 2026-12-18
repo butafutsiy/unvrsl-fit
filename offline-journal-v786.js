@@ -162,7 +162,7 @@ function render({root,cloud,doc}){
   const renewalRows=renewals.filter(x=>x.date>=s.week&&x.date<=weekLast);
   const dayRenewals=renewalRows.filter(x=>x.date===date);
   const metrics=el('section',null,section,'journal-finance-overview');
-  metrics.setAttribute('aria-label','Финансовая сводка офлайн-журнала');
+  metrics.setAttribute('aria-label','Финансовая сводка офлайн-журнала');if(s.tab==='finance')metrics.hidden=true;
   const shortMoney=v=>v==null?'—':fmt(v/100);
   const active=C.filter(c=>!c.paused);
   const knownTariffs=active.filter(c=>Number(c.price)>0);
@@ -562,48 +562,97 @@ function render({root,cloud,doc}){
     }
    }
   }else if(s.tab==='finance'){
-   el('h3','Финансы журнала',body);
-   const financeDates=Array.from({length:7},(_,i)=>offset(s.week,i));
+   const finance=el('section',null,body,'journal-finance-v812');
+   el('h3','Финансы журнала',finance);
+   const options=[['day','День'],['week','Неделя'],['month','Месяц']],mode=s.financeMode||'week';
+   const segments=el('div',null,finance,'journal-finance-tabs');
+   segments.setAttribute('role','group');segments.setAttribute('aria-label','Период финансов');
+   for(const [key,label] of options){
+    const btn=button(segments,label,()=>{s.financeMode=key;paint();root.querySelector('[data-finance-period="'+key+'"]')?.focus({preventScroll:true})});
+    btn.dataset.financePeriod=key;btn.setAttribute('aria-pressed',String(mode===key));
+   }
+   const money=c=>c==null?'—':fmt(c/100);
+   const weekday=new Intl.DateTimeFormat('ru-RU',{weekday:'short',timeZone:'UTC'});
+   const monthFormatter=new Intl.DateTimeFormat('ru-RU',{month:'long',year:'numeric',timeZone:'UTC'});
    const monthStart=date.slice(0,7)+'-01',next=new Date(monthStart+'T12:00:00Z');next.setUTCMonth(next.getUTCMonth()+1);
    const monthEnd=offset(next.toISOString().slice(0,10),-1);
-   const allFinance=financeDays(p,monthStart<s.week?monthStart:s.week,monthEnd>financeDates.at(-1)?monthEnd:financeDates.at(-1));
-   const money=c=>c==null?'—':fmt(c/100);
-   const control=el('div',null,body,'journal786-controls');
-   const period=el('div',null,control,'journal-period-controls');
-   iconButton(period,'previous','Предыдущая неделя',()=>{s.week=offset(s.week,-7);s.date=s.week;s.gridScroll=0;paint()});
-   el('strong',pretty(financeDates[0])+'–'+pretty(financeDates.at(-1)),period);
-   iconButton(period,'next','Следующая неделя',()=>{s.week=offset(s.week,7);s.date=s.week;s.gridScroll=0;paint()});
-   const pick=field(control,'День','date',{value:date});pick.onchange=()=>{if(pick.value){s.date=pick.value;s.week=start(pick.value);paint()}};
-   const summaries=el('div',null,body,'journal-finance-summaries');
-   const monthly=[...allFinance.values()].filter(r=>r.date>=monthStart&&r.date<=monthEnd);
-   const weekly=financeDates.map(d=>allFinance.get(d)).filter(Boolean);
-   const labelMonth=new Intl.DateTimeFormat('ru-RU',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(monthStart));
-   for(const [label,rows] of [['День · '+pretty(date),[allFinance.get(date)].filter(Boolean)],['Неделя',weekly],[labelMonth,monthly]]){
-    const summary=financeTotal(rows),card=el('section',null,summaries,'journal-finance-card');
-    el('h4',label,card);el('strong',money(summary.accrued),card);el('small','Начислено · '+summary.done+' зан.',card);
-    el('span','Получено: '+money(summary.received),card);if(summary.advances)el('small','В том числе авансы: '+money(summary.advances),card);
-    el('span','За занятие: '+money(summary.average),card);
+   const first=mode==='day'?date:mode==='month'?monthStart:s.week;
+   const last=mode==='day'?date:mode==='month'?monthEnd:offset(s.week,6);
+   const entries=financeDays(p,first,last),total=financeTotal(entries.values());
+   const controls=el('div',null,finance,'journal-finance-controls');
+   const setDate=d=>{if(/^20\d{2}-\d{2}-\d{2}$/.test(d)){s.date=d;s.week=start(d);s.gridScroll=0;paint()}};
+   const move=n=>{
+    if(mode==='month'){const m=new Date(monthStart+'T12:00:00Z');m.setUTCMonth(m.getUTCMonth()+n);setDate(m.toISOString().slice(0,10))}
+    else setDate(offset(date,mode==='week'?7*n:n));
+   };
+   const suffix={day:'день',week:'неделя',month:'месяц'}[mode];
+   iconButton(controls,'previous','Назад: '+suffix,()=>move(-1));
+   const range=el('strong',mode==='day'?fullDate(date):mode==='month'?monthFormatter.format(new Date(monthStart)):pretty(first)+'–'+pretty(last),controls);
+   range.setAttribute('aria-live','polite');
+   iconButton(controls,'next','Вперёд: '+suffix,()=>move(1));
+   const calendar=el('label',null,controls,'journal-finance-date');
+   calendar.append(icon('grid'));calendar.title='Выбрать дату';
+   const pick=el('input',null,calendar);pick.type='date';pick.value=date;pick.setAttribute('aria-label','Выбрать дату');
+   pick.onchange=()=>{if(pick.value)setDate(pick.value)};
+   const now=el('div',null,finance,'journal-finance-now');
+   button(now,mode==='day'?'Сегодня':mode==='month'?'Этот месяц':'Эта неделя',()=>setDate(today()));
+   const summary=el('section',null,finance,'journal-finance-brief');summary.setAttribute('aria-label','Итоги выбранного периода');
+   for(const [label,value,detail,cls] of [
+    ['Начислено',money(total.accrued),null,''],
+    ['Получено',money(total.received),total.advances?'Авансы '+money(total.advances):null,'positive'],
+    ['Проведено',String(total.done),null,''],
+    ['В среднем за занятие',money(total.average),null,'']
+   ]){
+    const block=el('div',null,summary,cls);el('small',label,block);el('strong',value,block);if(detail)el('small',detail,block);
    }
-   info('За занятие: начисления ÷ проведённые занятия. Авансы входят в поступления один раз, в день получения. Прогноз не учитывается.',body);
-   const frame=el('div',null,body,'journal-finance-frame'),table=el('table',null,frame,'journal-finance');
-   table.setAttribute('aria-label','Начисления и оплаты за неделю');
-   const head=el('tr',null,el('thead',null,table));
-   for(const label of ['День','Начислено','Получено'])el('th',label,head).scope='col';
-   const daily=el('tbody',null,table),weekday=new Intl.DateTimeFormat('ru-RU',{weekday:'short',timeZone:'UTC'});
-   for(const d of financeDates){
-    const x=allFinance.get(d),row=el('tr',null,daily),th=el('th',null,row),all=x?.rows>0&&x.done+x.skips===x.rows;
-    th.scope='row';el('strong',weekday.format(new Date(d))+' '+pretty(d),th);
-    if(x?.summary||x?.rows){el('small',x.summary?.closed?'Закрыт':all?'Все отмечены':'Не закрыт',th,(x.summary?.closed||all)?'done':null);el('small',x.done+' зан. · '+x.skips+' проп.',th);}
-    for(const value of [x?.accrued,x?.received])el('td',money(value),row);
+   if(mode==='day'){
+    el('h4','Поступления за день',finance);
+    const payments=pay.filter(x=>x.date===date&&(Number(x.amount)>0||Number(x.advanceUsed)>0));
+    if(!payments.length)info('Отдельных записей об оплате нет.',finance);
+    else{
+     const list=el('ul',null,finance,'journal-finance-payments');
+     for(const x of [...payments].reverse()){
+      const row=el('li',null,list),who=el('div',null,row);
+      el('strong',name(x.clientId),who);
+      el('small',x.kind==='advance'?'Аванс':x.advanceUsed?'Из аванса '+fmt(x.advanceUsed):'Оплата',who);
+      el('b',fmt(x.amount),row);
+     }
+    }
+   }else{
+    el('h4','По дням · '+(mode==='month'?'месяц':'неделя'),finance);
+    const financeDates=mode==='week'?Array.from({length:7},(_,i)=>offset(first,i)):[...entries.keys()].sort();
+    if(!financeDates.length)info('В этом месяце пока нет записей.',finance);
+    else{
+     const frame=el('div',null,finance,'journal-finance-frame'),table=el('table',null,frame,'journal-finance');
+     table.setAttribute('aria-label','Начисления и оплаты по дням');
+     const head=el('tr',null,el('thead',null,table));
+     for(const label of ['День','Начислено','Получено'])el('th',label,head).scope='col';
+     const daily=el('tbody',null,table);
+     for(const d of financeDates){
+      const x=entries.get(d),row=el('tr',null,daily),th=el('th',null,row);
+      if(d===date)row.dataset.selectedDay='true';
+      th.scope='row';
+      const open=button(th,weekday.format(new Date(d))+' '+pretty(d),()=>{
+       s.financeMode='day';setDate(d);root.querySelector('.journal-finance-v812 h3')?.scrollIntoView?.({block:'start'});
+      },'journal-finance-day-link');
+      open.setAttribute('aria-label','Финансы за '+fullDate(d));
+      if(x?.summary||x?.rows)el('small',x.done+' зан.'+(x.skips?' · '+x.skips+' проп.':''),th);
+      for(const value of [x?.accrued,x?.received])el('td',money(value),row);
+     }
+     const foot=el('tr',null,el('tfoot',null,table));
+     el('th','Итого',foot).scope='row';for(const val of [total.accrued,total.received])el('td',money(val),foot);
+    }
    }
-   const total=financeTotal(weekly),foot=el('tr',null,el('tfoot',null,table));
-   el('th','За неделю',foot).scope='row';for(const val of [total.accrued,total.received])el('td',money(val),foot);
-   const forecastRows=renewals.filter(x=>x.date&&days.includes(x.date));
-   const forecast=el('div',null,body,'journal-finance-forecast');
-   const forecastHead=el('div',null,forecast,'journal-billing-group-heading');
-   el('strong','Прогноз продлений на неделю',forecastHead);el('strong',forecastAmount(forecastRows),forecastHead);
-   info('Прогноз не входит в полученные оплаты.',forecast);
-   const debt=el('div',null,body,'journal-debt');el('span','Текущие долги',debt);el('strong',fmt(C.reduce((sum,c)=>sum+Number(c.debt||0),0)),debt);
+   const bottom=el('div',null,finance,'journal-finance-meta');
+   if(mode!=='month'&&last>=today()){
+    const forecastRows=renewals.filter(x=>x.date&&x.date>=first&&x.date<=last);
+    const line=el('div',null,bottom);el('span','Прогноз продлений',line);el('strong',forecastRows.length?forecastAmount(forecastRows):fmt(0),line);
+   }
+   const debt=el('div',null,bottom);el('span','Текущие долги',debt);el('strong',fmt(C.reduce((sum,c)=>sum+Number(c.debt||0),0)),debt,'debt');
+   const explain=el('details',null,finance,'journal-finance-help');
+   el('summary','Как считаются суммы',explain);
+   info('Среднее за занятие: начисления ÷ проведённые занятия. Авансы учитываются один раз, в день получения. Прогноз не входит в поступления.',explain);
+
   }else{
    el('h3','История операций',body);
    if(!H.length)info('Подтверждённых записей нет.',body);

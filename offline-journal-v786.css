@@ -676,3 +676,44 @@ html body #clients #offlineClientsPane .journal-finance-overview .journal-financ
  min-height:44px;font-size:13px;font-weight:650;border-radius:10px;
 }
 .journal-finance-overview .journal-finance-detail:focus-visible{outline:2px solid var(--j-summary-text);outline-offset:2px}
+
+/* Finance detail: one selected period, then the matching breakdown. */
+.journal-finance-v812{display:grid;min-width:0;gap:8px}
+.journal-finance-v812 h3{margin:0 0 2px;scroll-margin-top:85px}
+.journal-finance-v812 h4{margin:3px 0 0;font-size:13px;font-weight:650}
+.journal-finance-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:3px;border:1px solid var(--line);border-radius:12px;background:var(--j-raised)}
+html body #clients #offlineClientsPane .journal-finance-tabs .btn{
+ min-height:40px;padding:5px 6px;border-radius:8px;box-shadow:none;background:transparent!important;color:var(--muted)!important;border:1px solid transparent!important;font-size:12px;
+}
+html body #clients #offlineClientsPane .journal-finance-tabs .btn[aria-pressed=true]{background:var(--j-surface)!important;color:var(--text)!important;border-color:var(--line)!important;font-weight:750}
+.journal-finance-controls{display:grid;grid-template-columns:44px minmax(0,1fr) 44px 44px;gap:4px;align-items:center;text-align:center}
+.journal-finance-controls>strong{font-size:clamp(13px,3.8vw,16px);text-transform:capitalize}
+.journal-finance-controls>.btn,.journal-finance-date{display:grid;place-items:center;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--j-raised);padding:0}
+.journal-finance-date{position:relative;cursor:pointer}
+.journal-finance-date input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;padding:0}
+.journal-finance-date input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;cursor:pointer}
+.journal-finance-date:focus-within{outline:2px solid var(--text);outline-offset:1px}
+.journal-finance-now{display:flex;justify-content:center;margin-top:-3px}
+#clients #offlineClientsPane .journal-finance-now .btn{min-height:32px;padding:3px 10px;font-size:11px}
+.journal-finance-brief{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--line);border-radius:13px;background:var(--j-surface);overflow:hidden}
+.journal-finance-brief>div{display:grid;gap:3px;align-content:start;padding:8px 9px;min-width:0}
+.journal-finance-brief>div:nth-child(even){border-left:1px solid var(--line)}
+.journal-finance-brief>div:nth-child(n+3){border-top:1px solid var(--line)}
+.journal-finance-brief small,.journal-finance-payments small{display:block;color:var(--muted);font-size:11px;line-height:1.2}
+.journal-finance-brief strong{font-size:clamp(15px,4.7vw,22px);line-height:1.1;white-space:nowrap;letter-spacing:-.02em}
+.journal-finance-brief .positive strong{color:var(--j-good)}
+.journal-finance-v812 .journal-finance{font-variant-numeric:tabular-nums}
+.journal-finance-v812 .journal-finance tbody td{font-weight:600}
+html body #clients #offlineClientsPane .journal-finance tbody tr[data-selected-day=true]>:is(th,td){background:var(--j-raised)!important}
+.journal-finance-v812 .journal-finance-day-link{display:block;border:0;background:transparent;color:inherit;text-transform:capitalize;font:inherit;font-weight:750;padding:4px 0;text-align:left;min-height:28px;cursor:pointer}
+.journal-finance-v812 .journal-finance-day-link:focus-visible{outline:2px solid var(--text);outline-offset:1px}
+.journal-finance-payments{margin:0;padding:0;list-style:none;border:1px solid var(--line);border-radius:12px;background:var(--j-surface)}
+.journal-finance-payments li,.journal-finance-meta>div{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 9px;font-size:12px}
+.journal-finance-payments li+li,.journal-finance-meta>div+div{border-top:1px solid var(--line)}
+.journal-finance-payments b,.journal-finance-meta strong{white-space:nowrap;font-variant-numeric:tabular-nums}
+.journal-finance-meta{border:1px solid var(--line);border-radius:12px;background:var(--j-raised)}
+.journal-finance-meta .debt{color:var(--j-bad)}
+.journal-finance-help{font-size:11px;color:var(--muted)}
+.journal-finance-help summary{cursor:pointer;min-height:32px;line-height:32px}
+@media(max-width:365px){.journal-finance-brief>div{padding-inline:7px}.journal-finance-controls{grid-template-columns:42px minmax(0,1fr) 42px 42px}}
+#clients #offlineClientsPane .journal-finance-overview[hidden]{display:none!important}
