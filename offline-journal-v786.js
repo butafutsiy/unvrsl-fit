@@ -76,6 +76,35 @@ function renewalForecast(clients,sessions,now){
   String(a.time||'').localeCompare(String(b.time||''))||a.balance-b.balance||a.name.localeCompare(b.name,'ru'));
 }
 
+// Closed-day summaries already include imported sessions and payments. Only add later ledger entries.
+function financeDays(payload,first,last){
+ const valid=x=>x?.date>=first&&x.date<=last;
+ const bag=new Map(), get=d=>{if(!bag.has(d))bag.set(d,{date:d,done:0,skips:0,rows:0,summary:null,accrued:null,received:null,advances:0});return bag.get(d)};
+ for(const x of arr(payload.daySummaries).filter(valid)){
+  const r=get(x.date);r.summary=x;r.done=Number(x.done)||0;r.skips=Number(x.skips)||0;
+  if(x.accrued!=null)r.accrued=Math.round(Number(x.accrued)*100);
+  if(x.received!=null)r.received=Math.round(Number(x.received)*100);
+ }
+ for(const x of arr(payload.sessions).filter(valid)){
+  if(x.status==='cancelled')continue;
+  const r=get(x.date);r.rows++;if(r.summary&&(x.locked||x.imported))continue;
+  if(x.status==='done'){r.done++;if(x.accruedCents!=null)r.accrued=(r.accrued??0)+Number(x.accruedCents)}
+  if(x.status==='skip')r.skips++;
+ }
+ for(const x of arr(payload.payments).filter(valid)){
+  const r=get(x.date);if(r.summary&&x.imported)continue;
+  const cents=Math.round(Number(x.amount||0)*100);r.received=(r.received??0)+cents;
+  if(x.kind==='advance')r.advances+=cents;
+ }
+ return bag;
+}
+function financeTotal(rows){
+ const a=[...rows];
+ const sum=k=>a.some(x=>x[k]!=null)?a.reduce((n,x)=>n+(x[k]??0),0):null;
+ const done=sum('done')??0,accrued=sum('accrued');
+ return {done,accrued,received:sum('received'),advances:sum('advances')??0,average:done&&accrued!=null?Math.round(accrued/done):null};
+}
+
 const views=new WeakMap();
 function el(tag,txt,parent,css){const n=D.createElement(tag);if(txt!=null)n.textContent=txt;if(css)n.className=css;if(parent)parent.append(n);return n}
 function button(parent,txt,fn,css='btn'){const b=el('button',txt,parent,css);b.type='button';b.addEventListener('click',fn);return b}
@@ -141,9 +170,9 @@ function render({root,cloud,doc}){
     if(error)throw error;
     const row=(Array.isArray(data)?data[0]:data)||await load(cloud);
     if(!row||row.trainer_id!==owner)throw Error('Не удалось проверить результат');
-    if(event.type==='payment'&&s.form?.type==='billingPayment'){
+    if(['payment','advance'].includes(event.type)){
      if(!arr(row.payload?.payments).some(x=>x.id===event.id))throw Error('Оплата не найдена в журнале');
-     s.paymentNotice='Оплата внесена · '+fmt(event.amount)+' · '+name(event.clientId);
+     s.paymentNotice=(event.type==='advance'?'Аванс внесён':'Оплата внесена')+' · '+fmt(event.amount)+' · '+name(event.clientId);
     }
     if(event.type==='profile'){openProfileId=arr(row.payload?.clients).find(x=>x.id===event.clientId)?.profileId;if(!openProfileId)throw Error('Профиль не найден после сохранения')}
     s.doc=row;s.form=['schedule','move','remove'].includes(event.type)&&s.form?.type==='slot'?s.form:null;
@@ -190,9 +219,9 @@ function render({root,cloud,doc}){
    if(inline)button(f,'Закрыть форму',()=>{s.form=null;paint()});
    client.onchange=()=>{s.payClient=client.value;if(inline)s.payMode=Number(clients.get(client.value)?.debt)>0?'topup':'block';paint()};
    const c=clients.get(client.value);
-   if(c){const tile=el('div',null,f,'journal787-payment-tile');el('small','Текущий остаток',tile);el('strong',(c.balance??'—')+' зан.',tile);el('small',fmt(c.price)+' / '+(c.block??'—')+' зан. · Долг '+fmt(c.debt),tile)}
+   if(c){const tile=el('div',null,f,'journal787-payment-tile');el('small','Текущий остаток',tile);el('strong',(c.balance??'—')+' зан.',tile);el('small',fmt(c.price)+' / '+(c.block??'—')+' зан. · Долг '+fmt(c.debt),tile);el('small','Аванс: '+fmt(c.advanceBalance||0),tile)}
    const seg=el('div',null,f,'journal787-segments');
-   for(const [k,l] of [['block','Абонемент'],['topup','Доплата'],['reconcile','Сверка']]){const n=button(seg,l,()=>{s.payMode=k;paint()});n.setAttribute('aria-pressed',String(s.payMode===k))}
+   for(const [k,l] of [['block','Абонемент'],['topup','Доплата'],['advance','Аванс'],['reconcile','Сверка']]){const n=button(seg,l,()=>{s.payMode=k;paint()});n.setAttribute('aria-pressed',String(s.payMode===k))}
    if(!c){info('Выбери клиента, чтобы записать операцию.',f);return}
    const key=id();
    if(s.payMode==='reconcile'){
@@ -201,14 +230,23 @@ function render({root,cloud,doc}){
    }
    const n=s.payMode==='block'?field(f,'Занятий в новом блоке','number',{required:true,min:'1',step:'1',value:c.block||''}):null;
    const price=n?field(f,'Полная цена блока, ₽','number',{required:true,min:'1',step:'1',value:c.price||''}):null;
-   const a=field(f,'Получено, ₽','number',{required:true,min:'1',step:'1'}),d=field(f,'Дата','date',{required:true,value:today()});
-   if(inline){
-    const suggested=Number(price?c.price:c.debt);
-    if(s.payMode==='topup'&&suggested>0)a.max=String(suggested);
-    if(suggested>0||price)button(f,'Внести всю сумму',()=>{a.value=price?price.value:String(suggested);a.dispatchEvent(new Event('input',{bubbles:true}));a.focus()});
+   const deposit=s.payMode==='advance',advanceBalance=Number(c.advanceBalance)||0;
+   const credit=!deposit&&advanceBalance>0?field(f,'Зачесть из аванса, ₽','number',{min:'0',max:String(advanceBalance),step:'1',value:'0'}):null;
+   const a=field(f,'Получено, ₽','number',{required:!credit,min:credit?'0':'1',step:'1'}),d=field(f,'Дата','date',{required:true,value:today()});
+   if(deposit)info('Аванс поступит в кассу, но не изменит долг или число занятий. Его можно зачесть при следующей оплате.',f);
+   if(s.payMode==='topup'&&!credit&&Number(c.debt)>0)a.max=String(c.debt);
+   if(inline&&!deposit&&(price||Number(c.debt)>0))button(f,'Внести всю сумму',()=>{a.value=String(Math.max(0,Number(price?price.value:c.debt)-Number(credit?.value||0)));a.dispatchEvent(new Event('input',{bubbles:true}));a.focus()});
+   if(price||credit){
+    const hint=info('',f),update=()=>{hint.textContent='Остаток к доплате: '+fmt(Math.max(0,Number(c.debt||0)+Number(price?.value||0)-Number(a.value)-Number(credit?.value||0)))};
+    a.oninput=update;if(price)price.oninput=update;if(credit)credit.oninput=update;update();
    }
-   if(price){const hint=info('',f);const update=()=>{hint.textContent='Остаток к доплате: '+fmt(Math.max(0,Number(price.value)-Number(a.value)))};price.oninput=a.oninput=update;update()}
-   submit(f,'Записать оплату',()=>{const event={type:'payment',id:key,clientId:c.id,date:d.value,amount:Number(a.value),addedSessions:n?Number(n.value):0};if(price)event.blockPrice=Number(price.value);commit(event,'Записать '+fmt(event.amount)+' для '+c.name+'?')});
+   submit(f,deposit?'Записать аванс':'Записать оплату',()=>{
+    const event={type:deposit?'advance':'payment',id:key,clientId:c.id,date:d.value,amount:Number(a.value),addedSessions:n?Number(n.value):0};
+    if(price)event.blockPrice=Number(price.value);if(credit)event.advanceUsed=Number(credit.value||0);
+    if(!deposit&&(event.amount+(event.advanceUsed||0))<1){a.setCustomValidity('Укажи поступление или сумму из аванса');a.reportValidity();a.setCustomValidity('');return}
+    const applied=event.advanceUsed?' и зачесть '+fmt(event.advanceUsed)+' из аванса':'';
+    commit(event,(deposit?'Записать аванс ':'Записать ')+fmt(event.amount)+applied+' для '+c.name+'?');
+   });
   }
 
   function openPayment(c,mode){
@@ -432,47 +470,47 @@ function render({root,cloud,doc}){
     for(const x of [...pay].sort((a,b)=>b.date.localeCompare(a.date))){
      const row=el('li',null,list),mark=el('span',null,row,'journal-ledger-icon');mark.append(icon('payments'));
      const details=el('div',null,row,'journal-ledger-content');el('strong',name(x.clientId),details);
-     el('small',pretty(x.date)+(x.imported?' · Уже учтено при переносе':''),details);
+     el('small',pretty(x.date)+(x.kind==='advance'?' · Аванс':x.advanceUsed?' · Зачтено из аванса '+fmt(x.advanceUsed):'')+(x.imported?' · Уже учтено при переносе':''),details);
      el('strong',fmt(x.amount),row,'journal-ledger-amount');
     }
    }
   }else if(s.tab==='finance'){
-   el('h3','Финансы выбранной недели',body);
-   const summaries=arr(p.daySummaries).filter(x=>days.includes(x.date));
+   el('h3','Финансы журнала',body);
+   const financeDates=Array.from({length:7},(_,i)=>offset(s.week,i));
+   const monthStart=date.slice(0,7)+'-01',next=new Date(monthStart+'T12:00:00Z');next.setUTCMonth(next.getUTCMonth()+1);
+   const monthEnd=offset(next.toISOString().slice(0,10),-1);
+   const allFinance=financeDays(p,monthStart<s.week?monthStart:s.week,monthEnd>financeDates.at(-1)?monthEnd:financeDates.at(-1));
+   const money=c=>c==null?'—':fmt(c/100);
    const control=el('div',null,body,'journal786-controls');
    const period=el('div',null,control,'journal-period-controls');
    iconButton(period,'previous','Предыдущая неделя',()=>{s.week=offset(s.week,-7);s.date=s.week;s.gridScroll=0;paint()});
-   el('strong',pretty(days[0])+'–'+pretty(days.at(-1)),period);
+   el('strong',pretty(financeDates[0])+'–'+pretty(financeDates.at(-1)),period);
    iconButton(period,'next','Следующая неделя',()=>{s.week=offset(s.week,7);s.date=s.week;s.gridScroll=0;paint()});
+   const pick=field(control,'День','date',{value:date});pick.onchange=()=>{if(pick.value){s.date=pick.value;s.week=start(pick.value);paint()}};
+   const summaries=el('div',null,body,'journal-finance-summaries');
+   const monthly=[...allFinance.values()].filter(r=>r.date>=monthStart&&r.date<=monthEnd);
+   const weekly=financeDates.map(d=>allFinance.get(d)).filter(Boolean);
+   const labelMonth=new Intl.DateTimeFormat('ru-RU',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(monthStart));
+   for(const [label,rows] of [['День · '+pretty(date),[allFinance.get(date)].filter(Boolean)],['Неделя',weekly],[labelMonth,monthly]]){
+    const summary=financeTotal(rows),card=el('section',null,summaries,'journal-finance-card');
+    el('h4',label,card);el('strong',money(summary.accrued),card);el('small','Начислено · '+summary.done+' зан.',card);
+    el('span','Получено: '+money(summary.received),card);if(summary.advances)el('small','В том числе авансы: '+money(summary.advances),card);
+    el('span','За занятие: '+money(summary.average),card);
+   }
+   info('За занятие: начисления ÷ проведённые занятия. Авансы входят в поступления один раз, в день получения. Прогноз не учитывается.',body);
    const frame=el('div',null,body,'journal-finance-frame'),table=el('table',null,frame,'journal-finance');
    table.setAttribute('aria-label','Начисления и оплаты за неделю');
    const head=el('tr',null,el('thead',null,table));
    for(const label of ['День','Начислено','Получено'])el('th',label,head).scope='col';
    const daily=el('tbody',null,table),weekday=new Intl.DateTimeFormat('ru-RU',{weekday:'short',timeZone:'UTC'});
-   const totals={accrued:[],received:[]};
-   for(const d of days){
-    const summary=summaries.find(z=>z.date===d),rr=week.filter(z=>z.date===d),paid=pay.filter(z=>z.date===d&&(!summary||!z.imported));
-    const delta=rr.filter(z=>z.status==='done'&&z.accruedCents!=null&&(!summary||(!z.locked&&!z.imported)));
-    const accrued=summary?.accrued!=null||delta.length?(summary?.accrued??0)+delta.reduce((a,z)=>a+z.accruedCents/100,0):null;
-    const received=summary?.received!=null||paid.length?(summary?.received??0)+paid.reduce((a,z)=>a+Number(z.amount||0),0):null;
-    const row=el('tr',null,daily),day=el('th',null,row),all=rr.length>0&&rr.every(z=>['done','skip'].includes(z.status));
-    day.scope='row';
-    el('strong',weekday.format(new Date(d))+' '+pretty(d),day);
-    if(summary||rr.length){
-     el('small',summary?.closed?'Закрыт':all?'Все отмечены':'Не закрыт',day,summary?.closed||all?'done':null);
-     const done=summary?.done??rr.filter(z=>z.status==='done').length;
-     const skips=summary?.skips??rr.filter(z=>z.status==='skip').length;
-     el('small',done+' зан. · '+skips+' проп.',day);
-    }
-    for(const value of [accrued,received])el('td',value==null?'—':fmt(value),row);
-    if(accrued!=null)totals.accrued.push(accrued);if(received!=null)totals.received.push(received);
+   for(const d of financeDates){
+    const x=allFinance.get(d),row=el('tr',null,daily),th=el('th',null,row),all=x?.rows>0&&x.done+x.skips===x.rows;
+    th.scope='row';el('strong',weekday.format(new Date(d))+' '+pretty(d),th);
+    if(x?.summary||x?.rows){el('small',x.summary?.closed?'Закрыт':all?'Все отмечены':'Не закрыт',th,(x.summary?.closed||all)?'done':null);el('small',x.done+' зан. · '+x.skips+' проп.',th);}
+    for(const value of [x?.accrued,x?.received])el('td',money(value),row);
    }
-   const foot=el('tr',null,el('tfoot',null,table));el('th','За неделю',foot).scope='row';
-   for(const k of ['accrued','received']){
-    const seed=p[k+'Cents'];
-    const val=p.weekStart===s.week&&seed!=null?seed/100:totals[k].length?totals[k].reduce((a,b)=>a+b,0):null;
-    el('td',val==null?'—':fmt(val),foot);
-   }
+   const total=financeTotal(weekly),foot=el('tr',null,el('tfoot',null,table));
+   el('th','За неделю',foot).scope='row';for(const val of [total.accrued,total.received])el('td',money(val),foot);
    const forecastRows=renewals.filter(x=>x.date&&days.includes(x.date));
    const forecast=el('div',null,body,'journal-finance-forecast');
    const forecastHead=el('div',null,forecast,'journal-billing-group-heading');
@@ -496,5 +534,5 @@ function render({root,cloud,doc}){
  }
  paint();
 }
-W.UnvrslOfflineJournalV786={load,render,icon,renewalForecast};
+W.UnvrslOfflineJournalV786={load,render,icon,renewalForecast,financeDays,financeTotal};
 })();

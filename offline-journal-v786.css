@@ -575,3 +575,10 @@
 #clients #offlineClientsPane .journal786 .journal-finance th,
 #clients #offlineClientsPane .journal786 .journal-finance td { font-size:var(--j-meta-size); }
 #clients #offlineClientsPane .journal786 .journal-finance tbody small { font-size:var(--j-meta-size); line-height:1.2; }
+
+.journal-finance-summaries{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:8px;margin:12px 0}
+.journal-finance-card{display:grid;align-content:start;gap:4px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--j-raised);font-variant-numeric:tabular-nums}
+.journal-finance-card h4{margin:0;text-transform:capitalize;font-size:13px}
+.journal-finance-card strong{font-size:clamp(16px,4vw,24px)}
+.journal-finance-card small{color:var(--muted)}
+.journal-finance-card span{font-size:13px}
