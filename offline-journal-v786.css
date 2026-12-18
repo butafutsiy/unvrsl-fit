@@ -591,3 +591,21 @@
 .journal-slot-rate{display:block;grid-column:2;min-width:0;font-size:10px;line-height:1.12;font-weight:600;white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums}
 .journal-billing-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}
 @media(max-width:600px){#clients #offlineClientsPane .journal786-slot .journal-slot-rate{grid-column:1;font-size:clamp(8px,2.1vw,10px);letter-spacing:-.12px}}
+
+.journal-selected-day{display:grid;gap:7px;margin:12px 0}
+.journal-selected-day-title,.journal-selected-day-money{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.journal-selected-day-title h3{margin:0;text-transform:capitalize}
+.journal-selected-day-title small,.journal-selected-day-money small{color:var(--muted)}
+.journal-selected-day-title small.done{color:var(--j-good)}
+.journal-selected-day-money>div{display:flex;align-items:baseline;gap:5px}
+#clients #offlineClientsPane .journal786 .journal787-visit{grid-template-columns:32px minmax(0,1fr) auto;gap:4px 8px;padding:8px 7px;border:1px solid var(--line);border-radius:11px;margin-top:5px}
+#clients #offlineClientsPane .journal786 .journal787-visit-main{grid-column:2}
+.journal-visit-balance{display:grid;gap:2px;justify-items:end;grid-column:3;text-align:right;font-variant-numeric:tabular-nums}
+.journal-visit-balance strong{font-size:clamp(16px,5vw,24px);line-height:1}
+.journal-visit-balance strong.low{color:var(--j-low,#c97523)}
+.journal-visit-balance strong.negative{color:var(--j-bad)}
+.journal-visit-balance small,.journal-visit-status{font-size:11px;color:var(--muted)}
+.journal-visit-status{grid-column:1/-1}
+.journal787-visit.done .journal-visit-status{color:var(--j-good)}
+.journal787-visit.skip .journal-visit-status{color:var(--j-bad)}
+.journal787-visit>.journal787-visit-actions{grid-column:1/-1;margin-top:0}

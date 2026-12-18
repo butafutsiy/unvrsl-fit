@@ -224,10 +224,16 @@ function render({root,cloud,doc}){
    const box=el('div',null,parent,'journal787-visit '+row.status);
    if(can)iconButton(box,'check','Отметить посещение: '+(c?.name||'клиент'),()=>commit({type:'attendance',sessionId:row.id,status:'done'},'Подтвердить посещение и списать одно занятие?'),'journal787-round');
    else el('span',null,box,'journal787-round').append(icon(row.status==='done'?'check':row.status==='skip'?'skip':'dot'));
-   const main=el('div',null,box,'journal787-visit-main');el('strong',row.displayName||name(row.clientId),main);
-   el('small',rate(c,row)+' / занятие · '+(c?.balance??'—')+' осталось',main);
-   if(!can)el('small',status[row.status]||'—',main);
-   const actions=el('div',null,main,'journal787-visit-actions');profileActions(actions,c);
+   const main=el('div',null,box,'journal787-visit-main');
+   el('strong',row.displayName||name(row.clientId),main);
+   el('small',rate(c,row)+' / занятие',main,'journal-visit-tariff');
+   const side=el('div',null,box,'journal-visit-balance');
+   const balance=c?.balance,balanceKnown=balance!=null&&balance!==''&&Number.isFinite(Number(balance));
+   el('strong',balanceKnown?String(balance):'—',side,balanceKnown?(Number(balance)<0?'negative':Number(balance)<=2?'low':''):'');
+   el('small','Остаток сейчас',side);
+   const detail=row.status==='done'?'Занятие списано':row.status==='skip'?'Пропуск · не списано':row.date>today()?'Запланировано':'Без отметки';
+   el('small',detail,box,'journal-visit-status');
+   const actions=el('div',null,box,'journal787-visit-actions');profileActions(actions,c);
    if(can){
     button(actions,'Пропустил',()=>commit({type:'attendance',sessionId:row.id,status:'skip'},'Отметить пропуск без списания?'));
     button(actions,'Оплата',()=>{s.tab='payments';openPayment(c)});
@@ -408,6 +414,15 @@ function render({root,cloud,doc}){
      el('strong',d.slice(8),b);el('small',done+'/'+n.length,b);
     }
     const rows=week.filter(x=>x.date===date).sort((a,b)=>a.time.localeCompare(b.time));
+    const selected=financeDays(p,date,date).get(date),closed=selected?.summary?.closed;
+    const dayHead=el('header',null,body,'journal-selected-day'),dayLine=el('div',null,dayHead,'journal-selected-day-title');
+    const weekday=new Intl.DateTimeFormat('ru-RU',{weekday:'short',timeZone:'UTC'}).format(new Date(date));
+    el('h3',weekday+' · '+pretty(date),dayLine);
+    const marked=rows.length&&rows.every(r=>['done','skip'].includes(r.status));
+    el('small',closed?'Закрыт':marked?'Все отмечены':rows.length?'Не закрыт':'Нет записей',dayLine,closed||marked?'done':'');
+    const dayMoney=el('div',null,dayHead,'journal-selected-day-money');
+    const money=(label,value)=>{const chip=el('div',null,dayMoney);el('small',label,chip);el('strong',value==null?'—':fmt(value/100),chip)};
+    money('Начислено',selected?.accrued);money('Получено',selected?.received);
     if(!rows.length)info('Записей на этот день нет.',body);
     for(const time of [...new Set(rows.map(x=>x.time))]){const group=el('article',null,body,'journal787-group'),members=rows.filter(x=>x.time===time);const h=button(group,time,()=>openSlot(date,time),'journal787-slot-heading');h.setAttribute('aria-label','Управление слотом '+time);if(members.length>1)el('small',members.length===2?'Сплит':'Группа',h);members.forEach(r=>visitDay(r,group))}
    }else if(!week.length)info('Записей на этой неделе нет.',body);
