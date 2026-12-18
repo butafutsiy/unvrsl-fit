@@ -161,21 +161,31 @@ function render({root,cloud,doc}){
   const dayForecast=forecast(week.filter(r=>r.date===date),dayCash.accrued),weekForecast=forecast(week,weekCash.accrued);
   const renewalRows=renewals.filter(x=>x.date>=s.week&&x.date<=weekLast);
   const dayRenewals=renewalRows.filter(x=>x.date===date);
-  const metrics=el('section',null,section,'journal-top-summary');metrics.setAttribute('aria-label','Доходы за день, неделю и месяц');
+  const metrics=el('section',null,section,'journal-finance-overview');
+  metrics.setAttribute('aria-label','Финансовая сводка офлайн-журнала');
   const shortMoney=v=>v==null?'—':fmt(v/100);
+  const active=C.filter(c=>!c.paused);
+  const knownTariffs=active.filter(c=>Number(c.price)>0);
+  const cardHead=el('header',null,metrics,'journal-overview-head');
+  el('strong','UNVRSL FIT',cardHead);
+  el('small',pretty(days[0])+'–'+pretty(days.at(-1))+' · '+active.length+' активных',cardHead);
   const cards=el('div',null,metrics,'journal-hero-cards');
-  const selectedLabel=date===today()?'Сегодня':'День';
+  const selectedLabel=date===today()?'Сегодня':'Выбранный день';
   const dayLabel=selectedLabel+' · '+pretty(date);
-  const avg=v=>v==null?null:shortMoney(v)+' / зан.';
-  const plusCash=v=>v==null?null:'Получено '+shortMoney(v);
-  for(const [label,value,detail,extra,style] of [
-   ['Начислено · '+dayLabel.toLowerCase(),shortMoney(dayCash.accrued),avg(dayCash.average),null,''],
-   ['Получено · '+dayLabel.toLowerCase(),shortMoney(dayCash.received),dayCash.advances?'Авансы '+shortMoney(dayCash.advances):null,null,'received'],
-   ['Начислено за неделю',shortMoney(weekCash.accrued),plusCash(weekCash.received),avg(weekCash.average),''],
-   ['Начислено за месяц',shortMoney(monthCash.accrued),plusCash(monthCash.received),avg(monthCash.average),'']
-  ]){const tile=el('div',null,cards,'journal-hero-card '+style);el('small',label,tile);el('strong',value,tile);if(detail)el('span',detail,tile);if(extra)el('span',extra,tile);}
-  const stat=el('section',null,section,'journal787-plan'),caption=el('div',null,stat,'journal787-plan-head');
-  el('strong','План недели',caption);el('b',weekDone+' / '+week.length,caption);
+  for(const [label,value,detail,style] of [
+   ['Тарифы активных клиентов',knownTariffs.length?fmt(knownTariffs.reduce((n,c)=>n+Number(c.price),0)):'—',knownTariffs.length<active.length?'Без тарифа: '+(active.length-knownTariffs.length):null,''],
+   ['Начислено за неделю',shortMoney(weekCash.accrued),null,''],
+   ['Получено оплат',shortMoney(weekCash.received),weekCash.advances?'В т. ч. авансы '+shortMoney(weekCash.advances):null,'received'],
+   ['Проведено занятий',String(weekDone),null,'']
+  ]){const tile=el('div',null,cards,'journal-hero-card '+style);el('small',label,tile);el('strong',value,tile);if(detail)el('span',detail,tile);}
+  const periods=el('div',null,metrics,'journal-overview-periods');
+  for(const [label,amounts,cls] of [[dayLabel,dayCash,'day'],['За месяц',monthCash,'month']]){
+   const line=el('div',null,periods,'journal-overview-period '+cls);
+   const desc=el('div',null,line);el('strong',label,desc);if(amounts.received!=null)el('small','Получено '+shortMoney(amounts.received),desc);
+   const numbers=el('div',null,line,'journal-overview-amount');el('strong',shortMoney(amounts.accrued),numbers);el('small',amounts.average==null?'Начислено':shortMoney(amounts.average)+' / занятие',numbers);
+  }
+  const stat=el('div',null,metrics,'journal-overview-progress'),caption=el('div',null,stat,'journal787-plan-head');
+  el('strong','Выполнение плана недели',caption);el('b',weekDone+' / '+week.length,caption);
   const bar=el('div',null,stat,'journal787-plan-bar');bar.setAttribute('aria-hidden','true');
   el('span',null,bar,'done').style.width=(week.length?100*weekDone/week.length:0)+'%';
   el('span',null,bar,'skip').style.width=(week.length?100*weekSkip/week.length:0)+'%';

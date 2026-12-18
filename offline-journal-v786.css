@@ -630,3 +630,25 @@
 .journal-client-financial span{border-radius:8px;padding:2px 6px;font-size:clamp(10px,2.9vw,12px);line-height:1.2;font-weight:650}
 .journal-client-financial .advance{color:var(--j-good);background:color-mix(in srgb,var(--j-good) 12%,transparent)}
 .journal-client-financial .debt{color:var(--j-bad);background:color-mix(in srgb,var(--j-bad) 12%,transparent)}
+
+/* The journal overview intentionally stays graphite in either app theme. */
+#clients #offlineClientsPane .journal-finance-overview{
+ color-scheme:dark;--text:#f4f4f4;--muted:#aaa;--line:#393939;--j-raised:#242424;--j-good:#59ba65;--j-bad:#f06259;
+ color:var(--text);background:#191919;border:1px solid #383838;border-radius:20px;padding:13px;margin:6px 0 11px;min-width:0;
+}
+.journal-overview-head{display:grid;gap:3px;margin:0 0 11px}
+.journal-overview-head>strong{font-size:clamp(19px,5.6vw,27px);line-height:1.04;letter-spacing:-.03em}
+.journal-overview-head>small{font-size:11px;color:var(--muted)}
+#clients #offlineClientsPane .journal-finance-overview .journal-hero-card{background:#242424;border:0;border-radius:13px;padding:10px;gap:5px}
+.journal-finance-overview .journal-hero-card small{min-height:2.35em}
+.journal-finance-overview .journal-hero-card strong{font-size:clamp(16px,5.6vw,27px)}
+.journal-overview-periods{margin-bottom:10px}
+.journal-overview-period{border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:flex-start;gap:6px;padding:7px 0}
+.journal-overview-period strong,.journal-overview-period small{display:block}
+.journal-overview-period small{color:var(--muted);font-size:10px;line-height:1.25}
+.journal-overview-period.day strong{font-size:clamp(14px,4.2vw,20px)}
+.journal-overview-period.month strong{font-size:12px}
+.journal-overview-amount{text-align:right;font-variant-numeric:tabular-nums}
+.journal-finance-overview .journal787-plan-head>strong{color:var(--muted);font-weight:550;font-size:12px}
+.journal-finance-overview .journal787-plan-bar{background:#303030}
+#clients #offlineClientsPane .journal-finance-overview .journal-finance-detail{background:transparent;color:var(--muted);border:0;box-shadow:none}
