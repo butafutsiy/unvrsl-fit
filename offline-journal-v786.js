@@ -519,8 +519,18 @@ function render({root,cloud,doc}){
    if(!shown.length)info('В этой группе нет клиентов.',body);
    for(const c of shown){
     const row=el('article',null,body,'journal787-client'),main=el('div',null,row);
-    el('h3',c.name,main);info('Тариф: '+fmt(c.price)+' / '+(c.block??'—')+(c.paused?' · пауза':''),main);
+    el('h3',c.name,main);
+    const facts=el('div',null,main,'journal-client-facts');
+    el('strong',(rate(c)==='—'?'Тариф не задан':rate(c)+' / занятие'),facts,'journal-client-rate');
+    if(Number(c.block)>0)el('small','Абонемент: '+fmt(c.price)+' / '+c.block+' зан.',facts);
+    if(c.paused)el('small','На паузе',facts);
+    const financial=el('div',null,facts,'journal-client-financial');
+    if(Number(c.advanceBalance)>0)el('span','Аванс '+fmt(c.advanceBalance),financial,'advance');
+    if(Number(c.debt)>0)el('span','Долг '+fmt(c.debt),financial,'debt');
+    if(!financial.childElementCount)financial.remove();
     const profileButtons=el('div',null,main,'journal787-visit-actions');profileActions(profileButtons,c,true);
+    const advanceBtn=button(profileButtons,'Аванс',()=>{s.tab='payments';openPayment(c,'advance')});
+    advanceBtn.setAttribute('aria-label','Внести аванс: '+c.name);
     const actions=el('div',null,row,'journal787-balance');
     const adjust=n=>commit({type:'balance',id:id(),clientId:c.id,delta:n},(n<0?'Уменьшить':'Увеличить')+' остаток на одно занятие для '+c.name+'?');
     const minus=iconButton(actions,'minus','Уменьшить остаток: '+c.name,()=>adjust(-1),'journal787-round');minus.disabled=!!c.paused;
