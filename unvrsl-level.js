@@ -404,7 +404,12 @@
  }
  }
  function install(W,D){
-  styles(D);let queued=false;
+  styles(D);let queued=false,snapshot=null;
+  // Share the same model the Home HUD actually displays, not a second streak calculation.
+  W.unvrslHomeLevelSnapshot=()=>{
+   let current;try{current=typeof cloud!=='undefined'?cloud:W.cloud}catch(_){}
+   return snapshot?.date===key(new Date())&&snapshot.owner===(String(current?.user?.id||'')||null)?{...snapshot.progress}:null;
+  };
   D.addEventListener('click',e=>{const trigger=e.target.closest?.('.ul777-hud [data-ul777-open],.ul777-hud .ul767-tile>summary');if(!trigger||typeof W.modal!=='function')return;const card=trigger.closest('.ul777-hud'),k=trigger.dataset.ul777Open||trigger.parentElement.dataset.panel;const detail=Array.from(card.querySelectorAll('details[data-panel]')).find(el=>el.dataset.panel===k);const content=sheetContent(detail,k);if(content){e.preventDefault();W.modal(content);}});
   function refresh(){
    const root=D.getElementById('home');if(!root)return;
@@ -418,6 +423,7 @@
     for(let i=0;i<520;i++){const p=[];let active=false;for(let j=0;j<7;j++){const d=shift(start,-7*i+j),k=key(d);if(done.has(k))active=true;try{if(resolve(calendar?k:d))p.push(k)}catch(_){}}planned.push(...p);if(i>0&&(p.length?!p.every(d=>done.has(d)):!active))break}
    }
    const model=derive({completed:records,planned,today:key(today),owner:own||'local'});
+   snapshot={date:key(today),owner:own,progress:{level:model.level,name:model.name,streak:model.streak}};
    if(own&&records.length){try{const k='unvrsl:rank-v720:'+own,raw=W.localStorage.getItem(k),last=raw===null?null:Number(raw);if(last!==null&&Number.isFinite(last)&&model.level>last)W.toast?.('Новый уровень: '+model.name+'! Персонаж прокачался.');else if(last!==null&&Number.isFinite(last)&&model.level<last)W.toast?.('Текущий уровень: '+model.name+'. Можно вернуться к тренировкам в своём темпе.');if(last===null||model.level!==last)W.localStorage.setItem(k,String(model.level))}catch(_){}}
    const calendarHost=root.querySelector(':scope > .calendar-card'),canCombine=!!calendarHost?.querySelector('.dates'),markup=html(model,canCombine),old=root.querySelector(':scope > .ul718-card, :scope > .calendar-card > .ul718-card'),checkin=root.querySelector(':scope > .weekly-checkin-card');
    root.querySelectorAll(':scope > .card.streak').forEach(n=>n.remove());

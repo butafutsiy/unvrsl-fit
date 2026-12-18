@@ -35,3 +35,12 @@ test('a same-load repetition record uses the logged set weight, not a stale draf
  const legacyRows=A.completedWorkouts([a,b,legacy],[],{includeSession:true,includeWorkload:true});
  assert.ok(R.derive(legacyRows,'2026-03-04',{domain:D,registry,monitor:M}).records.some(r=>r.sessionId==='d'&&r.to===17));
 });
+test('shared text uses the actual HUD rank and Russian streak plural; old reports label it current',()=>{
+ const progress={level:12,name:'LEGEND',streak:3};
+ const current=R.derive([],'2026-12-18',{level:L,progress});
+ assert.deepEqual(R.progressMetrics(current),[['12 · LEGEND','Уровень'],['3 недели','Ударный режим']]);
+ assert.match(R.message(current),/Ударный режим: 3 недели/);
+ const previous=R.derive([],'2026-12-18',{previous:true,level:L,progress:{...progress,streak:11}});
+ assert.deepEqual(R.progressMetrics(previous),[['12 · LEGEND','Уровень сейчас'],['11 недель','Ударный режим сейчас']]);
+ assert.deepEqual(R.progressMetrics(R.derive([],'2026-12-18')),[]);
+});
