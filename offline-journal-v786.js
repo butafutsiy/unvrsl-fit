@@ -146,19 +146,35 @@ function render({root,cloud,doc}){
   el('p',pretty(days[0])+'–'+fullDate(days.at(-1)),head,'journal-period');
   function setTab(k){s.tab=k;s.form=null;paint();root.querySelector('[data-journal-tab="'+k+'"]')?.focus({preventScroll:true})}
   const weekDone=week.filter(x=>x.status==='done').length,weekSkip=week.filter(x=>x.status==='skip').length;
-  const weekLast=offset(s.week,6),weekCash=financeTotal(financeDays(p,s.week,weekLast).values());
+  const weekLast=offset(s.week,6),monthBegin=date.slice(0,7)+'-01',monthNext=new Date(monthBegin+'T12:00:00Z');
+  monthNext.setUTCMonth(monthNext.getUTCMonth()+1);
+  const monthLast=offset(monthNext.toISOString().slice(0,10),-1);
+  const topRows=[...financeDays(p,monthBegin<s.week?monthBegin:s.week,monthLast>weekLast?monthLast:weekLast).values()];
+  const weekCash=financeTotal(topRows.filter(r=>r.date>=s.week&&r.date<=weekLast));
+  const dayCash=financeTotal(topRows.filter(r=>r.date===date));
+  const monthCash=financeTotal(topRows.filter(r=>r.date>=monthBegin&&r.date<=monthLast));
   const planned=week.filter(r=>r.status==='planned'&&!r.locked);
   const knownRates=planned.map(r=>lessonPriceCents(r,clients.get(r.clientId))).filter(x=>x!=null);
   const remaining=knownRates.reduce((n,x)=>n+x,0),missing=planned.length-knownRates.length;
   const renewalRows=renewals.filter(x=>x.date>=s.week&&x.date<=weekLast);
-  const metrics=el('section',null,section,'journal-top-finance');metrics.setAttribute('aria-label','Доходы и прогнозы недели');
+  const metrics=el('section',null,section,'journal-top-summary');metrics.setAttribute('aria-label','Доходы и прогнозы');
   const shortMoney=v=>v==null?'—':fmt(v/100);
+  const rollup=el('table',null,metrics,'journal-top-rollup');
+  rollup.setAttribute('aria-label','Доходы за день, неделю и месяц');
+  const th=el('tr',null,el('thead',null,rollup));
+  for(const label of ['Период','Начислено','Получено'])el('th',label,th).scope='col';
+  const tb=el('tbody',null,rollup);
+  const monthLabel=new Intl.DateTimeFormat('ru-RU',{month:'long',timeZone:'UTC'}).format(new Date(monthBegin));
+  for(const [label,detail,amounts] of [[date===today()?'Сегодня':'День',pretty(date),dayCash],['Неделя',pretty(s.week)+'–'+pretty(days.at(-1)),weekCash],['Месяц',monthLabel,monthCash]]){
+   const tr=el('tr',null,tb),h=el('th',null,tr);h.scope='row';el('strong',label,h);el('small',detail,h);
+   const earned=el('td',null,tr);el('strong',shortMoney(amounts.accrued),earned);if(amounts.average!=null)el('small',shortMoney(amounts.average)+' / зан.',earned);
+   const paid=el('td',null,tr);el('strong',shortMoney(amounts.received),paid);if(amounts.advances)el('small','Авансы '+shortMoney(amounts.advances),paid);
+  }
+  const projections=el('div',null,metrics,'journal-top-finance');
   for(const [label,value,detail] of [
-   ['Начислено',shortMoney(weekCash.accrued),weekCash.done+' проведено'],
-   ['Получено',shortMoney(weekCash.received),weekCash.advances?'В т. ч. авансы '+shortMoney(weekCash.advances):'Поступления за неделю'],
    ['Прогноз начислений',weekCash.accrued!=null||knownRates.length?shortMoney((weekCash.accrued??0)+remaining):'—',missing?'Без тарифа: '+missing:planned.length?'С учётом '+planned.length+' без отметки':'Все занятия отмечены'],
    ['Прогноз продлений',renewalRows.length?forecastAmount(renewalRows):fmt(0),'Не входит в поступления']
-  ]){const tile=el('div',null,metrics);el('small',label,tile);el('strong',value,tile);el('span',detail,tile);}
+  ]){const tile=el('div',null,projections);el('small',label,tile);el('strong',value,tile);el('span',detail,tile);}
   const stat=el('section',null,section,'journal787-plan'),caption=el('div',null,stat,'journal787-plan-head');
   el('strong','План недели',caption);el('b',weekDone+' / '+week.length,caption);
   const bar=el('div',null,stat,'journal787-plan-bar');bar.setAttribute('aria-hidden','true');
