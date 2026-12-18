@@ -582,3 +582,12 @@
 .journal-finance-card strong{font-size:clamp(16px,4vw,24px)}
 .journal-finance-card small{color:var(--muted)}
 .journal-finance-card span{font-size:13px}
+
+.journal-top-finance{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0 9px}
+.journal-top-finance>div{display:grid;gap:3px;align-content:start;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--j-raised);font-variant-numeric:tabular-nums}
+.journal-top-finance small{font-size:11px;font-weight:650;color:var(--text)}
+.journal-top-finance strong{font-size:clamp(16px,4.4vw,25px);line-height:1.08;overflow-wrap:anywhere}
+.journal-top-finance span{font-size:10px;line-height:1.2;color:var(--muted)}
+.journal-slot-rate{display:block;grid-column:2;min-width:0;font-size:10px;line-height:1.12;font-weight:600;white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums}
+.journal-billing-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}
+@media(max-width:600px){#clients #offlineClientsPane .journal786-slot .journal-slot-rate{grid-column:1;font-size:clamp(8px,2.1vw,10px);letter-spacing:-.12px}}
