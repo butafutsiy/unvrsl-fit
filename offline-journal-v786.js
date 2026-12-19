@@ -167,15 +167,17 @@ function render({root,cloud,doc}){
   metrics.setAttribute('aria-label','Финансовая сводка офлайн-журнала');if(s.tab==='finance')metrics.hidden=true;
   const shortMoney=v=>v==null?'—':fmt(v/100);
   const active=C.filter(c=>!c.paused);
-  const knownTariffs=active.filter(c=>Number(c.price)>0);
+  const currentPasses=active.filter(c=>Number.isInteger(Number(c.balance))&&Number(c.balance)>0);
+  const knownTariffs=currentPasses.filter(c=>Number.isFinite(Number(c.price))&&Number(c.price)>0);
   const cardHead=el('header',null,metrics,'journal-overview-head');
   el('strong','UNVRSL FIT',cardHead);
-  el('small',pretty(days[0])+'–'+pretty(days.at(-1))+' · '+active.length+' активных',cardHead);
+  el('small',pretty(days[0])+'–'+pretty(days.at(-1))+' · '+active.length+' активных клиентов',cardHead);
   const cards=el('div',null,metrics,'journal-hero-cards');
   const selectedLabel=date===today()?'Сегодня':'Выбранный день';
   const dayLabel=selectedLabel+' · '+pretty(date);
   for(const [label,value,detail,style] of [
-   ['Тарифы активных клиентов',knownTariffs.length?fmt(knownTariffs.reduce((n,c)=>n+Number(c.price),0)):'—',knownTariffs.length<active.length?'Без тарифа: '+(active.length-knownTariffs.length):null,''],
+   ['Действующие абонементы',currentPasses.length&&!knownTariffs.length?'—':fmt(knownTariffs.reduce((n,c)=>n+Number(c.price),0)),
+    'Клиентов с остатком: '+currentPasses.length+(knownTariffs.length<currentPasses.length?' · Без тарифа: '+(currentPasses.length-knownTariffs.length):''),''],
    ['Начислено за неделю',shortMoney(weekCash.accrued),null,''],
    ['Получено оплат',shortMoney(weekCash.received),weekCash.advances?'В т. ч. авансы '+shortMoney(weekCash.advances):null,'received'],
    ['Проведено занятий',String(weekDone),null,'']
@@ -541,8 +543,6 @@ function render({root,cloud,doc}){
     if(Number(c.debt)>0)el('span','Долг '+fmt(c.debt),financial,'debt');
     if(!financial.childElementCount)financial.remove();
     const profileButtons=el('div',null,main,'journal787-visit-actions');profileActions(profileButtons,c,true);
-    const advanceBtn=button(profileButtons,'Аванс',()=>{s.tab='payments';openPayment(c,'advance')});
-    advanceBtn.setAttribute('aria-label','Внести аванс: '+c.name);
     const actions=el('div',null,row,'journal787-balance');
     const adjust=n=>commit({type:'balance',id:id(),clientId:c.id,delta:n},(n<0?'Уменьшить':'Увеличить')+' остаток на одно занятие для '+c.name+'?');
     const minus=iconButton(actions,'minus','Уменьшить остаток: '+c.name,()=>adjust(-1),'journal787-round');minus.disabled=!!c.paused;
