@@ -458,10 +458,11 @@ function render({root,cloud,doc}){
     const repeat=p.repeatWeek,enabled=repeat?.enabled===true;
     const repeatBar=el('div',null,body,'journal-repeat-bar');
     if(enabled){
-     el('p','Повторяется неделя с '+pretty(repeat.source)+' · разовые изменения не меняют шаблон',repeatBar,'muted');
-     button(repeatBar,'Остановить повтор',()=>commit({type:'stop_repeat_week',id:id()},'Остановить автоматическое добавление новых недель? Созданные записи останутся.'));
+     el('p','Следующая неделя обновляется в воскресенье в 08:00 по Иркутску. Ручные правки на следующей неделе сохраняются.',repeatBar,'muted');
+     if(repeat.finalizedFor)el('p','Расписание обновлено на неделю с '+pretty(repeat.finalizedFor),repeatBar,'muted');
+     button(repeatBar,'Остановить повтор',()=>commit({type:'stop_repeat_week',id:id()},'Остановить воскреснее обновление расписания? Созданные записи останутся.'));
     }else if(week.some(r=>['planned','done','skip','unmarked'].includes(r.status)&&clients.has(r.clientId)&&!clients.get(r.clientId).paused)){
-     button(repeatBar,'Повторять эту неделю',()=>commit({type:'repeat_week',id:id(),week:s.week},'Повторять расписание '+pretty(days[0])+'–'+pretty(days.at(-1))+' каждую неделю? Уже внесённые записи не меняются. Отметки, оплаты и уведомления клиентам не копируются.'));
+     button(repeatBar,'Повторять эту неделю',()=>commit({type:'repeat_week',id:id(),week:s.week},'Повторять расписание '+pretty(days[0])+'–'+pretty(days.at(-1))+' каждую неделю? По воскресеньям в 08:00 расписание следующей недели будет обновляться по текущей. Ручные правки сохранятся. Отметки, оплаты и уведомления клиентам не копируются.'));
     }
    }
    if(s.tab==='day'){
