@@ -156,7 +156,7 @@ function render({root,cloud,doc}){
   const dayCash=financeTotal(topRows.filter(r=>r.date===date));
   const monthCash=financeTotal(topRows.filter(r=>r.date>=monthBegin&&r.date<=monthLast));
   const forecast=(rows,actual)=>{
-   const open=rows.filter(r=>r.status==='planned'&&!r.locked);
+   const open=rows.filter(r=>r.status==='planned'&&!r.locked&&!clients.get(r.clientId)?.paused);
    const amounts=open.map(r=>lessonPriceCents(r,clients.get(r.clientId))).filter(x=>x!=null);
    return {total:actual!=null||amounts.length?(actual??0)+amounts.reduce((n,x)=>n+x,0):null,pending:open.length,missing:open.length-amounts.length};
   };
@@ -235,6 +235,7 @@ function render({root,cloud,doc}){
      if(!arr(row.payload?.payments).some(x=>x.id===event.id))throw Error('Оплата не найдена в журнале');
      s.paymentNotice=(event.type==='advance'?'Аванс внесён':'Оплата внесена')+' · '+fmt(event.amount)+' · '+name(event.clientId);
     }
+    if(event.type==='pause'&&arr(row.payload?.clients).find(x=>x.id===event.clientId)?.paused!==event.paused)throw Error('Статус паузы не сохранён');
     if(event.type==='profile'){openProfileId=arr(row.payload?.clients).find(x=>x.id===event.clientId)?.profileId;if(!openProfileId)throw Error('Профиль не найден после сохранения')}
     s.doc=row;s.form=['schedule','move','remove'].includes(event.type)&&s.form?.type==='slot'?s.form:null;
    }catch(e){try{const fresh=await load(cloud);if(fresh)s.doc=fresh}catch(_){}
@@ -543,6 +544,10 @@ function render({root,cloud,doc}){
     if(Number(c.debt)>0)el('span','Долг '+fmt(c.debt),financial,'debt');
     if(!financial.childElementCount)financial.remove();
     const profileButtons=el('div',null,main,'journal787-visit-actions');profileActions(profileButtons,c,true);
+    const pauseLabel=c.paused?'Возобновить':'На паузу';
+    const pause=button(profileButtons,pauseLabel,()=>commit({type:'pause',id:id(),clientId:c.id,paused:!c.paused},
+      (c.paused?'Возобновить занятия: ':'Поставить на паузу: ')+c.name+'? Остаток занятий, долг и записи сохранятся.'));
+    pause.setAttribute('aria-label',pauseLabel+': '+c.name);
     const actions=el('div',null,row,'journal787-balance');
     const adjust=n=>commit({type:'balance',id:id(),clientId:c.id,delta:n},(n<0?'Уменьшить':'Увеличить')+' остаток на одно занятие для '+c.name+'?');
     const minus=iconButton(actions,'minus','Уменьшить остаток: '+c.name,()=>adjust(-1),'journal787-round');minus.disabled=!!c.paused;
