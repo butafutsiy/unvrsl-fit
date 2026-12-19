@@ -235,6 +235,11 @@ function render({root,cloud,doc}){
      if(!arr(row.payload?.payments).some(x=>x.id===event.id))throw Error('Оплата не найдена в журнале');
      s.paymentNotice=(event.type==='advance'?'Аванс внесён':'Оплата внесена')+' · '+fmt(event.amount)+' · '+name(event.clientId);
     }
+    if(event.type==='repeat_week'){
+     if(row.payload?.repeatWeek?.enabled!==true||row.payload.repeatWeek.source!==event.week)throw Error('Шаблон не сохранён');
+     s.date=row.payload.repeatWeek.first;s.week=start(s.date);s.gridScroll=s.gridScrollTop=0;
+    }
+    if(event.type==='stop_repeat_week'&&row.payload?.repeatWeek?.enabled!==false)throw Error('Не удалось выключить повтор');
     if(event.type==='pause'&&arr(row.payload?.clients).find(x=>x.id===event.clientId)?.paused!==event.paused)throw Error('Статус паузы не сохранён');
     if(event.type==='profile'){openProfileId=arr(row.payload?.clients).find(x=>x.id===event.clientId)?.profileId;if(!openProfileId)throw Error('Профиль не найден после сохранения')}
     s.doc=row;s.form=['schedule','move','remove'].includes(event.type)&&s.form?.type==='slot'?s.form:null;
@@ -449,6 +454,16 @@ function render({root,cloud,doc}){
    button(controls,'Сегодня',()=>{s.date=today();s.week=start(s.date);s.gridScroll=s.gridScrollTop=0;paint()});
    const newSession=iconButton(controls,'plus','Разовое занятие',()=>{s.form={type:'schedule'};paint()},'btn journal-add');
    newSession.title='Разовое занятие';el('span','Разовое',newSession);
+   if(s.tab==='grid'){
+    const repeat=p.repeatWeek,enabled=repeat?.enabled===true;
+    const repeatBar=el('div',null,body,'journal-repeat-bar');
+    if(enabled){
+     el('p','Повторяется неделя с '+pretty(repeat.source)+' · разовые изменения не меняют шаблон',repeatBar,'muted');
+     button(repeatBar,'Остановить повтор',()=>commit({type:'stop_repeat_week',id:id()},'Остановить автоматическое добавление новых недель? Созданные записи останутся.'));
+    }else if(week.some(r=>['planned','done','skip','unmarked'].includes(r.status)&&clients.has(r.clientId)&&!clients.get(r.clientId).paused)){
+     button(repeatBar,'Повторять эту неделю',()=>commit({type:'repeat_week',id:id(),week:s.week},'Повторять расписание '+pretty(days[0])+'–'+pretty(days.at(-1))+' каждую неделю? Уже внесённые записи не меняются. Отметки, оплаты и уведомления клиентам не копируются.'));
+    }
+   }
    if(s.tab==='day'){
     const dayTiles=el('div',null,body,'journal787-days');
     for(const d of days){

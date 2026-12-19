@@ -717,3 +717,8 @@ html body #clients #offlineClientsPane .journal-finance tbody tr[data-selected-d
 .journal-finance-help summary{cursor:pointer;min-height:32px;line-height:32px}
 @media(max-width:365px){.journal-finance-brief>div{padding-inline:7px}.journal-finance-controls{grid-template-columns:42px minmax(0,1fr) 42px 42px}}
 #clients #offlineClientsPane .journal-finance-overview[hidden]{display:none!important}
+
+.journal-repeat-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;margin:6px 0 8px}
+.journal-repeat-bar p{margin:0;font-size:12px;line-height:1.35;flex:1 1 155px}
+.journal-repeat-bar button{min-height:36px;font-size:12px}
+.journal-repeat-bar:empty{display:none}
