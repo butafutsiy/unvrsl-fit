@@ -20,7 +20,7 @@
 .journal-error:empty{display:none}
 :is(.journal786,.offline-journal) .journal-icon{display:block;width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #clients #offlineClientsPane .journal786 :is(.btn,.journal787-round){box-sizing:border-box;min-height:44px!important;margin:0!important;padding:7px 11px!important;border-radius:var(--j-control);font-size:13px!important;font-weight:650;line-height:1.2;box-shadow:none!important;touch-action:manipulation}
-#clients #offlineClientsPane .journal786 .btn:not(.primary,.danger){background:var(--j-raised)!important;color:var(--text)!important;border:1px solid var(--line)!important}
+#clients #offlineClientsPane .journal786 .btn:not(.primary,.danger,[aria-pressed=true]){background:var(--j-raised)!important;color:var(--text)!important;border:1px solid var(--line)!important}
 #clients #offlineClientsPane .journal786 .btn.primary{background:var(--action)!important;color:var(--action-text)!important;border-color:var(--action)!important}
 #clients #offlineClientsPane .journal786 :is(button,input,select,summary):focus-visible{outline:2px solid var(--focus,var(--text));outline-offset:2px}
 #clients #offlineClientsPane .journal786 :is(button[disabled],input[disabled],select[disabled]){opacity:.55}
@@ -329,3 +329,63 @@
  #clients:has(#offlineClientsPane:not([hidden])) .clients-feedback{margin-block:4px!important}
 }
 @media(min-width:601px){.journal-summary-toggle{min-height:36px}}
+
+/* Studio depth and selection. The generic .btn surface must never override an
+   explicitly selected journal control. Higher-scope selectors also beat legacy
+   global monochrome and light-theme button rules, without affecting other pages. */
+html[data-theme] body #clients #offlineClientsPane .journal786{
+ --j-card-shadow:0 6px 18px rgb(0 0 0 / .18);
+ --j-inner-shadow:0 1px 3px rgb(0 0 0 / .15),inset 0 1px 0 rgb(255 255 255 / .04);
+ --j-active-shadow:0 3px 8px rgb(0 0 0 / .25);
+ --j-tile-surface:color-mix(in srgb,var(--text) 5%,var(--j-surface));
+ --j-select-bg:var(--text);--j-select-fg:var(--j-surface);
+}
+html[data-theme="light"] body #clients #offlineClientsPane .journal786{
+ --j-card-shadow:0 5px 16px rgb(30 35 45 / .085),0 1px 3px rgb(30 35 45 / .045);
+ --j-inner-shadow:0 1px 3px rgb(30 35 45 / .055),inset 0 1px 0 rgb(255 255 255 / .7);
+ --j-active-shadow:0 3px 7px rgb(20 24 31 / .18);
+ --j-tile-surface:color-mix(in srgb,var(--text) 3.5%,var(--j-surface));
+}
+html[data-theme] body #clients #offlineClientsPane .journal786 :is(.journal787-tiles,.journal-finance-overview,.journal787-group,.journal787-client,.journal-evening-billing,.journal-ledger,.journal-finance-frame,.journal-finance-brief,.journal-finance-meta,.journal786-scroll,.journal787-slot-editor,.journal786-body>form){
+ background:var(--j-surface)!important;box-shadow:var(--j-card-shadow)!important;
+}
+html[data-theme] body #clients #offlineClientsPane .journal786 :is(.journal-hero-card,.journal-billing-total,.journal787-payment-tile){
+ background:var(--j-tile-surface)!important;box-shadow:var(--j-inner-shadow)!important;
+}
+/* Non-selected buttons remain neutral, softly raised, and visibly secondary. */
+html[data-theme] body #clients #offlineClientsPane .journal786 :is(.journal787-tiles,.journal787-days,.journal787-segments,.journal-finance-tabs) button[aria-pressed="false"]{
+ background:var(--j-tile-surface)!important;color:var(--muted)!important;
+ -webkit-text-fill-color:var(--muted)!important;border-color:var(--line)!important;
+ box-shadow:var(--j-inner-shadow)!important;font-weight:650;
+}
+/* Selected = strong filled contrast, not a barely distinguishable background. */
+html[data-theme] body #clients #offlineClientsPane .journal786 :is(.journal787-tiles,.journal787-days,.journal787-segments,.journal-finance-tabs) button[aria-pressed="true"]{
+ background:var(--j-select-bg)!important;color:var(--j-select-fg)!important;
+ -webkit-text-fill-color:var(--j-select-fg)!important;
+ border:1px solid var(--j-select-bg)!important;
+ box-shadow:var(--j-active-shadow)!important;font-weight:780!important;
+}
+html[data-theme] body #clients #offlineClientsPane .journal786 :is(.journal787-tiles,.journal787-days,.journal787-segments,.journal-finance-tabs) button[aria-pressed="true"] .journal-icon{
+ color:var(--j-select-fg)!important;stroke:currentColor!important;stroke-width:2.1;
+}
+html[data-theme] body #clients #offlineClientsPane .journal786 .journal-grid .journal-selected-date{
+ background:var(--j-select-bg)!important;color:var(--j-select-fg)!important;
+}
+html[data-theme] body #clients #offlineClientsPane .journal786 .journal-grid .journal-selected-date .journal-day-link :is(small,strong){
+ color:var(--j-select-fg)!important;-webkit-text-fill-color:var(--j-select-fg)!important;
+}
+html[data-theme] body #clients #offlineClientsPane .journal786 :is(.journal787-visit-actions .btn,.journal-summary-toggle,.journal-period-controls .btn,.journal787-round):not([disabled]){
+ box-shadow:var(--j-inner-shadow)!important;
+}
+html[data-theme] body #clients #offlineClientsPane .journal786 .journal787-visit.done .journal787-round{
+ color:var(--j-good)!important;border-color:color-mix(in srgb,var(--j-good) 40%,var(--line))!important;
+ background:color-mix(in srgb,var(--j-good) 13%,var(--j-surface))!important;
+}
+html[data-theme] body #clients #offlineClientsPane .journal786 .journal787-visit.skip .journal787-round{
+ color:var(--j-bad)!important;border-color:color-mix(in srgb,var(--j-bad) 40%,var(--line))!important;
+ background:color-mix(in srgb,var(--j-bad) 13%,var(--j-surface))!important;
+}
+@media(prefers-reduced-motion:no-preference){
+ html[data-theme] body #clients #offlineClientsPane .journal786 button:not([disabled]){transition:transform 90ms ease,box-shadow 120ms ease,background-color 120ms ease}
+ html[data-theme] body #clients #offlineClientsPane .journal786 button:not([disabled]):active{transform:scale(.97)}
+}
