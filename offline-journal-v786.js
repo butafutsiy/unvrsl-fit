@@ -113,6 +113,28 @@ function financeTotal(rows){
 }
 
 const views=new WeakMap();
+function hasView(root,owner){
+ return views.get(root)?.owner===owner&&!!root.querySelector('.journal786');
+}
+// Keep the first visible visit at the same viewport offset across data refreshes.
+function captureViewport(root){
+ const scroll=D.scrollingElement||D.documentElement;
+ const anchor=[...root.querySelectorAll('[data-journal-session]')].find(el=>{
+  const rect=el.getBoundingClientRect();return rect.bottom>0&&rect.top<W.innerHeight;
+ });
+ const grid=root.querySelector('.journal786-scroll');
+ return {top:scroll.scrollTop,left:scroll.scrollLeft,anchor:anchor?.dataset.journalSession,
+  anchorTop:anchor?.getBoundingClientRect().top,gridLeft:grid?.scrollLeft,gridTop:grid?.scrollTop};
+}
+function restoreViewport(root,snapshot){
+ if(!snapshot)return;
+ const scroll=D.scrollingElement||D.documentElement;
+ const grid=root.querySelector('.journal786-scroll');
+ if(grid&&snapshot.gridLeft!=null){grid.scrollLeft=snapshot.gridLeft;grid.scrollTop=snapshot.gridTop}
+ const anchor=snapshot.anchor&&[...root.querySelectorAll('[data-journal-session]')].find(el=>el.dataset.journalSession===snapshot.anchor);
+ const target=anchor?scroll.scrollTop+anchor.getBoundingClientRect().top-snapshot.anchorTop:snapshot.top;
+ scroll.scrollTop=Math.max(0,target);scroll.scrollLeft=snapshot.left;
+}
 function el(tag,txt,parent,css){const n=D.createElement(tag);if(txt!=null)n.textContent=txt;if(css)n.className=css;if(parent)parent.append(n);return n}
 function button(parent,txt,fn,css='btn'){const b=el('button',txt,parent,css);b.type='button';b.addEventListener('click',fn);return b}
 function iconButton(parent,key,label,fn,css='btn'){
@@ -133,9 +155,12 @@ function render({root,cloud,doc}){
  let s=views.get(root);
  if(!s||s.owner!==owner){const date=today();s={owner,tab:'grid',week:start(date),date,historyLegacy:false,filter:'all',payMode:'block'};views.set(root,s)}
  if(s.pending)return;
+ const mounted=hasView(root,owner);
+ if(mounted&&s.doc&&Number(doc.revision)<=Number(s.doc.revision))return;
  s.doc=doc;
- function paint(){
+ function paint(preserveViewport=false){
   if(views.get(root)!==s||W.cloud?.user?.id!==owner||!root.isConnected)return;
+  const viewport=preserveViewport?captureViewport(root):null;
   const p=s.doc.payload,C=arr(p.clients),sessions=arr(p.sessions).filter(a=>a.status!=='cancelled'),pay=arr(p.payments),H=arr(p.history);
   const clients=new Map(C.map(c=>[c.id,c]));
   const name=c=>clients.get(c)?.name||'Клиент';
@@ -245,7 +270,7 @@ function render({root,cloud,doc}){
     s.doc=row;s.form=['schedule','move','remove'].includes(event.type)&&s.form?.type==='slot'?s.form:null;
    }catch(e){try{const fresh=await load(cloud);if(fresh)s.doc=fresh}catch(_){}
     s.error=event.type==='profile'&&/Профиль|Журнал изменился/.test(String(e?.message||''))?String(e.message):'Не удалось подтвердить операцию. Проверь журнал перед повтором.';s.form=null;
-   }finally{s.pending=false;paint();if(openProfileId){W.toast?.('Профиль связан с журналом');W.offlineClientDetail?.(openProfileId)}}
+   }finally{s.pending=false;paint(event.type!=='repeat_week');if(openProfileId){W.toast?.('Профиль связан с журналом');W.offlineClientDetail?.(openProfileId)}}
   }
   const rate=(c,row)=>{const cents=lessonPriceCents(row,c);return cents==null?'—':fmt(cents/100)};
   function openSlot(date,time){
@@ -270,7 +295,7 @@ function render({root,cloud,doc}){
   }
   function visitDay(row,parent){
    const c=clients.get(row.clientId),can=actionable(row)&&!c?.paused;
-   const box=el('div',null,parent,'journal787-visit '+row.status);
+   const box=el('div',null,parent,'journal787-visit '+row.status);box.dataset.journalSession=String(row.id);
    if(can)iconButton(box,'check','Отметить посещение: '+(c?.name||'клиент'),()=>commit({type:'attendance',sessionId:row.id,status:'done'},'Подтвердить посещение и списать одно занятие?'),'journal787-round');
    else el('span',null,box,'journal787-round').append(icon(row.status==='done'?'check':row.status==='skip'?'skip':'dot'));
    const main=el('div',null,box,'journal787-visit-main');
@@ -690,8 +715,9 @@ function render({root,cloud,doc}){
   root.replaceChildren(section);
   const grid=section.querySelector('.journal786-scroll');
   if(grid){grid.scrollLeft=s.gridScroll??0;grid.scrollTop=s.gridScrollTop??0}
+  restoreViewport(root,viewport);
  }
- paint();
+ paint(mounted);
 }
-W.UnvrslOfflineJournalV786={load,render,icon,renewalForecast,financeDays,financeTotal,lessonPriceCents};
+W.UnvrslOfflineJournalV786={load,render,hasView,icon,renewalForecast,financeDays,financeTotal,lessonPriceCents};
 })();

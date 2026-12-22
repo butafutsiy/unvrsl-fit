@@ -193,13 +193,16 @@
   async function renderOffline(){
     const root=D.getElementById('offlineClientsPane');if(!root)return;
     const owner=W.cloud?.user?.id;
-    if(listOwner!==owner){
+    const ownerChanged=listOwner!==owner;
+    if(ownerChanged){
       listOwner=owner;lowBalanceOnly=false;sortBalance=false;clientSearch='';cache.loaded=false;journalTab='grid';cache.selectedDay=weekday(irkutskDate());
     }
-    const token=++cache.renderToken;if(!cache.loaded||!root.children.length)root.innerHTML='<div class="card muted">Загружаю расписание…</div>';
+    const imported=W.UnvrslOfflineJournalV786;
+    const mounted=!ownerChanged&&imported?.hasView?.(root,owner);
+    const token=++cache.renderToken;
+    if(ownerChanged||(!mounted&&(!cache.loaded||!root.children.length)))root.innerHTML='<div class="card muted">Загружаю расписание…</div>';
     const current=()=>token===cache.renderToken&&owner===W.cloud?.user?.id&&root.isConnected;
     try{
-      const imported=W.UnvrslOfflineJournalV786;
       const doc=owner&&imported?await imported.load(W.cloud):null;
       if(!current())return;
       if(doc){
@@ -208,7 +211,7 @@
       }
       await loadData();if(current())renderOfflinePane(root)
     }
-    catch(error){if(current())root.innerHTML=`<div class="card"><div class="title">Не удалось загрузить расписание</div><div class="muted" style="margin-top:7px">${E(error?.message||'Проверь подключение')}</div><button class="btn full" style="margin-top:12px" onclick="renderOfflineClients()">Повторить</button></div>`}
+    catch(error){if(current()&&imported?.hasView?.(root,owner)){W.toast?.('Не удалось обновить журнал. Показаны последние данные.');return}if(current())root.innerHTML=`<div class="card"><div class="title">Не удалось загрузить расписание</div><div class="muted" style="margin-top:7px">${E(error?.message||'Проверь подключение')}</div><button class="btn full" style="margin-top:12px" onclick="renderOfflineClients()">Повторить</button></div>`}
   }
 
   W.offlineSelectWeekdayV390=function(day){cache.selectedDay=Math.max(1,Math.min(7,Number(day)||1));const root=D.getElementById('offlineClientsPane');if(root&&cache.loaded&&listOwner===W.cloud?.user?.id)renderOfflinePane(root)};
