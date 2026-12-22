@@ -523,20 +523,44 @@ function render({root,cloud,doc}){
     const repeat=p.repeatWeek,enabled=repeat?.enabled===true;
     const validTime=value=>/^([01]\d|2[0-3]):[0-5]\d$/.test(value||'');
     const repeatTime=validTime(p.repeatRolloverTime)?p.repeatRolloverTime:'23:59';
-    const repeatBar=el('div',null,body,'journal-repeat-bar');
-    if(enabled){
-     el('p','Автоповтор включён · воскресенье, '+repeatTime+' по Иркутску. Ручные правки сохраняются.',repeatBar,'muted');
-     if(repeat.finalizedFor)el('p','Расписание обновлено на неделю с '+pretty(repeat.finalizedFor),repeatBar,'muted');
-     button(repeatBar,'Остановить повтор',()=>commit({type:'stop_repeat_week',id:id()},'Остановить воскреснее обновление расписания? Созданные записи останутся.'));
-    }else if(week.some(r=>['planned','done','skip','unmarked'].includes(r.status)&&clients.has(r.clientId)&&!clients.get(r.clientId).paused)){
-     button(repeatBar,'Повторять эту неделю',()=>commit({type:'repeat_week',id:id(),week:s.week},'Повторять расписание '+pretty(days[0])+'–'+pretty(days.at(-1))+' каждую неделю? По воскресеньям в '+repeatTime+' по Иркутску расписание следующей недели будет обновляться по текущей. Ручные правки сохранятся. Отметки, оплаты и уведомления клиентам не копируются.'));
-    }
+    const repeatBar=el('section',null,body,'journal-repeat-bar');
+    repeatBar.setAttribute('aria-label','Автоповтор расписания');
+    const repeatHead=el('div',null,repeatBar,'journal-repeat-head');
+    const repeatInfo=el('div',null,repeatHead,'journal-repeat-info');
+    const repeatTitle=el('div',null,repeatInfo,'journal-repeat-title');
+    el('strong','Автоповтор',repeatTitle);
+    const repeatStatus=el('small',enabled?'Включён':'Выключен',repeatTitle,'journal-repeat-status');
+    repeatStatus.dataset.enabled=String(enabled);
+    el('small','Вс · '+repeatTime+' · Иркутск',repeatInfo,'journal-repeat-caption');
+    const toggle=button(repeatHead,null,()=>{
+     s.repeatSettingsOpen=!s.repeatSettingsOpen;
+     syncOpen();
+    },'btn journal-repeat-toggle');
+    const toggleText=el('span',null,toggle);
+    toggle.append(icon('next'));
     const settings=el('div',null,repeatBar,'journal-repeat-settings');
-    const timeInput=field(settings,'Время обновления · вс, Иркутск','time',{value:repeatTime,step:60});
+    const syncOpen=()=>{
+     settings.hidden=!s.repeatSettingsOpen;
+     toggle.setAttribute('aria-expanded',String(!!s.repeatSettingsOpen));
+     toggleText.textContent=s.repeatSettingsOpen?'Свернуть':'Настроить';
+    };
+    syncOpen();
+    const label=el('label','Время обновления в воскресенье',settings,'journal-repeat-label');
+    const timeRow=el('div',null,settings,'journal-repeat-time-row');
+    const timeInput=el('input',null,timeRow);
+    Object.assign(timeInput,{type:'time',value:repeatTime,step:60,required:true});
+    timeInput.id='journal-repeat-time-v823';label.htmlFor=timeInput.id;
     timeInput.setAttribute('aria-label','Время обновления расписания в воскресенье по Иркутску');
-    const saveTime=button(settings,'Сохранить',()=>{if(validTime(timeInput.value)&&timeInput.value!==repeatTime)commit({type:'repeat_time',id:id(),time:timeInput.value},'Обновлять следующую неделю по воскресеньям в '+timeInput.value+' по Иркутску?')});
+    const saveTime=button(timeRow,'Сохранить',()=>{if(validTime(timeInput.value)&&timeInput.value!==repeatTime)commit({type:'repeat_time',id:id(),time:timeInput.value},'Обновлять следующую неделю по воскресеньям в '+timeInput.value+' по Иркутску?')},'btn journal-repeat-save');
     const syncSave=()=>{saveTime.disabled=!validTime(timeInput.value)||timeInput.value===repeatTime};
     timeInput.addEventListener('input',syncSave);timeInput.addEventListener('change',syncSave);syncSave();
+    const repeatActions=el('div',null,settings,'journal-repeat-actions');
+    const repeatNote=el('small',enabled&&repeat.finalizedFor?'Обновлено: неделя с '+pretty(repeat.finalizedFor):enabled?'Ручные правки сохраняются.':'Автоповтор можно включить для этой недели.',repeatActions,'muted');
+    if(enabled){
+     button(repeatActions,'Отключить',()=>commit({type:'stop_repeat_week',id:id()},'Остановить воскреснее обновление расписания? Созданные записи останутся.'),'btn journal-repeat-stop');
+    }else if(week.some(r=>['planned','done','skip','unmarked'].includes(r.status)&&clients.has(r.clientId)&&!clients.get(r.clientId).paused)){
+     button(repeatActions,'Включить',()=>commit({type:'repeat_week',id:id(),week:s.week},'Повторять расписание '+pretty(days[0])+'–'+pretty(days.at(-1))+' каждую неделю? По воскресеньям в '+repeatTime+' по Иркутску расписание следующей недели будет обновляться по текущей. Ручные правки сохранятся. Отметки, оплаты и уведомления клиентам не копируются.'),'btn journal-repeat-enable');
+    }else repeatNote.textContent='Выбери неделю с занятиями, чтобы включить повтор.';
    }
    if(s.tab==='day'){
     const dayTiles=el('div',null,body,'journal787-days');

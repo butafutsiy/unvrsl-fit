@@ -2,9 +2,46 @@
 const {chromium}=require(process.env.UNVRSL_PLAYWRIGHT||'playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs');
 const base=process.env.UNVRSL_AUDIT_URL||'http://127.0.0.1:8770/unvrsl-fit/',output=process.env.UNVRSL_AUDIT_OUTPUT||'/workspace/unvrsl-management-audit';fs.mkdirSync(output,{recursive:true});
+// Isolated trainer journal: no live data or server writes.
+async function assertRepeatLayout(browser){
+ const path=require('node:path');
+ for(const width of [320,390])for(const theme of ['dark','light']){
+  const page=await browser.newPage({viewport:{width,height:844},isMobile:true,hasTouch:true});
+  try{
+   await page.setContent('<!doctype html><html data-theme="'+theme+'"><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0;padding:16px;box-sizing:border-box} #clients,#offlineClientsPane{display:block!important;position:static!important;width:auto!important;max-width:none!important} :root{--surface:#fff;--surface-raised:#f5f5f5;--panel:#fff;--panel2:#f5f5f5;--text:#171719;--muted:#65656a;--line:#d8d8dc;--action:#171719;--action-text:#fff;--success:#187441} html[data-theme=dark]{--surface:#202024;--surface-raised:#303034;--text:#fff;--muted:#aaa;--line:#45454a;--action:#fff;--action-text:#222}</style></head><body><main id="clients"><div id="offlineClientsPane"><div id="journalRoot"></div></div></main></body></html>');
+   for(const name of ['theme-light.css','interface.css','interface-system.css','layout-system.css','beta-basecoat.css','offline-journal-v786.css'])await page.addStyleTag({path:path.resolve(__dirname,'..',name)});
+   await page.addScriptTag({path:path.resolve(__dirname,'..','offline-journal-v786.js')});
+   await page.evaluate(()=>{
+    if(!crypto.randomUUID)Object.defineProperty(crypto,'randomUUID',{value:()=> 'fixture-operation-id'});
+    const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Irkutsk'}).format(new Date());
+    const monday=new Date(today+'T12:00:00Z');monday.setUTCDate(monday.getUTCDate()-((monday.getUTCDay()+6)%7));
+    const start=monday.toISOString().slice(0,10);
+    const payload={weekStart:start,clients:[{id:'one',name:'Тест',balance:4,price:8000,block:8}],sessions:[{id:'one-slot',date:today,time:'09:00',clientId:'one',status:'planned'}],history:[],payments:[],repeatWeek:{enabled:true,finalizedFor:start}};
+    window.repeatDoc={trainer_id:'owner',revision:1,payload};window.repeatEvents=[];
+    window.confirm=()=>true;
+    window.cloud={user:{id:'owner'},client:{rpc:async(_,args)=>{window.repeatEvents.push(args.p_event);window.repeatDoc={...window.repeatDoc,revision:window.repeatDoc.revision+1,payload:{...window.repeatDoc.payload,repeatRolloverTime:args.p_event.time}};return {data:window.repeatDoc};}}};
+    window.UnvrslOfflineJournalV786.render({root:document.querySelector('#journalRoot'),cloud:window.cloud,doc:window.repeatDoc});
+   });
+   const card=page.locator('.journal-repeat-bar'),input=card.locator('input[type=time]'),save=card.locator('.journal-repeat-save'),toggle=card.locator('.journal-repeat-toggle');
+   assert.match(await card.innerText(),/23:59/);assert.ok(await card.locator('.journal-repeat-settings').isHidden());
+   const collapsed=await card.boundingBox();assert.ok(collapsed&&collapsed.height<=80,JSON.stringify(collapsed));
+   await toggle.click();assert.ok(await card.locator('.journal-repeat-settings').isVisible());
+   const a=await input.boundingBox(),b=await save.boundingBox(),c=await card.boundingBox();
+   assert.ok(a&&b&&c&&b.x>=a.x+a.width-0.5&&b.x+b.width<=c.x+c.width+0.5&&Math.abs(a.y-b.y)<2&&Math.abs(a.height-b.height)<2,JSON.stringify({width,theme,a,b,c}));
+   assert.ok(await save.isDisabled());await input.fill('22:15');assert.ok(await save.isEnabled());await save.click();
+   await page.waitForFunction(()=>window.repeatEvents.length===1&&document.querySelector('.journal-repeat-caption').textContent.includes('22:15'));
+   assert.equal(await page.evaluate(()=>window.repeatEvents[0].type),'repeat_time');assert.ok(await save.isDisabled());
+   await card.screenshot({path:output+'/journal-repeat-'+theme+'-'+width+'.png'});
+   await toggle.click();assert.ok(await card.locator('.journal-repeat-settings').isHidden());
+  }finally{await page.close()}
+ }
+ console.log('PASS compact journal rollover: collapsed, no time/save overlap, mock save, light/dark at 320/390 px');
+}
+
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||(fs.existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined),args:['--no-sandbox']}),results=[];
  try{
+  await assertRepeatLayout(browser);
   for(const width of [320,390])for(const theme of ['dark','light']){
    const page=await browser.newPage({viewport:{width,height:844},isMobile:true,hasTouch:true}),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
    await page.route('**/*',r=>r.request().url().startsWith(new URL(base).origin)?r.continue():r.abort());await page.goto(base);await page.waitForFunction(()=>window.__unvrslStartupComplete,{timeout:25000});await page.evaluate(async()=>{await unvrslWarmDeferredModulesV320()});await page.waitForFunction(()=>window.__unvrslCloudModulesSettledV260,{timeout:25000});

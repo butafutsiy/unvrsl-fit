@@ -390,23 +390,61 @@ html[data-theme] body #clients #offlineClientsPane .journal786 .journal787-visit
  html[data-theme] body #clients #offlineClientsPane .journal786 button:not([disabled]):active{transform:scale(.97)}
 }
 
-/* v822: compact local-time setting for Sunday schedule rollover. */
+/* v823: compact, collapsible schedule rollover; explicit intrinsic sizing for iOS. */
+#clients #offlineClientsPane .journal786 .journal-repeat-bar{
+ display:grid;gap:0;min-width:0;max-width:100%;box-sizing:border-box;
+ border:1px solid var(--line);border-radius:var(--j-radius);padding:7px 8px;
+ background:var(--j-surface);box-shadow:var(--j-card-shadow);
+}
+#clients #offlineClientsPane .journal786 .journal-repeat-head{
+ display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:8px;align-items:center;min-width:0;
+}
+.journal-repeat-info{display:grid;gap:2px;min-width:0;line-height:1.2}
+.journal-repeat-title{display:flex;align-items:center;flex-wrap:wrap;gap:3px 6px;min-width:0}
+.journal-repeat-title strong{font-size:13px;font-weight:730}
+.journal-repeat-status{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:650;color:var(--muted)}
+.journal-repeat-status:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.journal-repeat-status[data-enabled="true"]{color:var(--j-good)}
+.journal-repeat-caption{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+#clients #offlineClientsPane .journal786 .journal-repeat-toggle{
+ display:flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap;min-width:0;
+ min-height:36px!important;box-shadow:var(--j-inner-shadow)!important;
+}
+.journal-repeat-toggle .journal-icon{width:13px!important;height:13px!important;transform:rotate(90deg)}
+.journal-repeat-toggle[aria-expanded="true"] .journal-icon{transform:rotate(-90deg)}
 #clients #offlineClientsPane .journal786 .journal-repeat-settings{
- display:flex;align-items:flex-end;gap:6px;flex:1 1 100%;min-width:0;
- padding:7px 8px;border:1px solid var(--line);border-radius:var(--j-control);
- background:var(--j-surface);box-shadow:var(--j-inner-shadow);
+ display:grid;grid-template-columns:minmax(0,1fr);gap:5px;min-width:0;
+ margin-top:7px;padding-top:7px;border-top:1px solid var(--line);
 }
-#clients #offlineClientsPane .journal786 .journal-repeat-settings label{
- flex:1 1 auto;min-width:0;display:grid;gap:3px;font-size:12px;line-height:1.2;color:var(--muted);
+#clients #offlineClientsPane .journal786 .journal-repeat-settings[hidden]{display:none!important}
+#clients #offlineClientsPane .journal786 .journal-repeat-label{
+ display:block;min-width:0;margin:0;font-size:11px;line-height:1.25;color:var(--muted);
 }
-#clients #offlineClientsPane .journal786 .journal-repeat-settings input[type="time"]{
- min-height:38px!important;height:38px!important;padding:5px 8px!important;display:block;box-sizing:border-box;
+#clients #offlineClientsPane .journal786 .journal-repeat-time-row{
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);align-items:stretch;gap:6px;min-width:0;
 }
-#clients #offlineClientsPane .journal786 .journal-repeat-settings button{
- flex:0 0 auto;min-height:38px!important;padding:5px 10px!important;
+#clients #offlineClientsPane .journal786 .journal-repeat-time-row input[type="time"]{
+ display:block;box-sizing:border-box;min-width:0!important;min-inline-size:0!important;max-width:100%!important;
+ width:100%!important;inline-size:100%!important;height:38px!important;min-height:38px!important;
+ padding:4px 8px!important;margin:0!important;text-align:center;line-height:1.2;
+ -webkit-appearance:none;appearance:none;overflow:hidden;
 }
-#clients #offlineClientsPane .journal786 .journal-repeat-settings button:not(:disabled){
+#clients #offlineClientsPane .journal786 .journal-repeat-time-row input[type="time"]::-webkit-date-and-time-value{
+ min-width:0;min-height:0;text-align:center;margin:0;
+}
+#clients #offlineClientsPane .journal786 .journal-repeat-time-row .journal-repeat-save{
+ box-sizing:border-box;min-height:38px!important;height:38px!important;min-width:0;max-width:100%;
+ width:auto!important;white-space:nowrap;padding:4px 10px!important;
+}
+#clients #offlineClientsPane .journal786 .journal-repeat-time-row .journal-repeat-save:not(:disabled),
+#clients #offlineClientsPane .journal786 .journal-repeat-enable{
  background:var(--j-select-bg)!important;color:var(--j-select-fg)!important;
- border-color:var(--j-select-bg)!important;box-shadow:var(--j-active-shadow);
+ border-color:var(--j-select-bg)!important;box-shadow:var(--j-active-shadow)!important;
 }
-#clients #offlineClientsPane .journal786 .journal-repeat-settings button:disabled{opacity:.5}
+#clients #offlineClientsPane .journal786 .journal-repeat-actions{
+ display:grid;grid-template-columns:minmax(0,1fr) max-content;align-items:center;gap:6px;min-width:0;
+}
+.journal-repeat-actions small{font-size:11px;line-height:1.25;overflow-wrap:anywhere}
+#clients #offlineClientsPane .journal786 .journal-repeat-actions .btn{
+ min-height:34px!important;white-space:nowrap;
+}
