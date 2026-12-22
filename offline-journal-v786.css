@@ -1,724 +1,217 @@
-/* Trainer journal uses the app's active surfaces, accent and status colors. */
-:is(.journal786, .offline-journal) {
-  --j-surface: var(--surface, var(--panel));
-  --j-raised: var(--surface-raised, var(--panel2));
-  --j-active-line: color-mix(in srgb, var(--accent) 48%, var(--text));
-  --j-active: color-mix(in srgb, var(--j-active-line) 12%, var(--j-raised));
-  --j-good: var(--success, #3eaf78);
-  --j-bad: var(--error, #ff6961);
-  --j-low: var(--warning, #e0a34e);
-  max-width: 100%;
-  min-width: 0;
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
+/* Offline trainer journal — native Studio surfaces, rhythm and controls.
+   Shared semantic variables keep light, dark and custom accents in sync. */
+:is(.journal786,.offline-journal){
+ --j-surface:var(--surface,var(--panel));--j-raised:var(--surface-raised,var(--panel2));
+ --j-good:var(--success,#3eaf78);--j-bad:var(--error,#ff6961);--j-low:var(--warning,#e0a34e);
+ --j-radius:var(--card-radius,18px);--j-control:var(--control-radius,12px);--j-gap:var(--space-2,8px);
+ color:var(--text);min-width:0;max-width:100%;font-size:14px;line-height:1.35;font-variant-numeric:tabular-nums
 }
-
-.journal786 { padding: 4px 0; }
-.journal786 :is(h2,h3,p) { margin: 0; }
-.journal786 h2 { font-size: clamp(22px, 5vw, 29px); line-height: 1.15; letter-spacing: -.025em; }
-.journal786 h3 { font-size: 19px; line-height: 1.25; }
-.journal786 p { font-size: 13px; overflow-wrap: anywhere; }
-.journal-header { margin-bottom: 14px; }
-.journal786 .journal-period { color: var(--muted); margin-top: 5px; }
-.journal786-body { display: grid; min-width: 0; gap: 12px; }
-.journal786 .journal-error { color: var(--j-bad); font-size: 14px; margin-bottom: 10px; }
-.journal786 .journal-error:empty { display: none; }
-
-:is(.journal786, .offline-journal) .journal-icon {
-  display: block;
-  width: 18px;
-  height: 18px;
-  flex: 0 0 auto;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.75;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-#offlineClientsPane :is(.journal786, .offline-journal) .journal787-tiles {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 7px;
-  margin: 12px 0 16px;
-}
-
-#offlineClientsPane :is(.journal786, .offline-journal) .journal787-tiles button {
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: 6px;
-  min-height: 56px;
-  min-width: 0;
-  padding: 8px 4px;
-  text-align: center;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--j-raised);
-  color: var(--text);
-  font-size: 14px;
-  font-weight: 680;
-}
-
-#offlineClientsPane :is(.journal786, .offline-journal) .journal787-tiles button[aria-pressed=true] {
-  /* Match the priority of the app's shared light-theme .btn colors. */
-  border-color: var(--j-active-line) !important;
-  background-color: var(--j-active) !important;
-}
-
-:is(.journal786, .offline-journal) .journal787-tiles .journal-icon {
-  width: 25px;
-  height: 25px;
-}
-
-.journal787-plan {
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--j-surface);
-}
-
-.journal787-plan-head,
-.journal-debt,
-.journal787-slot-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.journal787-plan-bar {
-  display: flex;
-  overflow: hidden;
-  height: 7px;
-  margin: 8px 0;
-  border-radius: 99px;
-  background: var(--line);
-}
-
-.journal787-plan-bar .done { background: var(--j-good); }
-.journal787-plan-bar .skip { background: var(--j-bad); }
-.journal787-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.journal787-legend span { display: inline-flex; align-items: center; gap: 5px; }
-.journal787-legend span::before { content: ''; width: 6px; height: 6px; border-radius: 100%; background: currentColor; }
-.journal787-legend .done, .journal-finance .done { color: var(--j-good); }
-.journal787-legend .skip { color: var(--j-bad); }
-
-.journal786-controls,
-.journal-period-controls {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.journal786-controls > .btn { padding-inline: 9px; font-size: 13px; }
-.journal-period-controls { flex-wrap: nowrap; }
-.journal-period-controls > strong { min-width: 6em; text-align: center; font-size: 13px; }
-.journal786 .journal-period-controls > button { display: grid; place-items: center; min-width: 44px; padding: 0; }
-
-.journal786-scroll,
-.journal-finance-frame {
-  overflow: auto;
-  min-width: 0;
-  max-width: 100%;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--j-surface);
-}
-
-.journal786-scroll { max-height: min(60vh, 550px); overscroll-behavior: contain; }
-.journal786 :is(.journal-grid, .journal-finance) { width: 100%; border-collapse: separate; border-spacing: 0; text-align: left; }
-.journal-grid :is(th,td) { padding: 3px; vertical-align: top; border: solid var(--line); border-width: 0 1px 1px 0; }
-.journal-grid tr > :last-child { border-right: 0; }
-.journal-grid tbody tr:last-child > * { border-bottom: 0; }
-.journal-grid th { background: var(--j-raised); }
-.journal-grid tr > :not(:first-child) { width: 14%; min-width: 108px; }
-.journal-grid tr > :first-child { position: sticky; left: 0; z-index: 1; min-width: 48px; vertical-align: middle; text-align: center; font-size: 12px; }
-.journal-grid thead th { position: sticky; top: 0; z-index: 2; }
-.journal-grid thead th:first-child { z-index: 3; }
-.journal-grid .journal-today { background: color-mix(in srgb, var(--accent) 7%, var(--j-surface)); }
-.journal-grid thead .journal-today { background: var(--j-active); }
-
-.journal786 :is(button.journal-day-link,button.journal787-cell,button.journal787-slot-heading) {
-  width: 100%;
-  min-height: 44px;
-  padding: 3px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  background: transparent;
-  text-align: left;
-  color: var(--text);
-  font: inherit;
-  cursor: pointer;
-}
-
-.journal786 button.journal-day-link { display: grid; justify-items: center; align-content: center; }
-.journal786 .journal-grid button.journal-day-link { min-height: 34px; }
-.journal-day-link small { color: var(--muted); text-transform: uppercase; font-size: 11px; }
-.journal-day-link strong { font-size: 14px; }
-.journal786 button.journal787-cell { display: grid; gap: 2px; align-content: start; padding: 1px; min-height: 34px; }
-.journal786 button.journal787-cell:not(:has(.journal786-slot)) { place-content: center; color: var(--muted); }
-
-.journal786-slot {
-  display: grid;
-  grid-template-columns: 11px minmax(0, 1fr);
-  align-items: start;
-  gap: 3px;
-  border-inline-start: 2px solid var(--line);
-  border-radius: 7px;
-  background: var(--j-raised);
-  padding: 3px;
-  font-size: 12px;
-  line-height: 1.15;
-  overflow-wrap: anywhere;
-}
-
-.journal786-slot .journal-icon { width: 11px; height: 11px; margin-top: 1px; stroke-width: 2.5; color: var(--muted); }
-.journal786-slot.done { border-color: var(--j-good); background: color-mix(in srgb, var(--j-good) 10%, var(--j-raised)); }
-.journal786-slot.skip { border-color: var(--j-bad); background: color-mix(in srgb, var(--j-bad) 10%, var(--j-raised)); }
-.journal786-slot.done .journal-icon { color: var(--j-good); }
-.journal786-slot.skip .journal-icon { color: var(--j-bad); }
-
-@media (hover: hover) {
-  .journal786 :is(button.journal787-cell,button.journal-day-link,button.journal787-slot-heading):hover {
-    border-color: var(--j-active-line);
-    background: var(--j-active);
-  }
-}
-
-.journal786 article,
-.journal786 form {
-  display: grid;
-  gap: 9px;
-  min-width: 0;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--j-surface);
-  padding: 11px;
-}
-
-.journal786 form label { display: grid; gap: 5px; min-width: 0; color: var(--muted); font-size: 14px; }
-
-.journal787-days { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 4px; }
-.journal787-days:has(>:nth-child(7)) { grid-template-columns: repeat(7,minmax(0,1fr)); }
-.journal786 .journal787-days button { display: grid; justify-items: center; gap: 2px; padding: 4px 0; min-height: 64px; min-width: 0; }
-.journal787-days small { font-size: 11px; }
-.journal787-days strong { font-size: 18px; }
-
-.journal786 button.journal787-slot-heading { justify-content: space-between; font-weight: 750; padding: 0 2px; }
-.journal787-slot-heading small { border: 1px solid var(--line); padding: 3px 7px; border-radius: 99px; font-size: 11px; color: var(--muted); }
-.journal787-visit { display: grid; grid-template-columns: 44px minmax(0,1fr); align-items: start; gap: 9px; padding: 9px 0 0; border-top: 1px solid var(--line); }
-.journal787-visit-main { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
-.journal787-visit-main small { color: var(--muted); font-size: 13px; }
-.journal787-visit-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 3px; }
-.journal787-visit-actions .btn { padding-inline: 9px; }
-.journal786 .journal787-round {
-  display: inline-grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  flex: none;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 100%;
-  background: var(--j-raised);
-  color: var(--text);
-}
-
-.journal786 .journal787-round:disabled { opacity: .48; }
-.journal787-visit.done .journal787-round { color: var(--j-good); }
-.journal787-visit.skip .journal787-round { color: var(--j-bad); }
-
-.journal787-segments { display: flex; flex-wrap: wrap; gap: 5px; }
-.journal786 .journal787-segments .btn { flex: 1 1 auto; padding: 4px 8px; border-radius: 99px; font-size: 14px; }
-.journal786 :is(.journal787-segments,.journal787-days) button[aria-pressed=true] {
-  border-color: var(--j-active-line) !important;
-  background-color: var(--j-active) !important;
-  font-weight: 750;
-}
-
-.journal786 .journal787-client { grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 6px; }
-.journal787-client h3 { overflow-wrap: anywhere; }
-.journal787-client p { margin: 4px 0; }
-.journal787-balance { display: flex; gap: 4px; align-items: center; }
-.journal787-balance strong { min-width: 2ch; text-align: center; font-size: 17px; }
-.journal787-balance .positive { color: var(--j-good); }
-.journal787-balance .negative { color: var(--j-bad); }
-.journal787-balance .low { color: var(--j-low); }
-.journal787-payment-tile { display: grid; gap: 3px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--j-raised); }
-.journal787-payment-tile strong { font-size: 25px; line-height: 1.15; }
-.journal787-payment-tile small { color: var(--muted); font-size: 13px; }
-
-.journal-finance th,.journal-finance td { border-bottom: 1px solid var(--line); padding: 9px 8px; font-size: 13px; }
-.journal-finance tr > :not(:first-child) { text-align: right; white-space: nowrap; }
-.journal-finance tbody th { width: 40%; font-weight: 500; }
-.journal-finance tbody th strong { display: block; text-transform: capitalize; }
-.journal-finance tbody small { display: block; color: var(--muted); font-size: 11px; }
-.journal-finance :is(thead,tfoot) { background: var(--j-raised); }
-.journal-finance tfoot td { font-weight: 750; }
-.journal-finance tfoot :is(th,td) { border-bottom: 0; }
-.journal-debt { padding: 11px; background: var(--j-raised); border: 1px solid var(--line); border-radius: 12px; }
-.journal-debt strong { color: var(--j-bad); }
-
-.journal-ledger {
-  margin: 0;
-  padding: 0 11px;
-  list-style: none;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--j-surface);
-}
-
-.journal-ledger li { display: grid; grid-template-columns: 34px minmax(0,1fr) auto; align-items: start; gap: 9px; padding: 10px 0; }
-.journal-ledger li + li { border-top: 1px solid var(--line); }
-.journal-ledger-icon { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 10px; background: var(--j-raised); color: var(--text); }
-.journal-ledger-content { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
-.journal-ledger-content :is(time,small) { font-size: 12px; color: var(--muted); }
-.journal-ledger-content summary { min-height: 26px; font-weight: 650; cursor: pointer; }
-.journal-ledger-content details p { margin: 5px 0; white-space: pre-wrap; color: var(--muted); }
-.journal-ledger-amount { white-space: nowrap; font-size: 13px; }
-
-.journal786 :is(.journal786-scroll,.journal787-cell,.journal-day-link):focus-visible {
-  outline: 2px solid var(--j-active-line);
-  outline-offset: -2px;
-}
-
-#offlineClientsPane :is(.journal786, .offline-journal) .journal787-tiles button:focus-visible {
-  outline: 2px solid var(--j-active-line);
-  outline-offset: 2px;
-}
-
-#offlineClientsPane .journal786 .journal787-tiles [data-journal-tab=evening] {
-  grid-column: 1 / -1;
-  grid-auto-flow: column;
-  justify-content: center;
-  align-items: center;
-  min-height: 44px;
-}
-
-#offlineClientsPane .journal786 .journal787-tiles [data-journal-tab=evening] .journal-icon { width: 21px; height: 21px; }
-.journal786 .journal-grid { table-layout: fixed; min-width: calc(46px + 79px * var(--journal-columns, 6)); }
-.journal786 .journal-grid tr > :first-child { width: 46px; min-width: 0; padding: 0; }
-.journal786 .journal-grid tr > :not(:first-child) { width: auto; min-width: 0; padding: 2px; }
-.journal-grid thead .journal-selected-date { background: var(--j-active); }
-.journal-grid .journal-time-button {
-  width: 100%;
-  min-height: 38px;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-weight: 750;
-  cursor: pointer;
-}
-.journal-grid .journal-time-button:hover, .journal-grid .journal-time-button:active { background: var(--j-active); }
-.journal-grid .journal-time-button:focus-visible { outline: 2px solid var(--j-active-line); outline-offset: -2px; }
-.journal787-slot-editor h3 { scroll-margin-top: 105px; }
-.journal-slot-date { display: grid; gap: 5px; font-size: 13px; color: var(--muted); }
-.journal786 .journal-add { display: inline-flex; gap: 4px; align-items: center; justify-content: center; min-width: 44px; }
-.journal-evening-list { margin: 0; padding: 0; list-style: none; }
-.journal-evening-list li {
-  display: flex; align-items: center; justify-content: space-between;
-  gap: 6px; min-height: 40px; padding: 6px 0; border-top: 1px solid var(--line);
-}
-.journal-evening-list small { display: block; color: var(--muted); font-size: 12px; }
-.journal-evening-list .done { color: var(--j-good); }
-.journal-evening-list .skip { color: var(--j-bad); }
-.journal-evening-actions { display: flex; gap: 4px; flex: none; }
-
-@media (max-width: 425px) {
-  .journal786 .journal-add span { display: none; }
-}
-
-.journal-evening-billing {
-  display: grid;
-  gap: 9px;
-  min-width: 0;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 11px;
-  background: var(--j-surface);
-}
-.journal-evening-billing li > div { min-width: 0; overflow-wrap: anywhere; }
-.journal-evening-billing li > .btn { flex: 0 0 auto; padding-inline: 8px; }
-.journal-evening-billing .journal-evening-payment { display: flex; justify-content: center; align-items: center; gap: 8px; }
-.journal-quick-payment-title { scroll-margin-top: 105px; }
-
-.journal-payment-notice { color: var(--j-good); }
-
-
-/* Compact weekly calendar and client directory, without changing their actions. */
-.journal-slot-compact { display: none; }
-@media (max-width: 600px) {
-  #clients #offlineClientsPane .journal786 { padding: 2px 0; }
-  #clients #offlineClientsPane .journal-header { margin-bottom: 8px; }
-  #clients #offlineClientsPane .journal786 h2 { font-size: 19px; line-height: 1.16; }
-  #clients #offlineClientsPane .journal-period { font-size: 12px; margin-top: 3px; }
-  #clients #offlineClientsPane .journal786-body { gap: 6px; }
-  #clients #offlineClientsPane .journal787-plan { padding: 8px 10px; border-radius: 12px; font-size: 13px; }
-  #clients #offlineClientsPane .journal787-plan-bar { height: 5px; margin: 5px 0; }
-  #clients #offlineClientsPane .journal787-legend { gap: 3px 8px; font-size: 10px; }
-  #clients #offlineClientsPane .journal787-tiles { gap: 4px; margin: 7px 0 8px; }
-  #clients #offlineClientsPane .journal787-tiles button {
-    display: flex; justify-content: center; align-items: center;
-    gap: 4px; min-height: 38px !important; padding: 4px 3px !important;
-    font-size: 11px !important; line-height: 1.15; border-radius: 10px;
-  }
-  #clients #offlineClientsPane .journal787-tiles button .journal-icon { width: 16px; height: 16px; }
-  #clients #offlineClientsPane .journal787-tiles [data-journal-tab=evening] { min-height: 36px !important; }
-  #clients #offlineClientsPane .journal786-controls { gap: 4px; }
-  #clients #offlineClientsPane .journal-period-controls { gap: 3px; }
-  #clients #offlineClientsPane .journal-period-controls > strong { min-width: 5.2em; font-size: 11px; }
-  #clients #offlineClientsPane .journal786-controls .btn {
-    min-height: 34px !important; font-size: 11px !important;
-    margin: 0 !important; padding: 4px 7px !important; border-radius: 9px;
-  }
-  #clients #offlineClientsPane .journal-period-controls > button,
-  #clients #offlineClientsPane .journal-add { min-width: 32px !important; }
-  /* Use the page's scrolling instead of a second, vertically clipped grid. */
-  #clients #offlineClientsPane .journal786-scroll {
-    max-height: none; overflow: auto; overscroll-behavior-x: contain;
-    overscroll-behavior-y: auto; border-radius: 9px;
-  }
-  #clients #offlineClientsPane .journal-grid {
-    width: 100%; min-width: calc(33px + 45px * var(--journal-columns, 6));
-    table-layout: fixed;
-  }
-  #clients #offlineClientsPane .journal-grid tr > :first-child { width: 33px; font-size: 9px; }
-  #clients #offlineClientsPane .journal-grid tr > :not(:first-child) { padding: 1px; }
-  #clients #offlineClientsPane .journal-grid th { line-height: 1.1; }
-  #clients #offlineClientsPane .journal-grid button.journal-day-link {
-    min-height: 25px !important; padding: 1px !important; gap: 1px;
-  }
-  #clients #offlineClientsPane .journal-day-link small { font-size: 9px; line-height: 1; }
-  #clients #offlineClientsPane .journal-day-link strong { font-size: 11px; line-height: 1; }
-  #clients #offlineClientsPane .journal-time-button {
-    min-height: 22px !important; padding: 0 !important; font-size: 10px !important;
-  }
-  #clients #offlineClientsPane .journal-grid td { vertical-align: middle; }
-  #clients #offlineClientsPane .journal-grid button.journal787-cell {
-    min-height: 23px !important; padding: 0 !important; gap: 1px;
-    border-radius: 4px; border-width: 0;
-  }
-  #clients #offlineClientsPane .journal786-slot {
-    display: grid; grid-template-columns: minmax(0, 1fr);
-    gap: 0; align-items: center; min-width: 0;
-    padding: 2px 1px 2px 2px; border-radius: 4px;
-    font-size: 10px; line-height: 1.13;
-  }
-  #clients #offlineClientsPane .journal786-slot .journal-icon { display: none; }
-  #clients #offlineClientsPane .journal-slot-full { display: none; }
-  #clients #offlineClientsPane .journal-slot-compact {
-    display: block; min-width: 0;
-    overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
-    font-size: inherit; line-height: inherit; font-weight: 650;
-  }
-  /* Status remains visible by color and a small symbol within the available width. */
-  #clients #offlineClientsPane .journal786-slot:is(.done,.skip) .journal-slot-compact:before {
-    display: inline; margin-right: 1px; font-size: 8px;
-  }
-  #clients #offlineClientsPane .journal786-slot.done .journal-slot-compact:before { content: '✓'; color: var(--j-good); }
-  #clients #offlineClientsPane .journal786-slot.skip .journal-slot-compact:before { content: '×'; color: var(--j-bad); }
-  #clients #offlineClientsPane .journal787-cell > .journal-icon { width: 12px; height: 12px; }
-  #clients #offlineClientsPane .journal786-scroll + p { font-size: 10px; line-height: 1.35; }
-  #clients #offlineClientsPane .journal787-segments .btn {
-    min-height: 35px !important; padding: 4px 6px !important;
-    font-size: 12px !important; border-radius: 10px !important;
-  }
-  #clients #offlineClientsPane .journal787-client {
-    padding: 6px 8px; border-radius: 10px; gap: 5px;
-  }
-  #clients #offlineClientsPane .journal787-client > div:first-child { min-width: 0; }
-  #clients #offlineClientsPane .journal787-client h3 { font-size: 14px; line-height: 1.2; overflow-wrap: normal; }
-  #clients #offlineClientsPane .journal787-client p { font-size: 11px; line-height: 1.2; margin: 3px 0; }
-  #clients #offlineClientsPane .journal787-client .journal787-visit-actions { gap: 4px; margin-top: 3px; }
-  #clients #offlineClientsPane .journal787-client .journal787-visit-actions .btn {
-    min-height: 32px !important; padding: 4px 6px !important;
-    font-size: 11px !important; line-height: 1.2; margin: 0 !important; border-radius: 8px;
-  }
-  #clients #offlineClientsPane .journal787-balance { gap: 3px; }
-  #clients #offlineClientsPane .journal787-balance .journal787-round {
-    width: 34px; min-width: 34px; height: 34px; min-height: 34px !important;
-  }
-  #clients #offlineClientsPane .journal787-balance strong { font-size: 14px; min-width: 2.4ch; }
-  #clients #offlineClientsPane .journal787-balance .journal-icon { width: 15px; height: 15px; }
-  #clients #offlineClientsPane .journal-finance th,
-  #clients #offlineClientsPane .journal-finance td { font-size: 11px; padding: 5px 4px; }
-}
-
-
-/* Shared typography, surfaces and rhythm for every journal tab. */
-#clients #offlineClientsPane .journal786 {
-  --j-name-size: 15px;
-  --j-section-size: 17px;
-  --j-body-size: 13px;
-  --j-meta-size: 12px;
-  --j-button-size: 12px;
-  --j-control-size: 38px;
-  --j-space: 8px;
-  --j-card-radius: 12px;
-  font-size: var(--j-body-size);
-  line-height: 1.3;
-}
-#clients #offlineClientsPane .journal786-body > h3,
-#clients #offlineClientsPane .journal786 :is(form,.journal-billing,.journal787-slot-editor) > h3 {
-  font-size: var(--j-section-size); line-height: 1.2; font-weight: 720; margin: 0;
-}
-#clients #offlineClientsPane .journal786 :is(article,form,.journal-evening-billing,.journal-finance-forecast) {
-  padding: var(--j-space);
-  border-radius: var(--j-card-radius);
-  gap: 6px;
-}
-#clients #offlineClientsPane .journal786 :is(.journal787-client h3,.journal787-visit-main > strong,.journal-evening-list li > div > strong,.journal-ledger-content > strong,.journal-ledger-content summary,.journal-billing-copy > strong) {
-  font-size: var(--j-name-size); font-weight: 680; line-height: 1.2;
-}
-#clients #offlineClientsPane .journal786 :is(p,.journal-slot-date,.journal787-visit-main small,.journal-evening-list small,.journal-ledger-content time,.journal-ledger-content small,.journal787-payment-tile small) {
-  font-size: var(--j-meta-size); line-height: 1.3;
-}
-#clients #offlineClientsPane .journal786 :is(.journal787-visit-actions,.journal787-segments,.journal-evening-actions) { gap: 4px; }
-#clients #offlineClientsPane .journal786 :is(.journal787-visit-actions,.journal787-segments,.journal-evening-billing,.journal786-body > form,.journal787-slot-editor) .btn {
-  min-height: var(--j-control-size) !important; height: auto; margin: 0 !important;
-  padding: 4px 8px !important; font-size: var(--j-button-size) !important;
-  font-weight: 650; line-height: 1.2; border-radius: 9px;
-}
-#clients #offlineClientsPane .journal786 .journal787-round {
-  width: var(--j-control-size); min-width: var(--j-control-size); height: var(--j-control-size);
-  min-height: var(--j-control-size) !important;
-}
-#clients #offlineClientsPane .journal786 .journal787-round .journal-icon { width: 16px; height: 16px; }
-#clients #offlineClientsPane .journal786 .journal787-visit {
-  grid-template-columns: var(--j-control-size) minmax(0,1fr);
-  align-items: center; gap: 7px; padding: 6px 0 0;
-}
-#clients #offlineClientsPane .journal786 .journal787-visit-main { gap: 2px; }
-#clients #offlineClientsPane .journal786 .journal787-slot-heading {
-  min-height: 30px !important; font-size: var(--j-name-size); border-radius: 8px;
-}
-#clients #offlineClientsPane .journal786 .journal787-slot-heading small { font-size: var(--j-meta-size); padding: 2px 6px; }
-#clients #offlineClientsPane .journal786 .journal787-days { gap: 3px; }
-#clients #offlineClientsPane .journal786 .journal787-days button {
-  min-height: 48px !important; padding: 3px 1px !important; gap: 1px; border-radius: 9px;
-}
-#clients #offlineClientsPane .journal786 .journal787-days small { font-size: 10px; line-height: 1.1; }
-#clients #offlineClientsPane .journal786 .journal787-days strong { font-size: var(--j-name-size); line-height: 1.15; }
-#clients #offlineClientsPane .journal786 .journal787-payment-tile {
-  padding: var(--j-space); gap: 2px; border-radius: var(--j-card-radius);
-}
-#clients #offlineClientsPane .journal786 .journal787-payment-tile > strong { font-size: 20px; line-height: 1.1; }
-#clients #offlineClientsPane .journal786 form label { gap: 3px; font-size: var(--j-meta-size); line-height: 1.25; }
-#clients #offlineClientsPane .journal786 :is(form,.journal-slot-date) :is(input,select) {
-  box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%;
-  min-height: 37px !important; padding: 6px 8px !important; margin: 0 !important;
-  font-size: 16px !important; line-height: 1.2; border-radius: 9px;
-}
-#clients #offlineClientsPane .journal786 .journal-finance-frame,
-#clients #offlineClientsPane .journal786 .journal-ledger { border-radius: var(--j-card-radius); }
-#clients #offlineClientsPane .journal786 .journal-ledger { padding: 0 var(--j-space); }
-#clients #offlineClientsPane .journal786 .journal-ledger li {
-  grid-template-columns: 28px minmax(0,1fr) auto; gap: 7px; padding: 7px 0;
-}
-#clients #offlineClientsPane .journal786 .journal-ledger-icon { width: 28px; height: 28px; border-radius: 8px; }
-#clients #offlineClientsPane .journal786 .journal-ledger-icon .journal-icon { width: 15px; height: 15px; }
-#clients #offlineClientsPane .journal786 .journal-ledger-amount { font-size: var(--j-body-size); font-weight: 700; }
-#clients #offlineClientsPane .journal786 .journal-ledger-content summary { min-height: 22px; }
-#clients #offlineClientsPane .journal786 .journal-evening-list li { min-height: 34px; padding: 5px 0; gap: 5px; font-size: var(--j-body-size); }
-#clients #offlineClientsPane .journal786 .journal-evening-list li > div:first-child { min-width: 0; }
-#clients #offlineClientsPane .journal786 .journal-debt { padding: var(--j-space); border-radius: var(--j-card-radius); font-size: var(--j-body-size); }
-
-.journal-billing-heading,.journal-billing-group-heading {
-  display:flex; align-items:center; justify-content:space-between; gap:6px; min-width:0;
-}
-.journal-billing-heading h3 { font-size:var(--j-section-size,17px); line-height:1.2; margin:0; }
-.journal-billing-total {
-  display:grid; gap:3px; padding:var(--j-space,8px);
-  border-radius:var(--j-card-radius,12px); border:1px solid var(--line); background:var(--j-raised); min-width:0;
-}
-.journal-billing-total > strong { font-size:23px; line-height:1.15; font-weight:750; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
-.journal-billing-total > small { font-size:var(--j-meta-size,12px); color:var(--muted); line-height:1.2; }
-.journal-billing-group { min-width:0; }
-.journal-billing-group-heading { padding:5px 0; color:var(--text); font-size:var(--j-body-size,13px); }
-.journal-billing-group-heading small { color:var(--muted); font-size:var(--j-meta-size,12px); text-align:right; font-variant-numeric:tabular-nums; }
-.journal-billing-list li { align-items:center; }
-.journal-billing-copy { display:grid; gap:2px; min-width:0; flex:1; }
-.journal-billing-side { display:grid; justify-items:end; text-align:right; gap:2px; flex:0 0 auto; max-width:46%; }
-#clients #offlineClientsPane .journal786 .journal-billing-side > strong { font-size:var(--j-name-size); font-variant-numeric:tabular-nums; }
-.journal-finance-forecast {
-  display:grid; min-width:0; background:var(--j-surface); border:1px solid var(--line);
-}
-
-@media (max-width:600px) {
-  #clients #offlineClientsPane .journal786 {
-    --j-name-size:14px; --j-section-size:15px; --j-body-size:12px; --j-meta-size:11px;
-    --j-button-size:11px; --j-control-size:34px; --j-space:7px; --j-card-radius:10px;
-  }
-  #clients #offlineClientsPane .journal786 .journal787-client { padding:6px 8px; gap:5px; }
-  #clients #offlineClientsPane .journal786 .journal787-client .journal787-visit-actions .btn { min-height:32px !important; padding:4px 6px !important; }
-  #clients #offlineClientsPane .journal786 .journal787-visit-main { overflow-wrap:normal; }
-  #clients #offlineClientsPane .journal786 .journal-finance th,
-  #clients #offlineClientsPane .journal786 .journal-finance td { font-size:var(--j-meta-size); padding:5px 4px; }
-  #clients #offlineClientsPane .journal786 .journal-billing-total > strong { font-size:20px; }
-  #clients #offlineClientsPane .journal786 .journal-billing-list li { padding:6px 0; }
-  #clients #offlineClientsPane .journal786 .journal-billing-side .btn { min-height:30px !important; }
-}
-
-#clients #offlineClientsPane .journal786 .journal787-legend { font-size:var(--j-meta-size); }
-#clients #offlineClientsPane .journal786 .journal-finance th,
-#clients #offlineClientsPane .journal786 .journal-finance td { font-size:var(--j-meta-size); }
-#clients #offlineClientsPane .journal786 .journal-finance tbody small { font-size:var(--j-meta-size); line-height:1.2; }
-
-.journal-finance-summaries{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:8px;margin:12px 0}
-.journal-finance-card{display:grid;align-content:start;gap:4px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--j-raised);font-variant-numeric:tabular-nums}
-.journal-finance-card h4{margin:0;text-transform:capitalize;font-size:13px}
-.journal-finance-card strong{font-size:clamp(16px,4vw,24px)}
-.journal-finance-card small{color:var(--muted)}
-.journal-finance-card span{font-size:13px}
-
-.journal-top-finance{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0 9px}
-.journal-top-finance>div{display:grid;gap:3px;align-content:start;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--j-raised);font-variant-numeric:tabular-nums}
-.journal-top-finance small{font-size:11px;font-weight:650;color:var(--text)}
-.journal-top-finance strong{font-size:clamp(16px,4.4vw,25px);line-height:1.08;overflow-wrap:anywhere}
-.journal-top-finance span{font-size:10px;line-height:1.2;color:var(--muted)}
-.journal-slot-rate{display:block;grid-column:2;min-width:0;font-size:10px;line-height:1.12;font-weight:600;white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums}
-.journal-billing-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}
-@media(max-width:600px){#clients #offlineClientsPane .journal786-slot .journal-slot-rate{grid-column:1;font-size:clamp(8px,2.1vw,10px);letter-spacing:-.12px}}
-
-.journal-selected-day{display:grid;gap:7px;margin:12px 0}
-.journal-selected-day-title,.journal-selected-day-money{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.journal-selected-day-title h3{margin:0;text-transform:capitalize}
-.journal-selected-day-title small,.journal-selected-day-money small{color:var(--muted)}
+#clients #offlineClientsPane .journal786{display:grid;gap:10px;padding:4px 0 16px}
+.journal786 :is(h2,h3,h4,p){margin:0}
+.journal786 h2{font-size:20px;line-height:1.2;font-weight:780;letter-spacing:-.4px}
+.journal786 h3{font-size:17px;line-height:1.25;font-weight:730}
+.journal786 h4{font-size:14px;line-height:1.3;font-weight:680}
+.journal786 p{font-size:13px;overflow-wrap:anywhere}
+.journal-header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.journal-period,.journal786 .muted{color:var(--muted)}
+.journal-period{font-size:12px!important;font-weight:550;white-space:nowrap;align-self:center}
+.journal786-body{display:grid;gap:10px;min-width:0}
+.journal-error{color:var(--j-bad);font-size:13px;padding:8px 10px;border-radius:var(--j-control);background:color-mix(in srgb,var(--j-bad) 8%,var(--j-surface))}
+.journal-error:empty{display:none}
+:is(.journal786,.offline-journal) .journal-icon{display:block;width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#clients #offlineClientsPane .journal786 :is(.btn,.journal787-round){box-sizing:border-box;min-height:44px!important;margin:0!important;padding:7px 11px!important;border-radius:var(--j-control);font-size:13px!important;font-weight:650;line-height:1.2;box-shadow:none!important;touch-action:manipulation}
+#clients #offlineClientsPane .journal786 .btn:not(.primary,.danger){background:var(--j-raised)!important;color:var(--text)!important;border:1px solid var(--line)!important}
+#clients #offlineClientsPane .journal786 .btn.primary{background:var(--action)!important;color:var(--action-text)!important;border-color:var(--action)!important}
+#clients #offlineClientsPane .journal786 :is(button,input,select,summary):focus-visible{outline:2px solid var(--focus,var(--text));outline-offset:2px}
+#clients #offlineClientsPane .journal786 :is(button[disabled],input[disabled],select[disabled]){opacity:.55}
+#clients #offlineClientsPane .journal786 :is(article,form,.journal-finance-overview,.journal-evening-billing,.journal-ledger,.journal-finance-frame,.journal-finance-payments,.journal-finance-meta,.journal-finance-brief,.journal786-scroll,.journal-evening-list){min-width:0;border:1px solid var(--line);border-radius:var(--j-radius);background:var(--j-surface)}
+#clients #offlineClientsPane .journal786 :is(article,form,.journal-evening-billing,.journal-finance-overview){padding:var(--card-inset,12px);display:grid;gap:8px}
+#offlineClientsPane :is(.journal786,.offline-journal) .journal787-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:5px;border:1px solid var(--line);border-radius:var(--j-radius);background:var(--j-surface);margin:0}
+#offlineClientsPane :is(.journal786,.offline-journal) .journal787-tiles button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:5px 3px;border:1px solid transparent;border-radius:var(--j-control);color:var(--muted);background:transparent;font-size:13px;font-weight:650;white-space:normal;line-height:1.15;cursor:pointer}
+#offlineClientsPane :is(.journal786,.offline-journal) .journal787-tiles button[aria-pressed=true]{background:var(--action)!important;color:var(--action-text)!important;border-color:var(--action)!important}
+#offlineClientsPane .journal787-tiles [data-journal-tab=evening]{grid-column:1/-1}
+#offlineClientsPane .journal787-tiles .journal-icon{width:17px;height:17px}
+@media(min-width:650px){#offlineClientsPane .journal786 .journal787-tiles{grid-template-columns:repeat(7,minmax(0,1fr))}#offlineClientsPane .journal787-tiles [data-journal-tab=evening]{grid-column:auto}#offlineClientsPane .journal786 .journal787-tiles button{flex-direction:column;min-height:52px;font-size:12px}}
+/* Overview: primary numbers always visible; detailed forecast is expandable. */
+.journal-overview-head{display:flex;justify-content:space-between;align-items:center;gap:7px;flex-wrap:wrap}
+.journal-overview-head>strong{font-size:16px;font-weight:750}
+.journal-overview-head>small{font-size:12px;color:var(--muted)}
+.journal-hero-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.journal-hero-card{display:grid;gap:4px;align-content:start;min-width:0;padding:10px 9px;border-radius:var(--j-control);background:var(--j-raised);border:1px solid var(--line)}
+.journal-hero-card small,.journal-hero-card span{font-size:12px;line-height:1.25;color:var(--muted)}
+.journal-hero-card strong{font-size:clamp(17px,4.7vw,23px);line-height:1.1;letter-spacing:-.5px;overflow-wrap:anywhere}
+.journal-hero-card.received strong,.journal-finance-brief .positive strong{color:var(--j-good)}
+.journal-overview-periods{display:grid;gap:0}
+.journal-overview-period,.journal-outlook-row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:13px}
+.journal-overview-period strong,.journal-overview-period small,.journal-outlook-row small{display:block}
+.journal-overview-period small,.journal-outlook-row small{font-size:12px;color:var(--muted);line-height:1.25}
+.journal-overview-period>div,.journal-outlook-row>div{min-width:0}
+.journal-overview-amount,.journal-outlook-values{text-align:right}
+.journal-overview-amount strong,.journal-outlook-values strong{overflow-wrap:anywhere}
+.journal-overview-progress{display:grid;gap:5px}
+.journal787-plan-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}
+.journal787-plan-head strong{font-weight:550;color:var(--muted)}
+.journal787-plan-bar{display:flex;height:6px;overflow:hidden;border-radius:99px;background:var(--line)}
+.journal787-plan-bar .done{background:var(--j-good)}
+.journal787-plan-bar .skip{background:var(--j-bad)}
+.journal787-legend{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--muted)}
+.journal787-legend span{display:inline-flex;align-items:center;gap:4px}
+.journal787-legend span:before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+.journal786 :is(.done,.journal-payment-notice) {--j-status:var(--j-good)}
+.journal786 .skip{--j-status:var(--j-bad)}
+.journal787-legend :is(.done,.skip),.journal-evening-list :is(.done,.skip){color:var(--j-status)}
+.journal-outlook-debt strong,.journal-finance-meta .debt{color:var(--j-bad)}
+.journal-overview-details{min-width:0}
+.journal-overview-details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:5px;color:var(--text);font-size:13px;font-weight:650;list-style:none;border-top:1px solid var(--line)}
+.journal-overview-details>summary::-webkit-details-marker{display:none}
+.journal-overview-details>summary:after{content:'＋';color:var(--muted);font-size:18px}
+.journal-overview-details[open]>summary:after{content:'−'}
+#clients #offlineClientsPane .journal-finance-detail{display:flex;gap:6px;justify-content:center;align-items:center;width:100%}
+@media(min-width:650px){.journal-hero-cards{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* Daily, weekly and slot editing */
+.journal786-controls{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+.journal-period-controls{display:flex;align-items:center;justify-content:space-between;gap:3px;flex:1}
+.journal-period-controls>strong{min-width:4.7em;font-size:13px;text-align:center;white-space:nowrap}
+#clients #offlineClientsPane .journal786 .journal-period-controls>button{display:grid;place-items:center;min-width:44px;padding:0!important}
+#clients #offlineClientsPane .journal786 .journal-add{display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.journal787-days{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}
+.journal787-days:has(>:nth-child(7)){grid-template-columns:repeat(7,minmax(0,1fr))}
+#clients #offlineClientsPane .journal786 .journal787-days button{display:grid;align-content:center;justify-items:center;gap:1px;padding:5px 0!important;min-height:53px!important}
+.journal787-days small{font-size:11px;font-weight:550}
+.journal787-days strong{font-size:16px}
+#clients #offlineClientsPane .journal786 :is(.journal787-days,.journal787-segments,.journal-finance-tabs) button[aria-pressed=true]{background:var(--action)!important;border-color:var(--action)!important;color:var(--action-text)!important}
+.journal-selected-day{display:grid;gap:6px;padding:4px 0}
+.journal-selected-day-title,.journal-selected-day-money{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.journal-selected-day-title h3{text-transform:capitalize}
+.journal-selected-day-title small,.journal-selected-day-money small{font-size:12px;color:var(--muted)}
 .journal-selected-day-title small.done{color:var(--j-good)}
-.journal-selected-day-money>div{display:flex;align-items:baseline;gap:5px}
-#clients #offlineClientsPane .journal786 .journal787-visit{grid-template-columns:32px minmax(0,1fr) auto;gap:4px 8px;padding:8px 7px;border:1px solid var(--line);border-radius:11px;margin-top:5px}
-#clients #offlineClientsPane .journal786 .journal787-visit-main{grid-column:2}
-.journal-visit-balance{display:grid;gap:2px;justify-items:end;grid-column:3;text-align:right;font-variant-numeric:tabular-nums}
-.journal-visit-balance strong{font-size:clamp(16px,5vw,24px);line-height:1}
-.journal-visit-balance strong.low{color:var(--j-low,#c97523)}
-.journal-visit-balance strong.negative{color:var(--j-bad)}
-.journal-visit-balance small,.journal-visit-status{font-size:11px;color:var(--muted)}
-.journal-visit-status{grid-column:1/-1}
-.journal787-visit.done .journal-visit-status{color:var(--j-good)}
-.journal787-visit.skip .journal-visit-status{color:var(--j-bad)}
-.journal787-visit>.journal787-visit-actions{grid-column:1/-1;margin-top:0}
-
-.journal-hero-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:6px 0 10px}
-.journal-hero-card{display:grid;align-content:start;gap:4px;padding:11px 9px;border:1px solid var(--line);border-radius:13px;background:var(--j-raised);font-variant-numeric:tabular-nums;min-width:0}
-.journal-hero-card small,.journal-hero-card span{color:var(--muted);font-size:clamp(10px,2.7vw,12px);line-height:1.2}
-.journal-hero-card strong{font-size:clamp(16px,5vw,25px);line-height:1.1;white-space:nowrap;letter-spacing:-.025em}
-.journal-hero-card.received strong{color:var(--j-good)}
-.journal-outlook{margin-top:7px}
-.journal-outlook-row{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:12px}
-.journal-outlook-row small{display:block;color:var(--muted);font-size:10px;line-height:1.2}
-.journal-outlook-values{text-align:right}
-.journal-outlook-values strong,.journal-outlook-debt strong{white-space:nowrap}
-.journal-outlook-debt strong{color:var(--j-bad)}
-.journal786 .journal-finance-detail{display:flex;justify-content:center;align-items:center;gap:6px;width:100%;margin-top:3px;min-height:40px}
-
-.journal-client-facts{display:grid;min-width:0;gap:3px;margin-top:3px}
-.journal-client-rate{color:var(--text);font-size:clamp(12px,3.8vw,15px);line-height:1.2}
-.journal-client-facts small{color:var(--muted);font-size:clamp(10px,2.9vw,13px)}
-.journal-client-financial{display:flex;flex-wrap:wrap;gap:3px 6px}
-.journal-client-financial span{border-radius:8px;padding:2px 6px;font-size:clamp(10px,2.9vw,12px);line-height:1.2;font-weight:650}
-.journal-client-financial .advance{color:var(--j-good);background:color-mix(in srgb,var(--j-good) 12%,transparent)}
-.journal-client-financial .debt{color:var(--j-bad);background:color-mix(in srgb,var(--j-bad) 12%,transparent)}
-
-
-/* Pair the foreground and backgrounds in the same scope. The app applies
-   light/mono surface overrides globally, so explicitly own this small panel. */
-html body #clients #offlineClientsPane .journal-finance-overview{
- --j-summary-bg:#19191b;--j-summary-tile:#252527;--j-summary-line:#3b3b40;
- --j-summary-text:#f6f6f7;--j-summary-muted:#b4b4bd;--j-summary-positive:#73d182;--j-summary-negative:#ff8078;
- --text:var(--j-summary-text);--muted:var(--j-summary-muted);--line:var(--j-summary-line);--j-raised:var(--j-summary-tile);
- --j-good:var(--j-summary-positive);--j-bad:var(--j-summary-negative);
- color:var(--j-summary-text)!important;background:var(--j-summary-bg)!important;
- border:1px solid var(--j-summary-line);border-radius:18px;padding:12px;margin:6px 0 11px;min-width:0;
-}
-html[data-theme="light"] body #clients #offlineClientsPane .journal-finance-overview{
- --j-summary-bg:#fff;--j-summary-tile:#f1f2f5;--j-summary-line:#dedfe5;
- --j-summary-text:#19191e;--j-summary-muted:#5b5e69;--j-summary-positive:#146c43;--j-summary-negative:#ae2630;
-}
-.journal-overview-head{display:grid;gap:3px;margin:0 0 9px}
-.journal-overview-head>strong{font-size:clamp(18px,5vw,24px);line-height:1.04;letter-spacing:-.03em}
-.journal-overview-head>small{font-size:11px;color:var(--j-summary-muted)}
-html body #clients #offlineClientsPane .journal-finance-overview .journal-hero-cards{background:transparent!important;margin:0 0 7px;gap:6px}
-html body #clients #offlineClientsPane .journal-finance-overview .journal-hero-card{
- background:var(--j-summary-tile)!important;color:var(--j-summary-text)!important;
- border:1px solid var(--j-summary-line);border-radius:11px;padding:8px 9px;gap:4px;
-}
-html body #clients #offlineClientsPane .journal-finance-overview .journal-hero-card strong{
- color:var(--j-summary-text)!important;font-size:clamp(16px,5vw,24px);line-height:1.13;
-}
-html body #clients #offlineClientsPane .journal-finance-overview .journal-hero-card.received strong{color:var(--j-summary-positive)!important}
-html body #clients #offlineClientsPane .journal-finance-overview .journal-hero-card :is(small,span){color:var(--j-summary-muted)!important;line-height:1.2}
-.journal-finance-overview .journal-hero-card small{min-height:0}
-.journal-overview-periods{margin-bottom:8px}
-.journal-overview-period{border-top:1px solid var(--j-summary-line);display:flex;justify-content:space-between;align-items:flex-start;gap:6px;padding:6px 0}
-.journal-overview-period strong,.journal-overview-period small{display:block}
-.journal-overview-period small{color:var(--j-summary-muted);font-size:10px;line-height:1.25}
-.journal-overview-period.day strong{font-size:clamp(13px,3.8vw,18px)}
-.journal-overview-period.month strong{font-size:12px}
-.journal-overview-amount{text-align:right;font-variant-numeric:tabular-nums}
-.journal-finance-overview .journal787-plan-head>strong{color:var(--j-summary-muted);font-weight:550;font-size:12px}
-.journal-finance-overview .journal787-plan-bar{background:var(--j-summary-tile);height:6px;margin:6px 0}
-.journal-finance-overview .journal-outlook-row{padding:5px 0}
-html body #clients #offlineClientsPane .journal-finance-overview .journal-finance-detail.btn{
- background:var(--j-summary-tile)!important;color:var(--j-summary-text)!important;
- border:1px solid var(--j-summary-line)!important;box-shadow:none!important;
- min-height:44px;font-size:13px;font-weight:650;border-radius:10px;
-}
-.journal-finance-overview .journal-finance-detail:focus-visible{outline:2px solid var(--j-summary-text);outline-offset:2px}
-
-/* Finance detail: one selected period, then the matching breakdown. */
-.journal-finance-v812{display:grid;min-width:0;gap:8px}
-.journal-finance-v812 h3{margin:0 0 2px;scroll-margin-top:85px}
-.journal-finance-v812 h4{margin:3px 0 0;font-size:13px;font-weight:650}
-.journal-finance-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:3px;border:1px solid var(--line);border-radius:12px;background:var(--j-raised)}
-html body #clients #offlineClientsPane .journal-finance-tabs .btn{
- min-height:40px;padding:5px 6px;border-radius:8px;box-shadow:none;background:transparent!important;color:var(--muted)!important;border:1px solid transparent!important;font-size:12px;
-}
-html body #clients #offlineClientsPane .journal-finance-tabs .btn[aria-pressed=true]{background:var(--j-surface)!important;color:var(--text)!important;border-color:var(--line)!important;font-weight:750}
-.journal-finance-controls{display:grid;grid-template-columns:44px minmax(0,1fr) 44px 44px;gap:4px;align-items:center;text-align:center}
-.journal-finance-controls>strong{font-size:clamp(13px,3.8vw,16px);text-transform:capitalize}
-.journal-finance-controls>.btn,.journal-finance-date{display:grid;place-items:center;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--j-raised);padding:0}
+.journal-selected-day-money>div{display:flex;gap:5px;align-items:baseline}
+#clients #offlineClientsPane .journal786 .journal787-group{gap:0;padding:3px 11px 6px}
+#clients #offlineClientsPane .journal786 .journal787-slot-heading{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;min-height:42px;border:0;background:transparent;color:var(--text);font-size:15px;font-weight:760;text-align:left}
+.journal787-slot-heading small{border-radius:7px;background:var(--j-raised);color:var(--muted);padding:3px 7px;font-size:12px;font-weight:550}
+#clients #offlineClientsPane .journal786 .journal787-visit{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:3px 8px;padding:8px 0;border-top:1px solid var(--line);min-width:0}
+#clients #offlineClientsPane .journal786 .journal787-round{width:44px;height:44px;min-width:44px;padding:0!important;display:grid;place-items:center;background:var(--j-raised);color:var(--text);border:1px solid var(--line);border-radius:var(--j-control)}
+#clients #offlineClientsPane .journal786 .journal787-visit:is(.done,.skip) .journal787-round{color:var(--j-status);background:color-mix(in srgb,var(--j-status) 11%,var(--j-surface));border-color:color-mix(in srgb,var(--j-status) 25%,var(--line))}
+.journal787-visit-main{display:grid;min-width:0;gap:2px;overflow-wrap:anywhere}
+.journal787-visit-main>strong,.journal787-client h3,.journal-ledger-content>strong,.journal-billing-copy>strong{font-size:15px;font-weight:700;line-height:1.2}
+.journal-visit-tariff,.journal-visit-balance small,.journal-visit-status{font-size:12px;color:var(--muted);line-height:1.25}
+.journal-visit-balance{display:grid;justify-items:end;gap:2px;text-align:right}
+.journal-visit-balance strong{font-size:21px;line-height:1.1}
+.journal786 :is(.journal-visit-balance,.journal787-balance) .low{color:var(--j-low)}
+.journal786 :is(.journal-visit-balance,.journal787-balance) .negative{color:var(--j-bad)}
+.journal787-balance .positive{color:var(--j-good)}
+.journal-visit-status{grid-column:2/-1;color:var(--j-status,var(--muted))}
+.journal787-visit-actions{display:flex;align-items:center;flex-wrap:wrap;gap:5px;min-width:0}
+.journal787-visit>.journal787-visit-actions{grid-column:1/-1;margin-top:3px}
+#clients #offlineClientsPane .journal786 .journal787-visit-actions .btn{font-size:12px!important;padding-inline:8px!important}
+.journal786-scroll,.journal-finance-frame{overflow:auto;max-width:100%;overscroll-behavior-x:contain}
+.journal786-scroll{max-height:none;scrollbar-width:thin}
+.journal786 :is(.journal-grid,.journal-finance){width:100%;border-collapse:separate;border-spacing:0;text-align:left;font-variant-numeric:tabular-nums}
+.journal-grid{table-layout:fixed;min-width:calc(44px + 48px * var(--journal-columns,6))}
+.journal-grid :is(th,td){border:solid var(--line);border-width:0 1px 1px 0;vertical-align:middle;padding:2px;min-width:0}
+.journal-grid tr>*:last-child{border-right:0}
+.journal-grid tbody tr:last-child>*{border-bottom:0}
+.journal-grid th{background:var(--j-raised)}
+.journal-grid tr>*:first-child{width:44px;position:sticky;left:0;z-index:1;text-align:center;font-size:11px;padding:0}
+.journal-grid thead th{position:sticky;top:0;z-index:2}
+.journal-grid thead th:first-child{z-index:3}
+.journal-grid .journal-today{background:color-mix(in srgb,var(--accent) 5%,var(--j-surface))}
+.journal-grid .journal-selected-date{background:color-mix(in srgb,var(--accent) 15%,var(--j-raised))}
+.journal-grid :is(.journal-time-button,.journal-day-link,.journal787-cell){display:grid;align-items:center;justify-items:center;width:100%;border:0;background:transparent;color:var(--text);min-height:40px;padding:1px;font:inherit;cursor:pointer}
+.journal-day-link small{font-size:10px;color:var(--muted);text-transform:uppercase}
+.journal-day-link strong{font-size:12px}
+.journal-grid .journal-time-button{font-size:11px;font-weight:680}
+.journal-grid .journal787-cell{gap:2px;justify-items:stretch;align-content:center}
+.journal-grid .journal787-cell>.journal-icon{margin:auto;color:var(--muted);width:15px;height:15px}
+.journal786-slot{display:grid;gap:2px;min-width:0;padding:4px 3px;border-inline-start:2px solid var(--j-status,var(--line));border-radius:6px;background:var(--j-raised);line-height:1.13;text-align:left;font-size:11px;overflow:hidden}
+.journal786-slot:is(.done,.skip){background:color-mix(in srgb,var(--j-status) 10%,var(--j-raised))}
+.journal786-slot .journal-icon,.journal-slot-full{display:none}
+.journal-slot-compact{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650}
+.journal786-slot:is(.done,.skip) .journal-slot-compact:before{margin-right:2px;color:var(--j-status)}
+.journal786-slot.done .journal-slot-compact:before{content:'✓'}
+.journal786-slot.skip .journal-slot-compact:before{content:'×'}
+.journal-slot-rate{font-size:10px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(min-width:650px){.journal-grid{min-width:calc(48px + 80px * var(--journal-columns,6))}.journal-slot-compact{display:none}.journal-slot-full{display:block;overflow-wrap:anywhere;font-size:12px}.journal786-slot .journal-icon{display:block;width:13px;height:13px;color:var(--j-status,var(--muted))}}
+.journal-repeat-bar{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.journal-repeat-bar p{flex:1 1 160px}
+.journal-repeat-bar:empty{display:none}
+.journal787-slot-editor h3,.journal-quick-payment-title,.journal-finance-v812 h3{scroll-margin-top:100px}
+.journal786 :is(form label,.journal-slot-date){display:grid;gap:4px;font-size:13px;color:var(--muted);min-width:0}
+#clients #offlineClientsPane .journal786 :is(input,select){width:100%;min-width:0;max-width:100%;min-height:44px!important;font-size:16px!important;margin:0!important;padding:8px 10px!important;border-radius:var(--j-control);background:var(--j-raised);color:var(--text);border:1px solid var(--line)}
+.journal787-segments,.journal-finance-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;padding:4px;border-radius:var(--j-control);border:1px solid var(--line);background:var(--j-surface)}
+#clients #offlineClientsPane .journal786 :is(.journal787-segments,.journal-finance-tabs) .btn{padding-inline:3px!important;font-size:12px!important}
+.journal787-client{grid-template-columns:minmax(0,1fr) auto;align-items:start}
+.journal-client-facts{display:grid;gap:3px;margin:4px 0 7px;min-width:0}
+.journal-client-rate{font-size:14px}
+.journal-client-facts small{color:var(--muted);font-size:12px}
+.journal-client-financial{display:flex;flex-wrap:wrap;gap:4px}
+.journal-client-financial span{border-radius:7px;padding:3px 6px;font-size:12px;font-weight:650}
+.journal-client-financial .advance{color:var(--j-good);background:color-mix(in srgb,var(--j-good) 10%,var(--j-surface))}
+.journal-client-financial .debt{color:var(--j-bad);background:color-mix(in srgb,var(--j-bad) 10%,var(--j-surface))}
+.journal787-balance{display:grid;grid-template-columns:44px auto 44px;align-items:center;gap:3px}
+.journal787-balance strong{min-width:2ch;text-align:center;font-size:17px}
+.journal-client-search{display:grid;gap:5px}
+.journal787-payment-tile,.journal-billing-total{display:grid;gap:3px;padding:10px;border:1px solid var(--line);background:var(--j-raised);border-radius:var(--j-control);min-width:0}
+.journal787-payment-tile strong,.journal-billing-total strong{font-size:22px;line-height:1.15;overflow-wrap:anywhere}
+.journal787-payment-tile small,.journal-billing-total small{font-size:12px;color:var(--muted)}
+.journal-payment-notice{color:var(--j-good)}
+/* Payments, evening summary and history */
+.journal-billing-heading,.journal-billing-group-heading{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+.journal-billing-actions,.journal-evening-actions{display:flex;gap:5px;flex-wrap:wrap}
+.journal-evening-payment{display:inline-flex;align-items:center;gap:4px}
+.journal-billing-group-heading{font-size:13px;margin:7px 0 3px}
+.journal-billing-group-heading small{font-size:12px;color:var(--muted)}
+.journal-evening-list,.journal-ledger,.journal-finance-payments{list-style:none;margin:0;padding:0 10px}
+#clients #offlineClientsPane .journal786 .journal-evening-billing .journal-evening-list{border:0;padding:0;border-radius:0}
+.journal-evening-list li,.journal-finance-payments li,.journal-finance-meta>div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;min-width:0;font-size:14px}
+.journal-evening-list li+li,.journal-ledger li+li,.journal-finance-payments li+li,.journal-finance-meta>div+div{border-top:1px solid var(--line)}
+.journal-evening-list li>div:first-child,.journal-finance-payments li>div:first-child{min-width:0;overflow-wrap:anywhere}
+.journal-evening-list small,.journal-finance-payments small{display:block;font-size:12px;color:var(--muted)}
+.journal-billing-copy{display:grid;gap:3px;flex:1;min-width:0}
+.journal-billing-side{display:grid;justify-items:end;text-align:right;gap:3px;max-width:48%}
+.journal-billing-side strong{font-size:14px;overflow-wrap:anywhere}
+.journal-ledger li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:start;gap:8px;padding:10px 0}
+.journal-ledger-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--j-raised);color:var(--muted)}
+.journal-ledger-content{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+.journal-ledger-content :is(time,small),.journal-ledger-content details p{font-size:12px;color:var(--muted)}
+.journal-ledger-content summary{font-weight:650;cursor:pointer;min-height:30px}
+.journal-ledger-content details p{white-space:pre-wrap;margin:4px 0}
+.journal-ledger-amount{font-size:14px;text-align:right}
+/* Finance detail */
+.journal-finance-v812{display:grid;gap:9px;min-width:0}
+.journal-finance-controls{display:grid;grid-template-columns:44px minmax(0,1fr) 44px 44px;gap:5px;align-items:center;text-align:center}
+.journal-finance-controls>strong{font-size:15px;text-transform:capitalize}
+#clients #offlineClientsPane .journal786 .journal-finance-controls>.btn,.journal-finance-date{display:grid;place-items:center;min-height:44px;border:1px solid var(--line);border-radius:var(--j-control);background:var(--j-raised);padding:0!important}
 .journal-finance-date{position:relative;cursor:pointer}
-.journal-finance-date input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;padding:0}
+#clients #offlineClientsPane .journal786 .journal-finance-date input{position:absolute;inset:0;opacity:0;cursor:pointer;padding:0!important}
 .journal-finance-date input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;cursor:pointer}
-.journal-finance-date:focus-within{outline:2px solid var(--text);outline-offset:1px}
-.journal-finance-now{display:flex;justify-content:center;margin-top:-3px}
-#clients #offlineClientsPane .journal-finance-now .btn{min-height:32px;padding:3px 10px;font-size:11px}
-.journal-finance-brief{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--line);border-radius:13px;background:var(--j-surface);overflow:hidden}
-.journal-finance-brief>div{display:grid;gap:3px;align-content:start;padding:8px 9px;min-width:0}
+.journal-finance-date:focus-within{outline:2px solid var(--focus)}
+.journal-finance-now{display:flex;justify-content:center}
+.journal-finance-brief{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:hidden}
+.journal-finance-brief>div{display:grid;gap:4px;padding:12px 10px;min-width:0}
 .journal-finance-brief>div:nth-child(even){border-left:1px solid var(--line)}
 .journal-finance-brief>div:nth-child(n+3){border-top:1px solid var(--line)}
-.journal-finance-brief small,.journal-finance-payments small{display:block;color:var(--muted);font-size:11px;line-height:1.2}
-.journal-finance-brief strong{font-size:clamp(15px,4.7vw,22px);line-height:1.1;white-space:nowrap;letter-spacing:-.02em}
-.journal-finance-brief .positive strong{color:var(--j-good)}
-.journal-finance-v812 .journal-finance{font-variant-numeric:tabular-nums}
-.journal-finance-v812 .journal-finance tbody td{font-weight:600}
-html body #clients #offlineClientsPane .journal-finance tbody tr[data-selected-day=true]>:is(th,td){background:var(--j-raised)!important}
-.journal-finance-v812 .journal-finance-day-link{display:block;border:0;background:transparent;color:inherit;text-transform:capitalize;font:inherit;font-weight:750;padding:4px 0;text-align:left;min-height:28px;cursor:pointer}
-.journal-finance-v812 .journal-finance-day-link:focus-visible{outline:2px solid var(--text);outline-offset:1px}
-.journal-finance-payments{margin:0;padding:0;list-style:none;border:1px solid var(--line);border-radius:12px;background:var(--j-surface)}
-.journal-finance-payments li,.journal-finance-meta>div{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 9px;font-size:12px}
-.journal-finance-payments li+li,.journal-finance-meta>div+div{border-top:1px solid var(--line)}
-.journal-finance-payments b,.journal-finance-meta strong{white-space:nowrap;font-variant-numeric:tabular-nums}
-.journal-finance-meta{border:1px solid var(--line);border-radius:12px;background:var(--j-raised)}
-.journal-finance-meta .debt{color:var(--j-bad)}
-.journal-finance-help{font-size:11px;color:var(--muted)}
-.journal-finance-help summary{cursor:pointer;min-height:32px;line-height:32px}
-@media(max-width:365px){.journal-finance-brief>div{padding-inline:7px}.journal-finance-controls{grid-template-columns:42px minmax(0,1fr) 42px 42px}}
-#clients #offlineClientsPane .journal-finance-overview[hidden]{display:none!important}
-
-.journal-repeat-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;margin:6px 0 8px}
-.journal-repeat-bar p{margin:0;font-size:12px;line-height:1.35;flex:1 1 155px}
-.journal-repeat-bar button{min-height:36px;font-size:12px}
-.journal-repeat-bar:empty{display:none}
+.journal-finance-brief small{font-size:12px;color:var(--muted)}
+.journal-finance-brief strong{font-size:clamp(17px,4.6vw,23px);line-height:1.1;letter-spacing:-.3px;overflow-wrap:anywhere}
+.journal-finance :is(th,td){padding:8px 7px;border-bottom:1px solid var(--line);font-size:13px}
+.journal-finance tr>*:not(:first-child){text-align:right}
+.journal-finance :is(thead,tfoot){background:var(--j-raised)}
+.journal-finance tfoot>*{font-weight:750}
+.journal-finance tfoot :is(th,td){border:0}
+.journal-finance tbody th{width:35%;font-weight:550}
+.journal-finance tbody small{display:block;font-size:12px;color:var(--muted)}
+.journal-finance tbody tr[data-selected-day=true]>*{background:var(--j-raised)}
+.journal-finance-day-link{display:block;min-height:32px;text-transform:capitalize;text-align:left;font:inherit;font-weight:700;padding:3px 0;cursor:pointer;color:var(--text)}
+.journal-finance-meta{padding:0 10px}
+.journal-finance-help{font-size:12px;color:var(--muted)}
+.journal-finance-help summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
+@media(max-width:390px){
+ .journal-header{gap:3px}.journal-header h2{font-size:18px}.journal-period{white-space:normal}
+ #offlineClientsPane .journal787-tiles button{font-size:12px;gap:3px}
+ .journal-hero-card{padding:8px 7px}.journal-hero-card small,.journal-hero-card span{font-size:11px}
+ #clients #offlineClientsPane .journal786 .journal-add span{display:none}
+ .journal787-client{grid-template-columns:minmax(0,1fr)}.journal787-balance{justify-self:end}
+ .journal-visit-balance small{font-size:11px}
+ .journal-finance :is(th,td){padding:7px 5px;font-size:12px}
+}
+@media(hover:hover){#clients #offlineClientsPane .journal786 :is(.journal-grid button,.journal787-slot-heading):hover{background:var(--j-raised)}}

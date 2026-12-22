@@ -113,6 +113,30 @@ function financeTotal(rows){
 }
 
 const views=new WeakMap();
+// Derive the journal index once per received payload, not once per tab or slot.
+function journalModel(s,now){
+ const p=s.doc.payload;
+ if(s.model?.payload===p&&s.model.now===now)return s.model;
+ const C=arr(p.clients),sessions=arr(p.sessions).filter(a=>a.status!=='cancelled');
+ const clients=new Map(C.map(c=>[c.id,c])),byDay=new Map(),bySlot=new Map();
+ for(const row of sessions){
+  if(!byDay.has(row.date))byDay.set(row.date,[]);
+  byDay.get(row.date).push(row);
+  const key=row.date+'|'+row.time;
+  if(!bySlot.has(key))bySlot.set(key,[]);
+  bySlot.get(key).push(row);
+ }
+ const moneyCache=new Map();
+ const moneyDays=(first,last)=>{
+  const key=first+'|'+last;
+  if(!moneyCache.has(key)){
+   if(moneyCache.size>=12)moneyCache.delete(moneyCache.keys().next().value);
+   moneyCache.set(key,financeDays(p,first,last));
+  }
+  return moneyCache.get(key);
+ };
+ return s.model={payload:p,now,C,sessions,clients,byDay,bySlot,moneyDays,pay:arr(p.payments),H:arr(p.history),renewals:renewalForecast(C,sessions,now)};
+}
 function hasView(root,owner){
  return views.get(root)?.owner===owner&&!!root.querySelector('.journal786');
 }
@@ -161,12 +185,10 @@ function render({root,cloud,doc}){
  function paint(preserveViewport=false){
   if(views.get(root)!==s||W.cloud?.user?.id!==owner||!root.isConnected)return;
   const viewport=preserveViewport?captureViewport(root):null;
-  const p=s.doc.payload,C=arr(p.clients),sessions=arr(p.sessions).filter(a=>a.status!=='cancelled'),pay=arr(p.payments),H=arr(p.history);
-  const clients=new Map(C.map(c=>[c.id,c]));
+  const p=s.doc.payload,{C,sessions,pay,H,clients,byDay,bySlot,moneyDays,renewals}=journalModel(s,today());
   const name=c=>clients.get(c)?.name||'Клиент';
-  const date=s.date,days=Array.from({length:sessions.some(a=>a.date===offset(s.week,6))||date===offset(s.week,6)?7:6},(_,i)=>offset(s.week,i));
-  const week=sessions.filter(a=>days.includes(a.date));
-  const renewals=renewalForecast(C,sessions,today());
+  const date=s.date,days=Array.from({length:byDay.has(offset(s.week,6))||date===offset(s.week,6)?7:6},(_,i)=>offset(s.week,i));
+  const week=days.flatMap(d=>byDay.get(d)||[]);
   const info=(a,n)=>el('p',a,n,'muted');
   const section=el('section',null,null,'journal786'),head=el('header',null,section,'journal-header');
   el('h2','Журнал офлайн-клиентов',head);
@@ -176,7 +198,7 @@ function render({root,cloud,doc}){
   const weekLast=offset(s.week,6),monthBegin=date.slice(0,7)+'-01',monthNext=new Date(monthBegin+'T12:00:00Z');
   monthNext.setUTCMonth(monthNext.getUTCMonth()+1);
   const monthLast=offset(monthNext.toISOString().slice(0,10),-1);
-  const topRows=[...financeDays(p,monthBegin<s.week?monthBegin:s.week,monthLast>weekLast?monthLast:weekLast).values()];
+  const topRows=[...moneyDays(monthBegin<s.week?monthBegin:s.week,monthLast>weekLast?monthLast:weekLast).values()];
   const weekCash=financeTotal(topRows.filter(r=>r.date>=s.week&&r.date<=weekLast));
   const dayCash=financeTotal(topRows.filter(r=>r.date===date));
   const monthCash=financeTotal(topRows.filter(r=>r.date>=monthBegin&&r.date<=monthLast));
@@ -189,14 +211,14 @@ function render({root,cloud,doc}){
   const renewalRows=renewals.filter(x=>x.date>=s.week&&x.date<=weekLast);
   const dayRenewals=renewalRows.filter(x=>x.date===date);
   const metrics=el('section',null,section,'journal-finance-overview');
-  metrics.setAttribute('aria-label','Финансовая сводка офлайн-журнала');if(s.tab==='finance')metrics.hidden=true;
+  metrics.setAttribute('aria-label','Финансовая сводка офлайн-журнала');if(!['day','grid'].includes(s.tab))metrics.hidden=true;
   const shortMoney=v=>v==null?'—':fmt(v/100);
   const active=C.filter(c=>!c.paused);
   const currentPasses=active.filter(c=>Number.isInteger(Number(c.balance))&&Number(c.balance)>0);
   const knownTariffs=currentPasses.filter(c=>Number.isFinite(Number(c.price))&&Number(c.price)>0);
   const cardHead=el('header',null,metrics,'journal-overview-head');
-  el('strong','UNVRSL FIT',cardHead);
-  el('small',pretty(days[0])+'–'+pretty(days.at(-1))+' · '+active.length+' активных клиентов',cardHead);
+  el('strong','Сводка недели',cardHead);
+  el('small',active.length+' активных клиентов',cardHead);
   const cards=el('div',null,metrics,'journal-hero-cards');
   const selectedLabel=date===today()?'Сегодня':'Выбранный день';
   const dayLabel=selectedLabel+' · '+pretty(date);
@@ -220,7 +242,11 @@ function render({root,cloud,doc}){
   el('span',null,bar,'skip').style.width=(week.length?100*weekSkip/week.length:0)+'%';
   const legend=el('div',null,stat,'journal787-legend');
   el('span','Были '+weekDone,legend,'done');el('span','Пропустили '+weekSkip,legend,'skip');el('span','Без отметки '+(week.length-weekDone-weekSkip),legend,'planned');
-  const outlook=el('div',null,stat,'journal-outlook');
+  const expanded=el('details',null,metrics,'journal-overview-details');
+  expanded.open=!!s.overviewExpanded;
+  el('summary','Прогноз и долги',expanded);
+  expanded.addEventListener('toggle',()=>{s.overviewExpanded=expanded.open});
+  const outlook=el('div',null,expanded,'journal-outlook');
   const projection=(label,model,rr,past)=>{
    const row=el('div',null,outlook,'journal-outlook-row');
    const title=el('div',null,row);el('strong',label,title);
@@ -234,7 +260,7 @@ function render({root,cloud,doc}){
   const debt=el('div',null,outlook,'journal-outlook-row journal-outlook-debt');
   el('span','Долги по оплатам',debt);el('strong',fmt(C.reduce((sum,c)=>sum+Number(c.debt||0),0)),debt);
   const detail=button(outlook,'Финансы подробно',()=>{setTab('finance');root.querySelector('.journal786-body h3')?.scrollIntoView?.({block:'start'})},'btn journal-finance-detail');detail.prepend(icon('finance'));
-  const nav=el('nav',null,section,'journal787-tiles');nav.setAttribute('aria-label','Разделы журнала');
+  const nav=el('nav',null,section,'journal787-tiles');nav.setAttribute('aria-label','Разделы журнала');section.insertBefore(nav,metrics);
   for(const [k,l] of tabs){const b=button(nav,l,()=>setTab(k));b.prepend(icon(k));b.dataset.journalTab=k;b.setAttribute('aria-pressed',String(k===s.tab))}
   const errs=el('div',s.error||'',section,'journal-error');errs.setAttribute('role','status');
   const body=el('div',null,section,'journal786-body');
@@ -451,7 +477,7 @@ function render({root,cloud,doc}){
     picker.value=d;
     picker.onchange=()=>{s.date=picker.value;s.form={type:'slot',date:picker.value,time:t};paint();root.querySelector('.journal-slot-date select')?.focus()};
    }else el('small',fullDate(d),panel);
-   const rows=sessions.filter(r=>r.date===d&&r.time===t);
+   const rows=bySlot.get(d+'|'+t)||[];
    if(!rows.length)info('В этом слоте никого нет.',panel);
    for(const row of rows){
     const card=el('article',null,panel);el('strong',row.displayName||name(row.clientId),card);el('small',status[row.status]||'—',card);
@@ -493,13 +519,13 @@ function render({root,cloud,doc}){
    if(s.tab==='day'){
     const dayTiles=el('div',null,body,'journal787-days');
     for(const d of days){
-     const n=week.filter(x=>x.date===d),done=n.filter(x=>x.status==='done').length;
+     const n=byDay.get(d)||[],done=n.filter(x=>x.status==='done').length;
      const b=button(dayTiles,null,()=>{s.date=d;paint()});b.setAttribute('aria-pressed',String(d===date));
      el('small',new Intl.DateTimeFormat('ru-RU',{weekday:'short',timeZone:'UTC'}).format(new Date(d)),b);
      el('strong',d.slice(8),b);el('small',done+'/'+n.length,b);
     }
-    const rows=week.filter(x=>x.date===date).sort((a,b)=>a.time.localeCompare(b.time));
-    const selected=financeDays(p,date,date).get(date),closed=selected?.summary?.closed;
+    const rows=[...(byDay.get(date)||[])].sort((a,b)=>a.time.localeCompare(b.time));
+    const selected=moneyDays(date,date).get(date),closed=selected?.summary?.closed;
     const dayHead=el('header',null,body,'journal-selected-day'),dayLine=el('div',null,dayHead,'journal-selected-day-title');
     const weekday=new Intl.DateTimeFormat('ru-RU',{weekday:'short',timeZone:'UTC'}).format(new Date(date));
     el('h3',weekday+' · '+pretty(date),dayLine);
@@ -509,7 +535,7 @@ function render({root,cloud,doc}){
     const money=(label,value)=>{const chip=el('div',null,dayMoney);el('small',label,chip);el('strong',value==null?'—':fmt(value/100),chip)};
     money('Начислено',selected?.accrued);money('Получено',selected?.received);
     if(!rows.length)info('Записей на этот день нет.',body);
-    for(const time of [...new Set(rows.map(x=>x.time))]){const group=el('article',null,body,'journal787-group'),members=rows.filter(x=>x.time===time);const h=button(group,time,()=>openSlot(date,time),'journal787-slot-heading');h.setAttribute('aria-label','Управление слотом '+time);if(members.length>1)el('small',members.length===2?'Сплит':'Группа',h);members.forEach(r=>visitDay(r,group))}
+    for(const time of [...new Set(rows.map(x=>x.time))]){const group=el('article',null,body,'journal787-group'),members=bySlot.get(date+'|'+time)||[];const h=button(group,time,()=>openSlot(date,time),'journal787-slot-heading');h.setAttribute('aria-label','Управление слотом '+time);if(members.length>1)el('small',members.length===2?'Сплит':'Группа',h);members.forEach(r=>visitDay(r,group))}
    }else if(!week.length)info('Записей на этой неделе нет.',body);
    else{
     const wrap=el('div',null,body,'journal786-scroll');wrap.tabIndex=0;wrap.setAttribute('role','region');wrap.setAttribute('aria-label','Недельная сетка');
@@ -530,7 +556,7 @@ function render({root,cloud,doc}){
      const timeButton=button(timeCell,t,()=>openSlot(date,t),'journal-time-button');
      timeButton.setAttribute('aria-label','Управление слотом '+t+' · '+fullDate(date));
      for(const d of days){
-      const td=el('td',null,row,d===now?'journal-today':null),rows=week.filter(x=>x.date===d&&x.time===t);
+      const td=el('td',null,row,d===now?'journal-today':null),rows=bySlot.get(d+'|'+t)||[];
       const cell=button(td,null,()=>openSlot(d,t),'journal787-cell');
       const members=rows.map(x=>(x.displayName||name(x.clientId))+', '+(status[x.status]||'без отметки'));
       cell.setAttribute('aria-label','Слот '+fullDate(d)+' в '+t+' · '+(members.join('; ')||'без записей'));
@@ -542,7 +568,7 @@ function render({root,cloud,doc}){
     info('Нажми на время или ячейку, чтобы изменить запись. Пустая ячейка не означает свободное окно.',body);
    }
   }else if(s.tab==='evening'){
-   const now=today(),rows=sessions.filter(r=>r.date===now).sort((a,b)=>a.time.localeCompare(b.time));
+   const now=today(),rows=[...(byDay.get(now)||[])].sort((a,b)=>a.time.localeCompare(b.time));
    el('h3','Вечерняя сводка · '+pretty(now),body);
    const done=rows.filter(r=>r.status==='done').length,skip=rows.filter(r=>r.status==='skip').length;
    info('Были '+done+' · Пропустили '+skip+' · Без отметки '+(rows.length-done-skip),body);
@@ -569,12 +595,23 @@ function render({root,cloud,doc}){
     for(const r of sessions.filter(r=>r.date===next).sort((a,b)=>a.time.localeCompare(b.time)))el('li',r.time+' · '+(r.displayName||name(r.clientId)),upcoming);
    }
   }else if(s.tab==='clients'){
+   const searchBox=el('div',null,body,'journal-client-search');
+   const search=el('input',null,searchBox);search.type='search';search.placeholder='Поиск клиента';search.setAttribute('aria-label','Поиск офлайн-клиента');search.value=s.clientSearch||'';
    const seg=el('div',null,body,'journal787-segments');
    for(const [k,l] of [['all','Все'],['renew','Продления'],['check','Сверка']]){const b=button(seg,l,()=>{s.filter=k;paint()});b.setAttribute('aria-pressed',String(s.filter===k))}
    const shown=C.filter(c=>s.filter==='all'||s.filter==='renew'&&!c.paused&&Number(c.balance)<=2||s.filter==='check'&&!c.reconciled).sort(byBalance);
-   if(!shown.length)info('В этой группе нет клиентов.',body);
+   const empty=info('Клиенты не найдены.',body);
+   const directory=[];
+   function filterClients(){
+    const query=(s.clientSearch||'').trim().toLocaleLowerCase('ru');
+    let count=0;
+    for(const entry of directory){entry.row.hidden=!entry.name.includes(query);if(!entry.row.hidden)count++}
+    empty.hidden=count>0;
+   }
+   search.addEventListener('input',()=>{s.clientSearch=search.value;filterClients()});
    for(const c of shown){
     const row=el('article',null,body,'journal787-client'),main=el('div',null,row);
+    directory.push({row,name:String(c.name||'').toLocaleLowerCase('ru')});
     el('h3',c.name,main);
     const facts=el('div',null,main,'journal-client-facts');
     el('strong',(rate(c)==='—'?'Тариф не задан':rate(c)+' / занятие'),facts,'journal-client-rate');
@@ -596,6 +633,7 @@ function render({root,cloud,doc}){
     val.setAttribute('aria-label','Остаток '+(c.balance??'неизвестен')+(c.reconciled?', сверено':''));
     const plus=iconButton(actions,'plus','Увеличить остаток: '+c.name,()=>adjust(1),'journal787-round');plus.disabled=!!c.paused;
    }
+   filterClients();
   }else if(s.tab==='payments'){
    renderBilling(body);
    el('h3','История оплат',body);
@@ -626,7 +664,7 @@ function render({root,cloud,doc}){
    const monthEnd=offset(next.toISOString().slice(0,10),-1);
    const first=mode==='day'?date:mode==='month'?monthStart:s.week;
    const last=mode==='day'?date:mode==='month'?monthEnd:offset(s.week,6);
-   const entries=financeDays(p,first,last),total=financeTotal(entries.values());
+   const entries=moneyDays(first,last),total=financeTotal(entries.values());
    const controls=el('div',null,finance,'journal-finance-controls');
    const setDate=d=>{if(/^20\d{2}-\d{2}-\d{2}$/.test(d)){s.date=d;s.week=start(d);s.gridScroll=0;paint()}};
    const move=n=>{
