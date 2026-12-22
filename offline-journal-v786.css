@@ -215,3 +215,117 @@
  .journal-finance :is(th,td){padding:7px 5px;font-size:12px}
 }
 @media(hover:hover){#clients #offlineClientsPane .journal786 :is(.journal-grid button,.journal787-slot-heading):hover{background:var(--j-raised)}}
+
+/* Compact density: same Studio palette, less vertical chrome on phones. */
+.journal-overview-content{display:grid;gap:6px;min-width:0}
+#clients #offlineClientsPane .journal-overview-content[hidden]{display:none!important}
+.journal-overview-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 6px}
+.journal-overview-head>strong{grid-column:1;grid-row:1}
+.journal-overview-head>small{grid-column:1;grid-row:2}
+#clients #offlineClientsPane .journal-summary-toggle{grid-column:2;grid-row:1/3;min-height:36px;padding:4px 8px;color:var(--muted);background:var(--j-raised);border:1px solid var(--line);border-radius:var(--j-control);font-size:12px;font-weight:650;white-space:nowrap;cursor:pointer}
+.journal-visit-meta{display:flex;align-items:baseline;flex-wrap:wrap;gap:1px 5px;min-width:0}
+.journal-visit-meta .journal-visit-status{grid-column:auto}
+.journal-visit-meta .journal-visit-status:before{content:'·';color:var(--muted);margin-right:4px}
+#clients #offlineClientsPane .journal786 .journal787-client{grid-template-columns:minmax(0,1fr) auto;gap:5px 8px}
+.journal787-client>div:first-child{grid-column:1;grid-row:1;min-width:0}
+.journal787-client>.journal787-balance{grid-column:2;grid-row:1;align-self:start;justify-self:end}
+.journal787-client>.journal787-visit-actions{grid-column:1/-1;grid-row:2}
+.journal-client-facts{margin:3px 0 0}
+@media(max-width:600px){
+ #clients #offlineClientsPane .journal786{gap:6px;padding:2px 0 10px;--j-radius:13px;--j-control:9px;font-size:13px}
+ #clients #offlineClientsPane .journal786-body{gap:6px}
+ .journal-header{gap:3px;align-items:baseline}
+ .journal-header h2{font-size:17px}
+ .journal-period{font-size:11px!important}
+ #clients #offlineClientsPane .journal786 h3{font-size:15px}
+ #clients #offlineClientsPane .journal786 :is(article,form,.journal-evening-billing,.journal-finance-overview){padding:7px 8px;gap:5px}
+ #offlineClientsPane .journal786 .journal787-tiles{padding:3px;gap:3px}
+ #offlineClientsPane .journal786 .journal787-tiles button{min-height:34px!important;padding:3px 2px;font-size:12px;gap:3px;line-height:1.15}
+ #offlineClientsPane .journal786 .journal787-tiles .journal-icon{width:15px;height:15px}
+ #offlineClientsPane .journal786 .journal787-tiles [data-journal-tab=evening]{min-height:32px!important}
+ .journal-overview-content{gap:5px}
+ .journal-overview-head>strong{font-size:15px}
+ .journal-overview-head>small{font-size:11px}
+ #clients #offlineClientsPane .journal-summary-toggle{min-height:30px;font-size:11px;padding:3px 7px}
+ .journal-hero-cards{gap:4px}
+ .journal-hero-card{padding:6px 7px;gap:2px}
+ .journal-hero-card small,.journal-hero-card span{font-size:11px;line-height:1.2}
+ .journal-hero-card strong{font-size:clamp(17px,4.4vw,20px)}
+ .journal-overview-progress{gap:3px}
+ .journal787-plan-head{font-size:12px}
+ .journal787-plan-bar{height:5px}
+ .journal787-legend{font-size:11px;gap:3px 7px}
+ .journal-overview-period,.journal-outlook-row{padding:4px 0;font-size:12px}
+ .journal-overview-period small,.journal-outlook-row small{font-size:11px}
+ .journal-overview-details>summary{min-height:31px;font-size:12px}
+ #clients #offlineClientsPane .journal786 .btn{min-height:34px!important;padding:4px 7px!important;font-size:12px!important}
+ #clients #offlineClientsPane .journal786 :is(form .btn.primary,.journal-finance-detail){min-height:40px!important}
+ #clients #offlineClientsPane .journal786 .journal787-round{width:36px;height:36px;min-width:36px;min-height:36px!important;border-radius:10px}
+ #clients #offlineClientsPane .journal786 .journal787-visit>button.journal787-round{width:38px;height:38px;min-width:38px;min-height:38px!important}
+ #clients #offlineClientsPane .journal786 .journal787-round .journal-icon{width:16px;height:16px}
+ .journal786-controls{gap:4px}
+ .journal-period-controls{gap:2px}
+ .journal-period-controls>strong{font-size:12px}
+ #clients #offlineClientsPane .journal786 .journal-period-controls>button{min-width:34px}
+ #clients #offlineClientsPane .journal786 .journal787-days button{min-height:41px!important;padding:3px 0!important;gap:1px}
+ .journal787-days strong{font-size:15px}
+ .journal787-days small{font-size:10px}
+ .journal-selected-day{gap:3px;padding:2px 0}
+ .journal-selected-day-title small,.journal-selected-day-money small{font-size:11px}
+ .journal-selected-day-money strong{font-size:13px}
+ #clients #offlineClientsPane .journal786 .journal787-group{padding:1px 8px 3px;gap:0}
+ #clients #offlineClientsPane .journal786 .journal787-slot-heading{min-height:31px;padding:4px 0;font-size:14px}
+ .journal787-slot-heading small{padding:2px 5px;font-size:11px}
+ #clients #offlineClientsPane .journal786 .journal787-visit{grid-template-columns:38px minmax(0,1fr) auto;padding:5px 0;gap:2px 6px}
+ .journal787-visit-main{gap:2px}
+ .journal787-visit-main>strong,.journal-billing-copy>strong,.journal-ledger-content>strong{font-size:14px}
+ .journal-visit-tariff,.journal-visit-balance small,.journal-visit-status{font-size:11px}
+ .journal-visit-balance{gap:1px}
+ .journal-visit-balance strong{font-size:19px}
+ .journal787-visit>.journal787-visit-actions{margin-top:1px}
+ .journal787-visit-actions{gap:3px}
+ #clients #offlineClientsPane .journal786 .journal787-visit-actions .btn{min-height:32px!important;padding:3px 6px!important;font-size:12px!important}
+ .journal-grid{min-width:calc(35px + 44px * var(--journal-columns,6))}
+ .journal-grid tr>*:first-child{width:35px;font-size:10px}
+ .journal-grid :is(th,td){padding:1px}
+ .journal-grid :is(.journal-time-button,.journal-day-link,.journal787-cell){min-height:28px;gap:1px;padding:1px}
+ .journal-grid .journal-time-button{font-size:10px}
+ .journal-day-link strong{font-size:11px}
+ .journal786-slot{font-size:10.5px;gap:1px;padding:2px 2px 2px 3px;border-radius:4px}
+ .journal-slot-rate{font-size:9.5px;letter-spacing:-.15px}
+ .journal-grid .journal787-cell>.journal-icon{width:12px;height:12px}
+ .journal-client-facts{gap:2px}
+ .journal-client-rate{font-size:13px}
+ .journal-client-facts small,.journal-client-financial span{font-size:11px}
+ .journal787-balance{grid-template-columns:36px auto 36px;gap:2px}
+ .journal787-balance strong{font-size:16px}
+ .journal787-segments,.journal-finance-tabs{padding:3px;gap:3px}
+ .journal787-payment-tile,.journal-billing-total{padding:7px;gap:2px}
+ .journal787-payment-tile strong,.journal-billing-total strong{font-size:20px}
+ .journal787-payment-tile small,.journal-billing-total small{font-size:11px}
+ .journal-evening-list,.journal-ledger,.journal-finance-payments{padding-inline:7px}
+ .journal-evening-list li,.journal-finance-payments li,.journal-finance-meta>div{padding-block:5px;font-size:13px;gap:5px}
+ .journal-evening-list small,.journal-finance-payments small,.journal-ledger-content :is(time,small){font-size:11px}
+ .journal-ledger li{grid-template-columns:28px minmax(0,1fr) auto;padding:6px 0;gap:5px}
+ .journal-ledger-icon{width:28px;height:28px;border-radius:8px}
+ .journal-ledger-icon .journal-icon{width:15px;height:15px}
+ .journal-ledger-amount{font-size:13px}
+ .journal-ledger-content summary{min-height:24px}
+ .journal-finance-v812{gap:6px}
+ .journal-finance-controls{grid-template-columns:34px minmax(0,1fr) 34px 34px;gap:3px}
+ .journal-finance-date{min-height:34px}
+ .journal-finance-controls>strong{font-size:13px}
+ .journal-finance-brief>div{padding:7px 8px;gap:2px}
+ .journal-finance-brief strong{font-size:19px}
+ .journal-finance-brief small,.journal-finance tbody small{font-size:11px}
+ .journal-finance :is(th,td){padding:5px 4px;font-size:12px}
+ .journal-finance-day-link{min-height:27px}
+ .journal-finance-help summary{min-height:33px}
+ .journal-repeat-bar{gap:4px}
+ .journal-repeat-bar p{font-size:11px}
+ /* Only the offline workspace: keep top-level controls compact too. */
+ #clients:has(#offlineClientsPane:not([hidden])) :is(.clients-header,.clients-tools,.clients-mode){margin-block:4px!important;gap:4px!important}
+ #clients:has(#offlineClientsPane:not([hidden])) :is(.clients-tools .btn,.clients-header .btn,.clients-feedback,.clients-mode button){min-height:34px!important;padding-block:4px!important;font-size:12px!important}
+ #clients:has(#offlineClientsPane:not([hidden])) .clients-feedback{margin-block:4px!important}
+}
+@media(min-width:601px){.journal-summary-toggle{min-height:36px}}

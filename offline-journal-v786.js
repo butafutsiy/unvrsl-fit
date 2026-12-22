@@ -219,7 +219,16 @@ function render({root,cloud,doc}){
   const cardHead=el('header',null,metrics,'journal-overview-head');
   el('strong','Сводка недели',cardHead);
   el('small',active.length+' активных клиентов',cardHead);
-  const cards=el('div',null,metrics,'journal-hero-cards');
+  const summaryBody=el('div',null,metrics,'journal-overview-content');
+  summaryBody.hidden=!!s.summaryCollapsed;
+  const summaryToggle=button(cardHead,s.summaryCollapsed?'Развернуть':'Свернуть',()=>{
+   s.summaryCollapsed=!s.summaryCollapsed;summaryBody.hidden=s.summaryCollapsed;
+   summaryToggle.textContent=s.summaryCollapsed?'Развернуть':'Свернуть';
+   summaryToggle.setAttribute('aria-expanded',String(!s.summaryCollapsed));
+  },'journal-summary-toggle');
+  summaryToggle.setAttribute('aria-expanded',String(!s.summaryCollapsed));
+  summaryToggle.setAttribute('aria-label','Развернуть или свернуть сводку недели');
+  const cards=el('div',null,summaryBody,'journal-hero-cards');
   const selectedLabel=date===today()?'Сегодня':'Выбранный день';
   const dayLabel=selectedLabel+' · '+pretty(date);
   for(const [label,value,detail,style] of [
@@ -229,20 +238,20 @@ function render({root,cloud,doc}){
    ['Получено оплат',shortMoney(weekCash.received),weekCash.advances?'В т. ч. авансы '+shortMoney(weekCash.advances):null,'received'],
    ['Проведено занятий',String(weekDone),null,'']
   ]){const tile=el('div',null,cards,'journal-hero-card '+style);el('small',label,tile);el('strong',value,tile);if(detail)el('span',detail,tile);}
-  const periods=el('div',null,metrics,'journal-overview-periods');periods.setAttribute('aria-label','Итоги за день и месяц');
+  const periods=el('div',null,summaryBody,'journal-overview-periods');periods.setAttribute('aria-label','Итоги за день и месяц');
   for(const [label,amounts,cls] of [[dayLabel,dayCash,'day'],['За месяц',monthCash,'month']]){
    const line=el('div',null,periods,'journal-overview-period '+cls);
    const desc=el('div',null,line);el('strong',label,desc);if(amounts.received!=null)el('small','Получено '+shortMoney(amounts.received),desc);
    const numbers=el('div',null,line,'journal-overview-amount');el('strong',shortMoney(amounts.accrued),numbers).setAttribute('aria-label','Начислено '+shortMoney(amounts.accrued));el('small',amounts.average==null?'Начислено':shortMoney(amounts.average)+' / занятие',numbers);
   }
-  const stat=el('div',null,metrics,'journal-overview-progress'),caption=el('div',null,stat,'journal787-plan-head');
+  const stat=el('div',null,summaryBody,'journal-overview-progress'),caption=el('div',null,stat,'journal787-plan-head');
   el('strong','Выполнение плана недели',caption);el('b',weekDone+' / '+week.length,caption);
   const bar=el('div',null,stat,'journal787-plan-bar');bar.setAttribute('aria-hidden','true');
   el('span',null,bar,'done').style.width=(week.length?100*weekDone/week.length:0)+'%';
   el('span',null,bar,'skip').style.width=(week.length?100*weekSkip/week.length:0)+'%';
   const legend=el('div',null,stat,'journal787-legend');
   el('span','Были '+weekDone,legend,'done');el('span','Пропустили '+weekSkip,legend,'skip');el('span','Без отметки '+(week.length-weekDone-weekSkip),legend,'planned');
-  const expanded=el('details',null,metrics,'journal-overview-details');
+  const expanded=el('details',null,summaryBody,'journal-overview-details');
   expanded.open=!!s.overviewExpanded;
   el('summary','Прогноз и долги',expanded);
   expanded.addEventListener('toggle',()=>{s.overviewExpanded=expanded.open});
@@ -326,13 +335,14 @@ function render({root,cloud,doc}){
    else el('span',null,box,'journal787-round').append(icon(row.status==='done'?'check':row.status==='skip'?'skip':'dot'));
    const main=el('div',null,box,'journal787-visit-main');
    el('strong',row.displayName||name(row.clientId),main);
-   el('small',rate(c,row)+' / занятие',main,'journal-visit-tariff');
+   const meta=el('div',null,main,'journal-visit-meta');
+   el('small',rate(c,row)+' / занятие',meta,'journal-visit-tariff');
    const side=el('div',null,box,'journal-visit-balance');
    const balance=c?.balance,balanceKnown=balance!=null&&balance!==''&&Number.isFinite(Number(balance));
    el('strong',balanceKnown?String(balance):'—',side,balanceKnown?(Number(balance)<0?'negative':Number(balance)<=2?'low':''):'');
    el('small','Остаток сейчас',side);
    const detail=row.status==='done'?'Занятие списано':row.status==='skip'?'Пропуск · не списано':row.date>today()?'Запланировано':'Без отметки';
-   el('small',detail,box,'journal-visit-status');
+   el('small',detail,meta,'journal-visit-status');
    const actions=el('div',null,box,'journal787-visit-actions');profileActions(actions,c);
    if(can){
     button(actions,'Пропустил',()=>commit({type:'attendance',sessionId:row.id,status:'skip'},'Отметить пропуск без списания?'));
@@ -621,7 +631,7 @@ function render({root,cloud,doc}){
     if(Number(c.advanceBalance)>0)el('span','Аванс '+fmt(c.advanceBalance),financial,'advance');
     if(Number(c.debt)>0)el('span','Долг '+fmt(c.debt),financial,'debt');
     if(!financial.childElementCount)financial.remove();
-    const profileButtons=el('div',null,main,'journal787-visit-actions');profileActions(profileButtons,c,true);
+    const profileButtons=el('div',null,row,'journal787-visit-actions');profileActions(profileButtons,c,true);
     const pauseLabel=c.paused?'Возобновить':'На паузу';
     const pause=button(profileButtons,pauseLabel,()=>commit({type:'pause',id:id(),clientId:c.id,paused:!c.paused},
       (c.paused?'Возобновить занятия: ':'Поставить на паузу: ')+c.name+'? Остаток занятий, долг и записи сохранятся.'));
