@@ -389,3 +389,24 @@ html[data-theme] body #clients #offlineClientsPane .journal786 .journal787-visit
  html[data-theme] body #clients #offlineClientsPane .journal786 button:not([disabled]){transition:transform 90ms ease,box-shadow 120ms ease,background-color 120ms ease}
  html[data-theme] body #clients #offlineClientsPane .journal786 button:not([disabled]):active{transform:scale(.97)}
 }
+
+/* v822: compact local-time setting for Sunday schedule rollover. */
+#clients #offlineClientsPane .journal786 .journal-repeat-settings{
+ display:flex;align-items:flex-end;gap:6px;flex:1 1 100%;min-width:0;
+ padding:7px 8px;border:1px solid var(--line);border-radius:var(--j-control);
+ background:var(--j-surface);box-shadow:var(--j-inner-shadow);
+}
+#clients #offlineClientsPane .journal786 .journal-repeat-settings label{
+ flex:1 1 auto;min-width:0;display:grid;gap:3px;font-size:12px;line-height:1.2;color:var(--muted);
+}
+#clients #offlineClientsPane .journal786 .journal-repeat-settings input[type="time"]{
+ min-height:38px!important;height:38px!important;padding:5px 8px!important;display:block;box-sizing:border-box;
+}
+#clients #offlineClientsPane .journal786 .journal-repeat-settings button{
+ flex:0 0 auto;min-height:38px!important;padding:5px 10px!important;
+}
+#clients #offlineClientsPane .journal786 .journal-repeat-settings button:not(:disabled){
+ background:var(--j-select-bg)!important;color:var(--j-select-fg)!important;
+ border-color:var(--j-select-bg)!important;box-shadow:var(--j-active-shadow);
+}
+#clients #offlineClientsPane .journal786 .journal-repeat-settings button:disabled{opacity:.5}

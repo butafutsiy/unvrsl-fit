@@ -299,6 +299,10 @@ function render({root,cloud,doc}){
      if(row.payload?.repeatWeek?.enabled!==true||row.payload.repeatWeek.source!==event.week)throw Error('Шаблон не сохранён');
      s.date=row.payload.repeatWeek.first;s.week=start(s.date);s.gridScroll=s.gridScrollTop=0;
     }
+    if(event.type==='repeat_time'){
+     if(row.payload?.repeatRolloverTime!==event.time)throw Error('Время не сохранено');
+     W.toast?.('Время обновления сохранено · '+event.time);
+    }
     if(event.type==='stop_repeat_week'&&row.payload?.repeatWeek?.enabled!==false)throw Error('Не удалось выключить повтор');
     if(event.type==='pause'&&arr(row.payload?.clients).find(x=>x.id===event.clientId)?.paused!==event.paused)throw Error('Статус паузы не сохранён');
     if(event.type==='profile'){openProfileId=arr(row.payload?.clients).find(x=>x.id===event.clientId)?.profileId;if(!openProfileId)throw Error('Профиль не найден после сохранения')}
@@ -517,14 +521,22 @@ function render({root,cloud,doc}){
    newSession.title='Разовое занятие';el('span','Разовое',newSession);
    if(s.tab==='grid'){
     const repeat=p.repeatWeek,enabled=repeat?.enabled===true;
+    const validTime=value=>/^([01]\d|2[0-3]):[0-5]\d$/.test(value||'');
+    const repeatTime=validTime(p.repeatRolloverTime)?p.repeatRolloverTime:'23:59';
     const repeatBar=el('div',null,body,'journal-repeat-bar');
     if(enabled){
-     el('p','Следующая неделя обновляется в воскресенье в 08:00 по Иркутску. Ручные правки на следующей неделе сохраняются.',repeatBar,'muted');
+     el('p','Автоповтор включён · воскресенье, '+repeatTime+' по Иркутску. Ручные правки сохраняются.',repeatBar,'muted');
      if(repeat.finalizedFor)el('p','Расписание обновлено на неделю с '+pretty(repeat.finalizedFor),repeatBar,'muted');
      button(repeatBar,'Остановить повтор',()=>commit({type:'stop_repeat_week',id:id()},'Остановить воскреснее обновление расписания? Созданные записи останутся.'));
     }else if(week.some(r=>['planned','done','skip','unmarked'].includes(r.status)&&clients.has(r.clientId)&&!clients.get(r.clientId).paused)){
-     button(repeatBar,'Повторять эту неделю',()=>commit({type:'repeat_week',id:id(),week:s.week},'Повторять расписание '+pretty(days[0])+'–'+pretty(days.at(-1))+' каждую неделю? По воскресеньям в 08:00 расписание следующей недели будет обновляться по текущей. Ручные правки сохранятся. Отметки, оплаты и уведомления клиентам не копируются.'));
+     button(repeatBar,'Повторять эту неделю',()=>commit({type:'repeat_week',id:id(),week:s.week},'Повторять расписание '+pretty(days[0])+'–'+pretty(days.at(-1))+' каждую неделю? По воскресеньям в '+repeatTime+' по Иркутску расписание следующей недели будет обновляться по текущей. Ручные правки сохранятся. Отметки, оплаты и уведомления клиентам не копируются.'));
     }
+    const settings=el('div',null,repeatBar,'journal-repeat-settings');
+    const timeInput=field(settings,'Время обновления · вс, Иркутск','time',{value:repeatTime,step:60});
+    timeInput.setAttribute('aria-label','Время обновления расписания в воскресенье по Иркутску');
+    const saveTime=button(settings,'Сохранить',()=>{if(validTime(timeInput.value)&&timeInput.value!==repeatTime)commit({type:'repeat_time',id:id(),time:timeInput.value},'Обновлять следующую неделю по воскресеньям в '+timeInput.value+' по Иркутску?')});
+    const syncSave=()=>{saveTime.disabled=!validTime(timeInput.value)||timeInput.value===repeatTime};
+    timeInput.addEventListener('input',syncSave);timeInput.addEventListener('change',syncSave);syncSave();
    }
    if(s.tab==='day'){
     const dayTiles=el('div',null,body,'journal787-days');
