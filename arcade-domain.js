@@ -1,0 +1,97 @@
+'use strict';
+// The Arcade is a read-only projection of the real plan/history. It never
+// awards XP, writes sessions, changes prescribed weights or recommends loads.
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.UNVRSLArcadeDomain=api})(typeof window==='undefined'?null:window,()=>{
+ const text=v=>String(v??'');
+ const int=v=>Number.isFinite(Number(v))?Math.trunc(Number(v)):0;
+ const dayDate=v=>/^\d{4}-\d{2}-\d{2}$/.test(text(v).slice(0,10))?text(v).slice(0,10):'';
+ const addDays=(v,n)=>{const d=new Date(dayDate(v)+'T12:00:00Z');if(!Number.isFinite(d.getTime()))return '';d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+ const byDate=(a,b)=>text(a.date).localeCompare(text(b.date))||Number(a.ended||0)-Number(b.ended||0);
+ const unique=(list)=>[...new Map(list.filter(v=>v?.id).map(v=>[text(v.id),v])).values()];
+ const countExercise=e=>Array.isArray(e.sets)?e.sets.length:(int(e.s)||1);
+ function normalizeProgram(p,kind='program',routines=[]){
+   if(!p||!p.id)return null;
+   const source=kind==='program'?(p.weeks||[]).map((w,i)=>({n:i+1,name:w.focus||w.name||'',days:(w.days||[]).map((d,j)=>({id:text(d.id),name:d.name||'День '+(j+1),date:dayDate(d.date),index:j,ex:d.ex||[],conditioning:d.conditioning||[]}))})):
+     [...new Set(routines.map(r=>int(r.w)||1))].sort((a,b)=>a-b).map(n=>({n,name:'',days:routines.map((r,j)=>({r,j})).filter(({r})=>(int(r.w)||1)===n).map(({r,j})=>({id:text(r.c),name:[r.c,r.t].filter(Boolean).join(' · ')||'Тренировка',date:dayDate(r.date),index:j,code:text(r.c),routineName:text(r.t),ex:r.e||[],conditioning:[]}))}));
+   const weeks=source.map((w,i)=>({...w,index:i,days:w.days.filter(d=>d.id&&(d.ex.length||d.conditioning.length)).map(d=>({...d,plannedSets:d.ex.reduce((sum,e)=>sum+countExercise(e),0),count:d.ex.length+d.conditioning.length}))}));
+   return {id:text(p.id),kind,name:p.name||p.title||'Программа',weeks,startDate:p.cycleOptions?.flexibleSchedule?dayDate(p.cycleOptions.startDate):'',created:dayDate(p.created)};
+ }
+ function identity(plan,week,day,session){
+   if(int(session.w)!==week.n)return false;
+   if(plan.kind==='program')return text(session.programId)===plan.id&&text(session.programDayId)===day.id;
+   if(plan.kind==='remote')return text(session.planId)===plan.id&&text(session.c)===day.code;
+   return !session.planId&&(!session.programId||text(session.programId)===plan.id)&&!session.isFreeWorkout&&text(session.c)===day.code&&(session.builtinCycle===true||text(session.name)===day.routineName);
+ }
+ function evaluateSession(session,domain,registry){
+   let work=0,repKnown=0,repMet=0,effortKnown=0,effortMet=0;
+   for(const e of session.ex||[])for(const set of e.set||[]){
+     if(!domain?.complete(e,set,registry))continue;
+     work++;
+     // Only stored, independent targets qualify; never infer a target from
+     // actual reps. Non-standard methods/time/distance are not comparable.
+     if(domain.method(e,set)!=='STANDARD'||['time','distance'].includes(domain.loadType(e,registry)))continue;
+     const numberTarget=v=>Number.isFinite(Number(v))&&Number(v)>0?Number(v):null;
+     const lo=numberTarget(set.targetRepMin??set.rMin??e.repMin),hi=numberTarget(set.targetRepMax??set.rMax??e.repMax),planned=numberTarget(set.plannedReps),label=/^\d+(?:\s*[–—-]\s*\d+)?(?:\s+на\s+ногу)?$/i.test(String(set.targetRepLabel||'').trim());
+     if(lo!=null||hi!=null||planned!=null||label){
+       const range=label?domain.repRange(e,set):{lo:Math.min(lo??hi??planned,hi??lo??planned),hi:Math.max(lo??hi??planned,hi??lo??planned)},r=domain.performedReps(e,set);
+       if(r!=null&&range?.lo!=null){repKnown++;if(r>=range.lo&&r<=range.hi)repMet++}
+     }
+     const actual=domain.effortRpe(set);
+     if(actual!=null&&(set.targetRpeMin!=null||set.targetRirMin!=null||set.targetRpe!=null||e.targetRpeMin!=null||e.targetRirMin!=null||session.programWeekRpeMin!=null)){
+       const target=domain.effortTarget(e,set,session);effortKnown++;if(actual>=target.lo&&actual<=target.hi)effortMet++;
+     }
+   }
+   const conditioning=(session.conditioning||[]).some(b=>b.status==='completed'&&b.result);
+   return {work,repKnown,repMet,effortKnown,effortMet,valid:work>0||conditioning};
+ }
+ function derive(plan,sessions,options={}){
+   if(!plan?.weeks?.length)return null;
+   const today=dayDate(options.today),owner=text(options.owner),domain=options.domain,registry=options.registry;
+   const history=unique(sessions||[]).filter(s=>s.ended&&!s.pendingCompletion&&!s.cancelled&&!s.discarded&&(!s.userId||text(s.userId)===owner));
+   // Calendar entries carry authoritative manual moves without altering the plan.
+   const byDay=new Map(),ignoredDates=new Set();
+   for(const [date,entry] of Object.entries(options.calendar||{})){
+     if(entry?.removed){ignoredDates.add(date);continue}
+     if(plan.kind==='program'&&entry?.kind==='program'&&text(entry.programId)===plan.id){
+       const w=plan.weeks[int(entry.weekIndex)],d=w?.days.find(x=>x.index===int(entry.dayIndex));if(d)byDay.set(w.n+':'+d.id,date);
+     }else if(plan.kind==='builtin'&&entry?.kind==='builtin')byDay.set(int(entry.week)+':'+text(entry.code),date);
+   }
+   const worlds=plan.weeks.map((week,i)=>{
+     let days=week.days.map(day=>{
+       const matches=history.filter(s=>identity(plan,week,day,s)).map(s=>({session:s,...evaluateSession(s,domain,registry)})).filter(s=>s.valid).sort((a,b)=>byDate(a.session,b.session));
+       // One slot counts once even if repeated; the most recent saved attempt
+       // represents this day's actual work (no stacking repeats).
+       const result=matches.at(-1)||null;
+       const date=dayDate(byDay.get(week.n+':'+day.id))||(!ignoredDates.has(day.date)?day.date:'');
+       return {...day,date,result,done:!!result};
+     });
+     const dates=days.map(d=>d.date).filter(Boolean).sort(),completed=days.filter(d=>d.done).length;
+     const start=dates[0]||(plan.startDate?addDays(plan.startDate,i*7):'');
+     const work=days.reduce((a,d)=>a+(d.result?.work||0),0);
+     const repKnown=days.reduce((a,d)=>a+(d.result?.repKnown||0),0),repMet=days.reduce((a,d)=>a+(d.result?.repMet||0),0);
+     return {...week,days,start,completed,total:days.length,work,plannedSets:days.reduce((a,d)=>a+d.plannedSets,0),repKnown,repMet,complete:days.length>0&&completed===days.length};
+   });
+   const latest=worlds.reduce((last,w,i)=>w.completed>0?i:last,-1);
+   const dated=worlds.reduce((last,w,i)=>w.start&&today&&w.start<=today?i:last,-1);
+   const selected=Math.max(0,Math.min(worlds.length-1,int(options.selectedIndex)));
+   const anchor=dayDate(options.anchorDate),anchorIndex=Math.max(0,int(options.anchorIndex));
+   const elapsedWeeks=anchor&&today?Math.max(0,Math.floor((Date.parse(today)-Date.parse(anchor))/604800000)):0;
+   let current=Math.min(worlds.length-1,Math.max(0,latest,dated,selected,anchor?anchorIndex+Math.min(1,elapsedWeeks):0));
+   // A dated schedule takes precedence over a future week manually browsed in
+   // the classic picker. Never let a user get stuck at a past week.
+   if(worlds.some(w=>w.start)){
+     const scheduled=Math.max(0,dated,latest);
+     current=Math.max(scheduled,Math.min(current,scheduled));
+   }else if(latest>=0&&current===latest){
+     const first=worlds[latest].days.map(d=>dayDate(d.result?.session.date)).filter(Boolean).sort()[0];
+     if(first&&today>=addDays(first,7)&&latest<worlds.length-1)current=latest+1;
+   }
+   const week=worlds[current],next=week.days.find(d=>!d.done)||null;
+   const nextWeek=worlds[current+1]||null;
+   const futureWeek=!!(week.start&&today<week.start);
+   const futureDay=!!(next?.date&&today<next.date);
+   const nextWeekOpen=!!nextWeek&&(nextWeek.start?today>=nextWeek.start:week.complete||!week.total);
+   return {plan,weeks:worlds,week,current,next,completedWeeks:worlds.filter(w=>w.complete).length,futureWeek,futureDay,nextWeek,nextWeekOpen,finished:current===worlds.length-1&&week.complete};
+ }
+ return {normalizeProgram,derive,evaluateSession,identity,dayDate,addDays};
+});

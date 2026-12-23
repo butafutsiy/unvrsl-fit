@@ -130,7 +130,7 @@ try{document.getElementById('adaptive-effort-v2-style')?.remove()}catch(e){}
 (()=>{
   if(document.querySelector('script[data-unvrsl-stable-client-profile-v171]'))return;
   const s=document.createElement('script');
-  s.src='stable-client-profile.js';
+  s.src='stable-client-profile.js?v=825';
   s.async=false;
   s.dataset.unvrslStableClientProfileV171='1';
   document.body.appendChild(s);

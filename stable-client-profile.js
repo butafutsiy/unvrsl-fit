@@ -209,6 +209,7 @@
     e.stopImmediatePropagation();
     const s=state();
     if(s?.current){try{if(typeof nav==='function')nav('start')}catch(err){};return}
+    if(window.UNVRSLArcade?.openStart&&typeof window.unvrslClientStartV519==='function')return window.unvrslClientStartV519(true);
     openStrictClientStart();
   },true);
 

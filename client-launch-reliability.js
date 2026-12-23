@@ -33,7 +33,7 @@
     if (typeof W.cloudAccountSheet === 'function') return W.cloudAccountSheet();
     tell('Вход ещё загружается. Повтори через несколько секунд.');
   }
-  async function openPicker() {
+  async function openPicker(showStart=false) {
     if (!W.cloud?.initSettled) {
       tell('Восстанавливаем вход…');
       await waitFor(() => !!W.cloud?.initSettled,
@@ -59,11 +59,12 @@
       if (!ok) return tell('Программа пока не загрузилась. Проверь соединение и нажми Play ещё раз.');
     }
     if (String(W.cloud?.user?.id || '') !== uid) return signIn();
+    if(showStart&&W.UNVRSLArcade?.openStart)return W.UNVRSLArcade.openStart();
     return W.openClientStartProgramPicker();
   }
-  W.unvrslClientStartV519 = () => {
+  W.unvrslClientStartV519 = (showStart=false) => {
     if (pending) return pending;
-    pending = Promise.resolve().then(openPicker)
+    pending = Promise.resolve().then(()=>openPicker(showStart))
       .catch(error => {
         console.warn('UNVRSL client start', error);
         tell('Не получилось открыть тренировку. Попробуй ещё раз.');
@@ -77,6 +78,6 @@
     if (trainer() || W.st?.current) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    W.unvrslClientStartV519();
+    W.unvrslClientStartV519(!!W.UNVRSLArcade?.openStart);
   }, true);
 })();

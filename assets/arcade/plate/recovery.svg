@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="500" viewBox="0 0 500 500"><g stroke="#161616" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="#ffffff"><path d="M184 337 Q166.0 351 148 386" fill="none" stroke-width="23"/><path d="M184 337 Q166.0 351 148 386" stroke="#ffffff" stroke-width="10" fill="none"/><g transform="translate(148 386) rotate(-8)"><g transform="translate(0 0)"><path d="M-14 -18 L15 -18 L16 18 Q2 24 -16 17 Z"/><path d="M-12 -7 L14 -7 M-13 3 L15 3" fill="none" stroke-width="4"/></g><g transform="translate(0 51) scale(-1 1)">
+ <path d="M-21 -48 C-24 -32 -28 -23 -40 -16 L-52 -10 C-64 -4 -68 9 -60 15 C-45 26 10 26 38 18 C52 14 55 6 46 -1 C35 -9 24 -14 20 -29 L17 -48 Z"/>
+ <path d="M-59 8 Q-31 16 6 12 Q23 10 43 2" fill="none" stroke-width="5"/>
+ <path d="M-54 15 C-30 20 9 23 37 15" fill="none" stroke-width="4"/>
+ <path d="M-21 -29 L13 -29 M-29 -19 L9 -19 M-34 -10 L0 -10" fill="none" stroke-width="4.3"/>
+ <path d="M-51 -5 Q-40 -1 -37 11" fill="none" stroke-width="4"/>
+ <path d="M18 -17 Q30 -13 38 -7" fill="none" stroke-width="3.5"/>
+ </g></g><path d="M307 337 Q329.5 351 352 386" fill="none" stroke-width="23"/><path d="M307 337 Q329.5 351 352 386" stroke="#ffffff" stroke-width="10" fill="none"/><g transform="translate(352 386) rotate(8)"><g transform="translate(0 0)"><path d="M-14 -18 L15 -18 L16 18 Q2 24 -16 17 Z"/><path d="M-12 -7 L14 -7 M-13 3 L15 3" fill="none" stroke-width="4"/></g><g transform="translate(0 51) scale(1 1)">
+ <path d="M-21 -48 C-24 -32 -28 -23 -40 -16 L-52 -10 C-64 -4 -68 9 -60 15 C-45 26 10 26 38 18 C52 14 55 6 46 -1 C35 -9 24 -14 20 -29 L17 -48 Z"/>
+ <path d="M-59 8 Q-31 16 6 12 Q23 10 43 2" fill="none" stroke-width="5"/>
+ <path d="M-54 15 C-30 20 9 23 37 15" fill="none" stroke-width="4"/>
+ <path d="M-21 -29 L13 -29 M-29 -19 L9 -19 M-34 -10 L0 -10" fill="none" stroke-width="4.3"/>
+ <path d="M-51 -5 Q-40 -1 -37 11" fill="none" stroke-width="4"/>
+ <path d="M18 -17 Q30 -13 38 -7" fill="none" stroke-width="3.5"/>
+ </g></g><path d="M117 224 Q78 248 89 280" fill="none" stroke-width="23"/><path d="M117 224 Q78 248 89 280" stroke="#ffffff" stroke-width="10" fill="none"/><path d="M367 224 Q424 248 411 280" fill="none" stroke-width="23"/><path d="M367 224 Q424 248 411 280" stroke="#ffffff" stroke-width="10" fill="none"/><!-- cast iron thickness and rim -->
+<circle cx="260" cy="214" r="143" fill="#161616"/>
+<circle cx="240" cy="214" r="143" fill="#ffffff"/>
+<circle cx="240" cy="214" r="126" fill="#161616" stroke-width="3"/>
+<circle cx="240" cy="214" r="107" fill="#ffffff" stroke-width="5"/>
+<path d="M109 174 Q120 133 153 109 M290 333 Q335 315 352 271" fill="none" stroke="#ffffff" stroke-width="5"/>
+<path d="M166 151 Q192 123 217 121 M267 120 Q297 130 315 149" fill="none" stroke-width="5"/>
+<text x="240" y="156" font-family="DejaVu Sans" font-size="27" text-anchor="middle" font-weight="800" fill="#161616" stroke="none">20 KG</text>
+<g transform="translate(240 219) scale(1.05 .84)"><path d="M-59 -13 Q-39 4 -19 -13 M19 -13 Q39 4 59 -13" fill="none" stroke-width="6.5"/><path d="M-58 -28 Q-40 -35 -26 -30 M26 -30 Q40 -35 58 -28" fill="none" stroke-width="5"/><circle cx="0" cy="11" r="14" fill="#d9d9d9" stroke-width="4.5"/><circle cx="0" cy="11" r="8" fill="#161616" stroke="none"/><path d="M-20 42 Q0 55 20 42" fill="none" stroke-width="5.5"/></g><g transform="translate(89 280) rotate(40) scale(1 1)"><path d="M-23 13 Q-33 0 -24 -11 Q-19 -18 -11 -15 Q-6 -26 4 -20 Q14 -25 19 -15 Q30 -16 35 -5 Q42 13 27 24 Q11 36 -8 29 Z"/><path d="M-17 1 Q-7 6 1 -5 M-6 10 L17 13 M-3 21 L19 22" fill="none" stroke-width="4"/></g><g transform="translate(411 280) rotate(-40) scale(-1 1)"><path d="M-23 13 Q-33 0 -24 -11 Q-19 -18 -11 -15 Q-6 -26 4 -20 Q14 -25 19 -15 Q30 -16 35 -5 Q42 13 27 24 Q11 36 -8 29 Z"/><path d="M-17 1 Q-7 6 1 -5 M-6 10 L17 13 M-3 21 L19 22" fill="none" stroke-width="4"/></g><g transform="translate(393 97)" fill="none" stroke-width="4"><path d="M0 14 H16 L0 30 H16 M22 -8 H44 L22 14 H44 M50 -34 H80 L50 -7 H80"/></g></g></svg>
