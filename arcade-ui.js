@@ -87,13 +87,14 @@
    const states=poses[who];if(!states)return '';
    const i=Math.max(0,states.indexOf(state)),x=(i%4)*100/3,y=Math.floor(i/4)*100/3;
    const custom=(W.UNVRSLWardrobe?.hasLook(look)||vector&&look)?' data-arcade-look="'+es(JSON.stringify(look))+'" data-arcade-who="'+who+'" data-arcade-pose="'+states[i]+'"':'';
-   return '<span class="arcade-mascot '+cls+'" aria-hidden="true"'+custom+' style="background-image:url(assets/arcade/'+who+'.png?v=831);background-position:'+x+'% '+y+'%"></span>';
+   const atlas=who==='sneaker'?'assets/arcade/sneaker.png?v=840':'assets/arcade/'+who+'.png?v=831';
+   return '<span class="arcade-mascot '+cls+'" aria-hidden="true"'+custom+' style="background-image:url('+atlas+');background-position:'+x+'% '+y+'%"></span>';
  }
 
- const heroNames={kettlebell:'Гиря',plate:'Блин',shaker:'Шейкер',sneaker:'Кроссовок'};
+ const heroNames={kettlebell:'Гиря',plate:'Блин',shaker:'Шейкер',sneaker:'Секундомер'};
  const heroTitles=['Новичок','В деле','Боец','Ветеран','Элита','Мастер','Легенда','Титан'];
  const heroPoses={kettlebell:['normal','ready','lift','squat','coach','stretch','medal','encourage'],plate:['normal','ready','roll','spotter','balance','record','highfive','cheer'],shaker:['normal','ready','water','protein','meal','sleep','refill','checklist'],sneaker:['normal','ready','sprint','jump','warmup','finish','cooldown','laces']};
- const poseNames={normal:'Стартовая',ready:'Готов к делу',lift:'Подъём',squat:'Присед',coach:'Тренер',stretch:'Растяжка',medal:'Медаль',roll:'В движении',spotter:'Страховщик',balance:'Баланс',record:'Рекорд',highfive:'Дай пять',water:'Вода',protein:'Протеин',meal:'Перекус',sleep:'Отдых',refill:'Пополнение',sprint:'Рывок',jump:'Прыжок',warmup:'Разминка',finish:'Финиш',cooldown:'Заминка',encourage:'Поддержка',cheer:'Мегафон',checklist:'План готов',laces:'Шнуровка',trophy:'Кубок'};
+ const poseNames={normal:'Стартовая',ready:'Готов к делу',lift:'Подъём',squat:'Присед',coach:'Тренер',stretch:'Растяжка',medal:'Медаль',roll:'В движении',spotter:'Страховщик',balance:'Баланс',record:'Рекорд',highfive:'Дай пять',water:'Вода',protein:'Протеин',meal:'Перекус',sleep:'Отдых',refill:'Пополнение',sprint:'Рывок',jump:'Прыжок',warmup:'Разминка',finish:'Финиш',cooldown:'Заминка',encourage:'Поддержка',cheer:'Мегафон',checklist:'План готов',laces:'Ремешок',trophy:'Кубок'};
  const requirements=[0,1,3,6,12,24,40,60];
  const creditsLabel=n=>n+' '+(n%100>=11&&n%100<=14?'тренировок':n%10===1?'тренировка':n%10>=2&&n%10<=4?'тренировки':'тренировок');
  function heroInfo(m){
@@ -106,7 +107,7 @@
    const h=heroInfo(m),p=h.progress,g=A.gymProgress(game(),m);
    return '<section class="arcade-card arcade-gym-preview arcade-hq-preview arcade-hero-status">'+act('hero','<span class="arcade-gym-thumb arcade-hq-thumb">'+gymScene(g)+mascot(h.who,h.pose,'arcade-hq-mini',h.look,true)+'</span><span class="arcade-gym-copy"><small>ШТАБ · LVL '+p.level+' · ЗАЛ '+g.level+'/8</small><b>'+heroNames[h.who]+' · '+heroTitles[p.level-1]+'</b><span>'+es(g.current.name+' · '+(g.next?'ещё '+creditsLabel(g.next.at-g.credits):'всё открыто'))+'</span></span><span class="arcade-gym-arrow">›</span>','arcade-gym-button')+'</section>';
  }
- const heroRoles={kettlebell:'Сила и техника',plate:'Стратегия и прогресс',shaker:'Отдых и восстановление',sneaker:'Ритм и маршрут'};
+ const heroRoles={kettlebell:'Сила и техника',plate:'Стратегия и прогресс',shaker:'Отдых и восстановление',sneaker:'Темп и отдых'};
  // Gym scenery is composed from fixed monochrome vector layers. Unlocking a
  // stage changes only the visible equipment, never the active workout.
  function gymScene(g){

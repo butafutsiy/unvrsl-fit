@@ -6,7 +6,7 @@
  kettlebell:['Чугун Classic','Кэп-тренер','Боксёр','Street Кэп','Спринтер','Old School','Детектив','Путешественник','DJ Кэп','Джентльмен','Iron Pro','Iron King'],
  plate:['Old School','Диск-тренер','Диск-боксёр','Street Disc','Спринтер','Ретро Диск','Детектив','Путешественник','DJ Disc','Джентльмен','Competition Pro','Король дисков'],
  shaker:['Classic Шейк','Шейк-тренер','Боксёр Шейк','Street Mix','Спринтер','Retro Mix','Шейк-детектив','Путешественник','DJ Mix','Джентльмен','Recovery Pro','Король Шейк'],
- sneaker:['Classic Court','Кик-тренер','Боксёр Кик','Street Court','Runner','Retro High','Детектив Кик','Путешественник','DJ Kick','Джентльмен','Race Pro','Король Кик']};
+ sneaker:['Таймер Classic','Таймер-тренер','Боксёр Тайм','Street Time','Спринтер','Retro Time','Тайм-детектив','Путешественник','DJ Time','Джентльмен','Tempo Pro','Хранитель времени']};
  // All outfits preserve the original black & white illustration. A skin is a costume preset.
  const presets=[
  {},{head:'cap',eyes:'square',neck:'whistle',badge:'shield'},
@@ -54,7 +54,8 @@
    if(who==='kettlebell')return {base:path('M252 135 C306'),trim:[path('M178 178 L157'),path('M314 151 C355')],accent:[],head:[247,138,1],badge:[335,307,.65]};
    if(who==='plate')return {base:svg.querySelector('circle[cx="240"][cy="214"][r="107"]'),trim:[svg.querySelector('circle[cx="260"][r="143"]'),svg.querySelector('circle[cx="240"][r="126"]')],accent:[svg.querySelector('circle[cx="240"][r="143"]')],head:[240,76,1],badge:[240,320,.68]};
    if(who==='shaker')return {base:path('M143 131 L355'),trim:[path('M320 137 L355'),path('M153 99 L167'),path('M208 47 Q218'),svg.querySelector('rect[x="134"][y="98"]')],accent:[path('M212 72 L210')],head:[250,69,.85],badge:[296,324,.6]};
-   return {base:path('M119 129 Q122'),trim:[path('M119 129 Q137')],accent:[path('M177 145 Q187'),path('M106 179 Q130'),path('M326 225 Q312'),path('M87 285 Q156')],head:[159,104,.82],badge:[373,256,.65]};
+   // Retain the old internal sneaker identity so existing possessions stay equipped.
+   return {base:svg.querySelector('[data-timer-base]'),trim:[],accent:[],head:[245,81,1],badge:[321,312,.6]};
  }
  const headArt={
  beret:'<path d="M-57 11Q-72-9-56-26Q-34-49 14-45Q62-44 66-12Q68 7 47 15Z" fill="#777"/><path d="M-54 9Q0 21 51 9V23H-54Z" fill="#333"/><path d="M4-43l9-10" fill="none" stroke-width="6"/>',
@@ -136,9 +137,9 @@
  s10:'<path d="M-108-34L-75-45-36-25H36L75-45 108-34 96 26Q0 41-96 26Z" fill="#555"/><path d="M-91-22L-39 16M-91-5l32 24M91-22L39 16M91-5L59 19" stroke="#eee" fill="none" stroke-width="7"/><path d="M-28-2L0-13 28-2 20 24H-20Z" fill="#ddd"/><path d="M-9 5l7 7 14-14" stroke-width="4" fill="none"/>',
  s11:'<path d="M-109-35L-69-44 -37-20H37L69-44 109-35 96 27Q0 42-96 27Z" fill="#333"/><path d="M-102-29L-79-36 -39-10M102-29L79-36 39-10" stroke="#fff" fill="none" stroke-width="10"/><path d="M-43-19L-29-32 51 24 33 32Z" fill="#f3f3f3"/><path d="M0-10l5 8 10 1-7 7 2 10L0 11-10 16-8 6-15-1l10-1Z" fill="#ddd"/>'
  };
- const costumeAnchors={kettlebell:[247,318,.98,.85],plate:[240,301,.96,.8],shaker:[248,324,.72,.82],sneaker:[258,298,1.05,.60]};
- const hatsTop={kettlebell:[247,42,1.2],plate:[240,80,1.2],shaker:[250,45,1.05],sneaker:[162,107,1.12]};
- const forehead={kettlebell:[247,149,1.22],plate:[240,94,1.25],shaker:[250,110,1.04],sneaker:[165,125,1.08]};
+ const costumeAnchors={kettlebell:[247,318,.98,.85],plate:[240,301,.96,.8],shaker:[248,324,.72,.82],sneaker:[244,312,.91,.72]};
+ const hatsTop={kettlebell:[247,42,1.2],plate:[240,80,1.2],shaker:[250,45,1.05],sneaker:[244,79,1.12]};
+ const forehead={kettlebell:[247,149,1.22],plate:[240,94,1.25],shaker:[250,110,1.04],sneaker:[244,107,1.05]};
  function addCostume(doc,part,who,skin){
    const art=outfitArt[skin];if(!art)return;
    const [x,y,sx,sy]=costumeAnchors[who];
@@ -156,7 +157,7 @@
    addCostume(doc,part,who,look.skin);
    if(headArt[look.head]){const [x,y,s]=(['band','visor','phones'].includes(look.head)?forehead:hatsTop)[who];svgFragment(doc,headArt[look.head],bodyGroup,'translate('+x+' '+y+') scale('+s+')')}
    if(badges[look.badge]){const [x,y,s]=part.badge;svgFragment(doc,badges[look.badge],bodyGroup,'translate('+x+' '+y+') scale('+Math.min(1,s*1.25)+')')}
-   const anchors={kettlebell:{neck:[247,329,.95],back:[357,269,1.12]},plate:{neck:[240,322,.91],back:[358,257,1.04]},shaker:{neck:[248,332,.82],back:[342,272,.96]},sneaker:{neck:[216,307,.70],back:[404,269,.85]}}[who];
+   const anchors={kettlebell:{neck:[247,329,.95],back:[357,269,1.12]},plate:{neck:[240,322,.91],back:[358,257,1.04]},shaker:{neck:[248,332,.82],back:[342,272,.96]},sneaker:{neck:[244,312,.84],back:[363,263,.92]}}[who];
    if(neckArt[look.neck]){const [x,y,s]=anchors.neck;svgFragment(doc,neckArt[look.neck],bodyGroup,'translate('+x+' '+y+') scale('+s+')')}
    if(backArt[look.back]){const [x,y,s]=anchors.back;const g=svgFragment(doc,backArt[look.back],bodyGroup,'translate('+x+' '+y+') scale('+s+')');bodyGroup.insertBefore(g,part.base);}
    if(wristArt[look.wrist]){
@@ -168,13 +169,13 @@
    if(glasses){
      const face=[...svg.querySelectorAll('g[transform]')].find(g=>{const m=g.getAttribute('transform').match(/^translate\((\d+) (\d+)\) scale\([\d.]+ [\d.]+\)$/);return m&&+m[1]>160&&+m[1]<300&&+m[2]>180&&+m[2]<310});
      if(face)svgFragment(doc,glasses,face,'scale(1.08)');
-     else {const [x,y,sx,sy]={kettlebell:[245,241,1,1],plate:[240,222,1.3,1],shaker:[240,232,.88,.9],sneaker:[218,245,.78,.70]}[who];svgFragment(doc,glasses,bodyGroup,'translate('+x+' '+y+') scale('+sx+' '+sy+')')}
+     else {const [x,y,sx,sy]={kettlebell:[245,241,1,1],plate:[240,222,1.3,1],shaker:[240,232,.88,.9],sneaker:[244,246,.94,.84]}[who];svgFragment(doc,glasses,bodyGroup,'translate('+x+' '+y+') scale('+sx+' '+sy+')')}
    }
    return new XMLSerializer().serializeToString(svg);
  }
  let pack=null;const artworks=new Map();
  function fetchPack(){
-   if(!pack)pack=fetch('assets/arcade/vector.json?v=833').then(r=>{if(!r.ok)throw Error('artwork offline');return r.json()}).catch(e=>{pack=null;throw e});
+   if(!pack)pack=fetch('assets/arcade/vector.json?v=840').then(r=>{if(!r.ok)throw Error('artwork offline');return r.json()}).catch(e=>{pack=null;throw e});
    return pack;
  }
  async function image(who,pose,look){

@@ -318,3 +318,7 @@ html[data-theme] body #start .arcade-inventory-profile .arcade-level-line b{colo
 #start .arcade-card.arcade-hq-profile{display:block!important;grid-template-columns:none!important;min-width:0}
 #start .arcade-hq-profile .arcade-hq-title,#start .arcade-hq-profile .arcade-hq-scene,#start .arcade-hq-profile .arcade-gym-stats{width:100%;min-width:0}
 #start .arcade-hq-profile .arcade-hq-title h2{white-space:normal;overflow-wrap:normal;word-break:normal}
+
+/* v840: centered standing mascot sits naturally on the isometric mat. */
+#start .arcade-hq-scene.arcade-profile-art .arcade-hq-hero{left:49%;bottom:12%;width:32%;filter:drop-shadow(0 2px 1px #0005)}
+#start .arcade-hq-thumb .arcade-hq-mini{left:51%;bottom:12%}

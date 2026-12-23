@@ -70,6 +70,6 @@ test('transparent PNG sprite atlases include fourteen different poses per charac
   assert.ok(bytes.includes(Buffer.from('tRNS')),'indexed PNG must have alpha transparency');
   for(const s of states)assert.ok(fs.existsSync('assets/arcade/'+who+'/'+s+'.svg'));
  }
- assert.match(ui,/background-image:url\(assets\/arcade\//);
+ assert.match(ui,/const atlas=.*assets\/arcade\//);assert.match(ui,/background-image:url\('.*atlas/);
  const atlasVersion=ui.match(/\.png\?v=(\d+)/)?.[1];assert.ok(atlasVersion);assert.ok(sw.includes('.png?v='+atlasVersion));
 });
