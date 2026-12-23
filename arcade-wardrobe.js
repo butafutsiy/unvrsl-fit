@@ -113,6 +113,29 @@
    if(!art)art='<circle r="35" fill="none" stroke="#adadad" stroke-width="5"/><path d="M-25 25L25-25" stroke="#adadad" stroke-width="5"/>';
    return '<svg class="arcade-gear-icon" viewBox="-80 -76 160 152" aria-hidden="true" fill="#fff" stroke="#161616" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><g transform="'+transform+'">'+art+'</g></svg>';
  }
+ // Distinct monochrome clothing silhouettes; no recolouring of the underlying body.
+ // Anchored at its lower edge, leaving the face and both gripping hands intact.
+ const outfitArt={
+ s1:'<path d="M-104-26L-72-38-44-11H44L72-38 104-26 91 23Q0 42-91 23Z" fill="#ededed"/><path d="M-72-38L-52 2 -29 25M72-38L52 2 29 25" stroke="#333" stroke-width="9" fill="none"/><rect x="-35" y="-3" width="70" height="22" rx="4" fill="#222"/><text x="0" y="12" font-size="15" font-weight="900" font-family="Arial,sans-serif" text-anchor="middle" fill="#fff" stroke="none">COACH</text>',
+ s2:'<path d="M-104-15Q0 1 104-15L98 20Q0 37-98 20Z" fill="#252525"/><path d="M-98-6Q0 10 98-6M-96 14Q0 29 96 14" stroke="#eee" stroke-width="4" fill="none"/><path d="M-29-12H29L38 4 25 21H-25L-38 4Z" fill="#eee"/><path d="M-15 0h30M-10 10h20" stroke-width="4"/>',
+ s3:'<path d="M-109-35L-68-42-34-12-13 25H-95Z M109-35L68-42 34-12 13 25H95Z" fill="#303030"/><path d="M-70-34L-47-10-66-4M70-34L47-10 66-4M-13 6H13" stroke="#eee" stroke-width="5" fill="none"/><path d="M-87 5h31M56 5h31" stroke="#bbb" stroke-width="3"/>',
+ s4:'<path d="M-102-24L-62-35-32-14H32L62-35 102-24 93 23Q0 36-93 23Z" fill="#3c3c3c"/><path d="M-81-19l21 39M-68-23l21 40M81-19L60 20M68-23L47 17" stroke="#f1f1f1" stroke-width="6"/><rect x="-28" y="-10" width="56" height="33" rx="4" fill="#fff"/><text x="0" y="13" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="25" fill="#222" stroke="none">01</text>',
+ s5:'<path d="M-105-18L-73-34-48-15Q0 0 48-15L73-34 105-18 97 25Q0 42-97 25Z" fill="#ddd"/><path d="M-99-9Q0 7 99-9M-97 5Q0 21 97 5M-94 19Q0 35 94 19" fill="none" stroke="#424242" stroke-width="8"/><path d="M-47-15Q0 10 47-15" stroke="#f5f5f5" stroke-width="9" fill="none"/>',
+ s6:'<path d="M-113-38L-71-41 -22-12 -4 30H-99Z M113-38L71-41 22-12 4 30H99Z" fill="#727272"/><path d="M-70-40L-44-10-61-4-32 19M70-40L44-10 61-4 32 19" stroke="#eee" stroke-width="5" fill="none"/><circle cx="-24" cy="12" r="4" fill="#222"/><circle cx="24" cy="12" r="4" fill="#222"/>',
+ s7:'<path d="M-107-28L-78-42-48-20H48L78-42 107-28 97 29H-97Z" fill="#adadad"/><path d="M-87-32l24 58M87-32L63 26" stroke="#333" stroke-width="11"/><rect x="-52" y="0" width="36" height="24" rx="4" fill="#e2e2e2"/><rect x="16" y="0" width="36" height="24" rx="4" fill="#e2e2e2"/><path d="M-52 7h36M16 7h36" fill="none" stroke-width="4"/>',
+ s8:'<path d="M-109-24L-65-37-35-10H35L65-37 109-24 93 24Q0 36-93 24Z" fill="#222"/><path d="M-29 12v-15l29-8v22M0-11l29-7v21" stroke="#fff" stroke-width="6" fill="none"/><circle cx="-36" cy="16" r="6" fill="#fff" stroke="none"/><circle cx="-7" cy="15" r="6" fill="#fff" stroke="none"/><circle cx="22" cy="7" r="6" fill="#fff" stroke="none"/>',
+ s9:'<path d="M-108-34L-70-40-26-8 0 25 26-8 70-40 108-34 95 25Q0 38-95 25Z" fill="#292929"/><path d="M-33-19H33L0 29Z" fill="#fff"/><path d="M-70-40L-39-5-55 0-23 27M70-40L39-5 55 0 23 27" stroke="#ddd" fill="none" stroke-width="5"/><path d="M-20-10L0-4 20-10V5L0-1-20 5Z" fill="#222"/>',
+ s10:'<path d="M-108-34L-75-45-36-25H36L75-45 108-34 96 26Q0 41-96 26Z" fill="#555"/><path d="M-91-22L-39 16M-91-5l32 24M91-22L39 16M91-5L59 19" stroke="#eee" fill="none" stroke-width="7"/><path d="M-28-2L0-13 28-2 20 24H-20Z" fill="#ddd"/><path d="M-9 5l7 7 14-14" stroke-width="4" fill="none"/>',
+ s11:'<path d="M-109-35L-69-44 -37-20H37L69-44 109-35 96 27Q0 42-96 27Z" fill="#333"/><path d="M-102-29L-79-36 -39-10M102-29L79-36 39-10" stroke="#fff" fill="none" stroke-width="10"/><path d="M-43-19L-29-32 51 24 33 32Z" fill="#f3f3f3"/><path d="M0-10l5 8 10 1-7 7 2 10L0 11-10 16-8 6-15-1l10-1Z" fill="#ddd"/>'
+ };
+ const costumeAnchors={kettlebell:[247,318,.98,.85],plate:[240,301,.96,.8],shaker:[248,324,.72,.82],sneaker:[258,298,1.05,.60]};
+ const hatsTop={kettlebell:[247,42,1.2],plate:[240,80,1.2],shaker:[250,45,1.05],sneaker:[162,107,1.12]};
+ const forehead={kettlebell:[247,149,1.22],plate:[240,94,1.25],shaker:[250,110,1.04],sneaker:[165,125,1.08]};
+ function addCostume(doc,part,who,skin){
+   const art=outfitArt[skin];if(!art)return;
+   const [x,y,sx,sy]=costumeAnchors[who];
+   svgFragment(doc,art,part.base.parentNode,'translate('+x+' '+y+') scale('+sx+' '+sy+')').setAttribute('data-outfit',skin);
+ }
  function compose(text,who,look){
    const doc=new DOMParser().parseFromString(text,'image/svg+xml'),svg=doc.documentElement;
    if(svg.localName!=='svg'||doc.querySelector('parsererror'))return null;
@@ -120,9 +143,12 @@
    const part=bodyParts(svg,who);if(!part.base)return null;
    look=resolve(look,who);
    const bodyGroup=part.base.parentNode;
-   if(headArt[look.head]){const [x,y,s]=part.head;svgFragment(doc,headArt[look.head],bodyGroup,'translate('+x+' '+y+') scale('+s+')')}
-   if(badges[look.badge]){const [x,y,s]=part.badge;svgFragment(doc,badges[look.badge],bodyGroup,'translate('+x+' '+y+') scale('+s+')')}
-   const anchors={kettlebell:{neck:[247,332,.8],back:[325,290,.8]},plate:{neck:[240,332,.75],back:[350,279,.75]},shaker:{neck:[248,337,.65],back:[330,298,.7]},sneaker:{neck:[216,300,.58],back:[365,284,.65]}}[who];
+   // Extra canvas over the silhouette keeps tall hats, hands and props within frame.
+   if(hasLook(look)){svg.setAttribute('viewBox','-12 -44 524 548');svg.setAttribute('width','524');svg.setAttribute('height','548')}
+   addCostume(doc,part,who,look.skin);
+   if(headArt[look.head]){const [x,y,s]=(['band','visor','phones'].includes(look.head)?forehead:hatsTop)[who];svgFragment(doc,headArt[look.head],bodyGroup,'translate('+x+' '+y+') scale('+s+')')}
+   if(badges[look.badge]){const [x,y,s]=part.badge;svgFragment(doc,badges[look.badge],bodyGroup,'translate('+x+' '+y+') scale('+Math.min(1,s*1.25)+')')}
+   const anchors={kettlebell:{neck:[247,329,.95],back:[357,269,1.12]},plate:{neck:[240,322,.91],back:[358,257,1.04]},shaker:{neck:[248,332,.82],back:[342,272,.96]},sneaker:{neck:[216,307,.70],back:[404,269,.85]}}[who];
    if(neckArt[look.neck]){const [x,y,s]=anchors.neck;svgFragment(doc,neckArt[look.neck],bodyGroup,'translate('+x+' '+y+') scale('+s+')')}
    if(backArt[look.back]){const [x,y,s]=anchors.back;const g=svgFragment(doc,backArt[look.back],bodyGroup,'translate('+x+' '+y+') scale('+s+')');bodyGroup.insertBefore(g,part.base);}
    if(wristArt[look.wrist]){
@@ -133,7 +159,7 @@
    const glasses=eyeArt[look.eyes];
    if(glasses){
      const face=[...svg.querySelectorAll('g[transform]')].find(g=>{const m=g.getAttribute('transform').match(/^translate\((\d+) (\d+)\) scale\([\d.]+ [\d.]+\)$/);return m&&+m[1]>160&&+m[1]<300&&+m[2]>180&&+m[2]<310});
-     if(face)svgFragment(doc,glasses,face,'');
+     if(face)svgFragment(doc,glasses,face,'scale(1.08)');
      else {const [x,y,sx,sy]={kettlebell:[245,241,1,1],plate:[240,222,1.3,1],shaker:[240,232,.88,.9],sneaker:[218,245,.78,.70]}[who];svgFragment(doc,glasses,bodyGroup,'translate('+x+' '+y+') scale('+sx+' '+sy+')')}
    }
    return new XMLSerializer().serializeToString(svg);
