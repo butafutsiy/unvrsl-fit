@@ -1,0 +1,15 @@
+/* Animated HQ: compact controls over the room; actual unlocked equipment is tappable. */
+#start [data-hq-life][data-hq-ready] .arcade-hq-hero{opacity:0!important;pointer-events:none}
+#start .arcade-hq-live-controls{position:absolute;right:6px;top:6px;z-index:3;display:flex;gap:4px}
+#start .arcade-hq-motion-button{display:grid;place-items:center;min-width:40px;width:40px;min-height:40px;height:40px;padding:0;border:1px solid #c0c0c3;border-radius:10px;background:#fff!important;color:#252525!important;font-weight:800;font-size:15px;box-shadow:0 1px 3px #0001}
+#start .arcade-hq-motion-button svg{width:16px;height:16px}
+#start .arcade-hq-motion-button:disabled{opacity:.55}
+#start .arcade-hq-live-status{position:absolute;left:8px;bottom:7px;z-index:2;border-radius:7px;padding:4px 7px;background:#fffdfd;color:#29292b;font-size:10px;font-weight:750;line-height:1.2;box-shadow:0 1px 3px #0001;pointer-events:none}
+#start .arcade-hq-station-hit{cursor:pointer;stroke-width:1.5}
+#start .arcade-hq-station-hit:hover{stroke:#5a5a5c;fill:#fff1}
+#start .arcade-hq-station-hit.hq-station-active{stroke:transparent;fill:transparent}
+#start .arcade-hq-station-bar{display:flex;flex-wrap:wrap;gap:5px;margin:-4px 0 12px}
+#start .arcade-hq-station-button{font-size:11px;line-height:1.2;font-weight:700;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text);white-space:normal;text-align:center}
+#start .arcade-hq-station-button.hq-station-active{background:var(--action)!important;color:var(--action-text)!important;border-color:transparent}
+#start .arcade-hq-station-button:focus-visible,#start .arcade-hq-motion-button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){#start [data-hq-life] *{animation:none!important;transition:none!important}}

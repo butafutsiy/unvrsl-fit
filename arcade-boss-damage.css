@@ -1,0 +1,14 @@
+/* Persistent SVG poses carry the damage, so reduced-motion still shows it. */
+#start .arcade-duel:not(.victory) .arcade-rival-art[data-damage-stage="scuffed"]{animation-duration:1.55s}
+#start .arcade-duel:not(.victory) .arcade-rival-art[data-damage-stage="worn"]{animation-duration:1.8s}
+#start .arcade-duel:not(.victory) .arcade-rival-art[data-damage-stage="battered"]{animation:arcade-rival-damaged-faceoff 1.8s ease-in-out 2}
+#start .arcade-duel:not(.victory) .arcade-rival-art[data-damage-stage="critical"]{animation:arcade-rival-damaged-faceoff 2.2s ease-in-out 2}
+#start .arcade-duel:not(.victory) .arcade-rival-art[data-damage-stage="battered"] .rival-arm,
+#start .arcade-duel:not(.victory) .arcade-rival-art[data-damage-stage="critical"] .rival-arm{animation:arcade-rival-tired-gesture 1.2s ease-in-out 2 alternate}
+#start .arcade-duel.archived .arcade-rival-art[data-damage-stage]{animation:none}
+#start .arcade-duel.archived .arcade-rival-art[data-damage-stage] .rival-arm{animation:none}
+@keyframes arcade-rival-damaged-faceoff{0%,100%{transform:translate(0,0) rotate(0)}40%{transform:translate(1px,1px) rotate(2deg)}72%{transform:translate(-1px,0) rotate(-1deg)}}
+@keyframes arcade-rival-tired-gesture{from{transform:rotate(-2deg)}to{transform:rotate(3deg)}}
+@media(prefers-reduced-motion:reduce){
+ #start .arcade-duel .arcade-rival-art[data-damage-stage],#start .arcade-duel .arcade-rival-art[data-damage-stage] .rival-arm{animation:none!important;transition:none!important}
+}

@@ -86,6 +86,8 @@ jobs:
             tests/arcade-characters-v841.test.cjs \
             tests/arcade-challenges-v842.test.cjs \
             tests/arcade-presets-v843.test.cjs \
+            tests/arcade-gym-life.test.cjs \
+            tests/arcade-boss-damage.test.cjs \
             tests/arcade-skin-motion-v843.test.cjs
       - name: Require complete canonical catalog
         run: |

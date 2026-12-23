@@ -137,7 +137,7 @@
  const heroRoles={kettlebell:'Сила и техника',plate:'Стратегия и прогресс',shaker:'Отдых и восстановление',sneaker:'Темп и отдых'};
  // Gym scenery is composed from fixed monochrome vector layers. Unlocking a
  // stage changes only the visible equipment, never the active workout.
- function gymScene(g){
+ function gymScene(g,interactive=false){
    const l=g.level,parts=[];
    const layer=(n,svg)=>{if(l>=n)parts.push(svg)};
    layer(1,'<path d="M75 132l98-25 62 35-98 27z" fill="#d8d8d8"/><path d="M85 133l51 28 87-22M105 128l51 28M126 123l51 28" fill="none" stroke="#999" stroke-width="1"/>');
@@ -148,8 +148,9 @@
    layer(6,'<path d="M35 140l42-11 19 11-42 12z" fill="#a2a3a5"/><path d="M44 140l12 7 28-8" fill="none" stroke="#fff" stroke-width="2"/><g stroke="#333" fill="#737477"><rect x="49" y="126" width="13" height="9" rx="4" transform="rotate(-16 49 126)"/><circle cx="83" cy="135" r="8"/></g>');
    layer(7,'<path d="M110 32l43-11v30l-43 11z" fill="#ccc" stroke="#444" stroke-width="2"/><path d="M113 49l37-9" stroke="#444" stroke-width="2"/><g fill="#555"><path d="M130 32l9-2v7q0 4-4 5t-5-3z"/><path d="M134 41v4l-4 2h10l-4-3v-4z"/></g>');
    layer(8,'<path d="M105 14l49-13v16l-49 13z" fill="#202124"/><text x="129" y="18" font-size="7" font-weight="900" text-anchor="middle" fill="#fff" transform="rotate(-15 129 18)">IRON CREW</text>');
+   if(interactive&&l>=2)parts.push('<path d="M51 48H108" stroke="#202124" stroke-width="4" stroke-linecap="round"/>');
    if(g.finals>0)parts.push('<g stroke="#191a1c" stroke-width="1.5" fill="#fff"><path d="M153 99h14v9q0 6-7 6t-7-6zM153 101h-4v4q0 4 5 4M167 101h4v4q0 4-5 4M160 114v6m-6 0h12"/></g>');
-   return '<svg class="arcade-gym-scene" viewBox="0 0 310 184" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="M12 65l144-38 142 38v70l-142 40L12 135z" fill="#f3f3f3" stroke="#8e8e91" stroke-width="2"/><path d="M12 65l144-38v70L12 135z" fill="#d7d7d9"/><path d="M156 27l142 38v70L156 97z" fill="#ececed"/><path d="M12 135l144-38 142 38-142 40z" fill="#b8b8ba"/><path d="M12 135l144 40 142-40M156 27v70M50 145l144-38M87 155l143-38M123 165l143-38M50 125l145 39M87 115l145 39M123 105l145 39" stroke="#9c9c9f" stroke-width="1" fill="none"/>'+parts.join('')+'</svg>';
+   return '<svg class="arcade-gym-scene" viewBox="0 0 310 184" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="M12 65l144-38 142 38v70l-142 40L12 135z" fill="#f3f3f3" stroke="#8e8e91" stroke-width="2"/><path d="M12 65l144-38v70L12 135z" fill="#d7d7d9"/><path d="M156 27l142 38v70L156 97z" fill="#ececed"/><path d="M12 135l144-38 142 38-142 40z" fill="#b8b8ba"/><path d="M12 135l144 40 142-40M156 27v70M50 145l144-38M87 155l143-38M123 165l143-38M50 125l145 39M87 115l145 39M123 105l145 39" stroke="#9c9c9f" stroke-width="1" fill="none"/>'+parts.join('')+(interactive?W.UNVRSLGymLife?.hitAreas(l)||'':'')+'</svg>';
  }
  function challengeCard(m){
    const h=heroInfo(m),list=W.UNVRSLArcadePresets?.presets||[],earned=list.filter(c=>h.progress.presetAwards?.includes(c.id)).length;
@@ -168,7 +169,7 @@
  }
  function gymProfile(m,h){
    const g=A.gymProgress(game(),m),p=h.progress,next=g.next;
-   return '<section class="arcade-card arcade-hq-profile arcade-gym-full arcade-profile"><div class="arcade-hq-title"><div><small>ШТАБ · LVL '+p.level+' · '+heroTitles[p.level-1].toUpperCase()+'</small><h2>'+heroNames[h.who]+'</h2><p>'+heroRoles[h.who]+'</p></div><span class="arcade-hq-label">ЗАЛ '+g.level+'/8</span></div><div class="arcade-hq-scene arcade-profile-art">'+gymScene(g)+mascot(h.who,h.pose,'arcade-hq-hero',h.look,true)+'</div>'+(W.UNVRSLSkinMotion?.profile(h.who,h.look)?act('replay-skin','<span>'+icon('play')+'</span><span>'+es(W.UNVRSLSkinMotion.profile(h.who,h.look).name)+'</span>','arcade-skin-replay','aria-label="Повторить анимацию скина"'):'')+'<div class="arcade-gym-stats"><b>'+es(g.current.name)+'</b><span>'+creditsLabel(g.credits)+'</span></div>'+progress(g.level,8)+'<p>'+es(next?'Следующая награда: '+next.item+' · ещё '+creditsLabel(next.at-g.credits):'Все улучшения открыты.')+'</p>'+(g.finals?'<p>Кубков кампании: '+g.finals+'</p>':'')+'<details class="arcade-hq-upgrades"><summary>Улучшения зала · '+g.level+'/8</summary><div class="arcade-gym-upgrades">'+g.stages.map(s=>'<div class="arcade-gym-stage'+(s.unlocked?' unlocked':'')+'"><span class="arcade-gym-stage-icon">'+icon(s.unlocked?'check':'lock')+'</span><span><b>'+es(s.item)+'</b><small>'+es(s.name)+'</small></span><small>'+es(s.unlocked?'Открыто':creditsLabel(s.at))+'</small></div>').join('')+'</div></details><div class="arcade-hq-rank"><span>Лично · '+p.personal+' зачтено'+(p.legacy?' · прежний зачёт '+p.legacy:'')+'</span><b>'+(p.next==null?'MAX':'до LVL '+(p.level+1))+'</b></div>'+progress(p.next==null?1:p.credits-p.base,p.next==null?1:p.next-p.base)+'</section>';
+   return '<section class="arcade-card arcade-hq-profile arcade-gym-full arcade-profile"><div class="arcade-hq-title"><div><small>ШТАБ · LVL '+p.level+' · '+heroTitles[p.level-1].toUpperCase()+'</small><h2>'+heroNames[h.who]+'</h2><p>'+heroRoles[h.who]+'</p></div><span class="arcade-hq-label">ЗАЛ '+g.level+'/8</span></div><div class="arcade-hq-scene arcade-profile-art" data-hq-life data-hq-level="'+g.level+'" data-hq-who="'+h.who+'" data-hq-look="'+es(JSON.stringify(h.look||{}))+'">'+gymScene(g,true)+mascot(h.who,h.pose,'arcade-hq-hero',h.look,true)+'<div class="arcade-hq-live-controls"><button type="button" class="arcade-hq-motion-button" data-hq-toggle aria-label="Приостановить движение">Ⅱ</button>'+act('replay-skin',icon('play'),'arcade-hq-motion-button','aria-label="Повторить анимацию скина"')+'</div><span class="arcade-hq-live-status" data-hq-status>Герой готов</span></div><div class="arcade-hq-station-bar" aria-label="Инвентарь зала">'+(W.UNVRSLGymLife?.controls(g.level)||'')+'</div><div class="arcade-gym-stats"><b>'+es(g.current.name)+'</b><span>'+creditsLabel(g.credits)+'</span></div>'+progress(g.level,8)+'<p>'+es(next?'Следующая награда: '+next.item+' · ещё '+creditsLabel(next.at-g.credits):'Все улучшения открыты.')+'</p>'+(g.finals?'<p>Кубков кампании: '+g.finals+'</p>':'')+'<details class="arcade-hq-upgrades"><summary>Улучшения зала · '+g.level+'/8</summary><div class="arcade-gym-upgrades">'+g.stages.map(s=>'<div class="arcade-gym-stage'+(s.unlocked?' unlocked':'')+'"><span class="arcade-gym-stage-icon">'+icon(s.unlocked?'check':'lock')+'</span><span><b>'+es(s.item)+'</b><small>'+es(s.name)+'</small></span><small>'+es(s.unlocked?'Открыто':creditsLabel(s.at))+'</small></div>').join('')+'</div></details><div class="arcade-hq-rank"><span>Лично · '+p.personal+' зачтено'+(p.legacy?' · прежний зачёт '+p.legacy:'')+'</span><b>'+(p.next==null?'MAX':'до LVL '+(p.level+1))+'</b></div>'+progress(p.next==null?1:p.credits-p.base,p.next==null?1:p.next-p.base)+'</section>';
  }
  // Eight hand-drawn, independent monochrome silhouettes. Each rival has
  // separate rubber-hose arm groups, shoes, body, and facial expression.
@@ -184,6 +185,7 @@
  ];
  function rivalArt(b){
    const r=rivalShapes[b.final?7:b.index%7]||rivalShapes[0],lost=b.defeated;
+   if(W.UNVRSLBossDamage?.render)return W.UNVRSLBossDamage.render(r,b);
    const face=lost?'<path d="M66 74q8 6 16 0M99 74q8 6 16 0M83 96q7 4 14 0" fill="none" stroke="#191a1c" stroke-width="3"/>':'<path d="M64 68l18 5M100 73l17-6" fill="none" stroke="#111" stroke-width="3.5"/><ellipse cx="74" cy="81" rx="9" ry="12" fill="#fff"/><ellipse cx="107" cy="81" rx="9" ry="12" fill="#fff"/><ellipse cx="71" cy="82" rx="4" ry="7" fill="#18191b" stroke="none"/><ellipse cx="104" cy="82" rx="4" ry="7" fill="#18191b" stroke="none"/><path d="M81 103q9-7 18 0" fill="none" stroke="#191a1c" stroke-width="3"/>';
    const gl=(x,y)=>'<path d="M'+(x-10)+' '+(y+3)+'q-4-7 2-12q5-7 12-5q9-1 12 7q4 8-2 12q-11 7-24-2Z" fill="#fff"/><path d="M'+(x-4)+' '+(y-5)+'l2 5m5-7 1 5m5-6 1 5" stroke="#222" stroke-width="1.5" fill="none"/>';
    return '<svg class="arcade-rival-art" data-rival="'+r.id+'" viewBox="0 0 180 170" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><ellipse cx="90" cy="155" rx="49" ry="6" fill="#888" opacity=".22"/><g stroke="#191a1c" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"><g class="rival-leg" fill="none"><path d="M75 111q-2 22-10 31M103 112q2 21 10 30" stroke-width="7"/><path d="M72 120l-4 9m38-9 4 9" stroke="#fff" stroke-width="1.5"/><path d="M62 137q-12-2-17 10-3 7 6 9h23l6-7-7-12zM110 137q12-2 17 10 3 7-6 9H98l-6-7 7-12z" fill="#fff"/><path d="M46 150h32M96 150h32M58 141l7 4m49-4-7 4" stroke-width="1.6"/></g><g class="rival-arm rival-arm-left"><path d="M47 80q-13 2-20-10l-6-12" fill="none" stroke-width="7"/>'+gl(21,54)+'</g><g class="rival-arm rival-arm-right"><path d="M133 80q13 2 20-10l6-12" fill="none" stroke-width="7"/>'+gl(158,54)+'</g><g class="rival-body">'+r.body+face+'</g></g>'+(lost?'<g fill="#fff" stroke="#222" stroke-width="1.5"><path d="M31 28l3 7 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1zM147 19l2 6 6 1-4 4 1 6-5-3-5 3 1-6-4-4 6-1z"/></g>':'')+'</svg>';
@@ -315,7 +317,7 @@
      const viewModel=forView(m);
      html=ui.view==='map'?mapMarkup(m):ui.view==='hero'?heroesMarkup(m):ui.view==='challenges'?challengesMarkup(m):ui.view==='summary'?summaryMarkup(viewModel):weekMarkup(viewModel);
    }
-   root.innerHTML=tabs()+'<div class="arcade-content">'+html+'</div>';W.UNVRSLWardrobe?.hydrate(root);
+   root.innerHTML=tabs()+'<div class="arcade-content">'+html+'</div>';W.UNVRSLWardrobe?.hydrate(root);W.UNVRSLGymLife?.mount(root);
  }
  function openStart(){refreshOwner();install();if(!S().current){ui.view='week';ui.viewWeek=null}return W.nav?.('start')}
  function classic(root){
@@ -332,9 +334,10 @@
      refreshOwner();
      // The existing active-workout entry point owns the DOM, input nodes,
      // timers, pending completion and every training recommendation.
-     if(S().current||!W.cloud?.user||!safeAccount())return base.apply(this,arguments);
+     if(S().current||!W.cloud?.user||!safeAccount()){W.UNVRSLGymLife?.stop();return base.apply(this,arguments)}
      const root=D.getElementById('start');if(!root)return base.apply(this,arguments);
      if(mode()==='arcade'){renderArcade(root);return}
+     W.UNVRSLGymLife?.stop();
      if(W.UNVRSLClassicStart?.render(root,tabs()))return;
      const result=base.apply(this,arguments);classic(root);return result
    };
@@ -424,7 +427,7 @@
    if(action==='challenges'){ui.view='challenges';ui.viewWeek=null;ui.challengeFilter='Все';W.closeModal?.();rerender();scrollTop();return}
    if(action==='challenge-filter'){if(!['Все','Силовые','Связки','На время'].includes(b.dataset.challengeFilter))return;ui.challengeFilter=b.dataset.challengeFilter;rerender();return}
    if(action==='challenge-preset'){const preset=W.UNVRSLArcadePresets?.byId(b.dataset.presetId);if(!preset)return;const h=heroInfo(m);const ticket={kind:'challenge-free',challengeId:'preset:'+preset.id,owner:user(),hero:h.who,at:Date.now()};if(typeof W.clientFreeWorkoutPresetV843!=='function')return W.toast?.('Конструктор ещё загружается');return W.clientFreeWorkoutPresetV843(ticket,preset.id)}
-   if(action==='replay-skin'){const node=D.querySelector('#start .arcade-hq-hero');if(node)W.UNVRSLSkinMotion?.replay(node);return}
+   if(action==='replay-skin'){if(W.UNVRSLGymLife?.replay())return;const node=D.querySelector('#start .arcade-hq-hero');if(node)W.UNVRSLSkinMotion?.replay(node);return}
    if(action==='challenge-free'){
      const h=heroInfo(m);if(h.progress.challenges?.find(c=>c.id==='free')?.unlocked)return;
      const ticket={kind:'challenge-free',challengeId:'free',owner:user(),hero:h.who,at:Date.now()};
