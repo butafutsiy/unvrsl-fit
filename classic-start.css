@@ -33,9 +33,11 @@ html[data-theme] body #start .classic-week.on :is(b,span,small){color:var(--acti
 #sheet .classic-program-option.on i{color:var(--success)}
 #sheet .classic-search{width:100%;padding:10px;margin-top:12px}
 @media(max-width:350px){#start .classic-card{padding:10px}#start .classic-week small{font-size:9px}#start .classic-week span{font-size:10px}#start .classic-change{padding:8px;font-size:11px}}
-/* Recorded workouts stay visible and remain repeatable, without arcade credit. */
-#start .classic-day.completed{background:color-mix(in srgb,var(--success) 7%,var(--panel));border:1px solid color-mix(in srgb,var(--success) 24%,var(--line));border-radius:13px;padding:11px 9px;margin:6px 0}
-#start .classic-day.completed .classic-history{display:inline-flex;align-items:center;font-size:11px;font-weight:800;padding:3px 6px;border-radius:8px;background:color-mix(in srgb,var(--success) 13%,var(--panel));color:var(--success)}
-#start .classic-repeat{min-width:76px;color:var(--success)!important;background:var(--panel)!important;border-color:color-mix(in srgb,var(--success) 32%,var(--line))!important}
-#start .classic-week-count{font-size:10px!important;color:var(--success);font-weight:750}
-#start .classic-week-status{color:var(--success);font-weight:650}
+/* Keep the v826 plain list and even week tiles. Completion is an inline
+   status, not another colored card or a fourth line in the week grid. */
+#start .classic-day.completed .classic-history{display:inline-flex;align-items:center;gap:4px;color:var(--success);font-size:11px;font-weight:700;margin-top:4px}
+#start .classic-repeat{min-width:76px}
+#start .classic-week-title{display:inline-flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap;line-height:1.1}
+#start .classic-week .classic-week-count{font-size:10px;line-height:1;color:var(--success);font-weight:750}
+html[data-theme] body #start .classic-week.on .classic-week-count{color:var(--action-text)!important}
+#start .classic-week-status{font-weight:650}

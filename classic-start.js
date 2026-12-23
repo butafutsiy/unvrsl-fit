@@ -75,11 +75,11 @@
    const currentDays=days(p,index),doneCount=currentDays.filter(d=>lastSession(p,index,d)).length;
    const weeks=p.weeks<=12?'<div class="classic-weeks" role="group" aria-label="Недели программы">'+Array.from({length:p.weeks},(_,i)=>{
      const x=profileLabels(p,i),weekDays=days(p,i),done=weekDays.filter(d=>lastSession(p,i,d)).length;
-     return act('week','<b>W'+weekNo(p,i)+'</b>'+(x.pct?'<span>'+es(x.pct)+'</span>':'')+(x.rpe?'<small>'+es(x.rpe)+'</small>':'')+(done>0?'<span class="classic-week-count">✓ '+done+'/'+weekDays.length+'</span>':''),'classic-week'+(i===index?' on':''),'data-week="'+(i+1)+'" aria-pressed="'+(i===index)+'"')
+     return act('week','<b class="classic-week-title">W'+weekNo(p,i)+(done>0?'<span class="classic-week-count" aria-label="Выполнено '+done+' из '+weekDays.length+'">'+(done===weekDays.length?'✓':done+'/'+weekDays.length)+'</span>':'')+'</b>'+(x.pct?'<span>'+es(x.pct)+'</span>':'')+(x.rpe?'<small>'+es(x.rpe)+'</small>':''),'classic-week'+(i===index?' on':''),'data-week="'+(i+1)+'" aria-pressed="'+(i===index)+'"')
    }).join('')+'</div>':'<label class="classic-week-select">Неделя <select data-classic-week-select aria-label="Неделя программы">'+Array.from({length:p.weeks},(_,i)=>'<option value="'+(i+1)+'" '+(i===index?'selected':'')+'>W'+weekNo(p,i)+'</option>').join('')+'</select></label>';
    const rows=currentDays.map(d=>{
      const last=lastSession(p,index,d);
-     return '<div class="classic-day'+(last?' completed':'')+'"><div><b>'+es(d.name)+'</b><small>'+es(d.effort)+' · '+countLabel(d.count)+'</small>'+(last?'<span class="classic-history">✓ Выполнено · '+es(last)+'</span>':'')+'</div>'+act('day',last?'Повторить':'Старт',last?'btn classic-start-btn classic-repeat':'btn primary classic-start-btn','data-day-index="'+d.index+'"'+(!d.count?' disabled':''))+'</div>'
+     return '<div class="classic-day'+(last?' completed':'')+'"><div><b>'+es(d.name)+'</b><small>'+es(d.effort)+' · '+countLabel(d.count)+'</small>'+(last?'<span class="classic-history">✓ Выполнено · '+es(last)+'</span>':'')+'</div>'+act('day',last?'Повторить':'Старт',last?'btn primary classic-start-btn classic-repeat':'btn primary classic-start-btn','data-day-index="'+d.index+'"'+(!d.count?' disabled':''))+'</div>'
    }).join('');
    const label=p.primary?'ОСНОВНАЯ ПРОГРАММА':p.kind==='builtin'?'ВСТРОЕННАЯ ПРОГРАММА':client()?'НАЗНАЧЕННАЯ ПРОГРАММА':'ВЫБРАННАЯ ПРОГРАММА';
    root.innerHTML=tabs+'<section class="classic-card classic-program"><div><small>'+label+'</small><h2>'+es(p.name)+'</h2><p>'+p.weeks+' нед. · W'+weekNo(p,index)+'</p></div>'+act('program','Сменить <span aria-hidden="true">⌄</span>','btn classic-change')+'</section>'+

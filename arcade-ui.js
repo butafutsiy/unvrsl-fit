@@ -94,17 +94,25 @@
  function progress(n,total){return '<div class="arcade-progress" role="progressbar" aria-valuenow="'+n+'" aria-valuemax="'+Math.max(1,total)+'" aria-label="Выполнено"><i style="width:'+Math.min(100,total?n/total*100:0)+'%"></i></div>'}
  const countLabel=n=>n+' '+(n%100>=11&&n%100<=14?'упражнений':n%10===1?'упражнение':n%10>=2&&n%10<=4?'упражнения':'упражнений');
  function dateLabel(date){if(!date)return '';try{return new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short'}).format(new Date(date+'T12:00:00'))}catch(_){return date}}
+ // All connectors are confined to the same reserved rail. Each curve ends
+ // at the midpoint between rows, so longer names cannot shift it over text.
+ function routeRail(i,total,done){
+   const x=i%2?52:24,parts=[];
+   if(i>0)parts.push('M38 0 C38 28 '+x+' 22 '+x+' 50');
+   if(i<total-1)parts.push('M'+x+' 50 C'+x+' 78 38 72 38 100');
+   return '<svg class="arcade-rail'+(done?' passed':'')+'" viewBox="0 0 76 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="'+parts.join(' ')+'" vector-effect="non-scaling-stroke"/></svg>';
+ }
  function route(m){
    const w=m.week;
    const rows=w.days.map((d,i)=>{
      const active=!m.archived&&m.next?.id===d.id;
      const label=d.done?(d.result.work<d.plannedSets?'Зачтено · адаптация':'Зачтено в Аркаде'):active?'Следующая · '+countLabel(d.count):countLabel(d.count);
      const kind=d.done?'check':m.archived?'lock':'play';
-     return '<li class="arcade-stop '+(d.done?'done':active?'next':'')+'">'+act('day','<span class="arcade-node">'+icon(kind)+'</span><span class="arcade-stop-label"><b>'+es(d.name)+'</b><small>'+es(label)+'</small></span>','arcade-stop-button','data-day-index="'+i+'"'+(!d.done&&m.archived?' disabled':''))+(active?mascot('sneaker',rotation(w.n,['sprint','warmup','laces','jump'],i),'arcade-friend'):'')+'</li>'
+     return '<li class="arcade-stop '+(d.done?'done':active?'next':'')+'">'+routeRail(i,w.days.length+1,d.done)+act('day','<span class="arcade-node">'+icon(kind)+'</span><span class="arcade-stop-label"><b>'+es(d.name)+'</b><small>'+es(label)+'</small></span>','arcade-stop-button','data-day-index="'+i+'"'+(!d.done&&m.archived?' disabled':''))+(active?mascot('sneaker',rotation(w.n,['sprint','warmup','laces','jump'],i),'arcade-friend'):'')+'</li>'
    }).join('');
    const complete=w.complete||!w.total;
    return '<div class="arcade-week-header"><b>Маршрут недели</b>'+act('map','Все недели ›','arcade-link')+'</div>'+
-     '<ol class="arcade-route">'+rows+'<li class="arcade-stop '+(complete?'done':'')+'">'+act('summary','<span class="arcade-node">'+icon('trophy')+'</span><span class="arcade-stop-label"><b>Итог недели</b><small>'+(complete?'Посмотреть результат':w.completed?'Текущий результат':'После тренировки')+'</small></span>','arcade-stop-button','')+'</li></ol>';
+     '<ol class="arcade-route">'+rows+'<li class="arcade-stop '+(complete?'done':'')+'">'+routeRail(w.days.length,w.days.length+1,complete)+act('summary','<span class="arcade-node">'+icon('trophy')+'</span><span class="arcade-stop-label"><b>Итог недели</b><small>'+(complete?'Посмотреть результат':w.completed?'Текущий результат':'После тренировки')+'</small></span>','arcade-stop-button','')+'</li></ol>';
  }
  function weekMarkup(m){
    const w=m.week,complete=w.complete;
