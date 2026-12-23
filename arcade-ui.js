@@ -11,6 +11,31 @@
  const read=()=>{try{return JSON.parse(localStorage.getItem(key())||'null')||memory.get(key())||{mode:'classic',programs:{}}}catch(_){return memory.get(key())||{mode:'classic',programs:{}}}};
  function write(next){memory.set(key(),next);try{localStorage.setItem(key(),JSON.stringify(next))}catch(_){}}
  const mode=()=>read().mode==='arcade'?'arcade':'classic';
+ const gameMemory=new Map(),gameKey=()=> 'unvrsl-arcade-ledger-v2:'+encodeURIComponent(user());
+ const blankGame=()=>({version:2,tracks:{},receipt:null});
+ function game(){try{const v=JSON.parse(localStorage.getItem(gameKey())||'null');return v?.version===2?v:gameMemory.get(gameKey())||blankGame()}catch(_){return gameMemory.get(gameKey())||blankGame()}}
+ function saveGame(next){gameMemory.set(gameKey(),next);try{localStorage.setItem(gameKey(),JSON.stringify(next));return true}catch(_){return false}}
+ const trackKey=p=>encodeURIComponent(p.key);
+ const trackFor=(p,ledger=game())=>ledger.tracks?.[trackKey(p)]||{records:[],closedWeeks:[]};
+ function storeTrack(p,value,ledger=game()){
+   return saveGame({...ledger,tracks:{...(ledger.tracks||{}),[trackKey(p)]:value}})
+ }
+ function reconcileReceipt(id=null){
+   if(!safeAccount()||!W.cloud?.user)return false;
+   const ledger=game(),receipt=ledger.receipt;if(!receipt||receipt.owner!==user()||id&&String(id)!==receipt.sessionId)return false;
+   if(String(S().current?.id||'')===receipt.sessionId)return false;
+   const session=(S().sessions||[]).find(x=>String(x.id)===receipt.sessionId);
+   if(!session)return false;
+   const record=A.completedArcadeRecord(receipt,session,{owner:user(),domain:W.WorkoutDomain,registry:reg()});
+   if(!record)return false;
+   const k=encodeURIComponent(receipt.planKey),track=ledger.tracks?.[k]||{records:[],closedWeeks:[]};
+   const records=(track.records||[]).filter(r=>r.weekNumber!==record.weekNumber||r.dayId!==record.dayId);
+   records.push(record);
+   const ok=saveGame({...ledger,receipt:null,tracks:{...(ledger.tracks||{}),[k]:{...track,records}}});
+   if(!ok)W.toast?.('Аркада: локальное сохранение недоступно. Тренировка сохранена в обычной истории.');
+   return true
+ }
+
  const es=v=>String(v??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
  const routines=()=>{try{return typeof ROUTINES!=='undefined'?ROUTINES:W.UNVRSL_ROUTINES||[]}catch(_){return W.UNVRSL_ROUTINES||[]}};
  const today=()=>typeof W.iso==='function'?W.iso():new Date().toLocaleDateString('sv-SE');
@@ -45,17 +70,10 @@
    return ps.find(x=>x.key===String(selectedKey||''))||ps[0]||null
  }
  function model(){
-   refreshOwner();const p=selected();if(!p)return null;
-   const pref=read();let stored=pref.programs?.[p.key];
-   let defaultWeek=isClient()?S().clientProgramWeeks?.[p.key]:(p.kind==='builtin'?S().week:S().primaryProgramWeeks?.[p.key]||S().startProgramWeeks?.[p.key]);
-   const selectedIndex=Number.isInteger(stored)?stored:Number.isInteger(stored?.selectedIndex)?stored.selectedIndex:Math.max(0,Number(defaultWeek||1)-1);
-   // Undated programs use a local calendar anchor; a completely missed week can
-   // still pass after seven days. No separate program data is saved or synced.
-   if(mode()==='arcade'&&!stored?.anchorDate){
-     const initial=A.derive(p.plan,S().sessions||[],{owner:user(),today:today(),selectedIndex,domain:W.WorkoutDomain,registry:reg(),calendar:S().calendarPlans});
-     if(initial){stored={selectedIndex,anchorIndex:initial.current,anchorDate:today()};write({...pref,programs:{...(pref.programs||{}),[p.key]:stored}})}
-   }
-   const result=A.derive(p.plan,S().sessions||[],{owner:user(),today:today(),selectedIndex,anchorDate:stored?.anchorDate,anchorIndex:stored?.anchorIndex,domain:W.WorkoutDomain,registry:reg(),calendar:S().calendarPlans});
+   refreshOwner();reconcileReceipt();const p=selected();if(!p)return null;
+   // Old Classic progress, previous v825 projection, dates and start week are
+   // never imported: on this device the first Arcade campaign starts at W1.
+   const result=A.deriveLocal(p.plan,trackFor(p),{today:today()});
    if(result){result.entry=p;return result}return null;
  }
  const glyph={check:'M5 12l4 4L19 6',play:'M8 5l12 7-12 7z',lock:'M6 11h12v10H6z M8 11V7a4 4 0 018 0v4',trophy:'M6 3h12v8q0 6-6 6t-6-6z M6 5H2v4q0 4 4 4 M18 5h4v4q0 4-4 4 M12 17v4 M7 21h10',arrow:'M4 12h16 M14 6l6 6-6 6',back:'M20 12H4 M10 6l-6 6 6 6'};
@@ -79,40 +97,38 @@
  function route(m){
    const w=m.week;
    const rows=w.days.map((d,i)=>{
-     const active=!m.futureWeek&&!m.futureDay&&m.next?.id===d.id;
-     const later=!!(d.date&&d.date>today());
-     const label=d.done?(d.result.work<d.plannedSets?'Записано · часть подходов':'Выполнено'):later?'Запланировано · '+dateLabel(d.date):active?'Следующая · '+countLabel(d.count):countLabel(d.count);
-     const kind=d.done?'check':active?'play':later?'lock':'play';
-     return '<li class="arcade-stop '+(d.done?'done':active?'next':'')+'">'+act('day','<span class="arcade-node">'+icon(kind)+'</span><span class="arcade-stop-label"><b>'+es(d.name)+'</b><small>'+es(label)+'</small></span>','arcade-stop-button','data-day-index="'+i+'"'+(!d.done&&(later||m.futureWeek)?' disabled':''))+(active?mascot('sneaker',rotation(w.n,['sprint','warmup','laces','jump'],i),'arcade-friend'):'')+'</li>'
+     const active=!m.archived&&m.next?.id===d.id;
+     const label=d.done?(d.result.work<d.plannedSets?'Зачтено · адаптация':'Зачтено в Аркаде'):active?'Следующая · '+countLabel(d.count):countLabel(d.count);
+     const kind=d.done?'check':m.archived?'lock':'play';
+     return '<li class="arcade-stop '+(d.done?'done':active?'next':'')+'">'+act('day','<span class="arcade-node">'+icon(kind)+'</span><span class="arcade-stop-label"><b>'+es(d.name)+'</b><small>'+es(label)+'</small></span>','arcade-stop-button','data-day-index="'+i+'"'+(!d.done&&m.archived?' disabled':''))+(active?mascot('sneaker',rotation(w.n,['sprint','warmup','laces','jump'],i),'arcade-friend'):'')+'</li>'
    }).join('');
    const complete=w.complete||!w.total;
    return '<div class="arcade-week-header"><b>Маршрут недели</b>'+act('map','Все недели ›','arcade-link')+'</div>'+
      '<ol class="arcade-route">'+rows+'<li class="arcade-stop '+(complete?'done':'')+'">'+act('summary','<span class="arcade-node">'+icon('trophy')+'</span><span class="arcade-stop-label"><b>Итог недели</b><small>'+(complete?'Посмотреть результат':w.completed?'Текущий результат':'После тренировки')+'</small></span>','arcade-stop-button','')+'</li></ol>';
  }
  function weekMarkup(m){
-   const w=m.week,complete=w.complete,rest=m.futureWeek||m.futureDay;
-   const state=complete?rotation(w.n,['medal','celebrate','trophy']):rest?rotation(w.n,['sleep','water','refill','meal','protein','checklist']):w.completed?rotation(w.n,['coach','encourage','stretch','lift','squat']):rotation(w.n,['coach','lift','squat','ready','focus']);
-   const label=m.finished?'Кампания завершена':complete?'Неделя завершена':rest?'Следующая '+dateLabel(m.next?.date||w.start):'Следующая тренировка';
-   return '<section class="arcade-hero"><div><small>ТВОЯ КАМПАНИЯ</small><h2>Неделя '+w.n+' из '+m.weeks.length+'</h2><p>'+es(m.plan.name)+'</p>'+progress(w.completed,w.total)+'<strong>'+w.completed+' из '+w.total+' тренировок</strong></div><div class="arcade-picture">'+mascot(rest?'shaker':'kettlebell',state)+'</div></section>'+route(m)+
-     '<section class="arcade-card arcade-bottom"><small>'+es(label)+'</small>'+
-      (complete||!w.total?act('summary','Посмотреть итоги '+icon('arrow'),'btn primary full'):rest?act('map','Карта кампании','btn full'):act('next','Начать тренировку '+icon('arrow'),'btn primary full'))+'</section>';
+   const w=m.week,complete=w.complete;
+   const state=complete?rotation(w.n,['medal','celebrate','trophy']):w.completed?rotation(w.n,['coach','encourage','stretch','lift','squat']):rotation(w.n,['coach','lift','squat','ready','focus']);
+   const nextAction=m.archived?act('back','К текущей неделе','btn primary full'):complete||!w.total?act('summary','Посмотреть итоги '+icon('arrow'),'btn primary full'):act('next','Начать следующую '+icon('arrow'),'btn primary full');
+   return '<section class="arcade-hero"><div><small>КАМПАНИЯ · ЛОКАЛЬНО</small><h2>Неделя '+w.n+' из '+m.weeks.length+'</h2><p>'+es(m.plan.name)+'</p>'+progress(w.completed,w.total)+'<strong>'+w.completed+' из '+w.total+' тренировок</strong></div><div class="arcade-picture">'+mascot('kettlebell',state)+'</div></section>'+
+     '<section class="arcade-card arcade-bottom">'+nextAction+'</section>'+route(m)+'<div class="arcade-note">Зачёт только за тренировки из Аркады. История Классики не влияет.</div>';
  }
  function mapMarkup(m){
    const rows=m.weeks.map((w,i)=>{
-     const active=i===m.current,unlocked=i<=m.current||(w.start?w.start<=today():i===m.current+1&&m.nextWeekOpen);
-     const status=w.complete?'Пройдена':active?'Текущая':unlocked?'Доступна':dateLabel(w.start)||'По плану';
+     const active=i===m.current,unlocked=i<=m.current||(i===m.current+1&&m.nextWeekOpen);
+     const status=w.complete?'Пройдена':active?'Текущая':w.closed?'С пропусками':unlocked?'Доступна':'Закрыта';
      return '<li class="arcade-map-row '+(active?'active':'')+'">'+act('view-week','<span class="arcade-node">'+icon(w.complete?'check':active||unlocked?'play':'lock')+'</span><span><b>Неделя '+w.n+'</b><small>'+es(status)+' · '+w.completed+'/'+w.total+'</small></span>','arcade-map-btn','data-week-index="'+i+'"'+(!unlocked?' disabled':''))+'</li>'
    }).join('');
-   return '<div class="arcade-week-header">'+act('back',icon('back')+' Аркада','arcade-link')+'<b>Карта кампании</b></div><section class="arcade-card"><h2>Твой маршрут</h2><p>'+es(m.plan.name)+'</p><strong>'+m.completedWeeks+' из '+m.weeks.length+' недель завершено</strong>'+progress(m.completedWeeks,m.weeks.length)+'</section><ol class="arcade-map">'+rows+'</ol><div class="arcade-note">Новые недели открываются по плану. Один пропуск не прерывает кампанию.</div>';
+   return '<div class="arcade-week-header">'+act('back',icon('back')+' Аркада','arcade-link')+'<b>Карта кампании</b></div><section class="arcade-card"><h2>Твой маршрут</h2><p>'+es(m.plan.name)+'</p><strong>'+m.completedWeeks+' из '+m.weeks.length+' недель завершено</strong>'+progress(m.completedWeeks,m.weeks.length)+'</section><ol class="arcade-map">'+rows+'</ol><div class="arcade-note">Аркада начинается с W1. Закрытые уровни не засчитываются по истории Классики.</div>';
  }
  function summaryMarkup(m){
    const w=m.week,full=w.complete,known=w.repKnown>0;
    const status=full?'Неделя пройдена!':'Итоги недели';
    return '<section class="arcade-card arcade-celebrate"><small>'+ (full?'НЕДЕЛЯ '+w.n+' ЗАВЕРШЕНА':'НЕДЕЛЯ '+w.n+' · ПРОГРЕСС')+'</small>'+mascot(full?'kettlebell':'plate',full?rotation(w.n,['trophy','medal','celebrate']):rotation(w.n,['cheer','highfive','balance','record','spotter','roll']))+'<h2>'+status+'</h2><p>'+(full?'Результаты сохранены.':'Все записанные тренировки учтены.')+'</p></section>'+
      '<section class="arcade-card arcade-metrics"><div><span>Тренировки</span><b>'+w.completed+' / '+w.total+'</b></div><div><span>Рабочие подходы</span><b>'+w.work+' / '+w.plannedSets+'</b></div><div><span>Цели по повторениям</span><b>'+(known?w.repMet+' / '+w.repKnown:'—')+'</b></div></section>'+
-     '<div class="arcade-note arcade-feedback">'+mascot('plate',full?rotation(w.n,['record','highfive','cheer']):rotation(w.n,['balance','spotter','roll','normal']))+'<div><b>Прогресс сохранён</b><p>Автовес и прописанные тренером веса работают как обычно. Невыполненные цели не блокируют следующую неделю.</p></div></div>'+
-     '<section class="arcade-card">'+(m.nextWeek?'<b>Дальше · Неделя '+m.nextWeek.n+'</b><p>'+es(m.nextWeekOpen?'Следующую неделю можно открыть.':(m.nextWeek.start?'По плану: '+dateLabel(m.nextWeek.start):'Откроется после завершения или новой недели.'))+'</p>':full?'<b>Кампания завершена</b>':'<b>Последняя неделя</b>')+
-       (m.nextWeek&&m.nextWeekOpen?act('advance','К следующей неделе '+icon('arrow'),'btn primary full'):act('back','К маршруту','btn full'))+'</section>';
+     '<div class="arcade-note arcade-feedback">'+mascot('plate',full?rotation(w.n,['record','highfive','cheer']):rotation(w.n,['balance','spotter','roll','normal']))+'<div><b>Прогресс сохранён</b><p>Автовес и прописанные тренером веса работают как обычно. Не достигнутые повторения не лишают зачёта выполненной тренировки.</p></div></div>'+
+     '<section class="arcade-card">'+(m.archived?'<b>История этапа</b>':m.nextWeek?'<b>Дальше · Неделя '+m.nextWeek.n+'</b><p>'+es(m.nextWeekOpen?(w.complete?'Следующая неделя открыта.':'Можно продолжить без зачёта пропусков.'):'Откроется после прохождения недели. Если часть пройдена, через семь дней можно продолжить без зачёта пропусков.')+'</p>':full?'<b>Кампания завершена</b>':'<b>Последняя неделя</b>')+
+       (m.nextWeek&&m.nextWeekOpen?act('advance',w.complete||!w.total?'К следующей неделе '+icon('arrow'):'Продолжить с пропусками','btn primary full'):act('back','К маршруту','btn full'))+'</section>';
  }
  function noPlan(){
    return '<section class="arcade-card arcade-empty">'+mascot('shaker','checklist')+'<h2>Пока нет программы</h2><p>'+(isClient()?'Выбери назначенную тренером программу. Свободные тренировки остаются в Классике.':'Выбери основную программу, чтобы увидеть маршрут.')+'</p>'+act('pick','Выбрать тренировку','btn primary full')+act('plan','Мой план','btn full')+'</section>';
@@ -121,8 +137,7 @@
    const m=model();let html='';
    if(!m)html=noPlan();
    else {
-     const viewIndex=ui.viewWeek!=null?Math.max(0,Math.min(m.weeks.length-1,ui.viewWeek)):m.current;
-     const viewWeek=m.weeks[viewIndex],viewModel=viewIndex===m.current?m:{...m,week:viewWeek,current:viewIndex,next:viewWeek.days.find(d=>!d.done)||null,futureWeek:!!(viewWeek.start&&viewWeek.start>today()),futureDay:false,nextWeek:m.weeks[viewIndex+1]||null,nextWeekOpen:!!m.weeks[viewIndex+1]&&(viewIndex<m.current||m.weeks[viewIndex+1].start&&m.weeks[viewIndex+1].start<=today()||viewWeek.complete||!viewWeek.total),finished:viewIndex===m.weeks.length-1&&viewWeek.complete};
+     const viewModel=forView(m);
      html=ui.view==='map'?mapMarkup(m):ui.view==='summary'?summaryMarkup(viewModel):weekMarkup(viewModel);
    }
    root.innerHTML=tabs()+'<div class="arcade-content">'+html+'</div>';
@@ -150,27 +165,51 @@
    };
    Object.assign(wrapped,base);wrapped.__arcadeWrapper=true;W.startPage=wrapped;try{startPage=wrapped}catch(_){}
  }
+ function scrollTop(){requestAnimationFrame(()=>{try{(W.unvrslScrollTo||W.scrollTo)(0,0)}catch(_){}})}
  function rerender(){if(!S().current&&D.getElementById('start')?.classList.contains('active')){install();W.startPage?.()}}
+ function launchTicket(m,d){
+   return {owner:user(),planKey:m.entry.key,planId:m.plan.id,kind:m.entry.kind,weekIndex:m.week.index,weekNumber:m.week.n,dayIndex:d.index,dayId:d.id,code:d.code,routineName:d.routineName,at:Date.now()};
+ }
+ function resolveLaunch(ticket){
+   if(!ticket||mode()!=='arcade'||!safeAccount()||ticket.owner!==user()||S().current||Date.now()-Number(ticket.at||0)>20*60*1000)return null;
+   const p=programs().find(x=>x.key===ticket.planKey&&x.plan.id===ticket.planId&&x.kind===ticket.kind);if(!p)return null;
+   const m=A.deriveLocal(p.plan,trackFor(p),{today:today()});
+   const week=m?.weeks[ticket.weekIndex],day=week?.days.find(x=>x.id===ticket.dayId&&x.index===ticket.dayIndex);
+   if(!day||week.n!==ticket.weekNumber||week.index!==m.current||day.done)return null;
+   return p.kind==='program'?{fn:'beginProgramDay',args:[p.plan.id,week.index,day.index]}:p.kind==='remote'?{fn:'beginRemotePlan',args:[p.plan.id,day.index]}:{fn:'begin',args:[week.n,day.code]};
+ }
+ function captureStarted(cur,ticket){
+   try{
+     if(!cur?.id||ticket.owner!==user()||!safeAccount()||(cur.userId&&String(cur.userId)!==user())||!A.identity({id:ticket.planId,kind:ticket.kind},{n:ticket.weekNumber},{id:ticket.dayId,code:ticket.code,routineName:ticket.routineName},cur))return false;
+     const ok=saveGame({...game(),receipt:{...ticket,sessionId:String(cur.id)}});
+     if(!ok)W.toast?.('Аркада: нет доступа к локальному хранилищу. Результат тренировки сохранится как обычно.');
+     return true
+   }catch(error){console.warn('Arcade local receipt',error);return false}
+ }
  function startDay(m,idx){
    if(S().current)return W.nav?.('start');
    const d=m.week.days[idx];if(!d)return;
-   if(d.done){if(d.result?.session?.id)W.openWorkoutSummaryV596?.(d.result.session.id);return}
-   if(m.futureWeek||d.date&&d.date>today())return W.toast?.('Эта тренировка запланирована позже');
-   // Revalidate the chosen source immediately before dispatch.
-   if(!programs().some(p=>p.key===m.entry.key))return W.toast?.('Программа больше недоступна');
-   const p=m.entry;
-   if(p.kind==='program'){
-     if(typeof W.previewPrimaryProgramDay==='function')return W.previewPrimaryProgramDay(p.plan.id,m.week.index,d.index);
-     return W.beginProgramDay?.(p.plan.id,m.week.index,d.index);
-   }
-   if(p.kind==='remote')return W.beginRemotePlan?.(p.plan.id,d.index);
-   if(p.kind==='builtin')return typeof W.startPickedBuiltin==='function'?W.startPickedBuiltin(m.week.n,encodeURIComponent(d.code)):W.preview?.(m.week.n,d.code);
+   if(d.done){if(d.result?.session?.id&&(S().sessions||[]).some(s=>String(s.id)===String(d.result.session.id)))W.openWorkoutSummaryV596?.(d.result.session.id);else W.toast?.('Зачёт сохранён на этом устройстве');return}
+   const ticket=launchTicket(m,d),launch=resolveLaunch(ticket);
+   if(!launch)return W.toast?.('Сначала пройди текущую неделю Аркады');
+   const beginArcade=()=>{if(!resolveLaunch(ticket))return W.toast?.('Тренировка Аркады недоступна');if(typeof W.trainingRequestArcadeStartV827!=='function')return W.toast?.('Модуль тренировки ещё загружается');return W.trainingRequestArcadeStartV827(ticket)};
+   if(ticket.kind==='remote')return beginArcade();
+   // Open the existing preview, then intercept only this preview's real start
+   // button. No global last-mode marker, no Classic training can claim a ticket.
+   if(ticket.kind==='program'&&typeof W.previewPrimaryProgramDay==='function')W.previewPrimaryProgramDay(ticket.planId,ticket.weekIndex,ticket.dayIndex);
+   else if(ticket.kind==='builtin'&&typeof W.preview==='function')W.preview(ticket.weekNumber,ticket.code);
+   else return beginArcade();
+   const sheet=D.getElementById('sheet');
+   const b=sheet?.querySelector(ticket.kind==='program'?'[data-program-editor-start]':'button[onclick^="begin("]');
+   if(!b)return W.toast?.('Не удалось открыть подготовку Аркады');
+   b.removeAttribute('onclick');b.onclick=e=>{e.preventDefault();e.stopPropagation();beginArcade()};
  }
- function viewModel(m){
-   if(ui.viewWeek==null||ui.viewWeek===m.current)return m;
-   const w=m.weeks[ui.viewWeek];if(!w)return m;
-   return {...m,week:w,current:ui.viewWeek,next:w.days.find(d=>!d.done)||null,futureWeek:!!(w.start&&w.start>today()),nextWeek:m.weeks[ui.viewWeek+1]||null,nextWeekOpen:!!m.weeks[ui.viewWeek+1]&&(ui.viewWeek<m.current||m.weeks[ui.viewWeek+1].start&&m.weeks[ui.viewWeek+1].start<=today()||w.complete||!w.total)};
+ function forView(m){
+   const i=ui.viewWeek==null?m.current:Math.max(0,Math.min(m.current,ui.viewWeek));
+   if(i===m.current)return m;
+   const w=m.weeks[i];return {...m,week:w,current:i,next:w.days.find(d=>!d.done)||null,nextWeek:m.weeks[i+1]||null,nextWeekOpen:false,finished:false,archived:true};
  }
+ function viewModel(m){return forView(m)}
  D.addEventListener('click',event=>{
    const b=event.target.closest?.('[data-arcade-action]');if(!b||b.disabled)return;
    const action=b.dataset.arcadeAction;if(!b.closest('#start')&&!b.closest('#sheet'))return;
@@ -178,32 +217,37 @@
    refreshOwner();
    if(action==='classic'||action==='arcade'){
      if(S().current)return W.nav?.('start');
-     write({...read(),mode:action});ui.view='week';ui.viewWeek=null;rerender();return
+     write({...read(),mode:action});ui.view='week';ui.viewWeek=null;rerender();scrollTop();return
    }
    if(action==='pick')return isClient()?W.unvrslClientStartV519?.():W.quick?.();
    if(action==='plan')return W.nav?.('plan');
    if(S().current)return W.nav?.('start');
    const m=model();if(!m){rerender();return}
-   if(action==='map'){ui.view='map';ui.viewWeek=null;rerender();return}
-   if(action==='back'){ui.view='week';ui.viewWeek=null;W.closeModal?.();rerender();return}
+   if(action==='map'){ui.view='map';ui.viewWeek=null;rerender();scrollTop();return}
+   if(action==='back'){ui.view='week';ui.viewWeek=null;W.closeModal?.();rerender();scrollTop();return}
    if(action==='view-week'){
-     const idx=Number(b.dataset.weekIndex),w=m.weeks[idx];if(!w||idx>m.current&&!(w.start?w.start<=today():idx===m.current+1&&m.nextWeekOpen))return;
-     ui.viewWeek=idx;ui.view='week';rerender();return;
+     const idx=Number(b.dataset.weekIndex),w=m.weeks[idx];if(!w||idx>m.current){if(idx===m.current+1&&m.nextWeekOpen){ui.viewWeek=m.current;ui.view='summary';rerender()}return;}
+     ui.viewWeek=idx;ui.view='week';rerender();scrollTop();return;
    }
-   if(action==='summary'){ui.view='summary';W.closeModal?.();rerender();return}
+   if(action==='summary'){ui.view='summary';W.closeModal?.();rerender();scrollTop();return}
    const v=viewModel(m);
    if(action==='day')return startDay(v,Number(b.dataset.dayIndex));
    if(action==='next'){const idx=v.week.days.indexOf(v.next);if(idx>=0)return startDay(v,idx)}
-   if(action==='advance'&&v.nextWeekOpen&&v.nextWeek){
-     const pref=read(),previous=pref.programs?.[v.entry.key]||{},programs={...(pref.programs||{}),[v.entry.key]:{...previous,selectedIndex:v.nextWeek.index,anchorIndex:v.nextWeek.index,anchorDate:today()}};
-     write({...pref,programs});ui.view='week';ui.viewWeek=v.nextWeek.index;rerender()
+   if(action==='advance'&&v.current===m.current&&v.nextWeekOpen&&v.nextWeek){
+     if(!v.week.complete&&v.week.total&&!W.confirm('Перейти к следующей неделе? Пропущенные тренировки не будут засчитаны.'))return;
+     const track=trackFor(v.entry),closedWeeks=[...new Set([...(track.closedWeeks||[]),v.week.n])];
+     storeTrack(v.entry,{...track,closedWeeks});ui.view='week';ui.viewWeek=null;rerender();scrollTop()
    }
+
  });
  // The summary modal is never replaced. Offer a single explicit return to the
  // campaign only after a real matching session was durably saved.
  W.addEventListener('unvrsl:workout-completed',e=>{
-   if(mode()!=='arcade'||S().current)return;
-   const m=model(),id=String(e.detail?.sessionId||'');
+   const id=String(e.detail?.sessionId||'');
+   const credited=reconcileReceipt(id)||Object.values(game().tracks||{}).some(t=>(t.records||[]).some(r=>r.sessionId===id));
+   if(S().current)return;
+   if(!credited||mode()!=='arcade'){rerender();return;}
+   const m=model();
    const wi=m?.weeks.findIndex(w=>w.days.some(d=>String(d.result?.session.id||'')===id));
    if(wi==null||wi<0)return;
    ui.viewWeek=wi;ui.view=m.weeks[wi].complete?'summary':'week';
@@ -219,6 +263,6 @@
    W.addEventListener(n,()=>{install();refreshOwner();if(!S().current)rerender()})
  }
  W.addEventListener('click',e=>{if(!S().current&&e.target?.closest?.('.nav button[data-p="start"]'))install()},true);
- W.UNVRSLArcade={openStart,mode,model,install};
+ W.UNVRSLArcade={openStart,mode,model,install,resolveLaunch,captureStarted};
  install();
 })();

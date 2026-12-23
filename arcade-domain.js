@@ -93,5 +93,35 @@
    const nextWeekOpen=!!nextWeek&&(nextWeek.start?today>=nextWeek.start:week.complete||!week.total);
    return {plan,weeks:worlds,week,current,next,completedWeeks:worlds.filter(w=>w.complete).length,futureWeek,futureDay,nextWeek,nextWeekOpen,finished:current===worlds.length-1&&week.complete};
  }
- return {normalizeProgram,derive,evaluateSession,identity,dayDate,addDays};
+ // v827: Arcade completion is a device-local ledger. No ordinary
+ // workout history, saved Classic week, calendar date or cloud snapshot
+ // participates in game credit. A missed day never becomes completed.
+ function completedArcadeRecord(ticket,session,{domain,registry,owner}={}){
+   if(!ticket||!session?.id||!session.ended||session.pendingCompletion||session.cancelled||session.discarded||text(ticket.owner)!==text(owner)||text(ticket.sessionId)!==text(session.id)||session.userId&&text(session.userId)!==text(owner))return null;
+   if(!identity({id:ticket.planId,kind:ticket.kind},{n:ticket.weekNumber},{id:ticket.dayId,code:ticket.code,routineName:ticket.routineName},session))return null;
+   const result=evaluateSession(session,domain,registry);if(!result.valid)return null;
+   return {weekNumber:ticket.weekNumber,dayId:ticket.dayId,sessionId:text(session.id),date:dayDate(session.date),completedAt:Number(session.ended)||0,work:result.work,repKnown:result.repKnown,repMet:result.repMet,effortKnown:result.effortKnown,effortMet:result.effortMet};
+ }
+ function deriveLocal(plan,track={},options={}){
+   if(!plan?.weeks?.length)return null;
+   const today=dayDate(options.today),records=Array.isArray(track.records)?track.records:[],closed=new Set(Array.isArray(track.closedWeeks)?track.closedWeeks.map(int):[]);
+   const worlds=plan.weeks.map(week=>{
+     const days=week.days.map(day=>{
+       const record=records.filter(r=>int(r.weekNumber)===week.n&&text(r.dayId)===day.id&&r.sessionId).sort((a,b)=>Number(a.completedAt||0)-Number(b.completedAt||0)).at(-1);
+       const result=record?{session:{id:text(record.sessionId),date:dayDate(record.date)},work:Math.max(0,int(record.work)),repKnown:Math.max(0,int(record.repKnown)),repMet:Math.max(0,int(record.repMet))}:null;
+       return {...day,date:'',result,done:!!result};
+     });
+     const completed=days.filter(d=>d.done).length,total=days.length,first=days.map(d=>dayDate(d.result?.session.date)).filter(Boolean).sort()[0];
+     return {...week,days,completed,total,complete:total>0&&completed===total,closed:closed.has(week.n),first,
+       work:days.reduce((a,d)=>a+(d.result?.work||0),0),plannedSets:days.reduce((a,d)=>a+d.plannedSets,0),
+       repKnown:days.reduce((a,d)=>a+(d.result?.repKnown||0),0),repMet:days.reduce((a,d)=>a+(d.result?.repMet||0),0)};
+   });
+   let current=0;while(current<worlds.length-1&&worlds[current].closed)current++;
+   const week=worlds[current],next=week.days.find(d=>!d.done)||null,nextWeek=worlds[current+1]||null;
+   const waited=!!(week.first&&today&&today>=addDays(week.first,7));
+   const canAdvanceIncomplete=week.completed>0&&waited;
+   return {plan,weeks:worlds,week,current,next,completedWeeks:worlds.filter(w=>w.complete).length,futureWeek:false,futureDay:false,nextWeek,
+     nextWeekOpen:!!nextWeek&&(week.complete||!week.total||canAdvanceIncomplete),canAdvanceIncomplete,finished:current===worlds.length-1&&week.complete};
+ }
+ return {normalizeProgram,derive,deriveLocal,completedArcadeRecord,evaluateSession,identity,dayDate,addDays};
 });

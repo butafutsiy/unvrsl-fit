@@ -45,7 +45,7 @@ test('remote and builtin day identity does not accept a session from another pro
 });
 test('assets and entry point are in the release shell',()=>{
  const html=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
- assert.match(html,/arcade-domain\.js\?v=825/);assert.match(html,/arcade-ui\.js\?v=\d+/);assert.match(html,/arcade\.css\?v=825/);assert.match(sw,/assets\/arcade\//);
+ assert.match(html,/arcade-domain\.js\?v=\d+/);assert.match(html,/arcade-ui\.js\?v=\d+/);assert.match(html,/arcade\.css\?v=\d+/);assert.match(sw,/assets\/arcade\//);
  for(const who of ['kettlebell','plate','shaker','sneaker'])for(const state of ['normal','ready','celebrate','focus','surprise','tired','recovery','trophy'])assert.ok(fs.existsSync('assets/arcade/'+who+'/'+state+'.svg'));
 });
 test('a completely missed undated week expires by its anchor; future stages do not unlock immediately',()=>{

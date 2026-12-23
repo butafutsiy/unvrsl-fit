@@ -41,3 +41,8 @@ test('for a new account no previous account choices or source programs appear',(
  const x=runtime(),C=x.w.UNVRSLClassicStart;x.click('week',{week:'5'});
  x.w.cloud.user.id='other';assert.equal(C.available().length,0);assert.equal(C.render(x.root,'tabs'),false);
 });
+test('Classic visibly marks actual saved workouts and allows repeating them',()=>{
+ const x=runtime(),C=x.w.UNVRSLClassicStart;
+ x.w.st.sessions=[{id:'old',programId:'two',programDayId:'two-2',w:2,date:'2026-12-22',ended:1,userId:'qa'},{id:'draft',programId:'two',programDayId:'two-2',w:2,date:'2026-12-23',ended:1,pendingCompletion:true,userId:'qa'}];
+ C.render(x.root,'tabs');assert.match(x.root.innerHTML,/Выполнено · 22.12/);assert.match(x.root.innerHTML,/Повторить/);assert.match(x.root.innerHTML,/1 из 1 выполнено/);assert.doesNotMatch(x.root.innerHTML,/Выполнено · 23.12/);
+});

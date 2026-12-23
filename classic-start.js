@@ -72,18 +72,19 @@
      root.innerHTML=tabs+'<section class="classic-card"><h2>'+(loading?'Загружаем программу':'Нет доступных программ')+'</h2><p class="muted">'+(loading?'Подождите, пока появится назначенный план.':'Выберите или добавьте программу в разделе «План».')+'</p>'+act('plan','Мой план','btn primary full')+'</section>'+free;return true
    }
    const w=savedWeek(p),index=w-1,week=profileLabels(p,index);
+   const currentDays=days(p,index),doneCount=currentDays.filter(d=>lastSession(p,index,d)).length;
    const weeks=p.weeks<=12?'<div class="classic-weeks" role="group" aria-label="Недели программы">'+Array.from({length:p.weeks},(_,i)=>{
-     const x=profileLabels(p,i);
-     return act('week','<b>W'+weekNo(p,i)+'</b>'+(x.pct?'<span>'+es(x.pct)+'</span>':'')+(x.rpe?'<small>'+es(x.rpe)+'</small>':''),'classic-week'+(i===index?' on':''),'data-week="'+(i+1)+'" aria-pressed="'+(i===index)+'"')
+     const x=profileLabels(p,i),weekDays=days(p,i),done=weekDays.filter(d=>lastSession(p,i,d)).length;
+     return act('week','<b>W'+weekNo(p,i)+'</b>'+(x.pct?'<span>'+es(x.pct)+'</span>':'')+(x.rpe?'<small>'+es(x.rpe)+'</small>':'')+(done>0?'<span class="classic-week-count">✓ '+done+'/'+weekDays.length+'</span>':''),'classic-week'+(i===index?' on':''),'data-week="'+(i+1)+'" aria-pressed="'+(i===index)+'"')
    }).join('')+'</div>':'<label class="classic-week-select">Неделя <select data-classic-week-select aria-label="Неделя программы">'+Array.from({length:p.weeks},(_,i)=>'<option value="'+(i+1)+'" '+(i===index?'selected':'')+'>W'+weekNo(p,i)+'</option>').join('')+'</select></label>';
-   const rows=days(p,index).map(d=>{
+   const rows=currentDays.map(d=>{
      const last=lastSession(p,index,d);
-     return '<div class="classic-day"><div><b>'+es(d.name)+'</b><small>'+es(d.effort)+' · '+countLabel(d.count)+'</small>'+(last?'<span class="classic-history">✓ Записано '+es(last)+'</span>':'')+'</div>'+act('day','Старт','btn primary classic-start-btn','data-day-index="'+d.index+'"'+(!d.count?' disabled':''))+'</div>'
+     return '<div class="classic-day'+(last?' completed':'')+'"><div><b>'+es(d.name)+'</b><small>'+es(d.effort)+' · '+countLabel(d.count)+'</small>'+(last?'<span class="classic-history">✓ Выполнено · '+es(last)+'</span>':'')+'</div>'+act('day',last?'Повторить':'Старт',last?'btn classic-start-btn classic-repeat':'btn primary classic-start-btn','data-day-index="'+d.index+'"'+(!d.count?' disabled':''))+'</div>'
    }).join('');
    const label=p.primary?'ОСНОВНАЯ ПРОГРАММА':p.kind==='builtin'?'ВСТРОЕННАЯ ПРОГРАММА':client()?'НАЗНАЧЕННАЯ ПРОГРАММА':'ВЫБРАННАЯ ПРОГРАММА';
    root.innerHTML=tabs+'<section class="classic-card classic-program"><div><small>'+label+'</small><h2>'+es(p.name)+'</h2><p>'+p.weeks+' нед. · W'+weekNo(p,index)+'</p></div>'+act('program','Сменить <span aria-hidden="true">⌄</span>','btn classic-change')+'</section>'+
     '<section class="classic-card"><header class="classic-heading"><b>Неделя '+weekNo(p,index)+' из '+p.weeks+'</b><small>Свободный выбор</small></header>'+weeks+(p.weeks>12&&(week.pct||week.rpe)?'<p class="muted">'+es([week.pct,week.rpe].filter(Boolean).join(' · '))+'</p>':'')+(week.focus&&week.focus!==p.name?'<p class="classic-focus">'+es(week.focus)+'</p>':'')+'</section>'+
-    '<section class="classic-card classic-days"><header class="classic-heading"><b>Выбрать тренировку</b><small>'+days(p,index).length+' в неделе</small></header>'+(rows||'<p class="muted">В этой неделе нет тренировок. Выберите другую неделю.</p>')+'</section>'+free;
+    '<section class="classic-card classic-days"><header class="classic-heading"><b>Выбрать тренировку</b><small class="classic-week-status">'+doneCount+' из '+currentDays.length+' выполнено</small></header>'+(rows||'<p class="muted">В этой неделе нет тренировок. Выберите другую неделю.</p>')+'</section>'+free;
    return true
  }
  function remember(p,w){

@@ -167,13 +167,23 @@
  function preparingMarkup(){return `<div data-te200-flow="preparing"><div class="sheet-grabber"></div><div class="te200-preparing-view"><h2>Подготавливаем тренировку</h2><div class="muted">Проверяем программу и рассчитываем рабочие веса по истории тренировок.</div></div></div>`}
  let pendingStart=null,startingAfterReadiness=false,checkingStart=null;
  function showReadiness(){const cur=W.st?.current;if(!cur)return;pendingStart=null;cur.trainingReadinessPromptShown=true;try{W.save?.()}catch(_){}W.modal?.(readinessMarkup())}
- function askBeforeStart(fn,args,ctx){pendingStart={fn,args:Array.from(args||[]),ctx,before:W.st?.current||null};W.modal?.(readinessMarkup())}
+ function askBeforeStart(fn,args,ctx,arcadeTicket=null){pendingStart={fn,args:Array.from(args||[]),ctx,before:W.st?.current||null,arcadeTicket};W.modal?.(readinessMarkup())}
  function requestProgramStart(pid,wi,di){
   if(W.intakeDraftBlocked?.(W.programById?.(pid)))return false;
   const fn=typeof W.beginProgramDay==='function'?W.beginProgramDay:W.programBeginDayCoreV382;
   if(typeof fn!=='function'){W.toast?.('Запуск тренировки ещё загружается');return false}
   W.__unvrslPendingProgramStartV382={pid:String(pid),wi:Number(wi)||0,di:Number(di)||0,at:Date.now(),source:'program-editor'};
   askBeforeStart(fn,[pid,Number(wi)||0,Number(di)||0],W);return true
+ }
+ function requestArcadeStart(ticket){
+   if(W.st?.current)return W.nav?.('start');
+   const launch=W.UNVRSLArcade?.resolveLaunch(ticket);
+   const fn=launch&&W[launch.fn];
+   if(typeof fn!=='function'){W.toast?.('Тренировка Аркады недоступна');return false}
+   if(launch.fn==='beginProgramDay'){
+    W.__unvrslPendingProgramStartV382={pid:launch.args[0],wi:launch.args[1],di:launch.args[2],at:Date.now(),source:'arcade'};
+   }
+   askBeforeStart(fn,launch.args,W,ticket);return true;
  }
  function readinessData(adjust){return adjust?readiness():{sleep:null,energy:null,soreness:null,stress:null,score:null,percent:0,factor:1,skipped:true,at:new Date().toISOString()}}
  function attachReadiness(cur,d,adjust){cur.readiness=d;cur.readinessUsed=!!adjust;cur.readinessAdjusted=!!adjust&&Math.abs(d.factor-1)>.001;cur.trainingReadinessDone=true;cur.trainingReadinessPromptShown=true;W.st.readinessLog.push({date:cur.date,sessionId:cur.id,...d})}
@@ -183,6 +193,7 @@
   if(pendingStart){
    const p=pendingStart;
    if(checkingStart===p)return;
+   if(p.arcadeTicket&&!W.UNVRSLArcade?.resolveLaunch(p.arcadeTicket)){pendingStart=null;W.toast?.('Тренировка Аркады больше недоступна');W.closeModal?.();return}
    const access=W.unvrslCheckAssignedWorkoutAccess?.(p.args[0]);
    if(access){
     const sheet=document.getElementById('sheet')?.firstElementChild;
@@ -191,9 +202,11 @@
     try{allowed=await access}finally{if(checkingStart===p)checkingStart=null}
     if(!allowed||pendingStart!==p||!sheet?.isConnected||!document.getElementById('modal')?.classList.contains('show'))return;
    }
+   if(p.arcadeTicket&&!W.UNVRSLArcade?.resolveLaunch(p.arcadeTicket)){pendingStart=null;W.toast?.('Тренировка Аркады больше недоступна');W.closeModal?.();return}
    pendingStart=null;document.documentElement?.classList?.add('te200-preparing');startingAfterReadiness=true;
    try{p.fn.apply(p.ctx,p.args)}finally{startingAfterReadiness=false}
    const cur=W.st?.current;if(!cur||cur===p.before){pendingStart=p;document.documentElement?.classList?.remove('te200-preparing');return}
+   if(p.arcadeTicket){try{W.UNVRSLArcade?.captureStarted(cur,p.arcadeTicket)}catch(error){console.warn('Arcade local receipt unavailable',error)}}
    captureLaunchWeights(cur);attachReadiness(cur,d,adjust);W.__unvrslPendingProgramStartV382=null;try{W.save?.();W.modal?.(preparingMarkup())}catch(_){}
    busy=true;last=String(cur.id||'');
    try{await prepare(cur);enhanceDom()}catch(e){console.warn('v295 prepare before reveal',e);W.toast?.('Не удалось подготовить веса')}finally{busy=false;document.documentElement?.classList?.remove('te200-preparing');try{W.closeModal?.()}catch(_){}}
@@ -311,7 +324,7 @@
     W.save?.({draftOnly:true});await (W.trainingLoadModel292?.schedule?.()??W.trainingLoadModel292?.run?.(true));W.unvrslSyncWorkoutWeightsV604?.();
    }
    enhanceDom()}finally{busy=false}}
- W.trainingApplyRecommendation200=applyRecommendation;W.trainingRestoreProgram200=restoreProgram;W.trainingShowReadiness200=showReadiness;W.trainingConfirmReadiness200=confirm;W.trainingUpdateReadiness200=updateReadiness;W.trainingRequestProgramStartV382=requestProgramStart;W.trainingEngine200Tick=tick;
+ W.trainingApplyRecommendation200=applyRecommendation;W.trainingRestoreProgram200=restoreProgram;W.trainingShowReadiness200=showReadiness;W.trainingConfirmReadiness200=confirm;W.trainingUpdateReadiness200=updateReadiness;W.trainingRequestProgramStartV382=requestProgramStart;W.trainingRequestArcadeStartV827=requestArcadeStart;W.trainingEngine200Tick=tick;
  let tickQueued=false;const scheduleTick=()=>{if(tickQueued)return;tickQueued=true;queueMicrotask(()=>{tickQueued=false;tick()})};
  installStartHooks();['unvrsl:workout-rendered','unvrsl:workout-set-changed','unvrsl:readiness-ready','pageshow'].forEach(ev=>W.addEventListener?.(ev,scheduleTick,{passive:true}));[0,120,500].forEach(t=>setTimeout(scheduleTick,t));
  let blurTick=0;document.addEventListener('focusout',event=>{if(!event.target?.closest?.('#start .setrow'))return;clearTimeout(blurTick);blurTick=setTimeout(scheduleTick,350)});

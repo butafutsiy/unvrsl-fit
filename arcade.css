@@ -63,3 +63,17 @@ html[data-theme] body #start .arcade-hero h2{color:#fff!important}
 
 .arcade-hero .arcade-mascot,html[data-theme="dark"] #start .arcade-mascot{filter:drop-shadow(0 0 .7px rgba(255,255,255,.65))}
 .arcade-picture .arcade-mascot{width:112px}
+/* Compact campaign layout: no primary button hidden behind the fixed dock. */
+#start .arcade-content{gap:9px;padding-bottom:24px}
+#start .arcade-hero{padding:13px 15px}
+#start .arcade-picture{min-height:100px}
+#start .arcade-hero small{font-size:9.5px}
+#start .arcade-bottom{padding:8px 10px}
+#start .arcade-bottom .btn{margin:0;min-height:46px}
+#start .arcade-route{gap:4px;padding-top:1px}
+#start .arcade-stop{min-height:59px}
+#start .arcade-stop-button{min-height:59px;gap:10px;padding:4px 3px}
+#start .arcade-node{width:44px;height:44px;flex-basis:44px}
+#start .arcade-stop:nth-child(even){padding-left:clamp(20px,11vw,42px)}
+#start .arcade-stop:nth-child(odd):not(:last-child):after,#start .arcade-stop:nth-child(even):not(:last-child):after{top:46px;left:29px;height:32px;width:42px}
+#start .arcade-friend{width:55px}
