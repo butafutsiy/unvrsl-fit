@@ -124,7 +124,7 @@
      nextWeekOpen:!!nextWeek&&(week.complete||!week.total||canAdvanceIncomplete),canAdvanceIncomplete,finished:current===worlds.length-1&&week.complete};
  }
  // Cosmetic progression is earned exclusively from the existing local ledger.
- const heroThresholds=[0,1,3,6,12,24,40];
+ const heroThresholds=[0,1,3,6,12,24,40,60];
  function heroProgress(ledger={},activeModel=null){
    const ids=new Set();let finals=0;
    for(const track of Object.values(ledger.tracks||{})){

@@ -24,12 +24,12 @@
  const rarity=i=>i===11?'Легендарный':i>=8?'Эпический':i>=4?'Редкий':'Обычный';
  const skins=who=>(names[who]||[]).map((name,i)=>({id:'s'+i,name,req:skinReq[i],rarity:rarity(i),i,preset:presets[i]}));
  const slots=[
- {id:'head',name:'Головные уборы',items:[['auto','По образу',0],['none','Без убора',0],['band','Повязка',0],['cap','Кепка',1],['beanie','Шапка',3],['bucket','Панама',6],['phones','Наушники',6],['visor','Козырёк',12],['fedora','Федора',12],['cowboy','Ковбойская шляпа',18],['tophat','Цилиндр',24],['helmet','Шлем',40],['crown','Корона','final']]},
- {id:'eyes',name:'Очки',items:[['auto','По образу',0],['none','Без очков',0],['round','Круглые',1],['sport','Спортивные',3],['square','Квадратные',6],['shade','Тёмные',12],['aviator','Авиаторы',18],['mono','Монокль',24]]},
- {id:'neck',name:'Одежда и аксессуары',items:[['auto','По образу',0],['none','Без аксессуара',0],['whistle','Свисток',0],['towel','Полотенце',3],['chain','Цепочка',6],['scarf','Шарф',6],['bandana','Бандана',9],['bow','Бабочка',12],['tie','Галстук',18],['sash','Лента чемпиона','final']]},
- {id:'wrist',name:'Кисти',items:[['auto','По образу',0],['none','Без аксессуара',0],['wrap','Напульсники',0],['watch','Часы',3],['cuff','Манжеты',12],['bracelet','Браслеты',18],['straps','Лямки',24]]},
- {id:'back',name:'Снаряжение',items:[['auto','По образу',0],['none','Без снаряжения',0],['pack','Рюкзак',6],['duffel','Спортивная сумка',12],['cape','Накидка','final']]},
- {id:'badge',name:'Значки',items:[['auto','По образу',0],['none','Без значка',0],['bolt','Молния',1],['star','Звезда',3],['shield','Щит',6],['flame','Огонь',12],['medal','Медаль','final']]}
+ {id:'head',name:'Головные уборы',items:[['auto','По образу',0],['none','Без убора',0],['band','Повязка',0],['cap','Кепка',1],['beanie','Шапка',3],['beret','Берет',4],['bucket','Панама',6],['phones','Наушники',6],['visor','Козырёк',12],['fedora','Федора',12],['cowboy','Ковбойская шляпа',18],['tophat','Цилиндр',24],['ushanka','Ушанка',32],['helmet','Шлем',40],['crown','Корона','final']]},
+ {id:'eyes',name:'Очки',items:[['auto','По образу',0],['none','Без очков',0],['round','Круглые',1],['sport','Спортивные',3],['square','Квадратные',6],['shade','Тёмные',12],['aviator','Авиаторы',18],['mono','Монокль',24],['goggles','Гогглы',32]]},
+ {id:'neck',name:'Одежда и аксессуары',items:[['auto','По образу',0],['none','Без аксессуара',0],['whistle','Свисток',0],['towel','Полотенце',3],['chain','Цепочка',6],['scarf','Шарф',6],['bandana','Бандана',9],['hood','Капюшон',10],['bow','Бабочка',12],['tie','Галстук',18],['bib','Нагрудник',24],['sash','Лента чемпиона','final']]},
+ {id:'wrist',name:'Кисти',items:[['auto','По образу',0],['none','Без аксессуара',0],['wrap','Напульсники',0],['watch','Часы',3],['tape','Тейпы',6],['cuff','Манжеты',12],['bracelet','Браслеты',18],['straps','Лямки',24],['smartband','Фитнес-браслет',32]]},
+ {id:'back',name:'Снаряжение',items:[['auto','По образу',0],['none','Без снаряжения',0],['pack','Рюкзак',6],['duffel','Спортивная сумка',12],['roller','Массажный ролик',18],['cape','Накидка','final']]},
+ {id:'badge',name:'Значки',items:[['auto','По образу',0],['none','Без значка',0],['bolt','Молния',1],['star','Звезда',3],['shield','Щит',6],['dumbbell','Гантель',9],['flame','Огонь',12],['hourglass','Песочные часы',18],['medal','Медаль','final']]}
  ].map(s=>({...s,items:s.items.map(([id,name,req])=>({id,name,req}))}));
  const eligible=(req,progress={})=>req==='final'?Number(progress.finals)>0:Number(progress.credits||0)>=req;
  const defaultLook=()=>Object.fromEntries([['skin','s0'],...slots.map(s=>[s.id,'auto'])]);
@@ -57,6 +57,8 @@
    return {base:path('M119 129 Q122'),trim:[path('M119 129 Q137')],accent:[path('M177 145 Q187'),path('M106 179 Q130'),path('M326 225 Q312'),path('M87 285 Q156')],head:[159,104,.82],badge:[373,256,.65]};
  }
  const headArt={
+ beret:'<path d="M-57 11Q-72-9-56-26Q-34-49 14-45Q62-44 66-12Q68 7 47 15Z" fill="#777"/><path d="M-54 9Q0 21 51 9V23H-54Z" fill="#333"/><path d="M4-43l9-10" fill="none" stroke-width="6"/>',
+ ushanka:'<path d="M-49 9Q-53-48 0-51Q53-48 49 9Z" fill="#aaa"/><path d="M-55-1H55V20H-55Z" fill="#555"/><path d="M-55 13L-70 48H-43L-33 13M55 13L70 48H43L33 13" fill="#777"/><path d="M-32-37l8 13M32-37l-8 13" fill="none" stroke-width="4"/>',
  band:'<path d="M-59 8Q0-8 59 8L55 26Q0 9-55 26Z" fill="#2b2b2b"/><path d="M48 23l24 12-8-22" fill="#2b2b2b"/>',
  cap:'<path d="M-57 9Q-53-48 5-49Q49-48 55 6Z" fill="#d9d9d9"/><path d="M-57 9Q9-2 72 8Q96 17 61 24L-38 21Z" fill="#777777"/><path d="M5-47v47" fill="none" stroke-width="3"/>',
  beanie:'<path d="M-54 9Q-55-41-6-49Q50-47 55 9Z" fill="#c8c8c8"/><rect x="-58" y="2" width="116" height="22" rx="8" fill="#525252"/><path d="M-36 6v14M-15 6v14M10 6v14M35 6v14" fill="none" stroke-width="3"/>',
@@ -70,6 +72,7 @@
  crown:' <path d="M-53 18L-58-35 -22-12 0-48 22-12 58-35 53 18Z" fill="#d9d9d9"/><path d="M-52 10H52" fill="none" stroke="#ffffff" stroke-width="4"/><circle cy="-11" r="7" fill="#2b2b2b"/>'
  };
  const eyeArt={
+ goggles:'<rect x="-71" y="-26" width="142" height="54" rx="25" fill="#444"/><ellipse cx="-34" rx="26" ry="19" fill="#eee"/><ellipse cx="34" rx="26" ry="19" fill="#eee"/><path d="M-50-8l20-4M18-8l20-4" stroke="#aaa" fill="none" stroke-width="4"/>',
  round:'<circle cx="-35" r="27" fill="none"/><circle cx="35" r="27" fill="none"/><path d="M-8 0H8M-62-4h-12M62-4h12" fill="none"/>',
  sport:'<path d="M-66-18Q0-27 66-18L58 17Q35 33 8 11H-8Q-35 33-58 17Z" fill="#e5e5e5" fill-opacity=".72"/><path d="M-49-9l25-5M20-12l28-3" stroke="#ffffff" stroke-width="4"/>',
  square:'<rect x="-64" y="-25" width="57" height="48" rx="8" fill="none"/><rect x="7" y="-25" width="57" height="48" rx="8" fill="none"/><path d="M-7-1H7" fill="none"/>',
@@ -78,8 +81,10 @@
  mono:'<circle cx="35" r="29" fill="none"/><path d="M61 3Q75 40 56 60" fill="none" stroke-width="3"/>',
  gold:'<circle cx="-35" r="27" fill="none" stroke="#3b3b3b" stroke-width="8"/><circle cx="35" r="27" fill="none" stroke="#3b3b3b" stroke-width="8"/><path d="M-8 0H8" stroke="#3b3b3b" stroke-width="7"/>'
  };
- const badges={bolt:'<path d="M1-24L-19 4H-3L-9 24 20-7H4Z" fill="#d9d9d9"/>',star:'<path d="M0-23l7 15 17 2-13 12 4 17L0 15-15 23l4-17-13-12 17-2Z" fill="#d9d9d9"/>',shield:'<path d="M-20-18L0-24 20-18V3Q20 18 0 25Q-20 18-20 3Z" fill="#bcbcbc"/><path d="M-9 0l6 7 12-14" fill="none"/>',flame:'<path d="M0-25Q7-10 14-13Q27 8 10 21Q-12 31-20 10Q-25-3-6-15Q-9 2 0 2Z" fill="#ededed"/>',medal:'<path d="M-14-26l9 23h10l10-23M-14-26h8L0-12l6-14h9" fill="#2b2b2b"/><circle cy="9" r="16" fill="#d9d9d9"/><path d="M-5 10l4 4 7-10" fill="none" stroke-width="3"/>'};
+ const badges={dumbbell:'<rect x="-29" y="-12" width="18" height="24" rx="4" fill="#555"/><rect x="11" y="-12" width="18" height="24" rx="4" fill="#555"/><path d="M-11 0H11" stroke-width="8"/>',hourglass:'<path d="M-20-23H20L14-9 4 0 14 9 20 23H-20L-14 9-4 0-14-9Z" fill="#ddd"/><path d="M-20-23h40M-20 23h40M-9-11h18M-10 15h20" stroke-width="3"/>',bolt:'<path d="M1-24L-19 4H-3L-9 24 20-7H4Z" fill="#d9d9d9"/>',star:'<path d="M0-23l7 15 17 2-13 12 4 17L0 15-15 23l4-17-13-12 17-2Z" fill="#d9d9d9"/>',shield:'<path d="M-20-18L0-24 20-18V3Q20 18 0 25Q-20 18-20 3Z" fill="#bcbcbc"/><path d="M-9 0l6 7 12-14" fill="none"/>',flame:'<path d="M0-25Q7-10 14-13Q27 8 10 21Q-12 31-20 10Q-25-3-6-15Q-9 2 0 2Z" fill="#ededed"/>',medal:'<path d="M-14-26l9 23h10l10-23M-14-26h8L0-12l6-14h9" fill="#2b2b2b"/><circle cy="9" r="16" fill="#d9d9d9"/><path d="M-5 10l4 4 7-10" fill="none" stroke-width="3"/>'};
  const neckArt={
+ hood:'<path d="M-50-20Q0-8 50-20L58 17 20 34H-20L-58 17Z" fill="#555"/><path d="M-35-10Q0 10 35-10M-19 0l-4 22M19 0l4 22" stroke="#ddd" fill="none" stroke-width="4"/>',
+ bib:'<path d="M-38-22H38V27H-38Z" fill="#eee"/><path d="M-29-22l-5-13M29-22l5-13" fill="none" stroke-width="4"/><text x="0" y="12" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" font-weight="900" fill="#222" stroke="none">07</text>',
  whistle:'<path d="M-33-10Q0 28 33-10" fill="none" stroke-width="3"/><path d="M-4 12h24v13H-4Q-16 20-4 12Z" fill="#ccc"/><circle cx="2" cy="18" r="4" fill="none" stroke-width="2"/>',
  towel:'<path d="M-43-14Q0 10 43-14L54 37 31 44 26 10Q0 24-25 10L-29 44-53 37Z" fill="#eee"/><path d="M-48 29l17 4M32 33l17-4" stroke-width="3" fill="none"/>',
  chain:'<path d="M-46-10Q0 36 46-10" fill="none" stroke-width="7" stroke-dasharray="7 4"/><circle cy="28" r="9" fill="#d5d5d5"/>',
@@ -90,6 +95,8 @@
  sash:'<path d="M-52-23L-41-34 46 28 32 41Z" fill="#ccc"/><path d="M-44-25L39 26" stroke="#fff" fill="none" stroke-width="3"/>'
  };
  const wristArt={
+ tape:'<rect x="-21" y="11" width="42" height="17" rx="3" fill="#eee"/><path d="M-17 13l10 13M-4 13l10 13M9 13l10 13" stroke="#666" fill="none" stroke-width="3"/>',
+ smartband:'<rect x="-20" y="12" width="40" height="15" rx="5" fill="#555"/><rect x="-7" y="7" width="14" height="23" rx="4" fill="#222"/><path d="M-3 15h6M-3 20h6" stroke="#eee" stroke-width="2"/>',
  wrap:'<rect x="-20" y="12" width="40" height="13" rx="4" fill="#aaa"/><path d="M-17 16h34M-17 21h34" fill="none" stroke-width="2"/>',
  watch:'<rect x="-18" y="11" width="36" height="15" rx="4" fill="#888"/><circle cy="18" r="11" fill="#eee"/><path d="M0 12v6h6" fill="none" stroke-width="2"/>',
  cuff:'<rect x="-21" y="12" width="42" height="14" rx="3" fill="#eee"/><circle cx="12" cy="19" r="3" fill="#333" stroke-width="2"/>',
@@ -97,6 +104,7 @@
  straps:'<rect x="-21" y="10" width="42" height="16" rx="3" fill="#555"/><rect x="7" y="12" width="9" height="11" fill="#eee" stroke-width="2"/>'
  };
  const backArt={
+ roller:'<g transform="rotate(-18)"><rect x="-15" y="-42" width="30" height="84" rx="12" fill="#777"/><ellipse cy="-31" rx="12" ry="8" fill="#ddd"/><path d="M-12-14h24M-12-4h24M-12 6h24M-12 16h24M-12 26h24" stroke="#eee" stroke-width="3"/></g>',
  pack:'<path d="M-31-13Q-32-37 0-37Q32-37 31-13L38 30Q0 45-38 30Z" fill="#aaa"/><rect x="-21" y="4" width="42" height="23" rx="7" fill="#ddd"/><path d="M-9-30Q0-49 9-30" fill="none"/>',
  duffel:'<rect x="-41" y="-9" width="82" height="39" rx="15" fill="#aaa"/><path d="M-23-9Q-14-35 0-35Q14-35 23-9M-13 0L-8 23M13 0L8 23" fill="none" stroke-width="4"/>',
  cape:'<path d="M-26-20Q0-8 26-20L45 42Q17 31 0 44Q-17 31-45 42Z" fill="#777"/><path d="M-13-5L-16 26M13-5L16 26" fill="none" stroke-width="3"/>'

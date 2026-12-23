@@ -182,3 +182,10 @@ html[data-theme] body #start .arcade-inventory-profile .arcade-level-line b{colo
 #start .arcade-gear-grid .arcade-gear-icon{width:60px;height:60px}
 #start .arcade-gear-grid .arcade-pose-choice{grid-template-rows:57px 24px 18px;min-height:116px}
 @media(max-width:350px){#start .arcade-skin-grid .arcade-pose-choice.arcade-wardrobe-item{grid-template-rows:65px 27px 20px;min-height:130px}#start .arcade-skin-grid .arcade-wardrobe-item .arcade-mascot{width:65px}}
+
+/* v835: nine equipable poses and complete three-column inventory rows. */
+#start .arcade-pose-choice.trophy-tile{grid-column:span 1;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:52px minmax(24px,auto) 20px;justify-items:center;gap:2px;min-height:108px;padding:15px 3px 5px}
+#start .arcade-pose-choice.trophy-tile .arcade-mascot{grid-row:auto;width:53px}
+#start .arcade-pose-choice.trophy-tile b{align-self:center;text-align:center;font-size:11px}
+#start .arcade-pose-choice.trophy-tile small{align-self:center;text-align:center;font-size:9px;margin:0}
+@media(max-width:350px){#start .arcade-pose-choice.trophy-tile{grid-template-columns:minmax(0,1fr)}#start .arcade-pose-choice.trophy-tile .arcade-mascot{width:48px}#start .arcade-pose-choice.trophy-tile b{font-size:10px}}

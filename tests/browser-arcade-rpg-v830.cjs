@@ -36,7 +36,7 @@ const base=process.env.UNVRSL_AUDIT_URL||'http://127.0.0.1:8805/';
   const initial=await page.evaluate(()=>JSON.stringify({sessions:st.sessions,programs:st.programs}));
   await page.locator('[data-arcade-action="hero"]').click();
   assert.equal(await page.locator('.arcade-hero-choice').count(),4);
-  assert.equal(await page.locator('.arcade-pose-choice:disabled').count(),7);
+  assert.equal(await page.locator('.arcade-pose-choice:disabled').count(),8);
   await page.locator('[data-hero="shaker"]').click();
   assert.match(await page.locator('.arcade-profile').innerText(),/Шейкер/);
   await page.locator('[data-pose="normal"]').click();

@@ -91,10 +91,10 @@
  }
 
  const heroNames={kettlebell:'Гиря',plate:'Блин',shaker:'Шейкер',sneaker:'Кроссовок'};
- const heroTitles=['Новичок','В деле','Боец','Ветеран','Элита','Мастер','Легенда'];
- const heroPoses={kettlebell:['normal','ready','lift','squat','coach','stretch','medal'],plate:['normal','ready','roll','spotter','balance','record','highfive'],shaker:['normal','ready','water','protein','meal','sleep','refill'],sneaker:['normal','ready','sprint','jump','warmup','finish','cooldown']};
- const poseNames={normal:'Стартовая',ready:'Готов к делу',lift:'Подъём',squat:'Присед',coach:'Тренер',stretch:'Растяжка',medal:'Медаль',roll:'В движении',spotter:'Страховщик',balance:'Баланс',record:'Рекорд',highfive:'Дай пять',water:'Вода',protein:'Протеин',meal:'Перекус',sleep:'Отдых',refill:'Пополнение',sprint:'Рывок',jump:'Прыжок',warmup:'Разминка',finish:'Финиш',cooldown:'Заминка',trophy:'Кубок'};
- const requirements=[0,1,3,6,12,24,40];
+ const heroTitles=['Новичок','В деле','Боец','Ветеран','Элита','Мастер','Легенда','Титан'];
+ const heroPoses={kettlebell:['normal','ready','lift','squat','coach','stretch','medal','encourage'],plate:['normal','ready','roll','spotter','balance','record','highfive','cheer'],shaker:['normal','ready','water','protein','meal','sleep','refill','checklist'],sneaker:['normal','ready','sprint','jump','warmup','finish','cooldown','laces']};
+ const poseNames={normal:'Стартовая',ready:'Готов к делу',lift:'Подъём',squat:'Присед',coach:'Тренер',stretch:'Растяжка',medal:'Медаль',roll:'В движении',spotter:'Страховщик',balance:'Баланс',record:'Рекорд',highfive:'Дай пять',water:'Вода',protein:'Протеин',meal:'Перекус',sleep:'Отдых',refill:'Пополнение',sprint:'Рывок',jump:'Прыжок',warmup:'Разминка',finish:'Финиш',cooldown:'Заминка',encourage:'Поддержка',cheer:'Мегафон',checklist:'План готов',laces:'Шнуровка',trophy:'Кубок'};
+ const requirements=[0,1,3,6,12,24,40,60];
  const creditsLabel=n=>n+' '+(n%100>=11&&n%100<=14?'тренировок':n%10===1?'тренировка':n%10>=2&&n%10<=4?'тренировки':'тренировок');
  function heroInfo(m){
    const pref=read(),who=Object.prototype.hasOwnProperty.call(heroNames,pref.hero)?pref.hero:'kettlebell',progress=A.heroProgress(game(),m);
@@ -130,7 +130,7 @@
      const extra=isSkin?'<span class="arcade-skin-rarity '+(entry.i===11?'legend':entry.i>=8?'epic':entry.i>=4?'rare':'common')+'">'+es(entry.rarity)+'</span>':'';
      return act('equip-item','<span class="arcade-pose-mark">'+badge+'</span>'+extra+(isSkin?mascot(h.who,h.pose,'',preview):wardrobe.gearIcon(slot,entry.id))+'<b>'+es(entry.name)+'</b><small>'+es(status)+'</small>','arcade-pose-choice arcade-wardrobe-item'+(selected?' chosen':'')+(!unlocked?' locked':'')+(isSkin&&entry.i===11?' legendary':''),'data-item-slot="'+slot+'" data-item="'+entry.id+'" aria-label="'+es(label)+'" aria-pressed="'+selected+'"'+(!unlocked?' disabled':''));
    };
-   let collection='<div class="arcade-inventory-title"><b>Коллекция поз</b><strong>'+h.unlocked.length+' <span>/ 8</span></strong></div>'+nav+next+'<div class="arcade-pose-grid">'+choices+'</div>';
+   let collection='<div class="arcade-inventory-title"><b>Коллекция поз</b><strong>'+h.unlocked.length+' <span>/ '+(basePoses.length+1)+'</span></strong></div>'+nav+next+'<div class="arcade-pose-grid">'+choices+'</div>';
    if(wardrobe&&ui.wardrobe==='skins')collection='<div class="arcade-inventory-title"><b>Скины героя</b><strong>'+unlockedSkins+' <span>/ 12</span></strong></div>'+nav+'<p class="arcade-inventory-note">12 чёрно-белых образов. Экипируй готовый костюм или собери свой.</p><div class="arcade-pose-grid arcade-skin-grid">'+wardrobe.skins(h.who).map(x=>itemTile(x,'skin',true)).join('')+'</div>';
    if(wardrobe&&ui.wardrobe==='gear'){
      const slot=wardrobe.slots.find(x=>x.id===ui.gearSlot)||wardrobe.slots[0],count=slot.items.filter(x=>wardrobe.eligible(x.req,p)).length;

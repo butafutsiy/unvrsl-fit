@@ -36,7 +36,7 @@ const base=process.env.UNVRSL_AUDIT_URL||'http://127.0.0.1:8805/';
   const initial=await page.evaluate(()=>JSON.stringify({sessions:st.sessions,programs:st.programs}));
   await page.locator('[data-arcade-action="hero"]').click();
   assert.equal(await page.locator('.arcade-hero-choice').count(),4);
-  assert.equal(await page.locator('.arcade-pose-choice:disabled').count(),7);
+  assert.equal(await page.locator('.arcade-pose-choice:disabled').count(),8);
   await page.locator('[data-hero="shaker"]').click();
   assert.match(await page.locator('.arcade-profile').innerText(),/Шейкер/);
   await page.locator('[data-pose="normal"]').click();
@@ -49,7 +49,7 @@ const base=process.env.UNVRSL_AUDIT_URL||'http://127.0.0.1:8805/';
      return {count:tiles.length,cols:r.filter(a=>Math.abs(a.top-r[0].top)<1).length,height:Math.round(Math.max(...r.map(x=>x.bottom))-r[0].top),opacity:getComputedStyle(root.querySelector('.arcade-pose-choice.locked .arcade-mascot')).opacity,locks:root.querySelectorAll('.arcade-pose-mark').length};
    });
    assert.equal(await page.locator('.arcade-inventory-profile').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(34, 35, 38)');
-   assert.equal(layout.count,8);assert.equal(layout.cols,3);assert.ok(layout.height<410,JSON.stringify(layout));assert.ok(Number(layout.opacity)>.7);assert.equal(layout.locks,8);
+   assert.equal(layout.count,9);assert.equal(layout.cols,3);assert.ok(layout.height<410,JSON.stringify(layout));assert.ok(Number(layout.opacity)>.7);assert.equal(layout.locks,9);
    assert.match(await page.locator('.arcade-next-reward').innerText(),/0 \/ 1/);
    if(process.env.RPG_SCREENSHOT)await page.screenshot({path:process.env.RPG_SCREENSHOT+'-hero-'+theme+'-'+width+'.png'});
   }
