@@ -74,7 +74,10 @@ jobs:
             tests/mission-copy-v775.test.cjs \
             tests/unified-calendar-v776.test.cjs \
             tests/hud-v777.test.cjs \
-            tests/recap-style-v778.test.cjs
+            tests/recap-style-v778.test.cjs \
+            tests/arcade-local-v827.test.cjs \
+            tests/classic-start-v826.test.cjs \
+            tests/arcade-rpg-v830.test.cjs
       - name: Require complete canonical catalog
         run: |
           node scripts/audit-exercises.cjs --strict

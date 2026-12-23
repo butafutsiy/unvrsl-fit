@@ -73,8 +73,8 @@
    refreshOwner();reconcileReceipt();const p=selected();if(!p)return null;
    // Old Classic progress, previous v825 projection, dates and start week are
    // never imported: on this device the first Arcade campaign starts at W1.
-   const result=A.deriveLocal(p.plan,trackFor(p),{today:today()});
-   if(result){result.entry=p;result.cycle=Number(trackFor(p).cycle)||1;return result}return null;
+   const track=trackFor(p),result=A.deriveLocal(p.plan,trackFor(p),{today:today()});
+   if(result){result.entry=p;result.cycle=Number(track.cycle)||1;if(result.finished&&!track.victory)storeTrack(p,{...track,victory:true});return result}return null;
  }
  const glyph={check:'M5 12l4 4L19 6',play:'M8 5l12 7-12 7z',lock:'M6 11h12v10H6z M8 11V7a4 4 0 018 0v4',trophy:'M6 3h12v8q0 6-6 6t-6-6z M6 5H2v4q0 4 4 4 M18 5h4v4q0 4-4 4 M12 17v4 M7 21h10',arrow:'M4 12h16 M14 6l6 6-6 6',back:'M20 12H4 M10 6l-6 6 6 6'};
  const icon=k=>'<svg width="22" height="22" viewBox="0 0 24 24" fill="'+(k==='play'?'currentColor':'none')+'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+glyph[k]+'"/></svg>';
@@ -89,6 +89,49 @@
    return '<span class="arcade-mascot '+cls+'" aria-hidden="true" style="background-image:url(assets/arcade/'+who+'.png?v=825);background-position:'+x+'% '+y+'%"></span>';
  }
 
+ const heroNames={kettlebell:'Гиря',plate:'Блин',shaker:'Шейкер',sneaker:'Кроссовок'};
+ const heroTitles=['Новичок','В деле','Боец','Ветеран','Элита','Мастер','Легенда'];
+ const heroPoses={kettlebell:['normal','ready','lift','squat','coach','stretch','medal'],plate:['normal','ready','roll','spotter','balance','record','highfive'],shaker:['normal','ready','water','protein','meal','sleep','refill'],sneaker:['normal','ready','sprint','jump','warmup','finish','cooldown']};
+ const poseNames={normal:'Стартовая',ready:'Готов к делу',lift:'Подъём',squat:'Присед',coach:'Тренер',stretch:'Растяжка',medal:'Медаль',roll:'В движении',spotter:'Страховщик',balance:'Баланс',record:'Рекорд',highfive:'Дай пять',water:'Вода',protein:'Протеин',meal:'Перекус',sleep:'Восстановление',refill:'Пополнение',sprint:'Рывок',jump:'Прыжок',warmup:'Разминка',finish:'Финиш',cooldown:'Заминка',trophy:'Кубок'};
+ const requirements=[0,1,3,6,12,24,40];
+ const creditsLabel=n=>n+' '+(n%100>=11&&n%100<=14?'тренировок':n%10===1?'тренировка':n%10>=2&&n%10<=4?'тренировки':'тренировок');
+ function heroInfo(m){
+   const pref=read(),who=Object.prototype.hasOwnProperty.call(heroNames,pref.hero)?pref.hero:'kettlebell',progress=A.heroProgress(game(),m);
+   const unlocked=heroPoses[who].slice(0,progress.level);if(progress.finals>0)unlocked.push('trophy');
+   return {who,progress,unlocked,pose:unlocked.includes(pref.heroPose)?pref.heroPose:unlocked.at(-1)};
+ }
+ function heroCard(m){
+   const h=heroInfo(m),p=h.progress,goal=p.next==null?'Все базовые позы открыты':(p.next-p.credits)+' до новой позы';
+   return '<section class="arcade-hero-status">'+act('hero','<span class="arcade-hero-status-copy"><small>ТВОЙ ГЕРОЙ · LVL '+p.level+'</small><b>'+heroNames[h.who]+' · '+heroTitles[p.level-1]+'</b><span>'+es(goal)+'</span></span><span class="arcade-hero-status-chevron">›</span>','arcade-hero-status-button')+'</section>';
+ }
+ function heroesMarkup(m){
+   const h=heroInfo(m),p=h.progress;
+   const characters=Object.entries(heroNames).map(([who,label])=>act('choose-hero',mascot(who,'normal')+'<b>'+label+'</b>','arcade-hero-choice'+(who===h.who?' chosen':''),'data-hero="'+who+'" aria-pressed="'+(who===h.who)+'"')).join('');
+   const choices=[...heroPoses[h.who],'trophy'].map((pose,i)=>{
+     const unlocked=h.unlocked.includes(pose),selected=h.pose===pose;
+     return act('choose-pose',mascot(h.who,pose)+'<b>'+poseNames[pose]+'</b><small>'+ (unlocked?(selected?'Выбрано':'Открыто'):pose==='trophy'?'Финал кампании':creditsLabel(requirements[i]))+'</small>','arcade-pose-choice'+(selected?' chosen':'')+(!unlocked?' locked':''),'data-pose="'+pose+'" aria-pressed="'+selected+'"'+(!unlocked?' disabled':''));
+   }).join('');
+   return '<div class="arcade-week-header">'+act('back',icon('back')+' Аркада','arcade-link')+'<b>Твой герой</b></div><section class="arcade-card arcade-profile"><div>'+mascot(h.who,h.pose)+'</div><div><small>УРОВЕНЬ '+p.level+'</small><h2>'+heroNames[h.who]+'</h2><p>'+heroTitles[p.level-1]+' · '+p.credits+' зачтено</p>'+progress(p.next==null?1:p.credits-p.base,p.next==null?1:p.next-p.base)+'<small>'+(p.next==null?'Все базовые позы открыты':'Следующая поза: '+creditsLabel(p.next))+'</small></div></section><section class="arcade-card"><b>Выбрать героя</b><div class="arcade-character-grid">'+characters+'</div></section><section class="arcade-card"><b>Коллекция поз · '+h.unlocked.length+' / 8</b><p>Открываются за реальные тренировки Аркады. Выбор персонажа не сбрасывает прогресс.</p><div class="arcade-pose-grid">'+choices+'</div></section><div class="arcade-note">Позы и прогресс хранятся на этом устройстве. За тренировки в Классике награды не начисляются.</div>';
+ }
+ const finalWeek=m=>m.week.index===m.weeks.length-1&&m.week.total>0;
+ function finalAttempts(m){
+   const domain=W.WorkoutDomain,registry=reg(),out=[];
+   if(!domain||!safeAccount())return out;
+   for(const day of m.week.days){
+     if(!day.done)continue;
+     const session=(S().sessions||[]).find(s=>String(s.id)===String(day.result?.session.id)&&s.ended&&!s.pendingCompletion&&!s.discarded&&!s.cancelled&&(!s.userId||String(s.userId)===user())&&A.identity(m.plan,m.week,day,s));
+     if(!session)continue;
+     for(const e of session.ex||[])for(const set of e.set||[]){
+       if(!['test_attempt','isolation_test'].includes(domain.setRole(e,set))||!domain.complete(e,set,registry)||!(domain.performedReps(e,set)>0))continue;
+       out.push({name:e.n||e.name||'Упражнение',label:domain.setLabel(e,set,registry)});
+     }
+   }
+   return out;
+ }
+ function bossReportMarkup(m){
+   const b=A.bossReport(m),attempts=finalAttempts(m),line=(w)=>w.completed+' / '+w.total;
+   return '<section class="arcade-card arcade-boss-report"><small>КАМПАНИЯ · ЦИКЛ '+m.cycle+'</small><h2>Результаты цикла</h2><div class="arcade-boss-tally"><div><small>W'+b.first.n+' · старт</small><b>'+line(b.first)+'</b></div><div><small>W'+b.last.n+' · финал</small><b>'+line(b.last)+'</b></div></div><p>За цикл зачтено '+b.completed+' из '+b.total+' тренировок'+(b.missed?' · '+b.missed+' не зачтено':'')+'. Это выполнение плана, не оценка роста силы.</p>'+(attempts.length?'<div class="arcade-test-results"><b>Записанные попытки проходки</b>'+attempts.map(t=>'<div><span>'+es(t.name)+'</span><strong>'+es(t.label)+'</strong></div>').join('')+'</div>':'<p>Записанные тестовые попытки появятся здесь после сохранения проходки, если они предусмотрены программой.</p>')+(m.finished?'<div class="arcade-boss-reward">'+mascot(heroInfo(m).who,'trophy')+'<span><b>Кубок кампании открыт</b><small>Новый цикл сохраняет коллекцию героя.</small></span></div>':'')+'</section>';
+ }
  const act=(action,label,cls='btn',attrs='')=>'<button type="button" class="'+cls+'" data-arcade-action="'+action+'" '+attrs+'>'+label+'</button>';
  function tabs(){return '<div class="arcade-tabs" role="group" aria-label="Режим тренировок">'+act('classic','Классика','arcade-tab'+(mode()==='classic'?' current':''),'aria-pressed="'+(mode()==='classic')+'"')+act('arcade','Аркада','arcade-tab'+(mode()==='arcade'?' current':''),'aria-pressed="'+(mode()==='arcade')+'"')+'</div>'}
  function progress(n,total){return '<div class="arcade-progress" role="progressbar" aria-valuenow="'+n+'" aria-valuemax="'+Math.max(1,total)+'" aria-label="Выполнено"><i style="width:'+Math.min(100,total?n/total*100:0)+'%"></i></div>'}
@@ -110,30 +153,30 @@
      const kind=d.done?'check':m.archived?'lock':'play';
      return '<li class="arcade-stop '+(d.done?'done':active?'next':'')+'">'+routeRail(i,w.days.length+1,d.done)+act('day','<span class="arcade-node">'+icon(kind)+'</span><span class="arcade-stop-label"><b>'+es(d.name)+'</b><small>'+es(label)+'</small></span>','arcade-stop-button','data-day-index="'+i+'"'+(!d.done&&m.archived?' disabled':''))+(active?mascot('sneaker',rotation(w.n,['sprint','warmup','laces','jump'],i),'arcade-friend'):'')+'</li>'
    }).join('');
-   const complete=w.complete||!w.total;
+   const complete=w.complete||!w.total,final=finalWeek(m);
    return '<div class="arcade-week-header"><b>Маршрут недели</b>'+act('map','Все недели ›','arcade-link')+'</div>'+
-     '<ol class="arcade-route">'+rows+'<li class="arcade-stop '+(complete?'done':'')+'">'+routeRail(w.days.length,w.days.length+1,complete)+act('summary','<span class="arcade-node">'+icon('trophy')+'</span><span class="arcade-stop-label"><b>Итог недели</b><small>'+(complete?'Посмотреть результат':w.completed?'Текущий результат':'После тренировки')+'</small></span>','arcade-stop-button','')+'</li></ol>';
+     '<ol class="arcade-route">'+rows+'<li class="arcade-stop '+(complete?'done':'')+'">'+routeRail(w.days.length,w.days.length+1,complete)+act('summary','<span class="arcade-node">'+icon('trophy')+'</span><span class="arcade-stop-label"><b>'+ (final?'Финальный босс':'Итог недели')+'</b><small>'+(complete?'Посмотреть результат':w.completed?'Текущий результат':'После тренировки')+'</small></span>','arcade-stop-button','')+'</li></ol>';
  }
  function weekMarkup(m){
-   const w=m.week,complete=w.complete;
-   const state=complete?rotation(w.n,['medal','celebrate','trophy']):w.completed?rotation(w.n,['coach','encourage','stretch','lift','squat']):rotation(w.n,['coach','lift','squat','ready','focus']);
+   const w=m.week,complete=w.complete,final=finalWeek(m),h=heroInfo(m);
+   const state=complete?(final?'trophy':'celebrate'):h.pose;
    const nextAction=m.archived?act('back','К текущей неделе','btn primary full'):complete||!w.total?act('summary','Посмотреть итоги '+icon('arrow'),'btn primary full'):act('next','Начать следующую '+icon('arrow'),'btn primary full');
-   return '<section class="arcade-hero"><div><small>КАМПАНИЯ · '+(m.cycle>1?'ЦИКЛ '+m.cycle:'ЛОКАЛЬНО')+'</small><h2>Неделя '+w.n+' из '+m.weeks.length+'</h2><p>'+es(m.plan.name)+'</p>'+progress(w.completed,w.total)+'<strong>'+w.completed+' из '+w.total+' тренировок</strong></div><div class="arcade-picture">'+mascot('kettlebell',state)+'</div></section>'+
-     '<section class="arcade-card arcade-bottom">'+nextAction+'</section>'+route(m)+'<div class="arcade-note">Зачёт только за тренировки из Аркады. История Классики не влияет.</div>';
+   return '<section class="arcade-hero'+(final?' arcade-boss':'')+'"><div><small>'+(final?'ФИНАЛЬНЫЙ БОСС':'КАМПАНИЯ')+' · '+(m.cycle>1?'ЦИКЛ '+m.cycle:'ЛОКАЛЬНО')+'</small><h2>Неделя '+w.n+' из '+m.weeks.length+'</h2><p>'+es(m.plan.name)+'</p>'+progress(w.completed,w.total)+'<strong>'+w.completed+' из '+w.total+' тренировок</strong></div><div class="arcade-picture">'+mascot(h.who,state)+'</div></section>'+
+     '<section class="arcade-card arcade-bottom">'+nextAction+'</section>'+heroCard(m)+route(m)+'<div class="arcade-note">Зачёт только за тренировки из Аркады. История Классики не влияет.</div>';
  }
  function mapMarkup(m){
    const rows=m.weeks.map((w,i)=>{
      const active=i===m.current,unlocked=i<=m.current||(i===m.current+1&&m.nextWeekOpen);
      const status=w.complete?'Пройдена':active?'Текущая':w.closed?'С пропусками':unlocked?'Доступна':'Закрыта';
-     return '<li class="arcade-map-row '+(active?'active':'')+'">'+act('view-week','<span class="arcade-node">'+icon(w.complete?'check':active||unlocked?'play':'lock')+'</span><span><b>Неделя '+w.n+'</b><small>'+es(status)+' · '+w.completed+'/'+w.total+'</small></span>','arcade-map-btn','data-week-index="'+i+'"'+(!unlocked?' disabled':''))+'</li>'
+     return '<li class="arcade-map-row '+(active?'active':'')+'">'+act('view-week','<span class="arcade-node">'+icon(w.complete?'check':active||unlocked?'play':'lock')+'</span><span><b>Неделя '+w.n+(i===m.weeks.length-1?' · Финал':'')+'</b><small>'+es(status)+' · '+w.completed+'/'+w.total+'</small></span>','arcade-map-btn','data-week-index="'+i+'"'+(!unlocked?' disabled':''))+'</li>'
    }).join('');
    return '<div class="arcade-week-header">'+act('back',icon('back')+' Аркада','arcade-link')+'<b>Карта кампании</b></div><section class="arcade-card"><h2>Твой маршрут</h2><p>'+es(m.plan.name)+'</p><strong>'+m.completedWeeks+' из '+m.weeks.length+' недель завершено</strong>'+progress(m.completedWeeks,m.weeks.length)+'</section><ol class="arcade-map">'+rows+'</ol><div class="arcade-note">Аркада начинается с W1. Закрытые уровни не засчитываются по истории Классики.</div>';
  }
  function summaryMarkup(m){
-   const w=m.week,full=w.complete,known=w.repKnown>0;
-   const status=full?'Неделя пройдена!':'Итоги недели';
-   return '<section class="arcade-card arcade-celebrate"><small>'+ (full?'НЕДЕЛЯ '+w.n+' ЗАВЕРШЕНА':'НЕДЕЛЯ '+w.n+' · ПРОГРЕСС')+'</small>'+mascot(full?'kettlebell':'plate',full?rotation(w.n,['trophy','medal','celebrate']):rotation(w.n,['cheer','highfive','balance','record','spotter','roll']))+'<h2>'+status+'</h2><p>'+(full?'Результаты сохранены.':'Все записанные тренировки учтены.')+'</p></section>'+
-     '<section class="arcade-card arcade-metrics"><div><span>Тренировки</span><b>'+w.completed+' / '+w.total+'</b></div><div><span>Рабочие подходы</span><b>'+w.work+' / '+w.plannedSets+'</b></div><div><span>Цели по повторениям</span><b>'+(known?w.repMet+' / '+w.repKnown:'—')+'</b></div></section>'+
+   const w=m.week,full=w.complete,known=w.repKnown>0,final=finalWeek(m),h=heroInfo(m);
+   const status=final?(full?'Босс пройден!':'Финальный босс'):(full?'Неделя пройдена!':'Итоги недели');
+   return '<section class="arcade-card arcade-celebrate'+(final?' arcade-final-celebrate':'')+'"><small>'+ (full?'НЕДЕЛЯ '+w.n+' ЗАВЕРШЕНА':'НЕДЕЛЯ '+w.n+' · ПРОГРЕСС')+'</small>'+mascot(h.who,full?(final?'trophy':'celebrate'):h.pose)+'<h2>'+status+'</h2><p>'+(full?'Результаты сохранены.':'Все записанные тренировки учтены.')+'</p></section>'+
+     (final?bossReportMarkup(m):'')+'<section class="arcade-card arcade-metrics"><div><span>Тренировки</span><b>'+w.completed+' / '+w.total+'</b></div><div><span>Рабочие подходы</span><b>'+w.work+' / '+w.plannedSets+'</b></div><div><span>Цели по повторениям</span><b>'+(known?w.repMet+' / '+w.repKnown:'—')+'</b></div></section>'+
      '<div class="arcade-note arcade-feedback">'+mascot('plate',full?rotation(w.n,['record','highfive','cheer']):rotation(w.n,['balance','spotter','roll','normal']))+'<div><b>Прогресс сохранён</b><p>Автовес и прописанные тренером веса работают как обычно. Не достигнутые повторения не лишают зачёта выполненной тренировки.</p></div></div>'+
      '<section class="arcade-card">'+(m.archived?'<b>История этапа</b>':m.nextWeek?'<b>Дальше · Неделя '+m.nextWeek.n+'</b><p>'+es(m.nextWeekOpen?(w.complete?'Следующая неделя открыта.':'Можно продолжить без зачёта пропусков.'):'Откроется после прохождения недели. Если часть пройдена, через семь дней можно продолжить без зачёта пропусков.')+'</p>':full?'<b>Кампания завершена</b><p>Новый цикл с W1. Автовес будет учитывать сохранённые результаты проходки и историю.</p>':'<b>Последняя неделя</b>')+
        (m.nextWeek&&m.nextWeekOpen?act('advance',w.complete||!w.total?'К следующей неделе '+icon('arrow'):'Продолжить с пропусками','btn primary full') :m.finished&&!m.archived?act('restart-cycle','Начать новый цикл '+icon('arrow'),'btn primary full')+act('back','К маршруту','btn full'):act('back','К маршруту','btn full'))+'</section>';
@@ -146,7 +189,7 @@
    if(!m)html=noPlan();
    else {
      const viewModel=forView(m);
-     html=ui.view==='map'?mapMarkup(m):ui.view==='summary'?summaryMarkup(viewModel):weekMarkup(viewModel);
+     html=ui.view==='map'?mapMarkup(m):ui.view==='hero'?heroesMarkup(m):ui.view==='summary'?summaryMarkup(viewModel):weekMarkup(viewModel);
    }
    root.innerHTML=tabs()+'<div class="arcade-content">'+html+'</div>';
  }
@@ -231,6 +274,9 @@
    if(action==='plan')return W.nav?.('plan');
    if(S().current)return W.nav?.('start');
    const m=model();if(!m){rerender();return}
+   if(action==='hero'){ui.view='hero';ui.viewWeek=null;rerender();scrollTop();return}
+   if(action==='choose-hero'){if(!Object.prototype.hasOwnProperty.call(heroNames,b.dataset.hero))return;write({...read(),hero:b.dataset.hero,heroPose:null});rerender();return}
+   if(action==='choose-pose'){const h=heroInfo(m);if(!h.unlocked.includes(b.dataset.pose))return;write({...read(),hero:h.who,heroPose:b.dataset.pose});rerender();return}
    if(action==='map'){ui.view='map';ui.viewWeek=null;rerender();scrollTop();return}
    if(action==='back'){ui.view='week';ui.viewWeek=null;W.closeModal?.();rerender();scrollTop();return}
    if(action==='view-week'){

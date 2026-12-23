@@ -52,6 +52,11 @@ const base=process.env.UNVRSL_AUDIT_URL||'http://127.0.0.1:8805/';
   const weights=await page.evaluate(()=>({manual:st.current.ex[0].set[0].w,auto:st.current.ex[1].set[0].w,history:st.current.ex[1].set[0].recommendation.sessionIds}));
   console.log('W1 weights',weights);
   assert.equal(weights.manual,95);assert.ok(weights.auto>0);
+  // Close the durable synthetic draft using the real cancellation flow.
+  page.once('dialog',d=>d.accept());
+  await page.locator('#start button[onclick="cancelWorkout()"]').click();
+  await page.waitForFunction(()=>!st.current&&!window.__workoutFinishing);
+  await page.evaluate(()=>{window.UNVRSLArcade.install();startPage()});
   // For the separate Arcade cycle, seed a complete local synthetic campaign.
   await page.evaluate(()=>{st.current=null;const uid=window.cloud.user.id,records=[];for(let i=1;i<=8;i++)for(const id of ['a','b'])records.push({weekNumber:i,dayId:'arcade-day-'+i+'-'+id,sessionId:'arcade-'+i+'-'+id,completedAt:Date.now()-1000,date:iso(),work:2,repKnown:0,repMet:0});localStorage.setItem('unvrsl-arcade-ledger-v2:'+encodeURIComponent(uid),JSON.stringify({version:2,tracks:{'qa-arcade-plan':{records,closedWeeks:[1,2,3,4,5,6,7]}},receipt:null}));startPage()});
   await page.locator('[data-arcade-action="arcade"]').click();

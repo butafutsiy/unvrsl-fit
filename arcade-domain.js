@@ -123,5 +123,24 @@
    return {plan,weeks:worlds,week,current,next,completedWeeks:worlds.filter(w=>w.complete).length,futureWeek:false,futureDay:false,nextWeek,
      nextWeekOpen:!!nextWeek&&(week.complete||!week.total||canAdvanceIncomplete),canAdvanceIncomplete,finished:current===worlds.length-1&&week.complete};
  }
- return {normalizeProgram,derive,deriveLocal,completedArcadeRecord,evaluateSession,identity,dayDate,addDays};
+ // Cosmetic progression is earned exclusively from the existing local ledger.
+ const heroThresholds=[0,1,3,6,12,24,40];
+ function heroProgress(ledger={},activeModel=null){
+   const ids=new Set();let finals=0;
+   for(const track of Object.values(ledger.tracks||{})){
+     for(const cycle of [track,...(Array.isArray(track.archive)?track.archive:[])])
+       for(const r of Array.isArray(cycle.records)?cycle.records:[])if(r?.sessionId)ids.add(text(r.sessionId));
+     // v829 archives only a finished final week; never count closedWeeks as a victory.
+     finals+=(Array.isArray(track.archive)?track.archive.length:0)+(track.victory===true?1:0);
+   }
+   if(activeModel?.finished&&!ledger.tracks?.[encodeURIComponent(activeModel.entry?.key||activeModel.plan?.id)]?.victory)finals++;
+   const credits=ids.size,level=heroThresholds.filter(n=>credits>=n).length;
+   return {credits,level,finals,next:heroThresholds[level]??null,base:heroThresholds[level-1]};
+ }
+ function bossReport(model){
+   if(!model?.weeks?.length)return null;
+   const last=model.weeks.at(-1),first=model.weeks[0],completed=model.weeks.reduce((n,w)=>n+w.completed,0),total=model.weeks.reduce((n,w)=>n+w.total,0);
+   return {first,last,completed,total,missed:Math.max(0,total-completed),victory:!!model.finished};
+ }
+ return {normalizeProgram,derive,deriveLocal,completedArcadeRecord,evaluateSession,identity,dayDate,addDays,heroProgress,bossReport};
 });
