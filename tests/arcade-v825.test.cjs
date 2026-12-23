@@ -61,3 +61,15 @@ test('a long break never jumps across multiple undated weeks or treats actual re
  const result=A.evaluateSession(s,W,reg);
  assert.equal(result.repKnown,1);assert.equal(result.repMet,0);
 });
+test('transparent PNG sprite atlases include fourteen different poses per character',()=>{
+ const manifest=JSON.parse(fs.readFileSync('assets/arcade/manifest.json','utf8')),ui=fs.readFileSync('arcade-ui.js','utf8'),sw=fs.readFileSync('sw.js','utf8');
+ for(const [who,states] of Object.entries(manifest)){
+  assert.equal(new Set(states).size,14);
+  const bytes=fs.readFileSync('assets/arcade/'+who+'.png');
+  assert.equal(bytes.readUInt32BE(16),1280);assert.equal(bytes.readUInt32BE(20),1280);
+  assert.ok(bytes.includes(Buffer.from('tRNS')),'indexed PNG must have alpha transparency');
+  for(const s of states)assert.ok(fs.existsSync('assets/arcade/'+who+'/'+s+'.svg'));
+ }
+ assert.match(ui,/background-image:url\(assets\/arcade\//);
+ assert.match(sw,/\.png\?v=825/);
+});

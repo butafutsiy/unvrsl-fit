@@ -36,7 +36,7 @@ self.addEventListener("install",event=>{
     }
     files.add('legal.html');
     for(const file of ['client-final-runtime.js?v=825','client-program-picker.js?v=825','stable-client-profile.js?v=825'])files.add(file);
-    for(const who of ['kettlebell','plate','shaker','sneaker'])for(const state of ['normal','ready','celebrate','focus','surprise','tired','recovery','trophy'])files.add('assets/arcade/'+who+'/'+state+'.svg');
+    for(const who of ['kettlebell','plate','shaker','sneaker'])files.add('assets/arcade/'+who+'.png?v=825');
     const queue=[...files];
     // Bounded parallel fetches avoid a burst of over 100 simultaneous requests.
     await Promise.all(Array.from({length:6},async()=>{while(queue.length)await fetchAsset(cache,queue.shift())}));
