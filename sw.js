@@ -1,6 +1,6 @@
 "use strict";
 // Keep the on-demand food catalog available offline.
-const SW_RELEASE = "v832",
+const SW_RELEASE = "v833",
   CACHE_PREFIX = "unvrsl-",
   SHELL = `${CACHE_PREFIX}shell-${SW_RELEASE}`,
   MEDIA = `${CACHE_PREFIX}media-stable-v1`;
@@ -36,7 +36,8 @@ self.addEventListener("install",event=>{
     }
     files.add('legal.html');
     for(const file of ['client-final-runtime.js?v=825','client-program-picker.js?v=825','stable-client-profile.js?v=825'])files.add(file);
-    for(const who of ['kettlebell','plate','shaker','sneaker'])files.add('assets/arcade/'+who+'.png?v=825');
+    for(const who of ['kettlebell','plate','shaker','sneaker'])files.add('assets/arcade/'+who+'.png?v=831');
+    files.add('assets/arcade/vector.json?v=833');
     const queue=[...files];
     // Bounded parallel fetches avoid a burst of over 100 simultaneous requests.
     await Promise.all(Array.from({length:6},async()=>{while(queue.length)await fetchAsset(cache,queue.shift())}));
@@ -91,7 +92,7 @@ self.addEventListener("fetch", (event) => {
     return;
   event.respondWith(
     (async () => {
-      const isMedia = /\.(gif|png|jpg|svg)$/.test(u.pathname),
+      const isMedia = /\.(gif|png|jpg|svg)$/.test(u.pathname)&&!(u.origin===self.location.origin&&u.pathname.startsWith(localURL("assets/arcade/").pathname)),
         cache = await caches.open(isMedia ? MEDIA : SHELL);
       if (req.mode === "navigate") {
         try {

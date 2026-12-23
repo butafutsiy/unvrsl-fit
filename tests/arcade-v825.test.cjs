@@ -71,5 +71,5 @@ test('transparent PNG sprite atlases include fourteen different poses per charac
   for(const s of states)assert.ok(fs.existsSync('assets/arcade/'+who+'/'+s+'.svg'));
  }
  assert.match(ui,/background-image:url\(assets\/arcade\//);
- assert.match(sw,/\.png\?v=825/);
+ const atlasVersion=ui.match(/\.png\?v=(\d+)/)?.[1];assert.ok(atlasVersion);assert.ok(sw.includes('.png?v='+atlasVersion));
 });

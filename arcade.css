@@ -150,3 +150,25 @@ html[data-theme] body #start .arcade-card.arcade-inventory-profile{background:#2
 html[data-theme] body #start .arcade-inventory-profile small,html[data-theme] body #start .arcade-inventory-profile p{color:#d8d8dc!important}
 html[data-theme] body #start .arcade-inventory-profile .arcade-level-line b{color:#fff!important}
 #start .arcade-profile-art{background:#2b2c2e;border:1px solid #3b3c3e}
+
+/* v833 cosmetic wardrobe; base outfit stays a transparent PNG until vector is ready. */
+#start .arcade-mascot.arcade-vector-ready{background-image:none!important;display:grid;place-items:center}
+#start .arcade-mascot.arcade-vector-ready img{display:block;width:100%;height:auto;max-height:100%;object-fit:contain;pointer-events:none}
+#start .arcade-wardrobe-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;border:1px solid var(--line);border-radius:11px;background:var(--panel2);padding:3px;margin:6px 0 8px}
+#start .arcade-wardrobe-tab{min-height:36px;border:1px solid transparent;border-radius:8px;font-size:12px;font-weight:750;color:var(--muted);background:transparent}
+#start .arcade-wardrobe-tab.chosen{color:var(--text);border-color:var(--line);background:var(--panel);box-shadow:0 1px 3px #0001}
+#start .arcade-gear-tabs{display:flex;flex-wrap:wrap;gap:4px;padding:2px 0 7px}
+#start .arcade-gear-tab{border:1px solid var(--line);border-radius:9px;min-height:36px;padding:6px 9px;background:var(--panel2);font-size:11px;color:var(--muted);font-weight:750}
+#start .arcade-gear-tab.chosen{background:var(--action);color:var(--action-text);border-color:var(--action)}
+#start .arcade-skin-grid,#start .arcade-gear-grid{margin-top:7px}
+#start .arcade-pose-choice.arcade-wardrobe-item{grid-template-rows:64px minmax(27px,auto) 22px;min-height:128px;padding-top:18px}
+#start .arcade-wardrobe-item .arcade-mascot{width:63px}
+#start .arcade-skin-rarity{position:absolute;top:6px;left:5px;font-size:8px;font-weight:800;line-height:1.1;color:var(--muted)}
+#start .arcade-skin-rarity.rare{color:var(--text)}#start .arcade-skin-rarity.epic{color:var(--text)}#start .arcade-skin-rarity.legend{color:var(--text)}
+#start .arcade-wardrobe-item.legendary{border-color:var(--muted);background:var(--panel2)}
+#start .arcade-wardrobe-item.locked .arcade-mascot{opacity:.94}
+#start .arcade-wardrobe-item b{font-size:11px}
+@media(max-width:350px){#start .arcade-wardrobe-item .arcade-mascot{width:54px}#start .arcade-wardrobe-item b{font-size:10px}#start .arcade-skin-rarity{font-size:7px}#start .arcade-pose-choice.arcade-wardrobe-item{grid-template-rows:54px 27px 22px;min-height:118px}}
+#start .arcade-gear-icon{width:63px;height:63px;max-width:100%;display:block;filter:drop-shadow(0 0 .45px #fff5)}
+#start .arcade-gear-grid .arcade-pose-choice{min-height:110px;grid-template-rows:51px 24px 18px;padding:12px 3px 4px}
+#start .arcade-gear-grid .arcade-gear-icon{width:54px;height:54px}
