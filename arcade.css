@@ -103,3 +103,50 @@ html[data-theme] body #start .arcade-hero h2{color:#fff!important}
 @media(max-width:350px){.arcade-character-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #start .arcade-pose-choice:disabled{opacity:1;color:var(--muted)}
 #start .arcade-final-celebrate .arcade-mascot{width:106px}
+
+/* v832: compact collectible inventory, visible lock and equipped state. */
+#start .arcade-inventory-head{min-height:44px;background:transparent;border:0;padding:0 3px}
+#start .arcade-inventory-head b{font-size:14px}
+#start .arcade-inventory-profile{display:grid;grid-template-columns:116px minmax(0,1fr);padding:11px 13px;gap:12px;background:#222326;color:#fff;border-radius:20px;align-items:center}
+#start .arcade-profile-art{display:grid;place-items:center;min-height:100px;border-radius:16px;background:radial-gradient(ellipse at 50% 70%,#505153 0%,#2b2c2e 57%,transparent 80%)}
+#start .arcade-profile-art .arcade-mascot{width:106px;filter:drop-shadow(0 0 .7px #fff)}
+#start .arcade-inventory-profile small{color:#d8d8dc;font-size:10px;font-weight:800;letter-spacing:.065em}
+html[data-theme] body #start .arcade-inventory-profile h2{color:#fff!important;font-size:23px;margin-top:3px}
+#start .arcade-inventory-profile p{color:#d8d8dc;margin:3px 0 10px;font-size:11px}
+#start .arcade-level-line{display:flex;justify-content:space-between;gap:5px;align-items:center;font-size:10px;line-height:1.3}
+#start .arcade-level-line b{color:#fff;font-size:11px}#start .arcade-level-line span{color:#d4d4d7}
+#start .arcade-inventory-profile .arcade-progress{background:#56575a;margin:5px 0 1px;height:7px}#start .arcade-inventory-profile .arcade-progress i{background:#fff}
+#start .arcade-crew,#start .arcade-inventory{padding:10px 12px}
+#start .arcade-inventory-title{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:26px}
+#start .arcade-inventory-title b{font-size:14px}#start .arcade-inventory-title small{font-size:11px}#start .arcade-inventory-title strong{margin:0;font:800 17px/1.1 inherit;color:var(--text);font-size:17px;font-weight:800;white-space:nowrap}#start .arcade-inventory-title strong span{color:var(--muted);font-size:12px;font-weight:600}
+#start .arcade-character-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:6px 0 0}
+#start .arcade-hero-choice{position:relative;min-height:68px;padding:5px 2px;background:var(--panel2);border-radius:11px;gap:2px}
+#start .arcade-hero-choice b{font-size:10px;line-height:1.15;overflow-wrap:normal;word-break:normal}
+#start .arcade-hero-choice .arcade-mascot{width:43px}#start .arcade-crew-check{position:absolute;top:3px;right:3px;display:grid;place-items:center;width:15px;height:15px;border-radius:50%;background:var(--action);color:var(--action-text)}#start .arcade-crew-check svg{width:10px;height:10px}
+#start .arcade-hero-choice.chosen{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+#start .arcade-next-reward{display:grid;grid-template-columns:44px minmax(0,1fr) 18px;align-items:center;gap:8px;margin:7px 0 9px;padding:7px 9px;border-radius:11px;background:var(--panel2);border:1px solid var(--line)}
+#start .arcade-next-reward .arcade-mascot{width:42px}
+#start .arcade-next-reward>div{display:grid;gap:2px}#start .arcade-next-reward small{font-size:9px;font-weight:800;letter-spacing:.055em}#start .arcade-next-reward b{font-size:13px;line-height:1.15}#start .arcade-next-reward span{font-size:10px;color:var(--muted);line-height:1.25}#start .arcade-next-reward>svg{width:16px;height:16px;color:var(--muted)}
+#start .arcade-pose-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0}
+#start .arcade-pose-choice{position:relative;display:grid;grid-template-rows:52px minmax(24px,auto) 20px;justify-items:center;align-content:center;align-items:center;gap:2px;padding:15px 3px 5px;min-height:108px;min-width:0;border-radius:11px;background:var(--panel);color:var(--text)}
+#start .arcade-pose-choice .arcade-mascot{width:53px;align-self:center}
+#start .arcade-pose-choice b{font-size:11px;line-height:1.15;text-align:center;max-width:100%;overflow-wrap:anywhere}
+#start .arcade-pose-choice small{font-size:9px;line-height:1.1;text-align:center;color:var(--muted);overflow-wrap:anywhere}
+#start .arcade-pose-index{position:absolute;top:5px;left:6px;color:var(--muted);font-size:8px;font-weight:800;letter-spacing:.04em}
+#start .arcade-pose-mark{position:absolute;right:5px;top:4px;width:17px;height:17px;display:grid;place-items:center;border:1px solid var(--line);border-radius:6px;color:var(--muted);background:var(--panel2)}
+#start .arcade-pose-mark svg{width:11px;height:11px}
+#start .arcade-pose-choice:disabled{opacity:1;color:var(--text);background:var(--panel2)}
+#start .arcade-pose-choice.locked .arcade-mascot{opacity:.83}
+#start .arcade-pose-choice.next-reward{border-style:dashed;border-color:var(--muted)}
+#start .arcade-pose-choice.chosen{background:var(--panel);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+#start .arcade-pose-choice.chosen .arcade-pose-mark{background:var(--action);color:var(--action-text);border-color:var(--action)}
+#start .arcade-pose-choice.trophy-tile{grid-column:span 2;display:grid;grid-template-columns:60px minmax(0,1fr);grid-template-rows:1fr 1fr;min-height:108px;justify-items:start;gap:0 6px;padding:20px 8px 8px;border-color:#93805b;background:color-mix(in srgb,#b8a477 11%,var(--panel))}
+#start .arcade-pose-choice.trophy-tile .arcade-mascot{grid-row:span 2;width:60px}#start .arcade-pose-choice.trophy-tile b{align-self:end;text-align:left;font-size:13px}#start .arcade-pose-choice.trophy-tile small{align-self:start;text-align:left;margin-top:4px;font-size:10px}
+#start .arcade-pose-choice.trophy-tile .arcade-pose-index{color:#93794d}
+#start .arcade-content .arcade-inventory-note{margin:8px 0 0;font-size:10px;line-height:1.3}
+@media(max-width:350px){#start .arcade-inventory-profile{grid-template-columns:90px minmax(0,1fr);gap:8px;padding:9px 10px}#start .arcade-profile-art{min-height:90px}#start .arcade-profile-art .arcade-mascot{width:86px}#start .arcade-crew,#start .arcade-inventory{padding:8px}#start .arcade-hero-choice b{font-size:9px}#start .arcade-character-grid{gap:4px}#start .arcade-pose-grid{gap:5px}#start .arcade-pose-choice .arcade-mascot{width:48px}#start .arcade-pose-choice b{font-size:10px}#start .arcade-pose-choice.trophy-tile{grid-template-columns:50px minmax(0,1fr)}}
+/* The shared light-theme surface rule overrides ordinary card backgrounds. */
+html[data-theme] body #start .arcade-card.arcade-inventory-profile{background:#222326!important;color:#fff!important;border-color:#393a3d!important}
+html[data-theme] body #start .arcade-inventory-profile small,html[data-theme] body #start .arcade-inventory-profile p{color:#d8d8dc!important}
+html[data-theme] body #start .arcade-inventory-profile .arcade-level-line b{color:#fff!important}
+#start .arcade-profile-art{background:#2b2c2e;border:1px solid #3b3c3e}
