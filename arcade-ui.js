@@ -225,11 +225,15 @@
  }
  function mapMarkup(m){
    const rows=m.weeks.map((w,i)=>{
-     const active=i===m.current,unlocked=i<=m.current||(i===m.current+1&&m.nextWeekOpen);
+     const active=i===m.current,unlocked=i<=m.current||(i===m.current+1&&m.nextWeekOpen),final=i===m.weeks.length-1;
      const status=w.complete?'Пройдена':active?'Текущая':w.closed?'С пропусками':unlocked?'Доступна':'Закрыта';
-     return '<li class="arcade-map-row '+(active?'active':'')+'">'+act('view-week','<span class="arcade-node">'+icon(w.complete?'check':active||unlocked?'play':'lock')+'</span><span><b>Неделя '+w.n+(i===m.weeks.length-1?' · Финал':'')+'</b><small>'+es(status)+' · '+w.completed+'/'+w.total+'</small></span>','arcade-map-btn','data-week-index="'+i+'"'+(!unlocked?' disabled':''))+'</li>'
+     const title='Неделя '+w.n+(final?' · Финал':'');
+     const state=active?' active':w.complete?' passed':w.closed?' missed':unlocked?' available':' locked';
+     const pct=w.total?Math.min(100,w.completed/w.total*100):0;
+     const contents='<span class="arcade-map-card-head"><b>'+es(title)+'</b><span class="arcade-node">'+icon(w.complete?'check':unlocked?(final?'trophy':'play'):'lock')+'</span></span><span class="arcade-map-card-state"><small>'+es(status)+'</small><strong>'+w.completed+'/'+w.total+'</strong></span><span class="arcade-map-meter" aria-hidden="true"><i style="width:'+pct+'%"></i></span>';
+     return '<li class="arcade-map-row'+state+'">'+act('view-week',contents,'arcade-map-btn','data-week-index="'+i+'" aria-label="'+es(title+', '+status+', '+w.completed+' из '+w.total+' тренировок')+'"'+(active?' aria-current="step"':'')+(!unlocked?' disabled':''))+'</li>'
    }).join('');
-   return '<div class="arcade-week-header">'+act('back',icon('back')+' Аркада','arcade-link')+'<b>Карта кампании</b></div><section class="arcade-card"><h2>Твой маршрут</h2><p>'+es(m.plan.name)+'</p><strong>'+m.completedWeeks+' из '+m.weeks.length+' недель завершено</strong>'+progress(m.completedWeeks,m.weeks.length)+'</section><ol class="arcade-map">'+rows+'</ol><div class="arcade-note">Аркада начинается с W1. Закрытые уровни не засчитываются по истории Классики.</div>';
+   return '<div class="arcade-week-header">'+act('back',icon('back')+' Аркада','arcade-link')+'<b>Карта кампании</b></div><section class="arcade-card arcade-map-overview"><small>ТВОЙ МАРШРУТ · ЦИКЛ '+m.cycle+'</small><h2>'+es(m.plan.name)+'</h2><div class="arcade-map-overview-progress"><b>'+m.completedWeeks+' из '+m.weeks.length+' недель пройдено</b><span>'+Math.round(m.completedWeeks/m.weeks.length*100)+'%</span></div>'+progress(m.completedWeeks,m.weeks.length)+'</section><ol class="arcade-map" aria-label="Недели кампании">'+rows+'</ol><div class="arcade-note">Зачёты Аркады независимы от Классики. Следующий этап открывается по правилам кампании.</div>';
  }
  function summaryMarkup(m){
    const w=m.week,full=w.complete,known=w.repKnown>0,final=finalWeek(m),h=heroInfo(m);

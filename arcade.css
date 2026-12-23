@@ -220,3 +220,46 @@ html[data-theme] body #start .arcade-inventory-profile .arcade-level-line b{colo
 #start .arcade-week-boss>p{margin:0 12px 12px}
 @media(max-width:350px){#start .arcade-gym-button{grid-template-columns:68px minmax(0,1fr) 10px;gap:8px;padding:10px}#start .arcade-boss-button{padding:10px;gap:8px}}
 @media(prefers-reduced-motion:reduce){#start .arcade-boss-hp i{transition:none}}
+
+/* v838 — campaign overview: two compact equal columns, opaque lock states. */
+#start .arcade-map{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0;align-items:stretch}
+#start .arcade-map::before{content:none;display:none}
+#start .arcade-map-row{min-width:0;margin:0;padding:0;border:0;border-radius:14px;opacity:1;background:transparent}
+#start .arcade-map-row:has(.arcade-map-btn[disabled]){opacity:1}
+#start .arcade-map-btn{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(31px,auto) auto 5px;align-content:space-between;gap:7px;min-height:84px;height:100%;width:100%;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--text);text-align:left;opacity:1;box-shadow:none}
+#start .arcade-map-btn:disabled{opacity:1!important;filter:none;background:var(--panel);color:var(--text);cursor:default}
+#start .arcade-map-btn .arcade-map-card-head{display:grid;grid-template-columns:minmax(0,1fr) 28px;align-items:center;gap:4px;min-width:0}
+#start .arcade-map-card-head b{font-size:13px;font-weight:800;line-height:1.2;color:inherit;overflow-wrap:anywhere}
+#start .arcade-map-btn .arcade-node{width:28px;height:28px;min-width:0;display:grid;place-items:center;flex:none;border:0;border-radius:9px;background:var(--panel2);color:var(--muted);box-shadow:none}
+#start .arcade-map-btn .arcade-node svg{width:16px;height:16px}
+#start .arcade-map-card-state{display:flex;justify-content:space-between;align-items:center;gap:4px;min-width:0}
+#start .arcade-map-card-state small{font-size:11px;color:var(--muted);line-height:1.2;overflow-wrap:anywhere}
+#start .arcade-map-card-state strong{font-size:11px;color:var(--text);white-space:nowrap;margin:0}
+#start .arcade-map-btn .arcade-map-meter{height:5px;width:100%;display:block;background:var(--panel2);border-radius:8px;overflow:hidden}
+#start .arcade-map-meter i{display:block;height:100%;background:var(--text);border-radius:8px}
+#start .arcade-map-row.active .arcade-map-btn{border-color:var(--action);background:var(--action);color:var(--action-text)}
+#start .arcade-map-row.active .arcade-map-card-state small,#start .arcade-map-row.active .arcade-map-card-state strong{color:inherit}
+#start .arcade-map-row.active .arcade-node{background:var(--action-text);color:var(--action);box-shadow:none}
+#start .arcade-map-row.active .arcade-map-meter{background:color-mix(in srgb,var(--action-text) 25%,var(--action))}
+#start .arcade-map-row.active .arcade-map-meter i{background:var(--action-text)}
+#start .arcade-map-row.passed .arcade-node{background:color-mix(in srgb,var(--success) 16%,var(--panel));color:var(--success)}
+#start .arcade-map-row.passed .arcade-map-meter i{background:var(--success)}
+#start .arcade-map-row.missed .arcade-map-btn{border-style:dashed}
+#start .arcade-map-row.available .arcade-map-btn{border:2px solid var(--text);padding:9px}
+#start .arcade-map-overview{padding:12px 14px}
+#start .arcade-map-overview>small{font-size:10px;letter-spacing:.07em;font-weight:800}
+#start .arcade-map-overview h2{font-size:18px;margin:5px 0 10px}
+#start .arcade-map-overview-progress{display:flex;align-items:center;justify-content:space-between;gap:7px;font-size:12px;flex-wrap:wrap}
+#start .arcade-map-overview-progress span{color:var(--muted);font-weight:700}
+#start .arcade-map-overview .arcade-progress{margin:7px 0 0;height:6px}
+@media(max-width:350px){#start .arcade-map-btn{padding:8px;gap:6px}#start .arcade-map-row.available .arcade-map-btn{padding:7px}#start .arcade-map-card-head b{font-size:12px}#start .arcade-map-card-state small{font-size:10px}}
+/* The global app button skin also targets nested spans. Keep card copy
+   transparent so the selected state is one continuous monochrome surface. */
+#start .arcade-map-btn .arcade-map-card-head,#start .arcade-map-btn .arcade-map-card-state,
+#start .arcade-map-btn .arcade-map-card-head b,#start .arcade-map-btn .arcade-map-card-state small,
+#start .arcade-map-btn .arcade-map-card-state strong{background:transparent!important}
+#start .arcade-map-row.active .arcade-map-btn{background:#242527!important;color:#fff!important;border-color:#77787b}
+#start .arcade-map-row.active .arcade-map-card-head b,#start .arcade-map-row.active .arcade-map-card-state small,#start .arcade-map-row.active .arcade-map-card-state strong{color:#fff!important}
+#start .arcade-map-row.active .arcade-node{background:#fff!important;color:#242527!important}
+#start .arcade-map-row.active .arcade-map-meter{background:#58595c!important}
+#start .arcade-map-row.active .arcade-map-meter i{background:#fff!important}
