@@ -84,7 +84,7 @@ const base=process.env.UNVRSL_AUDIT_URL||'http://127.0.0.1:8805/';
   await page.locator('#start [data-arcade-action="back"]').click();await page.locator('[data-arcade-action="hero"]').click();
   await page.waitForFunction(()=>document.querySelector('.arcade-hq-hero')?.dataset.arcadeSkinMotion==='kettlebell-s0',null,{timeout:15000});
   assert.equal(await page.locator('.arcade-hq-hero').evaluate(e=>getComputedStyle(e).animationName),'arcade-skin-kettlebell-s0');
-  await page.locator('[data-arcade-action="replay-skin"]').click();
+  await page.waitForFunction(()=>document.querySelector("[data-hq-pet]"));await page.locator("[data-hq-pet]").click();
   await page.emulateMedia({reducedMotion:'reduce'});assert.equal(await page.locator('.arcade-hq-hero').evaluate(e=>getComputedStyle(e).animationName),'none');
   await page.locator('[data-wardrobe-tab="gear"]').click();await page.locator('[data-gear-slot="badge"]').click();
   assert.equal(await page.locator('[data-item="preset_emom"]').isDisabled(),false);

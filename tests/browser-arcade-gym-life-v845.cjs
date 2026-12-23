@@ -36,24 +36,26 @@ const base=process.env.UNVRSL_AUDIT_URL||'http://127.0.0.1:8805/';
   await page.locator('[data-arcade-action="hero"]').click();
   const scene=page.locator('[data-hq-life]'),rig=page.locator('[data-hq-rig]');
   await page.waitForFunction(()=>document.querySelector('[data-hq-life]')?.dataset.hqReady==='true',null,{timeout:20000});
-  assert.equal(await page.locator('.arcade-hq-station-bar button').count(),1);
+  assert.equal(await page.locator('svg [data-hq-station]').count(),1);
   assert.equal(await page.locator('[data-hq-station="rack"]').count(),0);
-  assert.equal(await page.locator('.arcade-skin-replay').count(),0);
+  assert.equal(await page.locator('.arcade-hq-motion-button,.arcade-hq-station-bar,.arcade-hq-live-status').count(),0);assert.equal(await page.locator('[data-gym-mat] path').first().getAttribute('fill'),'#3c3e42');
   const original=await rig.getAttribute('transform');
   await page.waitForFunction(original=>document.querySelector('[data-hq-rig]')?.getAttribute('transform')!==original,original,{timeout:8000});
   await page.waitForFunction(()=>document.querySelector('[data-hq-life]')?.dataset.hqAction==='squat',null,{timeout:8000});
   const torso=page.locator('[data-hq-torso]'),first=await torso.getAttribute('transform');
   await page.waitForFunction(first=>document.querySelector('[data-hq-torso]')?.getAttribute('transform')!==first,first,{timeout:5000});
-  await page.locator('.arcade-hq-station-bar [data-hq-station="mat"]').click();
+  await page.locator('svg [data-hq-station="mat"]').click({position:{x:10,y:15}});
   await page.waitForFunction(()=>document.querySelector('[data-hq-life]')?.dataset.hqAction==='pushup',null,{timeout:8000});
   if(process.env.RPG_SCREENSHOT)await scene.screenshot({path:process.env.RPG_SCREENSHOT+'-pushup.png'});
-  await page.locator('[data-hq-toggle]').click();
-  const paused=await torso.getAttribute('transform');await page.waitForTimeout(500);assert.equal(await torso.getAttribute('transform'),paused);
-  await page.locator('[data-hq-toggle]').click();
+  assert.equal(await page.locator('[data-hq-side]').getAttribute('visibility'),'visible');
+  assert.equal(await page.locator('[data-hq-front]').getAttribute('visibility'),'hidden');
+  assert.equal(await page.locator('[data-hq-palm="0"]').getAttribute('visibility'),'visible');
+  await page.locator('[data-hq-pet]').click();
+  assert.equal(await scene.getAttribute('data-hq-action'),'skin');
   // Synthetic previously earned credits unlock every equipment stage.
   await page.evaluate(()=>{const k='unvrsl-arcade-ledger-v2:'+encodeURIComponent(cloud.user.id),records=Array.from({length:60},(_,i)=>({sessionId:'prior'+i,weekNumber:i+1,dayId:'prior'+i,hero:'kettlebell',work:1}));localStorage.setItem(k,JSON.stringify({version:2,tracks:{prior:{records:[],archive:[{records}]}}}));startPage()});
   await page.waitForFunction(()=>document.querySelector('[data-hq-life]')?.dataset.hqReady==='true',null,{timeout:20000});
-  assert.equal(await page.locator('.arcade-hq-station-bar button').count(),8);
+  assert.equal(await page.locator('svg [data-hq-station]').count(),8);
   const before=await page.evaluate(()=>JSON.stringify({ledger:localStorage.getItem('unvrsl-arcade-ledger-v2:'+encodeURIComponent(cloud.user.id)),sessions:st.sessions,current:st.current}));
   // Tap the actual SVG rack, not the label, and observe fixed hand contact.
   await page.locator('svg [data-hq-station="rack"]').click({position:{x:12,y:15}});
@@ -61,7 +63,7 @@ const base=process.env.UNVRSL_AUDIT_URL||'http://127.0.0.1:8805/';
   const hand=page.locator('[data-hq-glove="0"]'),fixed=await hand.getAttribute('transform'),up=await torso.getAttribute('transform');
   await page.waitForFunction(up=>document.querySelector('[data-hq-torso]')?.getAttribute('transform')!==up,up,{timeout:5000});assert.equal(await hand.getAttribute('transform'),fixed);
   if(process.env.RPG_SCREENSHOT)await scene.screenshot({path:process.env.RPG_SCREENSHOT+'-pullup.png'});
-  await page.locator('.arcade-hq-station-bar [data-hq-station="weights"]').click();
+  await page.locator('svg [data-hq-station="weights"]').click({position:{x:10,y:10}});
   await page.waitForFunction(()=>document.querySelector('[data-hq-life]')?.dataset.hqAction==='curl',null,{timeout:12000});
   assert.equal(await page.locator('[data-hq-weight="0"]').getAttribute('visibility'),'visible');
   if(process.env.RPG_SCREENSHOT)await scene.screenshot({path:process.env.RPG_SCREENSHOT+'-curl.png'});
@@ -71,9 +73,13 @@ const base=process.env.UNVRSL_AUDIT_URL||'http://127.0.0.1:8805/';
   for(const who of ['plate','shaker','sneaker','kettlebell']){
    await page.locator('[data-hero="'+who+'"]').click();
    await page.waitForFunction(who=>document.querySelector('[data-hq-rig]')?.getAttribute('data-hq-rig')===who,who,{timeout:20000});
-   assert.equal(await page.locator('[data-hq-toggle]').isDisabled(),true);
-   await page.locator('.arcade-hq-station-bar [data-hq-station="bench"]').click();
-   assert.equal(await scene.getAttribute('data-hq-action'),'dip');
+   assert.equal(await page.locator('[data-hq-toggle]').count(),0);
+   // Direct keyboard activation of the visible mat cycles squat to push-up.
+   const mat=page.locator('svg [data-hq-station="mat"]');await mat.press('Enter');
+   assert.equal(await scene.getAttribute('data-hq-action'),'pushup');
+   assert.equal(await page.locator('[data-hq-side]').getAttribute('visibility'),'visible');
+   assert.equal(await page.locator('[data-hq-front]').getAttribute('visibility'),'hidden');
+   if(process.env.RPG_SCREENSHOT)await scene.screenshot({path:process.env.RPG_SCREENSHOT+'-'+who+'-profile.png'});
    const a=await torso.getAttribute('transform');await page.waitForTimeout(200);assert.equal(await torso.getAttribute('transform'),a);
   }
   for(const width of [320,390])for(const theme of ['light','dark']){
@@ -82,6 +88,6 @@ const base=process.env.UNVRSL_AUDIT_URL||'http://127.0.0.1:8805/';
    if(process.env.RPG_SCREENSHOT)await scene.screenshot({path:process.env.RPG_SCREENSHOT+'-'+theme+'-'+width+'.png'});
   }
   await page.locator('[data-arcade-action="classic"]').click();assert.equal(await rig.count(),0);
-  console.log('PASS autonomous walking, squat/pushup and clicked rack/weights, fixed contacts, pause, all four heroes, reduced motion and unchanged training data');
+  console.log('PASS autonomous walking, squat/pushup and clicked rack/weights, fixed contacts, pet touch, side-view push-ups, all four heroes, reduced motion and unchanged training data');
  }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});
