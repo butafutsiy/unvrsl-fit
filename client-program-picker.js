@@ -84,6 +84,8 @@
     });
     const seen=new Set();return out.filter(x=>{if(seen.has(x.key))return false;seen.add(x.key);return true});
   }
+  // Expose the same authorized list to the optional read-only Arcade.
+  window.unvrslArcadeClientPrograms=allClientPrograms;
   function weightInfo(program){
     const classify=window.unvrslProgramWeightLabelV257;
     return typeof classify==='function'?classify(program):{group:'autoweight',mode:'autoweight',badge:'Автовес',detail:'Вес рассчитывается автоматически'}
@@ -202,7 +204,7 @@
 
   document.addEventListener('click',e=>{
     const b=e.target.closest?.('.nav button[data-p="start"]');if(!b||!isClient()||st.current)return;
-    e.preventDefault();e.stopImmediatePropagation();window.openClientStartProgramPicker();
+    e.preventDefault();e.stopImmediatePropagation();if(window.UNVRSLArcade?.openStart)return window.unvrslClientStartV519?.(true);window.openClientStartProgramPicker();
   },true);
 
   const oldAssignments=window.cloudLoadAssignments;
