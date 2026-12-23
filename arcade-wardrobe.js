@@ -44,12 +44,14 @@
  {id:'back',name:'Снаряжение',items:[['auto','По образу',0],['none','Без снаряжения',0],['pack','Рюкзак',6],['duffel','Спортивная сумка',12],['roller','Массажный ролик',18],['cape','Накидка','final']]},
  {id:'badge',name:'Значки',items:[['auto','По образу',0],['none','Без значка',0],['bolt','Молния',1],['star','Звезда',3],['shield','Щит',6],['dumbbell','Гантель',9],['flame','Огонь',12],['hourglass','Песочные часы',18],['medal','Медаль','final']]}
  ].map(s=>({...s,items:s.items.map(([id,name,req])=>({id,name,req}))}));
+ const presetCatalog=typeof module==='object'&&module.exports?require('./arcade-presets.js'):window.UNVRSLArcadePresets;
+ const presetBadges=(presetCatalog?.presets||[]).map(p=>({id:'preset_'+p.id,name:p.reward,req:{preset:p.id},challenge:true}));
  const challengeBadges=[['first','Первый рейд'],['steady','Ритм'],['reps','Точность'],['effort','Контроль'],['tempo','Метроном'],['method','Метод'],['timer','Таймер'],['final','Победитель'],['free','Свободный атлет']].map(([challenge,name])=>({id:'challenge_'+challenge,name,req:{challenge},challenge:true}));
  const slotsFor=who=>slots.map(slot=>{
    const rows=signatures[who]?.[slot.id],items=rows?[...slot.items,...rows.map(([id,name],i)=>({id,name,req:personalReq(slot.id==='head'?[0,3,12][i]:[1,6,12][i]),exclusive:true}))]:slot.items;
-   return slot.id==='badge'?{...slot,items:[...items,...challengeBadges]}:rows?{...slot,items}:slot;
+   return slot.id==='badge'?{...slot,items:[...items,...challengeBadges,...presetBadges]}:rows?{...slot,items}:slot;
  });
- const eligible=(req,progress={})=>req&&typeof req==='object'?(req.challenge?progress.challenges?.some(c=>c.id===req.challenge&&c.unlocked)===true:Number(progress.personal||0)>=req.personal):req==='final'?Number(progress.finals)>0:Number(progress.credits||0)>=req;
+ const eligible=(req,progress={})=>req&&typeof req==='object'?(req.preset?progress.presetAwards?.includes(req.preset)===true:req.challenge?progress.challenges?.some(c=>c.id===req.challenge&&c.unlocked)===true:Number(progress.personal||0)>=req.personal):req==='final'?Number(progress.finals)>0:Number(progress.credits||0)>=req;
  const defaultLook=()=>Object.fromEntries([['skin','s0'],...slots.map(s=>[s.id,'auto'])]);
  const normalize=(raw={},who,progress={})=>{
    const user=raw&&typeof raw==='object'?raw:{};const out=defaultLook();
@@ -167,6 +169,11 @@
  challenge_final:'<path d="M-14-19h28v14q0 12-14 12t-14-12zM-14-15h-9v8q0 10 10 10M14-15h9v8q0 10-10 10M0 7v13m-10 0h20" fill="#ddd" stroke-width="3"/>',
  challenge_free:'<path d="M0-25L23-10 20 17 0 25-20 17-23-10Z" fill="#bbb"/><path d="M-11 0h22M0-11v22" stroke="#fff" stroke-width="5"/>'
  });
+ // Each predefined workout earns its own distinct stamped monochrome medal.
+ (presetCatalog?.presets||[]).forEach((p,i)=>{
+   const shapes=['<circle r="24" fill="#ddd"/>','<path d="M-23-18H23V18L0 25-23 18Z" fill="#bbb"/>','<path d="M0-26L23-13V13L0 26-23 13V-13Z" fill="#eee"/>'];
+   badges['preset_'+p.id]=shapes[i%3]+'<circle r="17" fill="#333" stroke-width="2"/><text x="0" y="6" text-anchor="middle" font-family="sans-serif" font-size="'+(p.mark.length>2?12:17)+'" font-weight="800" stroke="none" fill="#fff">'+p.mark+'</text>';
+ });
  function gearIcon(slot,id){
    let art='',transform='';
    if(id==='auto')art='<circle r="35" fill="none"/><path d="M-17 0l11 12 23-25" fill="none"/>';
@@ -264,7 +271,7 @@
    for(const node of container.querySelectorAll('[data-arcade-look]')){
      let look;try{look=JSON.parse(node.dataset.arcadeLook)}catch(_){continue}
      const who=node.dataset.arcadeWho,pose=node.dataset.arcadePose;
-     image(who,pose,look).then(url=>{if(!url||!node.isConnected)return;const img=new Image();img.alt='';img.decoding='async';img.onload=()=>{if(node.isConnected){node.replaceChildren(img);node.classList.add('arcade-vector-ready')}};img.src=url});
+     const animate=()=>{if(node.isConnected&&node.classList.contains('arcade-hq-hero'))window.UNVRSLSkinMotion?.apply(node)};image(who,pose,look).then(url=>{if(!node.isConnected)return;if(!url){animate();return}const img=new Image();img.alt='';img.decoding='async';img.onload=()=>{if(node.isConnected){node.replaceChildren(img);node.classList.add('arcade-vector-ready');animate()}};img.onerror=animate;img.src=url});
    }
  }
  return {HEROES,skins,slots,slotsFor,eligible,normalize,defaultLook,resolve,hasLook,gearIcon,compose,image,hydrate};

@@ -17,5 +17,5 @@ test('personal badges are gated on real unique records, optional free challenge 
  assert.equal(s.challenges.find(x=>x.id==='free').unlocked,false);
  assert.equal(W.normalize({badge:'challenge_free'},'plate',p).badge,'challenge_free');
  assert.equal(W.normalize({badge:'challenge_free'},'shaker',s).badge,'auto');
- assert.equal(W.slotsFor('plate').find(x=>x.id==='badge').items.length,21);
+ assert.equal(W.slotsFor('plate').find(x=>x.id==='badge').items.length,36);
 });

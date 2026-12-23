@@ -370,3 +370,21 @@ html[data-theme] body #start .arcade-inventory-profile .arcade-level-line b{colo
 @media(min-width:700px){#start .arcade-challenge-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #start .arcade-challenges-overview .arcade-progress,#start .arcade-challenge-task .arcade-progress{background:var(--panel2)}
 #start .arcade-challenges-overview .arcade-progress i,#start .arcade-challenge-task .arcade-progress i{background:var(--text)}
+
+/* v843 — distinct prebuilt workouts, compact method filters and replay. */
+#start .arcade-preset-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:3px;background:var(--panel2);border:1px solid var(--line);border-radius:13px}
+#start .arcade-preset-filter{font-size:11px;font-weight:750;min-height:44px;background:transparent;color:var(--muted);border:1px solid transparent;border-radius:10px;padding:4px 1px}
+#start .arcade-preset-filter.chosen{background:var(--panel);color:var(--text);border-color:var(--line)}
+#start .arcade-preset-prescription{display:grid;gap:4px;border:1px solid var(--line);border-radius:10px;padding:8px 9px;background:var(--panel2);font-size:12px;line-height:1.35;color:var(--text)}
+#start .arcade-preset-prescription span{display:block;min-width:0;overflow-wrap:anywhere}
+#start .arcade-preset-start-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
+#start .arcade-preset-start-row small{font-size:10px;color:var(--muted)}
+#start .arcade-preset-start-row .btn{min-width:108px;min-height:44px;margin:0;gap:6px;padding:7px 10px}
+#start .arcade-preset-start-row .btn svg{width:16px;height:16px}
+#start .arcade-plan-challenges summary{min-height:36px;font-weight:750;font-size:13px;cursor:pointer}
+#start .arcade-plan-challenges[open]>.arcade-challenge-list{margin-top:8px}
+#start .arcade-plan-challenges[open] .arcade-challenge-task{padding:9px}
+#start .arcade-skin-replay{display:flex;justify-content:center;align-items:center;gap:6px;background:transparent;border:0;color:var(--muted);font:inherit;font-weight:700;font-size:11px;min-height:35px;width:100%;margin:-5px 0 5px}
+#start .arcade-skin-replay svg{width:13px;height:13px}
+#start .arcade-hq-hero:not([data-arcade-skin-motion]){animation:none}
+#start .arcade-summary-header .arcade-link{color:var(--text);font-size:13px;font-weight:800;min-height:44px}

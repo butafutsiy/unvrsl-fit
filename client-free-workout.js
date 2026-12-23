@@ -202,10 +202,9 @@ function builder(active=null){
     }
     return{id:item.id,n:item.name,exerciseId:meta.id||item.exerciseId,sourceId:meta.id||null,loadType:meta.loadType,implementCount:meta.implementCount,bp:meta?.bp||'',tg:meta?.tg||'',eq:meta?.eq||'',method:'STANDARD',rpe:item.rpe,rir:item.rir??Math.max(0,10-item.rpe),tempo:'2-0-2',rest:item.rest,note:'Свободная тренировка',weightMode:item.weightMode||(item.weight>0?'manual':'auto'),programWeightMode:(item.weightMode==='manual'||item.weight>0)?'prescribed':'autoweight',repMin:item.repMin,repMax:item.repMax,sets:Array.from({length:item.sets},(_,i)=>({label:String(i+1),w:item.weight,r:item.repMin,rMin:item.repMin,rMax:item.repMax,rest:item.rest,targetRpeMin:item.rpe,targetRpeMax:item.rpe,targetRirMin:item.rir??Math.max(0,10-item.rpe),targetRirMax:item.rir??Math.max(0,10-item.rpe)}))};
 }
-function program(){
-  const id=`free-workout-v335-${userId()}`,items=draft();
-  const ex=items.filter(x=>!isTimed(x)).map(programEntry);
-  const value={id,name:'Свободная тренировка',isFreeWorkout:true,isClientFreeWorkout:true,ownerUserId:userId(),created:Date.now(),updated:Date.now(),weeks:[{n:1,useIntensity:false,days:[{id:`${id}-day`,name:'Свободная тренировка',ex,conditioning:items.filter(isTimed).map(x=>W.ConditioningClock.normalize(x.config))}]}]};
+function saveFreeProgram(name,ex,conditioning){
+  const id=`free-workout-v335-${userId()}`;
+  const value={id,name,isFreeWorkout:true,isClientFreeWorkout:true,ownerUserId:userId(),created:Date.now(),updated:Date.now(),weeks:[{n:1,useIntensity:false,days:[{id:`${id}-day`,name,ex,conditioning}]}]};
   if(!Array.isArray(st.programs))st.programs=[];
   const index=st.programs.findIndex(x=>x?.id===id);
   if(index>=0){value.created=st.programs[index].created||value.created;st.programs[index]=value;}
@@ -213,6 +212,20 @@ function program(){
   persist();
   return value;
 }
+function program(){
+  const items=draft(),ex=items.filter(x=>!isTimed(x)).map(programEntry);
+  return saveFreeProgram('Свободная тренировка',ex,items.filter(isTimed).map(x=>W.ConditioningClock.normalize(x.config)));
+}
+W.clientFreeWorkoutPresetV843=function(ticket,id){
+  if(!W.UNVRSLArcade?.challengeDraftAllowed(ticket)||ticket.challengeId!=='preset:'+id||!W.UNVRSLArcadePresets?.byId(id))return W.toast?.('Испытание недоступно');
+  if(typeof W.trainingRequestArcadeStartV827!=='function')return W.toast?.('Подготовка ещё загружается');
+  try{
+    challengeDraftTicket=null;
+    const plan=W.UNVRSLArcadePresets.build(id,workoutRegistry,W.ConditioningClock);
+    const p=saveFreeProgram(plan.name,plan.ex,plan.conditioning),day=p.weeks[0].days[0];
+    return W.trainingRequestArcadeStartV827({...ticket,planId:p.id,planKey:p.id,weekIndex:0,weekNumber:1,dayIndex:0,dayId:day.id});
+  }catch(error){console.warn('Preset start failed',error);W.toast?.('Не удалось подготовить испытание. Твой обычный черновик не изменён.')}
+};
     W.clientFreeWorkoutStartV334=function(){
       if(st.current){
         W.closeModal?.();

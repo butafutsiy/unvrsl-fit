@@ -176,6 +176,16 @@
      final:personalFinals,free:new Set(free.map(r=>text(r.sessionId))).size};
    return challenges.map(c=>({...c,progress:Math.min(c.goal,values[c.id]||0),unlocked:(values[c.id]||0)>=c.goal}));
  }
+ function presetAwards(ledger={},who){
+   const main=new Set();for(const t of Object.values(ledger.tracks||{}))for(const cycle of [t,...(Array.isArray(t.archive)?t.archive:[])])for(const r of cycle.records||[])if(r?.sessionId)main.add(text(r.sessionId));
+   const seen=new Set(),awards=new Set();
+   for(const r of Array.isArray(ledger.challengeRecords)?ledger.challengeRecords:[]){
+     const id=text(r?.sessionId);if(!id||seen.has(id)||main.has(id)||!validHero(r.hero))continue;
+     seen.add(id);
+     if(r.hero===who&&r.presetCompleted===true&&/^preset:[a-z0-9_-]+$/.test(text(r.challengeId)))awards.add(r.challengeId.slice(7));
+   }
+   return [...awards];
+ }
  function characterProgress(ledger={},who){
    if(!validHero(who))who=heroes[0];
    const credits=new Map();let legacyFinals=0,personalFinals=0;
@@ -195,7 +205,7 @@
    let personal=0,legacy=0;
    for(const h of credits.values())if(h===who)personal++;else if(h===null)legacy++;
    const total=legacy+personal,level=heroThresholds.filter(n=>total>=n).length;
-   return {credits:total,personal,legacy,personalFinals,legacyFinals,level,finals:legacyFinals+personalFinals,next:heroThresholds[level]??null,base:heroThresholds[level-1],challenges:challengeProgress(ledger,who,personalFinals)};
+   return {credits:total,personal,legacy,personalFinals,legacyFinals,level,finals:legacyFinals+personalFinals,next:heroThresholds[level]??null,base:heroThresholds[level-1],challenges:challengeProgress(ledger,who,personalFinals),presetAwards:presetAwards(ledger,who)};
  }
  function weekWinner(week){
    if(!week?.complete)return null;
@@ -254,5 +264,5 @@
    const total=Math.max(1,int(w.total)),completed=Math.min(total,Math.max(0,int(w.completed))),remaining=total-completed;
    return {...story,index:w.index,final,total,completed,remaining,defeated:remaining===0,closed:!!w.closed&&remaining>0};
  }
- return {normalizeProgram,derive,deriveLocal,completedArcadeRecord,evaluateSession,identity,dayDate,addDays,heroProgress,characterProgress,challengeProgress,challengeEvidence,weekWinner,validHero,bossReport,gymProgress,weeklyBoss};
+ return {normalizeProgram,derive,deriveLocal,completedArcadeRecord,evaluateSession,identity,dayDate,addDays,heroProgress,characterProgress,challengeProgress,challengeEvidence,presetAwards,weekWinner,validHero,bossReport,gymProgress,weeklyBoss};
 });

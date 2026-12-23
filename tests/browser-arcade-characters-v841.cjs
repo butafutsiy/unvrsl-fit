@@ -69,7 +69,7 @@ const base=process.env.UNVRSL_AUDIT_URL||'http://127.0.0.1:8805/';
   };
   await select('plate');
   assert.match(await page.locator('.arcade-hq-title').innerText(),/Блин/);
-  assert.match(await page.locator('.arcade-hq-hero').evaluate(e=>getComputedStyle(e).animationName),/idle-plate/);
+  await page.waitForFunction(()=>document.querySelector('.arcade-hq-hero')?.dataset.arcadeSkinMotion==='plate-s0');assert.match(await page.locator('.arcade-hq-hero').evaluate(e=>getComputedStyle(e).animationName),/arcade-skin-plate-s0/);
   await page.locator('[data-wardrobe-tab="skins"]').click();
   assert.equal(await page.locator('.arcade-skin-grid [data-item="s12"]').isDisabled(),true);
   await page.locator('#start [data-arcade-action="back"]').click();
