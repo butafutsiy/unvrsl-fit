@@ -1,0 +1,35 @@
+/* One compact program/week/day selector inside the existing Start surface. */
+#start .classic-card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:13px;margin:0 0 11px;min-width:0}
+#start .classic-card h2{font-size:clamp(17px,4.7vw,21px)!important;font-weight:800;line-height:1.2;margin:5px 0!important;overflow-wrap:anywhere}
+#start .classic-card p{font-size:12px;line-height:1.4;margin:5px 0 0;color:var(--muted)}
+#start .classic-program{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+#start .classic-program small{display:block;color:var(--muted);font-size:10px;font-weight:750;letter-spacing:.045em}
+#start .classic-change{padding:9px 10px;white-space:nowrap;font-size:12px;min-height:44px}
+#start .classic-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 10px}
+#start .classic-heading b{font-size:15px;line-height:1.3}
+#start .classic-heading small{font-size:11px;color:var(--muted);text-align:right}
+#start .classic-weeks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#start .classic-week{min-height:50px;text-align:center;padding:7px 2px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;display:grid;align-content:center;justify-items:center;gap:3px;min-width:0;color:var(--text);font:inherit}
+#start .classic-week b{font-size:14px;line-height:1.1}#start .classic-week span{font-size:11px;font-weight:800}#start .classic-week small{font-size:9.5px;line-height:1.1;color:var(--muted)}
+html[data-theme] body #start .classic-week.on{background:var(--action)!important;color:var(--action-text)!important;border-color:var(--action)!important}
+html[data-theme] body #start .classic-week.on :is(b,span,small){color:var(--action-text)!important}
+#start .classic-week-select{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:8px;font-size:13px}
+#start .classic-week-select select{min-height:44px;padding:8px}
+#start .classic-focus{font-size:11px;color:var(--muted);margin:9px 0 0}
+#start .classic-day{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:12px 0;border-top:1px solid var(--line)}
+#start .classic-day:last-child{padding-bottom:0}
+#start .classic-day b{display:block;font-size:14px;font-weight:800;line-height:1.24;overflow-wrap:anywhere}
+#start .classic-day small{display:block;color:var(--muted);font-size:11px;line-height:1.4;margin:4px 0 0;overflow-wrap:anywhere}
+#start .classic-day .classic-history{display:inline-block;color:var(--success);font-size:10.5px;font-weight:650;margin-top:4px}
+#start .classic-start-btn{min-width:65px;min-height:44px;font-size:13px;padding:8px 10px}
+#start .classic-free{margin:0 0 12px;min-height:48px;font-weight:750}
+#sheet .classic-program-list{display:grid;gap:8px;margin:13px 0}
+#sheet .classic-program-option{display:grid;grid-template-columns:minmax(0,1fr) 24px;align-items:center;gap:8px;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px;min-height:55px;width:100%;color:var(--text)}
+#sheet .classic-program-option[hidden]{display:none!important}
+#sheet .classic-program-option.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+#sheet .classic-program-option b{display:block;font-size:14px;font-weight:750;overflow-wrap:anywhere}
+#sheet .classic-program-option small{display:block;color:var(--muted);font-size:12px;margin-top:4px}
+#sheet .classic-program-option i{font-style:normal;text-align:center;font-size:18px;color:var(--muted)}
+#sheet .classic-program-option.on i{color:var(--success)}
+#sheet .classic-search{width:100%;padding:10px;margin-top:12px}
+@media(max-width:350px){#start .classic-card{padding:10px}#start .classic-week small{font-size:9px}#start .classic-week span{font-size:10px}#start .classic-change{padding:8px;font-size:11px}}

@@ -127,7 +127,7 @@
    }
    root.innerHTML=tabs()+'<div class="arcade-content">'+html+'</div>';
  }
- function openStart(){refreshOwner();if(!S().current){ui.view='week';ui.viewWeek=null}return W.nav?.('start')}
+ function openStart(){refreshOwner();install();if(!S().current){ui.view='week';ui.viewWeek=null}return W.nav?.('start')}
  function classic(root){
    // For clients the classic page previously opened the picker directly.
    // Preserve the actual authenticated picker, not an alternate workout start.
@@ -145,11 +145,12 @@
      if(S().current||!W.cloud?.user||!safeAccount())return base.apply(this,arguments);
      const root=D.getElementById('start');if(!root)return base.apply(this,arguments);
      if(mode()==='arcade'){renderArcade(root);return}
+     if(W.UNVRSLClassicStart?.render(root,tabs()))return;
      const result=base.apply(this,arguments);classic(root);return result
    };
    Object.assign(wrapped,base);wrapped.__arcadeWrapper=true;W.startPage=wrapped;try{startPage=wrapped}catch(_){}
  }
- function rerender(){if(!S().current&&D.getElementById('start')?.classList.contains('active'))W.startPage?.()}
+ function rerender(){if(!S().current&&D.getElementById('start')?.classList.contains('active')){install();W.startPage?.()}}
  function startDay(m,idx){
    if(S().current)return W.nav?.('start');
    const d=m.week.days[idx];if(!d)return;
@@ -217,6 +218,7 @@
  for(const n of ['unvrsl:app-ready','unvrsl:client-ready','unvrsl:storage-hydrated','unvrsl:auth-changed','unvrsl:cloud-modules-settled']){
    W.addEventListener(n,()=>{install();refreshOwner();if(!S().current)rerender()})
  }
+ W.addEventListener('click',e=>{if(!S().current&&e.target?.closest?.('.nav button[data-p="start"]'))install()},true);
  W.UNVRSLArcade={openStart,mode,model,install};
  install();
 })();
