@@ -36,8 +36,9 @@ html[data-theme] body #start .classic-week.on :is(b,span,small){color:var(--acti
 /* Keep the v826 plain list and even week tiles. Completion is an inline
    status, not another colored card or a fourth line in the week grid. */
 #start .classic-day.completed .classic-history{display:inline-flex;align-items:center;gap:4px;color:var(--success);font-size:11px;font-weight:700;margin-top:4px}
-#start .classic-repeat{min-width:76px}
 #start .classic-week-title{display:inline-flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap;line-height:1.1}
 #start .classic-week .classic-week-count{font-size:10px;line-height:1;color:var(--success);font-weight:750}
 html[data-theme] body #start .classic-week.on .classic-week-count{color:var(--action-text)!important}
 #start .classic-week-status{font-weight:650}
+
+#start .classic-new-cycle b{font-size:15px}#start .classic-new-cycle .btn{min-height:44px;margin-top:10px}

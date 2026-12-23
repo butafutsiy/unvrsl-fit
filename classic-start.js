@@ -16,7 +16,7 @@
  const routines=()=>{try{return typeof ROUTINES!=='undefined'?ROUTINES:W.UNVRSL_ROUTINES||[]}catch(_){return W.UNVRSL_ROUTINES||[]}};
  const memory=new Map(),storageKey=()=> 'unvrsl-classic-start-v1:'+encodeURIComponent(owner());
  function read(){try{return JSON.parse(localStorage.getItem(storageKey())||'null')||memory.get(storageKey())||{weeks:{}}}catch(_){return memory.get(storageKey())||{weeks:{}}}}
- function write(pref){memory.set(storageKey(),pref);try{localStorage.setItem(storageKey(),JSON.stringify(pref))}catch(_){}}
+ function write(pref,requireDurable=false){try{localStorage.setItem(storageKey(),JSON.stringify(pref));memory.set(storageKey(),pref);return true}catch(_){if(!requireDurable)memory.set(storageKey(),pref);return false}}
  function valid(p){return p&&p.id&&!p.archived&&!W.unvrslIsDeletedProgram?.(p)&&!p.isFreeWorkout&&!p.isClientFreeWorkout&&p.intakeDraft?.status!=='review'}
  function available(){
    if(!safeAccount())return [];
@@ -57,11 +57,29 @@
    const rows=p.kind==='builtin'?routines():p.p?.snapshot?.routines||[];
    return rows.map((r,j)=>({r,j})).filter(({r})=>(Number(r.w)||1)===Number(weekNo(p,index))).map(({r,j})=>({id:String(r.c||''),index:j,code:String(r.c||''),routineName:String(r.t||''),name:[r.c,r.t].filter(Boolean).join(' · ')||'Тренировка',count:(r.e||[]).length,effort:W.unvrslDayEffortV545?.summary(profile(p,index),{e:r.e||[]})||'RPE по упражнениям'}));
  }
+ const cycleFor=p=>read().cycles?.[p.key]||{number:1,startedAt:0};
+ const timestamp=v=>Number.isFinite(Number(v))&&Number(v)>0?Number(v):Date.parse(v)||0;
+ // Marks refer only to this run. The workout store stays intact, so the load
+ // engine still sees all completed sets and test results from prior cycles.
  function lastSession(p,index,d){
-   const sessions=(S().sessions||[]).filter(s=>s.ended&&!s.pendingCompletion&&!s.cancelled&&(!s.userId||String(s.userId)===owner())&&Number(s.w)===Number(weekNo(p,index)));
+   const since=Number(cycleFor(p).startedAt)||0;
+   const sessions=(S().sessions||[]).filter(s=>(!since||timestamp(s.started||s.ended)>=since)&&s.ended&&!s.pendingCompletion&&!s.cancelled&&(!s.userId||String(s.userId)===owner())&&Number(s.w)===Number(weekNo(p,index)));
    const matches=sessions.filter(s=>p.kind==='program'?d.id&&String(s.programId||'')===p.id&&String(s.programDayId||'')===d.id:p.kind==='remote'?String(s.planId||'')===p.id&&String(s.c||'')===d.code:!s.planId&&(!s.programId||s.programId===BUILTIN)&&String(s.c||'')===d.code&&(s.builtinCycle===true||String(s.name||'')===d.routineName));
    const current=matches.sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||Number(b.ended||0)-Number(a.ended||0))[0];
    if(!current?.date)return '';const date=String(current.date).slice(0,10);return /^\d{4}-\d{2}-\d{2}$/.test(date)?date.slice(8,10)+'.'+date.slice(5,7):'';
+ }
+ function canRestart(p){
+   if(!p||S().current||savedWeek(p)!==p.weeks)return false;
+   const final=days(p,p.weeks-1).filter(d=>d.count>0);
+   return final.length>0&&final.every(d=>lastSession(p,p.weeks-1,d));
+ }
+ function restart(p){
+   const fresh=available().find(x=>x.key===p?.key);if(!fresh||!canRestart(fresh))return;
+   if(!W.confirm('Начать новый цикл с первой недели? Старые тренировки и результаты проходки останутся в истории. Автовес учтёт их; заданные веса изменяются только вручную.'))return;
+   const old=read(),cycle=cycleFor(fresh);
+   const next={...old,program:fresh.key,weeks:{...(old.weeks||{}),[fresh.key]:1},cycles:{...(old.cycles||{}),[fresh.key]:{number:(Number(cycle.number)||1)+1,startedAt:Date.now()}}};
+   if(!write(next,true))return W.toast?.('Не удалось сохранить новый цикл на этом устройстве');
+   rerender();W.requestAnimationFrame?.(()=>{try{(W.unvrslScrollTo||W.scrollTo)(0,0)}catch(_){}});
  }
  const act=(action,label,cls='btn',attrs='')=>'<button type="button" class="'+cls+'" data-classic-action="'+action+'" '+attrs+'>'+label+'</button>';
  function render(root,tabs){
@@ -71,7 +89,7 @@
    if(!p){
      root.innerHTML=tabs+'<section class="classic-card"><h2>'+(loading?'Загружаем программу':'Нет доступных программ')+'</h2><p class="muted">'+(loading?'Подождите, пока появится назначенный план.':'Выберите или добавьте программу в разделе «План».')+'</p>'+act('plan','Мой план','btn primary full')+'</section>'+free;return true
    }
-   const w=savedWeek(p),index=w-1,week=profileLabels(p,index);
+   const w=savedWeek(p),index=w-1,week=profileLabels(p,index),cycle=cycleFor(p);
    const currentDays=days(p,index),doneCount=currentDays.filter(d=>lastSession(p,index,d)).length;
    const weeks=p.weeks<=12?'<div class="classic-weeks" role="group" aria-label="Недели программы">'+Array.from({length:p.weeks},(_,i)=>{
      const x=profileLabels(p,i),weekDays=days(p,i),done=weekDays.filter(d=>lastSession(p,i,d)).length;
@@ -79,12 +97,12 @@
    }).join('')+'</div>':'<label class="classic-week-select">Неделя <select data-classic-week-select aria-label="Неделя программы">'+Array.from({length:p.weeks},(_,i)=>'<option value="'+(i+1)+'" '+(i===index?'selected':'')+'>W'+weekNo(p,i)+'</option>').join('')+'</select></label>';
    const rows=currentDays.map(d=>{
      const last=lastSession(p,index,d);
-     return '<div class="classic-day'+(last?' completed':'')+'"><div><b>'+es(d.name)+'</b><small>'+es(d.effort)+' · '+countLabel(d.count)+'</small>'+(last?'<span class="classic-history">✓ Выполнено · '+es(last)+'</span>':'')+'</div>'+act('day',last?'Повторить':'Старт',last?'btn primary classic-start-btn classic-repeat':'btn primary classic-start-btn','data-day-index="'+d.index+'"'+(!d.count?' disabled':''))+'</div>'
+     return '<div class="classic-day'+(last?' completed':'')+'"><div><b>'+es(d.name)+'</b><small>'+es(d.effort)+' · '+countLabel(d.count)+'</small>'+(last?'<span class="classic-history">✓ Выполнено · '+es(last)+'</span>':'')+'</div>'+act('day','Старт','btn primary classic-start-btn','data-day-index="'+d.index+'"'+(!d.count?' disabled':''))+'</div>'
    }).join('');
    const label=p.primary?'ОСНОВНАЯ ПРОГРАММА':p.kind==='builtin'?'ВСТРОЕННАЯ ПРОГРАММА':client()?'НАЗНАЧЕННАЯ ПРОГРАММА':'ВЫБРАННАЯ ПРОГРАММА';
-   root.innerHTML=tabs+'<section class="classic-card classic-program"><div><small>'+label+'</small><h2>'+es(p.name)+'</h2><p>'+p.weeks+' нед. · W'+weekNo(p,index)+'</p></div>'+act('program','Сменить <span aria-hidden="true">⌄</span>','btn classic-change')+'</section>'+
+   root.innerHTML=tabs+'<section class="classic-card classic-program"><div><small>'+label+'</small><h2>'+es(p.name)+'</h2><p>'+p.weeks+' нед. · W'+weekNo(p,index)+(cycle.number>1?' · Цикл '+cycle.number:'')+'</p></div>'+act('program','Сменить <span aria-hidden="true">⌄</span>','btn classic-change')+'</section>'+
     '<section class="classic-card"><header class="classic-heading"><b>Неделя '+weekNo(p,index)+' из '+p.weeks+'</b><small>Свободный выбор</small></header>'+weeks+(p.weeks>12&&(week.pct||week.rpe)?'<p class="muted">'+es([week.pct,week.rpe].filter(Boolean).join(' · '))+'</p>':'')+(week.focus&&week.focus!==p.name?'<p class="classic-focus">'+es(week.focus)+'</p>':'')+'</section>'+
-    '<section class="classic-card classic-days"><header class="classic-heading"><b>Выбрать тренировку</b><small class="classic-week-status">'+doneCount+' из '+currentDays.length+' выполнено</small></header>'+(rows||'<p class="muted">В этой неделе нет тренировок. Выберите другую неделю.</p>')+'</section>'+free;
+    '<section class="classic-card classic-days"><header class="classic-heading"><b>Выбрать тренировку</b><small class="classic-week-status">'+doneCount+' из '+currentDays.length+' выполнено</small></header>'+(rows||'<p class="muted">В этой неделе нет тренировок. Выберите другую неделю.</p>')+'</section>'+(canRestart(p)?'<section class="classic-card classic-new-cycle"><b>Финальная неделя завершена</b><p>Начни новый цикл с W1. Автовес учтёт результаты проходки и актуальную историю.</p>'+act('restart-cycle','Начать новый цикл','btn primary full')+'</section>':'')+free;
    return true
  }
  function remember(p,w){
@@ -135,6 +153,7 @@
      const w=Number(b.dataset.week);if(!Number.isInteger(w)||w<1||w>p.weeks)return;
      remember(p,w);rerender();return
    }
+   if(action==='restart-cycle')return restart(p);
    if(action==='day')return start(p,Number(b.dataset.dayIndex));
  });
  D.addEventListener('change',e=>{if(!e.target.matches?.('[data-classic-week-select]'))return;const p=selected(),w=Number(e.target.value);if(!S().current&&p&&w>=1&&w<=p.weeks){remember(p,w);rerender()}});

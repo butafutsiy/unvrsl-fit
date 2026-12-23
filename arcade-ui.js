@@ -74,7 +74,7 @@
    // Old Classic progress, previous v825 projection, dates and start week are
    // never imported: on this device the first Arcade campaign starts at W1.
    const result=A.deriveLocal(p.plan,trackFor(p),{today:today()});
-   if(result){result.entry=p;return result}return null;
+   if(result){result.entry=p;result.cycle=Number(trackFor(p).cycle)||1;return result}return null;
  }
  const glyph={check:'M5 12l4 4L19 6',play:'M8 5l12 7-12 7z',lock:'M6 11h12v10H6z M8 11V7a4 4 0 018 0v4',trophy:'M6 3h12v8q0 6-6 6t-6-6z M6 5H2v4q0 4 4 4 M18 5h4v4q0 4-4 4 M12 17v4 M7 21h10',arrow:'M4 12h16 M14 6l6 6-6 6',back:'M20 12H4 M10 6l-6 6 6 6'};
  const icon=k=>'<svg width="22" height="22" viewBox="0 0 24 24" fill="'+(k==='play'?'currentColor':'none')+'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+glyph[k]+'"/></svg>';
@@ -118,7 +118,7 @@
    const w=m.week,complete=w.complete;
    const state=complete?rotation(w.n,['medal','celebrate','trophy']):w.completed?rotation(w.n,['coach','encourage','stretch','lift','squat']):rotation(w.n,['coach','lift','squat','ready','focus']);
    const nextAction=m.archived?act('back','К текущей неделе','btn primary full'):complete||!w.total?act('summary','Посмотреть итоги '+icon('arrow'),'btn primary full'):act('next','Начать следующую '+icon('arrow'),'btn primary full');
-   return '<section class="arcade-hero"><div><small>КАМПАНИЯ · ЛОКАЛЬНО</small><h2>Неделя '+w.n+' из '+m.weeks.length+'</h2><p>'+es(m.plan.name)+'</p>'+progress(w.completed,w.total)+'<strong>'+w.completed+' из '+w.total+' тренировок</strong></div><div class="arcade-picture">'+mascot('kettlebell',state)+'</div></section>'+
+   return '<section class="arcade-hero"><div><small>КАМПАНИЯ · '+(m.cycle>1?'ЦИКЛ '+m.cycle:'ЛОКАЛЬНО')+'</small><h2>Неделя '+w.n+' из '+m.weeks.length+'</h2><p>'+es(m.plan.name)+'</p>'+progress(w.completed,w.total)+'<strong>'+w.completed+' из '+w.total+' тренировок</strong></div><div class="arcade-picture">'+mascot('kettlebell',state)+'</div></section>'+
      '<section class="arcade-card arcade-bottom">'+nextAction+'</section>'+route(m)+'<div class="arcade-note">Зачёт только за тренировки из Аркады. История Классики не влияет.</div>';
  }
  function mapMarkup(m){
@@ -135,8 +135,8 @@
    return '<section class="arcade-card arcade-celebrate"><small>'+ (full?'НЕДЕЛЯ '+w.n+' ЗАВЕРШЕНА':'НЕДЕЛЯ '+w.n+' · ПРОГРЕСС')+'</small>'+mascot(full?'kettlebell':'plate',full?rotation(w.n,['trophy','medal','celebrate']):rotation(w.n,['cheer','highfive','balance','record','spotter','roll']))+'<h2>'+status+'</h2><p>'+(full?'Результаты сохранены.':'Все записанные тренировки учтены.')+'</p></section>'+
      '<section class="arcade-card arcade-metrics"><div><span>Тренировки</span><b>'+w.completed+' / '+w.total+'</b></div><div><span>Рабочие подходы</span><b>'+w.work+' / '+w.plannedSets+'</b></div><div><span>Цели по повторениям</span><b>'+(known?w.repMet+' / '+w.repKnown:'—')+'</b></div></section>'+
      '<div class="arcade-note arcade-feedback">'+mascot('plate',full?rotation(w.n,['record','highfive','cheer']):rotation(w.n,['balance','spotter','roll','normal']))+'<div><b>Прогресс сохранён</b><p>Автовес и прописанные тренером веса работают как обычно. Не достигнутые повторения не лишают зачёта выполненной тренировки.</p></div></div>'+
-     '<section class="arcade-card">'+(m.archived?'<b>История этапа</b>':m.nextWeek?'<b>Дальше · Неделя '+m.nextWeek.n+'</b><p>'+es(m.nextWeekOpen?(w.complete?'Следующая неделя открыта.':'Можно продолжить без зачёта пропусков.'):'Откроется после прохождения недели. Если часть пройдена, через семь дней можно продолжить без зачёта пропусков.')+'</p>':full?'<b>Кампания завершена</b>':'<b>Последняя неделя</b>')+
-       (m.nextWeek&&m.nextWeekOpen?act('advance',w.complete||!w.total?'К следующей неделе '+icon('arrow'):'Продолжить с пропусками','btn primary full'):act('back','К маршруту','btn full'))+'</section>';
+     '<section class="arcade-card">'+(m.archived?'<b>История этапа</b>':m.nextWeek?'<b>Дальше · Неделя '+m.nextWeek.n+'</b><p>'+es(m.nextWeekOpen?(w.complete?'Следующая неделя открыта.':'Можно продолжить без зачёта пропусков.'):'Откроется после прохождения недели. Если часть пройдена, через семь дней можно продолжить без зачёта пропусков.')+'</p>':full?'<b>Кампания завершена</b><p>Новый цикл с W1. Автовес будет учитывать сохранённые результаты проходки и историю.</p>':'<b>Последняя неделя</b>')+
+       (m.nextWeek&&m.nextWeekOpen?act('advance',w.complete||!w.total?'К следующей неделе '+icon('arrow'):'Продолжить с пропусками','btn primary full') :m.finished&&!m.archived?act('restart-cycle','Начать новый цикл '+icon('arrow'),'btn primary full')+act('back','К маршруту','btn full'):act('back','К маршруту','btn full'))+'</section>';
  }
  function noPlan(){
    return '<section class="arcade-card arcade-empty">'+mascot('shaker','checklist')+'<h2>Пока нет программы</h2><p>'+(isClient()?'Выбери назначенную тренером программу. Свободные тренировки остаются в Классике.':'Выбери основную программу, чтобы увидеть маршрут.')+'</p>'+act('pick','Выбрать тренировку','btn primary full')+act('plan','Мой план','btn full')+'</section>';
@@ -241,6 +241,16 @@
    const v=viewModel(m);
    if(action==='day')return startDay(v,Number(b.dataset.dayIndex));
    if(action==='next'){const idx=v.week.days.indexOf(v.next);if(idx>=0)return startDay(v,idx)}
+   if(action==='restart-cycle'){
+     if(!m.finished||v.archived||S().current)return;
+     if(!W.confirm('Начать новый цикл Аркады с W1? Зачёты прошлого цикла останутся в локальном архиве, а обычная история и расчёты весов не изменятся.'))return;
+     const ledger=game(),track=trackFor(m.entry,ledger),number=Number(track.cycle)||1;
+     const previous={cycle:number,finishedAt:Date.now(),records:track.records||[],closedWeeks:track.closedWeeks||[]};
+     const key=trackKey(m.entry),fresh={cycle:number+1,records:[],closedWeeks:[],archive:[...(track.archive||[]),previous]};
+     const saved=saveGame({...ledger,receipt:ledger.receipt?.planKey===m.entry.key?null:ledger.receipt,tracks:{...(ledger.tracks||{}),[key]:fresh}});
+     if(!saved)return W.toast?.('Не удалось сохранить новый цикл Аркады');
+     ui.view='week';ui.viewWeek=null;rerender();scrollTop();return;
+   }
    if(action==='advance'&&v.current===m.current&&v.nextWeekOpen&&v.nextWeek){
      if(!v.week.complete&&v.week.total&&!W.confirm('Перейти к следующей неделе? Пропущенные тренировки не будут засчитаны.'))return;
      const track=trackFor(v.entry),closedWeeks=[...new Set([...(track.closedWeeks||[]),v.week.n])];

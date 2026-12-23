@@ -32,6 +32,7 @@ const base=process.env.UNVRSL_AUDIT_URL||'http://127.0.0.1:8805/';
 
   await page.locator('.nav button[data-p="start"]').click();
   assert.equal(await page.locator('#start .classic-day.completed .classic-history').count(),1);
+  assert.equal(await page.locator('#start .classic-day.completed [data-classic-action="day"]').innerText(),'Старт');
   assert.equal(await page.locator('#start .classic-week-count').count(),1);
   for(const width of [320,390]){
    await page.setViewportSize({width,height:844});
