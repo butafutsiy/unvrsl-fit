@@ -140,7 +140,9 @@
  function gymScene(g,interactive=false){
    const l=g.level,parts=[];
    const layer=(n,svg)=>{if(l>=n)parts.push(svg)};
-   layer(1,'<g data-gym-mat="true"><path d="M78 135 Q75 133 80 131L168 108Q173 106 178 109L232 139Q238 143 232 146L143 170Q137 172 132 169Z" fill="#3c3e42" stroke="#242527" stroke-width="1.8"/><path d="M87 134L173 112L226 142L138 166Z" fill="#4a4b4e" stroke="#86878a" stroke-width="1.2"/><path d="M92 137L139 163M109 133L157 159M128 128L176 155M147 123L195 150M164 119L212 145" fill="none" stroke="#66676a" stroke-width=".8"/><path d="M83 135l53 31M140 168l90-24" stroke="#aaa" stroke-width=".9" fill="none"/></g>');
+   // Symmetrical floor-aligned mat. All four edges follow the room's
+   // ±40/144 isometric slopes; a thin inset and muted fill keep it light.
+   layer(1,'<g data-gym-mat="true"><path d="M153 111Q156 110 159 111L231 131Q237 133 231 135L159 155Q156 156 153 155L81 135Q75 133 81 131Z" fill="#77797b" stroke="#545659" stroke-width="1.5"/><path d="M156 115L222 133L156 151L90 133Z" fill="#858689" stroke="#a9aaac" stroke-width=".8"/><path d="M156 117L218 133M140 121L202 137M124 125L186 141M108 129L170 145" fill="none" stroke="#77797b" stroke-width=".65" opacity=".8"/></g>');
    layer(2,'<g fill="#28292b"><path d="M52 49h10v70H52zM97 38h10v70H97z"/><path d="M43 54l70-17v8L43 62zM49 73l58-14v6L49 79z"/></g><path d="M45 115l22 10 5-7-21-9zM93 105l23 10 4-7-19-9z" fill="#555"/><path d="M38 85l82-20" stroke="#27282a" stroke-width="4"/><g fill="#777"><ellipse cx="46" cy="83" rx="8" ry="13"/><ellipse cx="111" cy="67" rx="8" ry="13"/></g>');
    layer(3,'<g><path d="M125 143v15M172 130v15" stroke="#333" stroke-width="5"/><path d="M111 138l61-15 18 10-63 17z" fill="#363739"/><path d="M125 139l49-12" stroke="#8e8f91" stroke-width="2"/></g>');
    layer(4,'<g><path d="M167 35l92 25v49l-92-25z" fill="#b9bbbd" stroke="#333" stroke-width="3"/><path d="M179 39l29 8-29 34M215 49l28 8-22 35" fill="none" stroke="#fff" opacity=".8" stroke-width="2"/><path d="M213 48v49" stroke="#858587"/></g>');
