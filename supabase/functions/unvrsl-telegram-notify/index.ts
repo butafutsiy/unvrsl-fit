@@ -1383,7 +1383,7 @@ async function offlineProgressDispatch(admin,token,request){
    if(toneResult.error)throw Error("rule_query_failed");const localDay=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Irkutsk"}).format(new Date());if(toneResult.data?.enabled!==true||toneResult.data?.records_enabled===false||toneResult.data?.paused_until>=localDay||l.notification_preferences?.records===false||l.notification_preferences?.pause>=localDay){await finish("skipped");skipped++;continue}
    const tone=offlineTone(l.notification_preferences,toneResult.data);
    const neutral=(e.entry_source==="client"?neutralCopy.offlineSelf:neutralCopy.offlineTrainer)[phraseKey],legacy=(e.entry_source==="client"?offlineSelfPhrases:offlinePhrases)[phraseKey];
-   const pool=poolFor(phraseKey,tone,neutral,legacy);
+   const pool=poolFor(phraseKey==="weight"?"weight_saved":phraseKey,tone,neutral,legacy);
    const heading=await pickPhrase(admin,l.telegram_id,"record:"+row.id,"offline:"+e.entry_source+":"+phraseKey,pool);
    const changes=records.map(x=>x.title+": "+num(x.from)+" → "+num(x.to)+" "+x.unit);
    let message=strength?heading+"\n\n"+cleanText(e.exercise_name,100)+"\n"+num(e.weight_kg)+" кг × "+num(e.reps)+(e.is_deload?"\nРазгрузочный подход":!records.some(x=>x.kind==="estimate")&&e.e1rm>0?"\nРасчётный 1ПМ: "+num(e.e1rm)+" кг":"")+(changes.length?"\n\n"+changes.join("\n"):""):heading+"\n\n"+(e.weight_kg>0?"Вес: "+num(e.weight_kg)+" кг\n":"")+Object.entries({chest:"Грудь",waist:"Талия",abdomen:"Живот",hips:"Ягодицы",thigh:"Бедро",arm:"Рука",calf:"Икра"}).filter(([k])=>Number(e.measurements?.[k])>0).map(([k,label])=>label+": "+num(e.measurements[k])+" см").join("\n");
