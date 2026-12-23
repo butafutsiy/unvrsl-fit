@@ -172,7 +172,7 @@
    const w=model?.week;if(!w||!w.total)return null;
    const final=w.index===model.weeks.length-1,story=final?{name:'Финальный рубеж',line:'Закончи предусмотренные программой тренировки.'}:weeklyBosses[w.index%weeklyBosses.length];
    const total=Math.max(1,int(w.total)),completed=Math.min(total,Math.max(0,int(w.completed))),remaining=total-completed;
-   return {...story,final,total,completed,remaining,defeated:remaining===0,closed:!!w.closed&&remaining>0};
+   return {...story,index:w.index,final,total,completed,remaining,defeated:remaining===0,closed:!!w.closed&&remaining>0};
  }
  return {normalizeProgram,derive,deriveLocal,completedArcadeRecord,evaluateSession,identity,dayDate,addDays,heroProgress,bossReport,gymProgress,weeklyBoss};
 });

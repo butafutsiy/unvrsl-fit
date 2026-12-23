@@ -41,7 +41,8 @@ const base=process.env.UNVRSL_AUDIT_URL||'http://127.0.0.1:8805/';
   await local(1);
   assert.equal(await page.locator('.arcade-boss-hp').getAttribute('aria-valuenow'),'1');
   assert.match(await page.locator('.arcade-gym-copy').innerText(),/Первый шаг/);
-  await page.locator('[data-arcade-action="gym"]').click();
+  await page.locator('[data-arcade-action="hero"]').click();
+  await page.locator('.arcade-hq-upgrades summary').click();
   assert.equal(await page.locator('.arcade-gym-stage').count(),8);
   assert.equal(await page.locator('.arcade-gym-stage.unlocked').count(),2);
   for(const width of [320,390])for(const theme of ['light','dark']){
@@ -63,7 +64,7 @@ const base=process.env.UNVRSL_AUDIT_URL||'http://127.0.0.1:8805/';
   assert.equal(await page.locator('.arcade-boss-hp').getAttribute('aria-valuenow'),'2');
   assert.match(await page.locator('.arcade-hero').innerText(),/Неделя 2/);
   await page.evaluate(()=>{const key='unvrsl-arcade-ledger-v2:'+encodeURIComponent(cloud.user.id),state=JSON.parse(localStorage.getItem(key));state.tracks.prior={records:[],archive:[{records:Array.from({length:60},(_,i)=>({sessionId:'prior'+i,weekNumber:i+1,dayId:'prior'+i,work:1}))}]};localStorage.setItem(key,JSON.stringify(state));startPage()});
-  await page.locator('[data-arcade-action="gym"]').click();
+  await page.locator('[data-arcade-action="hero"]').click();
   assert.equal(await page.locator('.arcade-gym-stage.unlocked').count(),8);
   assert.match(await page.locator('.arcade-gym-full').innerText(),/IRON CREW/);
   if(process.env.RPG_SCREENSHOT)await page.screenshot({path:process.env.RPG_SCREENSHOT+'-full-gym.png'});

@@ -263,3 +263,58 @@ html[data-theme] body #start .arcade-inventory-profile .arcade-level-line b{colo
 #start .arcade-map-row.active .arcade-node{background:#fff!important;color:#242527!important}
 #start .arcade-map-row.active .arcade-map-meter{background:#58595c!important}
 #start .arcade-map-row.active .arcade-map-meter i{background:#fff!important}
+
+/* v839 — one headquarters screen, real vector rivals and finite encounter motion. */
+#start .arcade-hq-preview .arcade-gym-button{grid-template-columns:86px minmax(0,1fr) 12px}
+#start .arcade-hq-thumb{position:relative;overflow:hidden}
+#start .arcade-hq-thumb .arcade-hq-mini{position:absolute;width:37%;left:55%;bottom:13%;z-index:1;filter:drop-shadow(0 1px 1px #0005)}
+#start .arcade-hq-profile{padding:12px 14px}
+#start .arcade-hq-title{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+#start .arcade-hq-title>div{min-width:0}
+#start .arcade-hq-title h2{margin:4px 0 0;font-size:23px}
+#start .arcade-hq-title p{margin:4px 0 0;font-size:12px}
+#start .arcade-hq-title small{font-size:10px;font-weight:800;letter-spacing:.06em}
+#start .arcade-hq-label{flex-shrink:0;font-size:10px;font-weight:800;color:var(--text);background:var(--panel2);padding:7px 8px;border-radius:8px}
+#start .arcade-hq-scene{position:relative;margin:10px 0 12px;background:var(--panel2);border-radius:14px;overflow:hidden;aspect-ratio:310/184}
+#start .arcade-hq-scene .arcade-gym-scene{width:100%;height:100%;max-height:none;margin:0;padding:0;background:transparent}
+#start .arcade-hq-scene .arcade-hq-hero{position:absolute;left:53%;width:30%;bottom:13%;z-index:1;filter:drop-shadow(0 2px 1px #0005)}
+#start .arcade-hq-upgrades{border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:10px 0;min-width:0}
+#start .arcade-hq-upgrades summary{padding:10px 0;min-height:44px;font-size:13px;font-weight:750;color:var(--text);cursor:pointer}
+#start .arcade-hq-upgrades[open] .arcade-gym-upgrades{padding-bottom:10px}
+#start .arcade-hq-rank{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:11px;color:var(--muted)}
+#start .arcade-hq-rank b{color:var(--text)}
+#start .arcade-hq-profile .arcade-progress{margin:6px 0 2px;height:7px}
+#start .arcade-boss-button{grid-template-columns:58px minmax(0,1fr) 12px}
+#start .arcade-boss-emblem,#start .arcade-week-boss.defeated .arcade-boss-emblem{background:#eeeff0!important;border:1px solid #d5d5d7;color:#222;width:58px;height:58px;overflow:hidden}
+#start .arcade-boss-emblem .arcade-rival-art{width:100%;height:100%;display:block}
+#start .arcade-duel{display:grid;grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr);gap:4px;align-items:center;margin:10px 10px 0;padding:8px 7px 10px;border-radius:13px;background:#ededee;color:#232426;overflow:hidden;isolation:isolate}
+#start .arcade-duel-fighter{display:grid;gap:4px;min-width:0;text-align:center;justify-items:center}
+#start .arcade-duel-fighter b{font-size:11px;line-height:1.2;color:#232426!important;overflow-wrap:anywhere;min-height:14px}
+#start .arcade-duel-floor{display:grid;place-items:center;position:relative;width:100%;aspect-ratio:1.05;max-width:164px}
+#start .arcade-duel-floor::before{content:"";position:absolute;bottom:8%;left:16%;width:68%;height:9%;border-radius:50%;background:#0002;z-index:-1}
+#start .arcade-duel-hero,#start .arcade-duel-rival .arcade-rival-art{display:block;width:100%;height:auto;max-height:166px;transform-origin:center 85%;will-change:transform}
+#start .arcade-duel-hero{animation:arcade-hero-faceoff 1.25s ease-in-out 2}
+#start .arcade-duel-rival .arcade-rival-art{animation:arcade-rival-faceoff 1.25s ease-in-out 2}
+#start .arcade-duel-rival .rival-arm{transform-box:fill-box;transform-origin:center bottom;animation:arcade-rival-gesture .7s ease-in-out 3 alternate}
+#start .arcade-duel-rival .rival-arm-right{animation-delay:.15s}
+#start .arcade-duel.victory .arcade-duel-hero{animation:arcade-hero-victory .8s cubic-bezier(.25,.7,.2,1) 3}
+#start .arcade-duel.victory .arcade-rival-art{animation:arcade-rival-defeat 1.2s ease-out both}
+#start .arcade-duel.victory .rival-arm,#start .arcade-duel.archived *{animation:none}
+#start .arcade-duel.archived .arcade-duel-rival{opacity:.9}
+#start .arcade-duel-vs{display:grid;place-items:center;align-self:center;justify-self:center;width:32px;height:32px;background:#242527;color:#fff;font-size:12px;font-weight:900;border-radius:10px}
+#start .arcade-duel + .arcade-boss-button{grid-template-columns:minmax(0,1fr);padding-top:10px}
+#start .arcade-duel + .arcade-boss-button .arcade-boss-emblem{display:none}
+@keyframes arcade-hero-faceoff{0%,100%{transform:translate(0,0) rotate(0)}40%{transform:translate(5px,-5px) rotate(3deg)}70%{transform:translate(2px,-1px) rotate(-1deg)}}
+@keyframes arcade-rival-faceoff{0%,100%{transform:translate(0,0) rotate(0)}40%{transform:translate(-3px,-3px) rotate(-3deg)}70%{transform:translate(4px,0) rotate(2deg)}}
+@keyframes arcade-rival-gesture{from{transform:rotate(-5deg)}to{transform:rotate(9deg)}}
+@keyframes arcade-hero-victory{0%,100%{transform:translateY(0)}45%{transform:translateY(-13px) rotate(-4deg)}}
+@keyframes arcade-rival-defeat{0%{transform:translate(0,0) rotate(0)}28%{transform:translate(5px,0) rotate(11deg)}55%,100%{transform:translate(3px,3px) rotate(12deg) scale(.93)}}
+@media(max-width:350px){#start .arcade-hq-preview .arcade-gym-button{grid-template-columns:70px minmax(0,1fr) 10px}#start .arcade-duel{grid-template-columns:minmax(0,1fr) 27px minmax(0,1fr);padding:7px 5px}#start .arcade-duel-vs{width:26px;height:26px;font-size:10px}}
+@media(prefers-reduced-motion:reduce){#start .arcade-duel *,#start .arcade-hq-scene *{animation:none!important;transition:none!important}}
+#start .arcade-hq-scene.arcade-profile-art{display:block;min-height:0;border:0;background:var(--panel2);border-radius:14px}
+#start .arcade-hq-scene.arcade-profile-art .arcade-hq-hero{width:30%;filter:drop-shadow(0 2px 1px #0005)}
+/* Override legacy two-column profile layout: the gym is the hero's stage,
+   so all headquarters sections span the entire width. */
+#start .arcade-card.arcade-hq-profile{display:block!important;grid-template-columns:none!important;min-width:0}
+#start .arcade-hq-profile .arcade-hq-title,#start .arcade-hq-profile .arcade-hq-scene,#start .arcade-hq-profile .arcade-gym-stats{width:100%;min-width:0}
+#start .arcade-hq-profile .arcade-hq-title h2{white-space:normal;overflow-wrap:normal;word-break:normal}

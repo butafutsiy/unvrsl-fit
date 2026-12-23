@@ -48,7 +48,7 @@ const base=process.env.UNVRSL_AUDIT_URL||'http://127.0.0.1:8805/';
      const tiles=[...root.querySelectorAll('.arcade-pose-choice')],r=tiles.map(t=>t.getBoundingClientRect());
      return {count:tiles.length,cols:r.filter(a=>Math.abs(a.top-r[0].top)<1).length,height:Math.round(Math.max(...r.map(x=>x.bottom))-r[0].top),opacity:getComputedStyle(root.querySelector('.arcade-pose-choice.locked .arcade-mascot')).opacity,locks:root.querySelectorAll('.arcade-pose-mark').length};
    });
-   assert.equal(await page.locator('.arcade-inventory-profile').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(34, 35, 38)');
+   assert.equal(await page.locator('.arcade-hq-scene .arcade-mascot').count(),1);
    assert.equal(layout.count,9);assert.equal(layout.cols,3);assert.ok(layout.height<410,JSON.stringify(layout));assert.ok(Number(layout.opacity)>.7);assert.equal(layout.locks,9);
    assert.match(await page.locator('.arcade-next-reward').innerText(),/0 \/ 1/);
    if(process.env.RPG_SCREENSHOT)await page.screenshot({path:process.env.RPG_SCREENSHOT+'-hero-'+theme+'-'+width+'.png'});
