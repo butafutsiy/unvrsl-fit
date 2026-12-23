@@ -35,7 +35,9 @@
   salute:action('Любуется залом',16,3),lookAround:action('Осматривается',14,3),dance:action('Танцует',20,5),
   wave:action('Машет',16,4),idle:action('Отдыхает',9,2),skin:action('Характер героя',2.5,1),walk:action('Идёт',1,1)
  });
- const walkSpeed=22,walkCadence=.92,restSeconds=n=>6+2*(n%3);
+ const walkSpeed=32,walkCadence=1.25,restSeconds=n=>6+2*(n%3);
+ const walkProgress=t=>{const p=Math.max(0,Math.min(1,t)),r=.16;return p<r?p*p/(2*r*(1-r)):p>1-r?1-(1-p)*(1-p)/(2*r*(1-r)):(p-r/2)/(1-r)};
+
  const anchors={
   kettlebell:{start:16,shoulders:[[157,235],[344,240]],hips:[[193,320],[306,319]]},
   plate:{start:14,shoulders:[[120,226],[368,227]],hips:[[179,335],[305,331]]},
@@ -206,17 +208,20 @@
  }
  // Only actual objects are clickable, no visible panels.
  function hitAreas(level){return available(level).map(({id,hit:[x,y,w,h],name})=>'<rect class="arcade-hq-station-hit" data-hq-station="'+id+'" data-hq-name="'+name+'" role="button" tabindex="0" aria-label="'+name+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="5" fill="transparent" stroke="transparent" pointer-events="all"/>').join('')}
- let active=null;
+ let active=null;const minds=new Map();
  const listen=(e,n,f,options)=>{e?.addEventListener?.(n,f,options);return()=>e?.removeEventListener?.(n,f,options)};
  function mount(root){
   if(!W)return null;
   active?.dispose();active=null;
   const scene=root?.querySelector('[data-hq-life]');if(!scene)return null;
   const level=Number(scene.dataset.hqLevel)||1,who=scene.dataset.hqWho,look=JSON.parse(scene.dataset.hqLook||'{}'),svg=scene.querySelector('.arcade-gym-scene'),list=available(level),doc=scene.ownerDocument,media=W.matchMedia('(prefers-reduced-motion: reduce)');
-  const selects=[...scene.querySelectorAll('[data-hq-station]')],counts={}; 
+  const selects=[...scene.querySelectorAll('[data-hq-station]')],counts={};
+  const brain=W.UNVRSLPetBrain,brainKey=String(W.cloud?.user?.id||'local')+':'+who;
+  let mind=minds.get(brainKey);if(!mind&&brain){mind=brain.create(who,Date.now()%2147483647);minds.set(brainKey,mind);if(minds.size>16)minds.delete(minds.keys().next().value)}
+ 
   let disposed=false,visible=false,frame=0,last=0,actor=null,x=192,y=151,from=[x,y],dest=null,action='walk',phase='waiting',elapsed=0,duration=1,nextIndex=0,skin=null,completed=0,roamIndex=0,resume=null,lastPose=null,blendFrom=null,blendAge=1;
   const roamSpots=[[67,137],[236,137],[130,153]],roamActions=['lookAround','idle','wave','breathe','balance','floorSit'];
-  const publish=()=>{if(scene.dataset.hqAction!==action&&lastPose){blendFrom=lastPose;blendAge=0}scene.dataset.hqAction=action;scene.dataset.hqPhase=phase;scene.dataset.hqTarget=dest?.id||'';scene.dataset.hqDuration=String(duration)};
+  const publish=()=>{if(scene.dataset.hqAction!==action&&lastPose){blendFrom=lastPose;blendAge=0}scene.dataset.hqAction=action;scene.dataset.hqPhase=phase;scene.dataset.hqTarget=dest?.id||'';scene.dataset.hqDuration=String(duration);if(mind){const v=brain.snapshot(mind);scene.dataset.hqEnergy=String(v.energy);scene.dataset.hqCuriosity=String(v.curiosity);scene.dataset.hqBrainTurn=String(v.turn)}};
   function draw(t){if(!actor)return;const cycle=action==='walk'?t:Math.max(0,t)*(actions[action]?.cycles||1),target=pose(action,cycle,who),f=!media.matches&&action!=='skin'?blendPose(blendFrom,target,blendAge/.65):target;let transform='';
     if(action==='skin'&&skin){const frames=skin.frames,z=t*100,i=Math.max(0,frames.findIndex(v=>v[0]>=z)),r=frames[i]||frames.at(-1),l=frames[Math.max(0,i-1)],k=r[0]===l[0]?0:(z-l[0])/(r[0]-l[0]),v=l.map((val,j)=>lerp(val,r[j],Math.max(0,Math.min(1,k))));transform=' translate(250 460) translate('+v[1]*5+' '+v[2]*5+') rotate('+v[3]+') scale('+v[4]+' '+v[5]+') translate(-250 -460)'}
     lastPose=f;actor.draw(x,y,f,transform)
@@ -224,27 +229,28 @@
   function perform(){
    if(!dest)return;phase='exercise';action=dest.action;elapsed=0;duration=actions[action].seconds;publish();draw(media.matches ? .5 : 0);
   }
-  function go(s,manual=false){
-   resume=null;const n=counts[s.id]||0;counts[s.id]=n+1;dest={...s,action:s.actions[n%s.actions.length]};nextIndex=(list.indexOf(s)+1)%list.length;from=[x,y];elapsed=0;
-   duration=Math.max(.9,Math.hypot(s.x-x,s.y-y)/walkSpeed);phase='walk';action='walk';skin=null;
+  function go(s,manual=false,chosen=null){
+   resume=null;const n=counts[s.id]||0;counts[s.id]=n+1;dest={...s,action:s.actions.includes(chosen)?chosen:s.actions[n%s.actions.length]};if(manual&&mind)brain.touch(mind);nextIndex=(list.indexOf(s)+1)%list.length;from=[x,y];elapsed=0;
+   duration=Math.max(.65,Math.hypot(s.x-x,s.y-y)/walkSpeed);phase='walk';action='walk';skin=null;
    for(const b of selects){const selected=b.dataset.hqStation===s.id;b.classList.toggle('hq-station-active',selected);if(b.tagName==='BUTTON')b.setAttribute('aria-pressed',String(selected))}
-   if(media.matches){x=s.x;y=s.y;perform();draw(.5)}else publish();
+   if(media.matches||Math.hypot(s.x-x,s.y-y)<3){x=s.x;y=s.y;perform();if(media.matches)draw(.5)}else publish();
    schedule();
   }
   function roam(){
-   const n=roamIndex++,[rx,ry]=roamSpots[n%roamSpots.length];dest={id:'roam',x:rx,y:ry,action:roamActions[n%roamActions.length]};from=[x,y];elapsed=0;duration=Math.max(.9,Math.hypot(rx-x,ry-y)/walkSpeed);action='walk';phase='walk';skin=null;publish();
+   const n=roamIndex++,[rx,ry]=roamSpots[n%roamSpots.length];dest={id:'roam',x:rx,y:ry,action:roamActions[n%roamActions.length]};from=[x,y];elapsed=0;duration=Math.max(.65,Math.hypot(rx-x,ry-y)/walkSpeed);action='walk';phase='walk';skin=null;publish();
   }
-  function replay(){const selected=W.UNVRSLSkinMotion?.profile(who,look);if(!selected)return false;if(action!=='skin')resume={phase,action,elapsed,duration,from,dest};skin=selected;phase='exercise';action='skin';elapsed=0;duration=skin.duration/1000;publish();draw(media.matches ? .5 : 0);schedule();return true}
+  function replay(){if(mind)brain.touch(mind);const selected=W.UNVRSLSkinMotion?.profile(who,look);if(!selected)return false;if(action!=='skin')resume={phase,action,elapsed,duration,from,dest};skin=selected;phase='exercise';action='skin';elapsed=0;duration=skin.duration/1000;publish();draw(media.matches ? .5 : 0);schedule();return true}
   function rest(){phase='rest';action='idle';elapsed=0;duration=restSeconds(completed);publish();draw(0)}
+  function chooseNext(){const choice=mind&&brain.choose(mind,list,[x,y]);if(choice)go(choice.station,false,choice.action);else go(list[nextIndex])}
   function finish(){if(action==='skin'&&resume){({phase,action,elapsed,duration,from,dest}=resume);resume=null;skin=null;publish();return}
-   if(dest?.id==='roam'){go(list[nextIndex]);return}
-   if(phase==='rest'){if(completed%2===0||list.length===1)roam();else go(list[nextIndex]);return}
-   completed++;rest();
+   if(dest?.id==='roam'){if(mind)brain.record(mind,action,'roam');chooseNext();return}
+   if(phase==='rest'){if(mind)brain.rest(mind,duration);if(completed%3===0||list.length===1&&(!mind||mind.energy>34))roam();else chooseNext();return}
+   if(mind)brain.record(mind,action,dest?.id||'mat');completed++;rest();
   }
   function step(now){
    frame=0;if(!running())return;
    const dt=last?Math.min(.08,(now-last)/1000):0;last=now;elapsed+=dt;blendAge+=dt;
-   if(phase==='walk'&&dest){const p=Math.min(1,elapsed/duration);x=lerp(from[0],dest.x,ease(p));y=lerp(from[1],dest.y,ease(p));draw(elapsed*walkCadence);if(p>=1)perform()}
+   if(phase==='walk'&&dest){const p=Math.min(1,elapsed/duration);const travel=walkProgress(p);x=lerp(from[0],dest.x,travel);y=lerp(from[1],dest.y,travel);draw(Math.hypot(dest.x-from[0],dest.y-from[1])*travel*walkCadence/walkSpeed);if(p>=1)perform()}
    else if(phase==='exercise'||phase==='rest'){draw(Math.min(1,elapsed/duration));if(elapsed>=duration)finish()}
    else go(list[0]);
    schedule();
@@ -271,5 +277,5 @@
   }).catch(fallback);
   return controller;
  }
- return {available,actions,pose,blendPose,bodyPoint,pathBetween,hitAreas,walkSpeed,walkCadence,restSeconds,createRig:rig,mount,replay:()=>active?.replay()||false,stop:()=>{active?.dispose();active=null}};
+ return {available,actions,pose,blendPose,bodyPoint,pathBetween,hitAreas,walkSpeed,walkCadence,walkProgress,restSeconds,createRig:rig,mount,replay:()=>active?.replay()||false,stop:()=>{active?.dispose();active=null}};
 });

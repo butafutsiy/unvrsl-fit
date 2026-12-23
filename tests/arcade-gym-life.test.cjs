@@ -15,7 +15,7 @@ test('articulated movement retains foot and hand contact on all heroes',()=>{
 });
 test('43 genuinely different station activities, slower walking and long uninterrupted sets',()=>{
  const ids=[...new Set(G.available(8).flatMap(s=>s.actions))];assert.equal(ids.length,43);assert.ok(G.available(1)[0].actions.length>=12);
- assert.ok(G.walkSpeed<=24&&G.walkCadence<1);for(let n=0;n<10;n++)assert.ok(G.restSeconds(n)>=6&&G.restSeconds(n)<=10);
+ assert.equal(G.walkSpeed,32);assert.equal(G.walkCadence,1.25);assert.equal(G.walkProgress(0),0);assert.equal(G.walkProgress(1),1);assert.ok(Math.abs(G.walkProgress(.5)-.5)<1e-10);for(let n=0;n<100;n++)assert.ok(G.walkProgress(n/100)<=G.walkProgress((n+1)/100));for(let n=0;n<10;n++)assert.ok(G.restSeconds(n)>=6&&G.restSeconds(n)<=10);
  const signatures=ids.map(id=>JSON.stringify([.15,.37,.62,.86].map(t=>G.pose(id,t,'sneaker'))));assert.equal(new Set(signatures).size,ids.length);
  for(const id of ids){const a=G.actions[id];assert.ok(a.seconds>=14&&a.seconds<=30,id);assert.ok(a.seconds/a.cycles>=3,id);for(const who of ['kettlebell','plate','shaker','sneaker'])for(let i=0;i<17;i++){const p=G.pose(id,i/16,who);assert.ok([p.dx,p.dy,p.angle,...p.arms.flat(),...p.feet.flat()].every(Number.isFinite),id+' '+who)}}
 });

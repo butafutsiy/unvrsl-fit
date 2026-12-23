@@ -35,3 +35,9 @@ test('drop-set requires lowered weights; prescribed tempo stays explicit; badge 
  assert.equal(W.normalize({badge:'preset_straight'},'shaker',A.characterProgress(ledger,'shaker')).badge,'auto');
  assert.equal(W.slotsFor('plate').find(s=>s.id==='badge').items.length,36);
 });
+
+test('For Time badge says three rounds and requires all three under the existing 12-minute cap',()=>{
+ const p=P.byId('fortime'),s=fakeSession(p);assert.equal(p.reward,'Три круга');assert.equal(p.mark,'3R');assert.equal(W.slotsFor('plate').find(x=>x.id==='badge').items.find(x=>x.id==='preset_fortime').name,'Три круга');assert.equal(p.clock.duration,720);
+ s.conditioning[0].result.elapsedSeconds=700;s.conditioning[0].result.rounds=2;assert.equal(P.completed(p,s,D,registry),false);
+ s.conditioning[0].result.rounds=3;assert.equal(P.completed(p,s,D,registry),true);
+});
