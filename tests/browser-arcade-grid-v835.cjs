@@ -35,7 +35,7 @@ const base=process.env.UNVRSL_AUDIT_URL||'http://127.0.0.1:8805/';
   const poses={kettlebell:'encourage',plate:'cheer',shaker:'checklist',sneaker:'laces'};
   assert.equal(await page.locator('.arcade-pose-grid .arcade-pose-choice').count(),9);
   assert.equal(await page.locator('.arcade-pose-choice:disabled').count(),8);
-  const expected={head:15,eyes:9,neck:12,wrist:9,back:6,badge:9};
+  const expected={head:18,eyes:9,neck:12,wrist:9,back:6,badge:12};
   const geometry=async(count)=>{
     const data=await page.locator('.arcade-pose-grid').evaluate(grid=>{
       const cards=[...grid.children],rect=cards.map(x=>x.getBoundingClientRect()),rows={};
@@ -48,7 +48,7 @@ const base=process.env.UNVRSL_AUDIT_URL||'http://127.0.0.1:8805/';
   for(const width of [320,390])for(const theme of ['light','dark']){
     await page.setViewportSize({width,height:844});await page.evaluate(t=>document.documentElement.dataset.theme=t,theme);
     await page.locator('[data-wardrobe-tab="poses"]').click();await geometry(9);
-    await page.locator('[data-wardrobe-tab="skins"]').click();await geometry(12);
+    await page.locator('[data-wardrobe-tab="skins"]').click();await geometry(15);
     await page.locator('[data-wardrobe-tab="gear"]').click();
     const tabs=await page.locator('.arcade-gear-tabs').evaluate(grid=>{
       const cards=[...grid.children],rect=cards.map(x=>x.getBoundingClientRect()),rows={};
@@ -77,11 +77,11 @@ const base=process.env.UNVRSL_AUDIT_URL||'http://127.0.0.1:8805/';
   await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));await page.waitForTimeout(100);
   if(process.env.RPG_SCREENSHOT)await page.screenshot({path:process.env.RPG_SCREENSHOT+'-poses.png'});
   await page.locator('[data-wardrobe-tab="gear"]').click();
-  await page.locator('[data-gear-slot="badge"]').click();await geometry(9);
+  await page.locator('[data-gear-slot="badge"]').click();await geometry(12);
   await page.locator('.arcade-gear-tabs').scrollIntoViewIfNeeded();
   if(process.env.RPG_SCREENSHOT)await page.screenshot({path:process.env.RPG_SCREENSHOT+'-tabs.png'});
   await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));await page.waitForTimeout(100);
   if(process.env.RPG_SCREENSHOT)await page.screenshot({path:process.env.RPG_SCREENSHOT+'-items.png'});
-  console.log('PASS 9 poses per hero, 12 skins, six exact complete gear grids at 320/390 light/dark, 60-credit new poses unlocked independently of final');
+  console.log('PASS 9 poses per hero, 15 skins, six exact complete gear grids at 320/390 light/dark, 60-credit new poses unlocked independently of final');
  }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});

@@ -74,7 +74,7 @@
    // Old Classic progress, previous v825 projection, dates and start week are
    // never imported: on this device the first Arcade campaign starts at W1.
    const track=trackFor(p),result=A.deriveLocal(p.plan,trackFor(p),{today:today()});
-   if(result){result.entry=p;result.cycle=Number(track.cycle)||1;if(result.finished&&!track.victory)storeTrack(p,{...track,victory:true});return result}return null;
+   if(result){result.entry=p;result.cycle=Number(track.cycle)||1;if(result.finished&&!track.victory)storeTrack(p,{...track,victory:true,victoryHero:A.weekWinner(result.week)});return result}return null;
  }
  const glyph={check:'M5 12l4 4L19 6',play:'M8 5l12 7-12 7z',lock:'M6 11h12v10H6z M8 11V7a4 4 0 018 0v4',trophy:'M6 3h12v8q0 6-6 6t-6-6z M6 5H2v4q0 4 4 4 M18 5h4v4q0 4-4 4 M12 17v4 M7 21h10',boss:'M12 2l8 3v6q0 7-8 11-8-4-8-11V5z M13 6l-4 7h4l-2 5 5-7h-4z',arrow:'M4 12h16 M14 6l6 6-6 6',back:'M20 12H4 M10 6l-6 6 6 6'};
  const icon=k=>'<svg width="22" height="22" viewBox="0 0 24 24" fill="'+(k==='play'?'currentColor':'none')+'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+glyph[k]+'"/></svg>';
@@ -97,15 +97,15 @@
  const poseNames={normal:'Стартовая',ready:'Готов к делу',lift:'Подъём',squat:'Присед',coach:'Тренер',stretch:'Растяжка',medal:'Медаль',roll:'В движении',spotter:'Страховщик',balance:'Баланс',record:'Рекорд',highfive:'Дай пять',water:'Вода',protein:'Протеин',meal:'Перекус',sleep:'Отдых',refill:'Пополнение',sprint:'Рывок',jump:'Прыжок',warmup:'Разминка',finish:'Финиш',cooldown:'Заминка',encourage:'Поддержка',cheer:'Мегафон',checklist:'План готов',laces:'Ремешок',trophy:'Кубок'};
  const requirements=[0,1,3,6,12,24,40,60];
  const creditsLabel=n=>n+' '+(n%100>=11&&n%100<=14?'тренировок':n%10===1?'тренировка':n%10>=2&&n%10<=4?'тренировки':'тренировок');
- function heroInfo(m){
-   const pref=read(),who=Object.prototype.hasOwnProperty.call(heroNames,pref.hero)?pref.hero:'kettlebell',progress=A.heroProgress(game(),m);
+ function heroInfo(m,override=null){
+   const pref=read(),who=A.validHero(override)?override:A.validHero(pref.hero)?pref.hero:'kettlebell',progress=A.characterProgress(game(),who);
    const unlocked=heroPoses[who].slice(0,progress.level);if(progress.finals>0)unlocked.push('trophy');
-   const look=W.UNVRSLWardrobe?.normalize(pref.looks?.[who],who,progress)||null,chosenPose=pref.heroPoses?.[who]??pref.heroPose;
+   const look=W.UNVRSLWardrobe?.normalize(pref.looks?.[who],who,progress)||null,chosenPose=pref.heroPoses?.[who]??(who===pref.hero?pref.heroPose:null);
    return {who,progress,unlocked,look,pose:unlocked.includes(chosenPose)?chosenPose:unlocked.at(-1)};
  }
  function heroCard(m){
    const h=heroInfo(m),p=h.progress,g=A.gymProgress(game(),m);
-   return '<section class="arcade-card arcade-gym-preview arcade-hq-preview arcade-hero-status">'+act('hero','<span class="arcade-gym-thumb arcade-hq-thumb">'+gymScene(g)+mascot(h.who,h.pose,'arcade-hq-mini',h.look,true)+'</span><span class="arcade-gym-copy"><small>ШТАБ · LVL '+p.level+' · ЗАЛ '+g.level+'/8</small><b>'+heroNames[h.who]+' · '+heroTitles[p.level-1]+'</b><span>'+es(g.current.name+' · '+(g.next?'ещё '+creditsLabel(g.next.at-g.credits):'всё открыто'))+'</span></span><span class="arcade-gym-arrow">›</span>','arcade-gym-button')+'</section>';
+   return '<section class="arcade-card arcade-gym-preview arcade-hq-preview arcade-hero-status">'+act('hero','<span class="arcade-gym-thumb arcade-hq-thumb">'+gymScene(g)+mascot(h.who,h.pose,'arcade-hq-mini',h.look,true)+'</span><span class="arcade-gym-copy"><small>ШТАБ · LVL '+p.level+' · ЗАЛ '+g.level+'/8</small><b>'+heroNames[h.who]+' · '+heroTitles[p.level-1]+'</b><span>'+es('Лично '+p.personal+' · '+g.current.name)+'</span></span><span class="arcade-gym-arrow">›</span>','arcade-gym-button')+'</section>';
  }
  const heroRoles={kettlebell:'Сила и техника',plate:'Стратегия и прогресс',shaker:'Отдых и восстановление',sneaker:'Темп и отдых'};
  // Gym scenery is composed from fixed monochrome vector layers. Unlocking a
@@ -126,7 +126,7 @@
  }
  function gymProfile(m,h){
    const g=A.gymProgress(game(),m),p=h.progress,next=g.next;
-   return '<section class="arcade-card arcade-hq-profile arcade-gym-full arcade-profile"><div class="arcade-hq-title"><div><small>ШТАБ · LVL '+p.level+' · '+heroTitles[p.level-1].toUpperCase()+'</small><h2>'+heroNames[h.who]+'</h2><p>'+heroRoles[h.who]+'</p></div><span class="arcade-hq-label">ЗАЛ '+g.level+'/8</span></div><div class="arcade-hq-scene arcade-profile-art">'+gymScene(g)+mascot(h.who,h.pose,'arcade-hq-hero',h.look,true)+'</div><div class="arcade-gym-stats"><b>'+es(g.current.name)+'</b><span>'+creditsLabel(g.credits)+'</span></div>'+progress(g.level,8)+'<p>'+es(next?'Следующая награда: '+next.item+' · ещё '+creditsLabel(next.at-g.credits):'Все улучшения открыты.')+'</p>'+(g.finals?'<p>Кубков кампании: '+g.finals+'</p>':'')+'<details class="arcade-hq-upgrades"><summary>Улучшения зала · '+g.level+'/8</summary><div class="arcade-gym-upgrades">'+g.stages.map(s=>'<div class="arcade-gym-stage'+(s.unlocked?' unlocked':'')+'"><span class="arcade-gym-stage-icon">'+icon(s.unlocked?'check':'lock')+'</span><span><b>'+es(s.item)+'</b><small>'+es(s.name)+'</small></span><small>'+es(s.unlocked?'Открыто':creditsLabel(s.at))+'</small></div>').join('')+'</div></details><div class="arcade-hq-rank"><span>Герой · '+p.credits+' зачтено</span><b>'+(p.next==null?'MAX':'до LVL '+(p.level+1))+'</b></div>'+progress(p.next==null?1:p.credits-p.base,p.next==null?1:p.next-p.base)+'</section>';
+   return '<section class="arcade-card arcade-hq-profile arcade-gym-full arcade-profile"><div class="arcade-hq-title"><div><small>ШТАБ · LVL '+p.level+' · '+heroTitles[p.level-1].toUpperCase()+'</small><h2>'+heroNames[h.who]+'</h2><p>'+heroRoles[h.who]+'</p></div><span class="arcade-hq-label">ЗАЛ '+g.level+'/8</span></div><div class="arcade-hq-scene arcade-profile-art">'+gymScene(g)+mascot(h.who,h.pose,'arcade-hq-hero',h.look,true)+'</div><div class="arcade-gym-stats"><b>'+es(g.current.name)+'</b><span>'+creditsLabel(g.credits)+'</span></div>'+progress(g.level,8)+'<p>'+es(next?'Следующая награда: '+next.item+' · ещё '+creditsLabel(next.at-g.credits):'Все улучшения открыты.')+'</p>'+(g.finals?'<p>Кубков кампании: '+g.finals+'</p>':'')+'<details class="arcade-hq-upgrades"><summary>Улучшения зала · '+g.level+'/8</summary><div class="arcade-gym-upgrades">'+g.stages.map(s=>'<div class="arcade-gym-stage'+(s.unlocked?' unlocked':'')+'"><span class="arcade-gym-stage-icon">'+icon(s.unlocked?'check':'lock')+'</span><span><b>'+es(s.item)+'</b><small>'+es(s.name)+'</small></span><small>'+es(s.unlocked?'Открыто':creditsLabel(s.at))+'</small></div>').join('')+'</div></details><div class="arcade-hq-rank"><span>Лично · '+p.personal+' зачтено'+(p.legacy?' · прежний зачёт '+p.legacy:'')+'</span><b>'+(p.next==null?'MAX':'до LVL '+(p.level+1))+'</b></div>'+progress(p.next==null?1:p.credits-p.base,p.next==null?1:p.next-p.base)+'</section>';
  }
  // Eight hand-drawn, independent monochrome silhouettes. Each rival has
  // separate rubber-hose arm groups, shoes, body, and facial expression.
@@ -147,7 +147,7 @@
    return '<svg class="arcade-rival-art" data-rival="'+r.id+'" viewBox="0 0 180 170" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><ellipse cx="90" cy="155" rx="49" ry="6" fill="#888" opacity=".22"/><g stroke="#191a1c" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"><g class="rival-leg" fill="none"><path d="M75 111q-2 22-10 31M103 112q2 21 10 30" stroke-width="7"/><path d="M72 120l-4 9m38-9 4 9" stroke="#fff" stroke-width="1.5"/><path d="M62 137q-12-2-17 10-3 7 6 9h23l6-7-7-12zM110 137q12-2 17 10 3 7-6 9H98l-6-7 7-12z" fill="#fff"/><path d="M46 150h32M96 150h32M58 141l7 4m49-4-7 4" stroke-width="1.6"/></g><g class="rival-arm rival-arm-left"><path d="M47 80q-13 2-20-10l-6-12" fill="none" stroke-width="7"/>'+gl(21,54)+'</g><g class="rival-arm rival-arm-right"><path d="M133 80q13 2 20-10l6-12" fill="none" stroke-width="7"/>'+gl(158,54)+'</g><g class="rival-body">'+r.body+face+'</g></g>'+(lost?'<g fill="#fff" stroke="#222" stroke-width="1.5"><path d="M31 28l3 7 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1zM147 19l2 6 6 1-4 4 1 6-5-3-5 3 1-6-4-4 6-1z"/></g>':'')+'</svg>';
  }
  function duelScene(m,b){
-   const h=heroInfo(m),state=b.defeated?(b.final?'trophy':'celebrate'):'focus';
+   const h=heroInfo(m,b.defeated?A.weekWinner(m.week):null),state=b.defeated?(b.final?'trophy':'celebrate'):'focus';
    return '<div class="arcade-duel'+(b.defeated?' victory':b.closed?' archived':'')+'" aria-label="'+es(heroNames[h.who]+' и '+b.name+(b.defeated?', победа':b.closed?', этап закрыт с пропусками':', босс ещё не побеждён'))+'"><div class="arcade-duel-fighter"><div class="arcade-duel-floor">'+mascot(h.who,state,'arcade-duel-hero',h.look,true)+'</div><b>'+heroNames[h.who]+'</b></div><div class="arcade-duel-vs" aria-hidden="true">'+(b.defeated?'✓':'VS')+'</div><div class="arcade-duel-fighter"><div class="arcade-duel-floor arcade-duel-rival">'+rivalArt(b)+'</div><b>'+es(b.name)+'</b></div></div>';
  }
  function bossCard(m,clickable=true){
@@ -159,7 +159,7 @@
  function heroesMarkup(m){
    const h=heroInfo(m),p=h.progress,basePoses=heroPoses[h.who],nextPose=basePoses[p.level];
    const wardrobe=W.UNVRSLWardrobe;
-   const characters=Object.entries(heroNames).map(([who,label])=>act('choose-hero',mascot(who,'normal','',wardrobe?.normalize(read().looks?.[who],who,p))+'<b>'+label+'</b>'+(who===h.who?'<span class="arcade-crew-check">'+icon('check')+'</span>':''),'arcade-hero-choice'+(who===h.who?' chosen':''),'data-hero="'+who+'" aria-pressed="'+(who===h.who)+'"')).join('');
+   const characters=Object.entries(heroNames).map(([who,label])=>{const info=heroInfo(m,who),q=info.progress;return act('choose-hero',mascot(who,'normal','',info.look)+'<b>'+label+'</b><small class="arcade-hero-lvl">LVL '+q.level+' · '+q.personal+'</small>'+(who===h.who?'<span class="arcade-crew-check">'+icon('check')+'</span>':''),'arcade-hero-choice'+(who===h.who?' chosen':''),'data-hero="'+who+'" aria-pressed="'+(who===h.who)+'"')}).join('');
    const choices=[...basePoses,'trophy'].map((pose,i)=>{
      const unlocked=h.unlocked.includes(pose),selected=h.pose===pose,final=pose==='trophy',next=pose===nextPose;
      const status=unlocked?(selected?'Экипировано':'Открыто'):final?'Пройди финал':creditsLabel(requirements[i]);
@@ -170,26 +170,26 @@
    const next=nextPose?'<div class="arcade-next-reward">'+mascot(h.who,nextPose,'',h.look)+'<div><small>СЛЕДУЮЩАЯ НАГРАДА</small><b>'+poseNames[nextPose]+'</b><span>'+p.credits+' / '+p.next+' · '+(p.next-p.credits===1?'ещё 1 тренировка':'ещё '+creditsLabel(p.next-p.credits))+'</span></div>'+icon('lock')+'</div>':'<div class="arcade-next-reward">'+mascot(h.who,'trophy','',h.look)+'<div><small>КОЛЛЕКЦИЯ</small><b>'+(p.finals?'Все позы открыты':'Впереди кубок')+'</b><span>'+(p.finals?'Кубок уже в коллекции':'Пройди финал кампании')+'</span></div>'+icon(p.finals?'check':'lock')+'</div>';
    const unlockedSkins=wardrobe?wardrobe.skins(h.who).filter(x=>wardrobe.eligible(x.req,p)).length:0;
    const nav=wardrobe?'<div class="arcade-wardrobe-tabs" role="group" aria-label="Коллекция героя">'+[['poses','Позы'],['skins','Скины'],['gear','Предметы']].map(([id,label])=>act('wardrobe-tab',label,'arcade-wardrobe-tab'+(ui.wardrobe===id?' chosen':''),'data-wardrobe-tab="'+id+'" aria-pressed="'+(ui.wardrobe===id)+'"')).join('')+'</div>':'';
-   const requirement=req=>req==='final'?'Пройди финал':req===0?'Доступно':creditsLabel(req);
+   const requirement=req=>req&&typeof req==='object'?(req.personal===0?'Фирменный':req.final?'Финал за героя':req.personal+' за героя'):req==='final'?'Пройди финал':req===0?'Доступно':creditsLabel(req);
    const itemTile=(entry,slot,isSkin=false)=>{
      const unlocked=wardrobe.eligible(entry.req,p),selected=h.look[slot]===entry.id,preview=isSkin?{...wardrobe.defaultLook(),skin:entry.id}:{...h.look,[slot]:entry.id};
      const status=selected?'Экипировано':unlocked?'Открыто':requirement(entry.req);
      const badge=unlocked?icon('check'):icon('lock');
      const label=entry.name+': '+status;
-     const extra=isSkin?'<span class="arcade-skin-rarity '+(entry.i===11?'legend':entry.i>=8?'epic':entry.i>=4?'rare':'common')+'">'+es(entry.rarity)+'</span>':'';
+     const extra=entry.exclusive?'<span class="arcade-skin-rarity signature">Фирменный</span>':isSkin?'<span class="arcade-skin-rarity '+(entry.i===11?'legend':entry.i>=8?'epic':entry.i>=4?'rare':'common')+'">'+es(entry.rarity)+'</span>':'';
      return act('equip-item','<span class="arcade-pose-mark">'+badge+'</span>'+extra+(isSkin?mascot(h.who,h.pose,'',preview):wardrobe.gearIcon(slot,entry.id))+'<b>'+es(entry.name)+'</b><small>'+es(status)+'</small>','arcade-pose-choice arcade-wardrobe-item'+(selected?' chosen':'')+(!unlocked?' locked':'')+(isSkin&&entry.i===11?' legendary':''),'data-item-slot="'+slot+'" data-item="'+entry.id+'" aria-label="'+es(label)+'" aria-pressed="'+selected+'"'+(!unlocked?' disabled':''));
    };
    let collection='<div class="arcade-inventory-title"><b>Коллекция поз</b><strong>'+h.unlocked.length+' <span>/ '+(basePoses.length+1)+'</span></strong></div>'+nav+next+'<div class="arcade-pose-grid">'+choices+'</div>';
-   if(wardrobe&&ui.wardrobe==='skins')collection='<div class="arcade-inventory-title"><b>Скины героя</b><strong>'+unlockedSkins+' <span>/ 12</span></strong></div>'+nav+'<p class="arcade-inventory-note">12 чёрно-белых образов. Экипируй готовый костюм или собери свой.</p><div class="arcade-pose-grid arcade-skin-grid">'+wardrobe.skins(h.who).map(x=>itemTile(x,'skin',true)).join('')+'</div>';
+   if(wardrobe&&ui.wardrobe==='skins')collection='<div class="arcade-inventory-title"><b>Скины героя</b><strong>'+unlockedSkins+' <span>/ '+wardrobe.skins(h.who).length+'</span></strong></div>'+nav+'<p class="arcade-inventory-note">12 обычных и 3 фирменных образа. Фирменные открываются за личные тренировки героя.</p><div class="arcade-pose-grid arcade-skin-grid">'+wardrobe.skins(h.who).map(x=>itemTile(x,'skin',true)).join('')+'</div>';
    if(wardrobe&&ui.wardrobe==='gear'){
-     const slot=wardrobe.slots.find(x=>x.id===ui.gearSlot)||wardrobe.slots[0],count=slot.items.filter(x=>wardrobe.eligible(x.req,p)).length;
-     collection='<div class="arcade-inventory-title"><b>Экипировка</b><strong>'+count+' <span>/ '+slot.items.length+'</span></strong></div>'+nav+'<div class="arcade-gear-tabs" role="group" aria-label="Тип предмета">'+wardrobe.slots.map(x=>act('gear-slot',({head:'Шляпы',eyes:'Очки',neck:'Одежда',wrist:'Кисти',back:'Снаряжение',badge:'Значки'})[x.id],'arcade-gear-tab'+(x.id===slot.id?' chosen':''),'data-gear-slot="'+x.id+'" aria-pressed="'+(x.id===slot.id)+'"')).join('')+'</div><div class="arcade-pose-grid arcade-gear-grid">'+slot.items.map(x=>itemTile(x,slot.id)).join('')+'</div>';
+     const characterSlots=wardrobe.slotsFor(h.who),slot=characterSlots.find(x=>x.id===ui.gearSlot)||characterSlots[0],count=slot.items.filter(x=>wardrobe.eligible(x.req,p)).length;
+     collection='<div class="arcade-inventory-title"><b>Экипировка</b><strong>'+count+' <span>/ '+slot.items.length+'</span></strong></div>'+nav+'<div class="arcade-gear-tabs" role="group" aria-label="Тип предмета">'+characterSlots.map(x=>act('gear-slot',({head:'Шляпы',eyes:'Очки',neck:'Одежда',wrist:'Кисти',back:'Снаряжение',badge:'Значки'})[x.id],'arcade-gear-tab'+(x.id===slot.id?' chosen':''),'data-gear-slot="'+x.id+'" aria-pressed="'+(x.id===slot.id)+'"')).join('')+'</div><div class="arcade-pose-grid arcade-gear-grid">'+slot.items.map(x=>itemTile(x,slot.id)).join('')+'</div>';
    }
    return '<div class="arcade-week-header arcade-inventory-head">'+act('back',icon('back')+' Аркада','arcade-link')+'<b>Штаб команды</b></div>'+
      gymProfile(m,h)+
      '<section class="arcade-card arcade-crew"><div class="arcade-inventory-title"><b>Команда</b><small>Выбери спутника</small></div><div class="arcade-character-grid">'+characters+'</div></section>'+
-     '<section class="arcade-card arcade-inventory">'+collection+'<p class="arcade-inventory-note">Награды за зачёты Аркады. Смена героя не сбрасывает прогресс.</p></section>'+
-     '<div class="arcade-note">Коллекция на этом устройстве. Тренировки Классики не дают игровых зачётов.</div>';
+     '<section class="arcade-card arcade-inventory">'+collection+'<p class="arcade-inventory-note">Личные награды за зачёты именно этого героя. Ранее открытая коллекция сохранена.</p></section>'+
+     '<div class="arcade-note">Герой получает зачёт, только если тренировку начали за него. Коллекция хранится на этом устройстве.</div>';
  }
  const finalWeek=m=>m.week.index===m.weeks.length-1&&m.week.total>0;
  function finalAttempts(m){
@@ -208,7 +208,7 @@
  }
  function bossReportMarkup(m){
    const b=A.bossReport(m),attempts=finalAttempts(m),line=(w)=>w.completed+' / '+w.total;
-   return '<section class="arcade-card arcade-boss-report"><small>КАМПАНИЯ · ЦИКЛ '+m.cycle+'</small><h2>Результаты цикла</h2><div class="arcade-boss-tally"><div><small>W'+b.first.n+' · старт</small><b>'+line(b.first)+'</b></div><div><small>W'+b.last.n+' · финал</small><b>'+line(b.last)+'</b></div></div><p>За цикл зачтено '+b.completed+' из '+b.total+' тренировок'+(b.missed?' · '+b.missed+' не зачтено':'')+'. Это выполнение плана, не оценка роста силы.</p>'+(attempts.length?'<div class="arcade-test-results"><b>Записанные попытки проходки</b>'+attempts.map(t=>'<div><span>'+es(t.name)+'</span><strong>'+es(t.label)+'</strong></div>').join('')+'</div>':'<p>Записанные тестовые попытки появятся здесь после сохранения проходки, если они предусмотрены программой.</p>')+(m.finished?'<div class="arcade-boss-reward">'+mascot(heroInfo(m).who,'trophy','',heroInfo(m).look)+'<span><b>Кубок кампании открыт</b><small>Новый цикл сохраняет коллекцию героя.</small></span></div>':'')+'</section>';
+   return '<section class="arcade-card arcade-boss-report"><small>КАМПАНИЯ · ЦИКЛ '+m.cycle+'</small><h2>Результаты цикла</h2><div class="arcade-boss-tally"><div><small>W'+b.first.n+' · старт</small><b>'+line(b.first)+'</b></div><div><small>W'+b.last.n+' · финал</small><b>'+line(b.last)+'</b></div></div><p>За цикл зачтено '+b.completed+' из '+b.total+' тренировок'+(b.missed?' · '+b.missed+' не зачтено':'')+'. Это выполнение плана, не оценка роста силы.</p>'+(attempts.length?'<div class="arcade-test-results"><b>Записанные попытки проходки</b>'+attempts.map(t=>'<div><span>'+es(t.name)+'</span><strong>'+es(t.label)+'</strong></div>').join('')+'</div>':'<p>Записанные тестовые попытки появятся здесь после сохранения проходки, если они предусмотрены программой.</p>')+(m.finished?'<div class="arcade-boss-reward">'+mascot(heroInfo(m,A.weekWinner(m.week)).who,'trophy','',heroInfo(m,A.weekWinner(m.week)).look)+'<span><b>Кубок кампании открыт'+(A.weekWinner(m.week)?' · '+heroNames[A.weekWinner(m.week)]:'')+'</b><small>Новый цикл сохраняет коллекцию героя.</small></span></div>':'')+'</section>';
  }
  const act=(action,label,cls='btn',attrs='')=>'<button type="button" class="'+cls+'" data-arcade-action="'+action+'" '+attrs+'>'+label+'</button>';
  function tabs(){return '<div class="arcade-tabs" role="group" aria-label="Режим тренировок">'+act('classic','Классика','arcade-tab'+(mode()==='classic'?' current':''),'aria-pressed="'+(mode()==='classic')+'"')+act('arcade','Аркада','arcade-tab'+(mode()==='arcade'?' current':''),'aria-pressed="'+(mode()==='arcade')+'"')+'</div>'}
@@ -301,7 +301,7 @@
  function scrollTop(){requestAnimationFrame(()=>{try{(W.unvrslScrollTo||W.scrollTo)(0,0)}catch(_){}})}
  function rerender(){if(!S().current&&D.getElementById('start')?.classList.contains('active')){install();W.startPage?.()}}
  function launchTicket(m,d){
-   return {owner:user(),planKey:m.entry.key,planId:m.plan.id,kind:m.entry.kind,weekIndex:m.week.index,weekNumber:m.week.n,dayIndex:d.index,dayId:d.id,code:d.code,routineName:d.routineName,at:Date.now()};
+   return {owner:user(),hero:heroInfo(m).who,planKey:m.entry.key,planId:m.plan.id,kind:m.entry.kind,weekIndex:m.week.index,weekNumber:m.week.n,dayIndex:d.index,dayId:d.id,code:d.code,routineName:d.routineName,at:Date.now()};
  }
  function resolveLaunch(ticket){
    if(!ticket||mode()!=='arcade'||!safeAccount()||ticket.owner!==user()||S().current||Date.now()-Number(ticket.at||0)>20*60*1000)return null;
@@ -363,7 +363,7 @@
    if(action==='gear-slot'){if(!W.UNVRSLWardrobe?.slots.some(x=>x.id===b.dataset.gearSlot))return;ui.gearSlot=b.dataset.gearSlot;rerender();return}
    if(action==='equip-item'){
      const ward=W.UNVRSLWardrobe,h=heroInfo(m);if(!ward||!h.look)return;
-     const slot=b.dataset.itemSlot,items=slot==='skin'?ward.skins(h.who):ward.slots.find(x=>x.id===slot)?.items;
+     const slot=b.dataset.itemSlot,items=slot==='skin'?ward.skins(h.who):ward.slotsFor(h.who).find(x=>x.id===slot)?.items;
      const item=items?.find(x=>x.id===b.dataset.item);if(!item||!ward.eligible(item.req,h.progress))return;
      const pref=read(),look=ward.normalize(slot==='skin'?{...ward.defaultLook(),skin:item.id}:{...h.look,[slot]:item.id},h.who,h.progress);
      write({...pref,looks:{...(pref.looks||{}),[h.who]:look}});rerender();return;
@@ -383,7 +383,7 @@
      if(!m.finished||v.archived||S().current)return;
      if(!W.confirm('Начать новый цикл Аркады с W1? Зачёты прошлого цикла останутся в локальном архиве, а обычная история и расчёты весов не изменятся.'))return;
      const ledger=game(),track=trackFor(m.entry,ledger),number=Number(track.cycle)||1;
-     const previous={cycle:number,finishedAt:Date.now(),records:track.records||[],closedWeeks:track.closedWeeks||[]};
+     const previous={cycle:number,finishedAt:Date.now(),records:track.records||[],closedWeeks:track.closedWeeks||[],victoryHero:track.victoryHero??A.weekWinner(m.week)};
      const key=trackKey(m.entry),fresh={cycle:number+1,records:[],closedWeeks:[],archive:[...(track.archive||[]),previous]};
      const saved=saveGame({...ledger,receipt:ledger.receipt?.planKey===m.entry.key?null:ledger.receipt,tracks:{...(ledger.tracks||{}),[key]:fresh}});
      if(!saved)return W.toast?.('Не удалось сохранить новый цикл Аркады');

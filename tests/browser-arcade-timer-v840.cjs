@@ -54,7 +54,7 @@ const base=process.env.UNVRSL_AUDIT_URL||'http://127.0.0.1:8805/';
   assert.match(decodeURIComponent(await page.locator('.arcade-hq-hero img').getAttribute('src')),/data-timer-base/);
   await page.locator('[data-pose="normal"]').click();
   await page.locator('[data-wardrobe-tab="skins"]').click();
-  assert.equal(await page.locator('.arcade-skin-grid [data-item-slot="skin"]').count(),12);
+  assert.equal(await page.locator('.arcade-skin-grid [data-item-slot="skin"]').count(),15);
   await page.locator('[data-item="s0"]').click();
   await page.waitForFunction(()=>document.querySelector('.arcade-hq-hero img')?.naturalWidth>0,null,{timeout:15000});
   for(const width of [320,390])for(const theme of ['light','dark']){
@@ -76,7 +76,7 @@ const base=process.env.UNVRSL_AUDIT_URL||'http://127.0.0.1:8805/';
     }
     return {total:results.length,unique:new Set(results).size,clipped};
   });
-  assert.equal(audit.total,168);assert.equal(audit.unique,168);assert.deepEqual(audit.clipped,[]);
+  assert.equal(audit.total,210);assert.equal(audit.unique,210);assert.deepEqual(audit.clipped,[]);
   await page.evaluate(()=>document.documentElement.dataset.theme='light');
   await page.locator('.arcade-skin-grid').scrollIntoViewIfNeeded();
   if(process.env.RPG_SCREENSHOT)await page.locator('.arcade-skin-grid').screenshot({path:process.env.RPG_SCREENSHOT+'-skins.png'});
@@ -87,6 +87,6 @@ const base=process.env.UNVRSL_AUDIT_URL||'http://127.0.0.1:8805/';
   assert.match(decodeURIComponent(await page.locator('.arcade-duel-hero img').getAttribute('src')),/data-timer-base/);
   const ledger=await page.evaluate(()=>localStorage.getItem('unvrsl-arcade-ledger-v2:'+encodeURIComponent(cloud.user.id)));
   assert.equal(ledger,snapshot.ledger);
-  console.log('PASS 168 unique timer poses/outfits without clipped edges, original ID and saved equipment preserved, unified HQ and boss duel');
+  console.log('PASS 210 unique timer poses/outfits without clipped edges, original ID and saved equipment preserved, unified HQ and boss duel');
  }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});

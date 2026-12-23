@@ -100,7 +100,7 @@
    if(!ticket||!session?.id||!session.ended||session.pendingCompletion||session.cancelled||session.discarded||text(ticket.owner)!==text(owner)||text(ticket.sessionId)!==text(session.id)||session.userId&&text(session.userId)!==text(owner))return null;
    if(!identity({id:ticket.planId,kind:ticket.kind},{n:ticket.weekNumber},{id:ticket.dayId,code:ticket.code,routineName:ticket.routineName},session))return null;
    const result=evaluateSession(session,domain,registry);if(!result.valid)return null;
-   return {weekNumber:ticket.weekNumber,dayId:ticket.dayId,sessionId:text(session.id),date:dayDate(session.date),completedAt:Number(session.ended)||0,work:result.work,repKnown:result.repKnown,repMet:result.repMet,effortKnown:result.effortKnown,effortMet:result.effortMet};
+   return {weekNumber:ticket.weekNumber,dayId:ticket.dayId,sessionId:text(session.id),date:dayDate(session.date),completedAt:Number(session.ended)||0,work:result.work,repKnown:result.repKnown,repMet:result.repMet,effortKnown:result.effortKnown,effortMet:result.effortMet,...(validHero(ticket.hero)?{hero:ticket.hero}:{})};
  }
  function deriveLocal(plan,track={},options={}){
    if(!plan?.weeks?.length)return null;
@@ -108,7 +108,7 @@
    const worlds=plan.weeks.map(week=>{
      const days=week.days.map(day=>{
        const record=records.filter(r=>int(r.weekNumber)===week.n&&text(r.dayId)===day.id&&r.sessionId).sort((a,b)=>Number(a.completedAt||0)-Number(b.completedAt||0)).at(-1);
-       const result=record?{session:{id:text(record.sessionId),date:dayDate(record.date)},work:Math.max(0,int(record.work)),repKnown:Math.max(0,int(record.repKnown)),repMet:Math.max(0,int(record.repMet))}:null;
+       const result=record?{session:{id:text(record.sessionId),date:dayDate(record.date)},hero:validHero(record.hero)?record.hero:null,completedAt:Number(record.completedAt)||0,work:Math.max(0,int(record.work)),repKnown:Math.max(0,int(record.repKnown)),repMet:Math.max(0,int(record.repMet))}:null;
        return {...day,date:'',result,done:!!result};
      });
      const completed=days.filter(d=>d.done).length,total=days.length,first=days.map(d=>dayDate(d.result?.session.date)).filter(Boolean).sort()[0];
@@ -125,6 +125,40 @@
  }
  // Cosmetic progression is earned exclusively from the existing local ledger.
  const heroThresholds=[0,1,3,6,12,24,40,60];
+ const heroes=['kettlebell','plate','shaker','sneaker'];
+ function validHero(value){return heroes.includes(value)}
+ // Legacy v827–840 records had no hero attribution. Retain all previously
+ // open rewards as a common baseline, never invent historical ownership.
+ // New credits are deduplicated and increase only the hero who started.
+ function characterProgress(ledger={},who){
+   if(!validHero(who))who=heroes[0];
+   const credits=new Map();let legacyFinals=0,personalFinals=0;
+   for(const track of Object.values(ledger.tracks||{})){
+     for(const [i,cycle] of [track,...(Array.isArray(track.archive)?track.archive:[])].entries()){
+       for(const r of Array.isArray(cycle.records)?cycle.records:[]){
+         if(!r?.sessionId)continue;
+         const id=text(r.sessionId),hero=validHero(r.hero)?r.hero:null;
+         if(!credits.has(id)||!credits.get(id)&&hero)credits.set(id,hero);
+       }
+       if(i>0||cycle.victory===true){
+         if(!validHero(cycle.victoryHero))legacyFinals++;
+         else if(cycle.victoryHero===who)personalFinals++;
+       }
+     }
+   }
+   let personal=0,legacy=0;
+   for(const h of credits.values())if(h===who)personal++;else if(h===null)legacy++;
+   const total=legacy+personal,level=heroThresholds.filter(n=>total>=n).length;
+   return {credits:total,personal,legacy,personalFinals,legacyFinals,level,finals:legacyFinals+personalFinals,next:heroThresholds[level]??null,base:heroThresholds[level-1]};
+ }
+ function weekWinner(week){
+   if(!week?.complete)return null;
+   // Final credit is attributed exactly to the last completed workout
+   // of the week, not the current selection on the summary screen.
+   const last=week.days.filter(d=>d.done).map(d=>d.result).sort((a,b)=>(a.completedAt||0)-(b.completedAt||0)).at(-1);
+   return validHero(last?.hero)?last.hero:null;
+ }
+
  function heroProgress(ledger={},activeModel=null){
    const ids=new Set();let finals=0;
    for(const track of Object.values(ledger.tracks||{})){
@@ -174,5 +208,5 @@
    const total=Math.max(1,int(w.total)),completed=Math.min(total,Math.max(0,int(w.completed))),remaining=total-completed;
    return {...story,index:w.index,final,total,completed,remaining,defeated:remaining===0,closed:!!w.closed&&remaining>0};
  }
- return {normalizeProgram,derive,deriveLocal,completedArcadeRecord,evaluateSession,identity,dayDate,addDays,heroProgress,bossReport,gymProgress,weeklyBoss};
+ return {normalizeProgram,derive,deriveLocal,completedArcadeRecord,evaluateSession,identity,dayDate,addDays,heroProgress,characterProgress,weekWinner,validHero,bossReport,gymProgress,weeklyBoss};
 });

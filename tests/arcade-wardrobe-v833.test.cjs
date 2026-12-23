@@ -4,7 +4,7 @@ const W=require('../arcade-wardrobe.js');
 test('12 monochrome costume presets for each of four mascots and all original vectors are retained',()=>{
  const pack=JSON.parse(fs.readFileSync('assets/arcade/vector.json'));
  const manifest=JSON.parse(fs.readFileSync('assets/arcade/manifest.json'));
- for(const who of W.HEROES){const skins=W.skins(who);assert.equal(skins.length,12);assert.equal(new Set(skins.map(x=>x.name)).size,12);assert.equal(new Set(skins.map(x=>JSON.stringify(x.preset))).size,12);assert.equal(Object.keys(pack[who]).length,14);
+ for(const who of W.HEROES){const skins=W.skins(who);assert.equal(skins.length,15);assert.equal(new Set(skins.map(x=>x.name)).size,15);assert.equal(new Set(skins.map(x=>JSON.stringify(x.preset))).size,15);assert.equal(Object.keys(pack[who]).length,14);
   for(const pose of manifest[who])assert.equal(pack[who][pose],fs.readFileSync('assets/arcade/'+who+'/'+pose+'.svg','utf8'));
  }
  assert.equal(W.slots.length,6);assert.ok(W.slots.reduce((a,s)=>a+s.items.length-2,0)>=30);
@@ -25,6 +25,6 @@ test('equipping is local and gated by Arcade credits, final outfit not purchasab
 test('route has no second mascot and wardrobe is in the existing shell',()=>{
  const js=fs.readFileSync('arcade-ui.js','utf8'),html=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
  assert.doesNotMatch(js.slice(js.indexOf('function route(m)'),js.indexOf('function weekMarkup(m)')),/mascot\(/);
- assert.match(html,/arcade-wardrobe\.js\?v=(?:83[3456789]|840)/);assert.match(sw,/vector\.json\?v=840/);
+ assert.match(html,/arcade-wardrobe\.js\?v=(?:83[3456789]|84[01])/);assert.match(sw,/vector\.json\?v=840/);
  assert.match(js,/ward\.eligible\(item\.req,h\.progress\)/);
 });

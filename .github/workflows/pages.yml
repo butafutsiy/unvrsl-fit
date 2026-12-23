@@ -82,7 +82,8 @@ jobs:
             tests/arcade-wardrobe-v833.test.cjs \
             tests/arcade-grid-v835.test.cjs \
             tests/arcade-rpg-v837.test.cjs \
-            tests/arcade-timer-v840.test.cjs
+            tests/arcade-timer-v840.test.cjs \
+            tests/arcade-characters-v841.test.cjs
       - name: Require complete canonical catalog
         run: |
           node scripts/audit-exercises.cjs --strict

@@ -22,7 +22,20 @@
  {head:'crown',neck:'sash',badge:'medal',wrist:'cuff'}];
  const skinReq=[0,1,3,6,9,12,16,24,32,40,60,'final'];
  const rarity=i=>i===11?'Легендарный':i>=8?'Эпический':i>=4?'Редкий':'Обычный';
- const skins=who=>(names[who]||[]).map((name,i)=>({id:'s'+i,name,req:skinReq[i],rarity:rarity(i),i,preset:presets[i]}));
+ // Signature rewards are deliberately exclusive and require personal credits.
+ // The original 12 shared cosmetics and all former identifiers remain unchanged.
+ const signatures={
+   kettlebell:{names:['Стронгмен','Железный атлет','Кованый чемпион'],head:[['kh_band','Повязка силы'],['kh_helmet','Шлем кузнеца'],['kh_crown','Кованая корона']],badge:[['kb_grip','Сильный хват'],['kb_iron','Чугун'],['kb_power','Знак силы']]},
+   plate:{names:['Механик','Инженер нагрузки','Мастер дисков'],head:[['ph_cap','Кепка механика'],['ph_helmet','Шлем инженера'],['ph_laurel','Стальные лавры']],badge:[['pb_disc','Диск'],['pb_chart','График'],['pb_scale','Шкала']]},
+   shaker:{names:['Шеф восстановления','Лаборант Шейк','Мастер отдыха'],head:[['sh_chef','Шапка шефа'],['sh_cap','Кепка лаборатории'],['sh_cloud','Шапка облако']],badge:[['sb_water','Капля'],['sb_moon','Месяц'],['sb_plus','Восстановление']]},
+   sneaker:{names:['Судья темпа','Гонщик времени','Хранитель секунд'],head:[['th_ref','Кепка судьи'],['th_race','Шлем гонщика'],['th_relay','Антенна связи']],badge:[['tb_whistle','Свисток'],['tb_clock','Секунды'],['tb_flag','Финишный флаг']]}
+ };
+ const personalReq=n=>({personal:n});
+ function signatureSkins(who){
+   const s=signatures[who];if(!s)return [];
+   return s.names.map((name,i)=>({id:'s'+(12+i),name,req:personalReq([1,6,12][i]),rarity:'Фирменный',i:i+12,exclusive:true,preset:{head:s.head[i][0],badge:s.badge[i][0],neck:['whistle','chain','scarf'][i],wrist:['wrap','watch','watch'][i],...(i===2?{back:'pack'}:{})}}));
+ }
+ const skins=who=>(names[who]||[]).map((name,i)=>({id:'s'+i,name,req:skinReq[i],rarity:rarity(i),i,preset:presets[i]})).concat(signatureSkins(who));
  const slots=[
  {id:'head',name:'Головные уборы',items:[['auto','По образу',0],['none','Без убора',0],['band','Повязка',0],['cap','Кепка',1],['beanie','Шапка',3],['beret','Берет',4],['bucket','Панама',6],['phones','Наушники',6],['visor','Козырёк',12],['fedora','Федора',12],['cowboy','Ковбойская шляпа',18],['tophat','Цилиндр',24],['ushanka','Ушанка',32],['helmet','Шлем',40],['crown','Корона','final']]},
  {id:'eyes',name:'Очки',items:[['auto','По образу',0],['none','Без очков',0],['round','Круглые',1],['sport','Спортивные',3],['square','Квадратные',6],['shade','Тёмные',12],['aviator','Авиаторы',18],['mono','Монокль',24],['goggles','Гогглы',32]]},
@@ -31,17 +44,21 @@
  {id:'back',name:'Снаряжение',items:[['auto','По образу',0],['none','Без снаряжения',0],['pack','Рюкзак',6],['duffel','Спортивная сумка',12],['roller','Массажный ролик',18],['cape','Накидка','final']]},
  {id:'badge',name:'Значки',items:[['auto','По образу',0],['none','Без значка',0],['bolt','Молния',1],['star','Звезда',3],['shield','Щит',6],['dumbbell','Гантель',9],['flame','Огонь',12],['hourglass','Песочные часы',18],['medal','Медаль','final']]}
  ].map(s=>({...s,items:s.items.map(([id,name,req])=>({id,name,req}))}));
- const eligible=(req,progress={})=>req==='final'?Number(progress.finals)>0:Number(progress.credits||0)>=req;
+ const slotsFor=who=>slots.map(slot=>{
+   const rows=signatures[who]?.[slot.id];if(!rows)return slot;
+   return {...slot,items:[...slot.items,...rows.map(([id,name],i)=>({id,name,req:personalReq(slot.id==='head'?[0,3,12][i]:[1,6,12][i]),exclusive:true}))]};
+ });
+ const eligible=(req,progress={})=>req&&typeof req==='object'?Number(progress.personal||0)>=req.personal:req==='final'?Number(progress.finals)>0:Number(progress.credits||0)>=req;
  const defaultLook=()=>Object.fromEntries([['skin','s0'],...slots.map(s=>[s.id,'auto'])]);
  const normalize=(raw={},who,progress={})=>{
    const user=raw&&typeof raw==='object'?raw:{};const out=defaultLook();
    const skin=skins(who).find(s=>s.id===user.skin&&eligible(s.req,progress));if(skin)out.skin=skin.id;
-   for(const slot of slots)out[slot.id]=slot.items.find(s=>s.id===user[slot.id]&&eligible(s.req,progress))?.id||'auto';
+   for(const slot of slotsFor(who))out[slot.id]=slot.items.find(s=>s.id===user[slot.id]&&eligible(s.req,progress))?.id||'auto';
    return out;
  };
  const resolve=(look={},who)=>{
    const preset=skins(who).find(s=>s.id===look.skin)?.preset||{},out={skin:look.skin||'s0'};
-   for(const slot of slots)out[slot.id]=look[slot.id]&&look[slot.id]!=='auto'?look[slot.id]:(preset[slot.id]||'none');
+   for(const slot of slotsFor(who))out[slot.id]=look[slot.id]&&look[slot.id]!=='auto'&&slot.items.some(x=>x.id===look[slot.id])?look[slot.id]:(preset[slot.id]||'none');
    return out;
  };
  const hasLook=v=>v&&(v.skin&&v.skin!=='s0'||slots.some(s=>v[s.id]&&v[s.id]!=='auto'&&v[s.id]!=='none'));
@@ -110,6 +127,34 @@
  duffel:'<rect x="-41" y="-9" width="82" height="39" rx="15" fill="#aaa"/><path d="M-23-9Q-14-35 0-35Q14-35 23-9M-13 0L-8 23M13 0L8 23" fill="none" stroke-width="4"/>',
  cape:'<path d="M-26-20Q0-8 26-20L45 42Q17 31 0 44Q-17 31-45 42Z" fill="#777"/><path d="M-13-5L-16 26M13-5L16 26" fill="none" stroke-width="3"/>'
  };
+ Object.assign(headArt,{
+ kh_band:'<path d="M-61 8L-48-9H48L61 8V24Q0 35-61 24Z" fill="#222"/><path d="M-24 8H24M0 5v21" stroke="#fff" stroke-width="5"/><path d="M-57 18l-22 4 14 12 16-9" fill="#555"/>',
+ kh_helmet:'<path d="M-56 12Q-56-48 0-48Q56-48 56 12L37 22H-37Z" fill="#555"/><path d="M-42-17Q0-34 42-17M-46 6H46" fill="none" stroke="#ddd" stroke-width="5"/><circle cx="-37" cy="3" r="5" fill="#eee"/><circle cx="37" cy="3" r="5" fill="#eee"/><path d="M-10-47h20v48h-20z" fill="#ccc"/>',
+ kh_crown:'<path d="M-56 21L-61-32 -30-15 -13-40 0-15 13-40 30-15 61-32 56 21Z" fill="#555"/><path d="M-51 9H51" stroke="#fff" stroke-width="5"/><path d="M-7-13h14v22H-7z" fill="#ddd"/>',
+ ph_cap:'<path d="M-54 9Q-53-48 0-46Q53-46 55 9Z" fill="#aaa"/><ellipse cx="0" cy="-19" rx="17" ry="15" fill="#fff"/><circle cy="-19" r="6" fill="#555"/><path d="M-55 10Q12-3 72 14L57 26H-55Z" fill="#222"/>',
+ ph_helmet:'<path d="M-59 8Q-55-39 0-46Q55-39 59 8Z" fill="#e1e1e1"/><path d="M-15-43H15v48h-30z" fill="#555"/><path d="M-65 7H65V22H-65Z" fill="#777"/><path d="M-43-6h10M33-6h10" stroke-width="4"/>',
+ ph_laurel:'<path d="M-55 15Q-75-18-43-39M55 15Q75-18 43-39" fill="none" stroke-width="5"/><g fill="#ccc"><ellipse cx="-58" cy="-20" rx="12" ry="6" transform="rotate(-45 -58 -20)"/><ellipse cx="-43" cy="-35" rx="12" ry="6" transform="rotate(-30 -43 -35)"/><ellipse cx="58" cy="-20" rx="12" ry="6" transform="rotate(45 58 -20)"/><ellipse cx="43" cy="-35" rx="12" ry="6" transform="rotate(30 43 -35)"/></g><path d="M-54 13Q0 26 54 13V24H-54Z" fill="#555"/>',
+ sh_chef:'<path d="M-48 9Q-76-9-53-29Q-43-53-22-43Q0-67 22-43Q43-53 53-29Q76-9 48 9Z" fill="#fff"/><path d="M-48 9H48V27H-48Z" fill="#bbb"/><path d="M-22-42v38M22-42v38" fill="none" stroke="#aaa" stroke-width="3"/>',
+ sh_cap:'<path d="M-53 8Q-53-34 0-41Q53-34 53 8Z" fill="#ddd"/><path d="M-54 8H54V20H-54Z" fill="#555"/><path d="M-5-23h10v11h11v10H5v11H-5V-2h-11v-10h11z" fill="#fff" stroke-width="3"/>',
+ sh_cloud:'<path d="M-56 13Q-68-10-44-31Q-25-48 1-37Q28-49 43-29Q68-10 56 13Z" fill="#bbb"/><path d="M-60 12Q0 20 60 12V27H-60Z" fill="#777"/><path d="M5-29Q-11-17 1-6Q12 0 23-5Q3 8-7-6Q-17-20 5-29Z" fill="#fff"/>',
+ th_ref:'<path d="M-55 8Q-53-48 0-45Q53-48 55 8Z" fill="#eee"/><path d="M-25-39v47M0-45V8M25-39V8" stroke="#333" stroke-width="8"/><path d="M-56 7Q5-3 68 13L56 25H-56Z" fill="#222"/>',
+ th_race:'<path d="M-61 15Q-59-45 0-45Q59-45 61 15L37 26H-48Z" fill="#333"/><path d="M-43-13h91l-4 23h-84z" fill="#eee"/><path d="M-32-37L-20-15M-14-43L-2-15M7-43L19-15" stroke="#eee" stroke-width="6"/>',
+ th_relay:'<path d="M-45 10Q-42-28 0-36Q42-28 45 10Z" fill="#777"/><path d="M-55 9H55V24H-55Z" fill="#222"/><path d="M0-36V-57" stroke-width="5"/><circle cy="-62" r="7" fill="#eee"/><path d="M-23-54q-7 11 0 22M23-54q7 11 0 22" fill="none" stroke-width="3"/>'
+ });
+ Object.assign(badges,{
+ kb_grip:'<path d="M-19 6V-7q0-5 5-5t5 5v-12q5-7 10 0v9q4-6 10-1v7q8-2 8 7v13Q0 27-19 13Z" fill="#ddd"/><path d="M-8 9h20M-4-10v12" fill="none" stroke-width="3"/>',
+ kb_iron:'<path d="M-9-12v-8h18v8M-16-9Q0-27 16-9L23 12Q0 28-23 12Z" fill="#555"/><path d="M-8 2h16v6H-8z" fill="#eee"/>',
+ kb_power:'<path d="M-23 11l23-35 23 35H9v13H-9V11Z" fill="#bbb"/><path d="M0-9V12" stroke="#fff" stroke-width="4"/>',
+ pb_disc:'<circle r="23" fill="#333"/><circle r="17" fill="#ddd"/><circle r="6" fill="#333"/><path d="M-11-12l5-3" stroke="#fff" fill="none"/>',
+ pb_chart:'<rect x="-24" y="-22" width="48" height="44" rx="5" fill="#ddd"/><path d="M-14 12l10-17 9 10 11-21" fill="none" stroke-width="5"/>',
+ pb_scale:'<path d="M-25 16L-13-19H13L25 16Z" fill="#bbb"/><path d="M-11-7H11V7H-11Z" fill="#fff"/><path d="M0-5v7" stroke-width="3"/>',
+ sb_water:'<path d="M0-26Q-11-5-19 5Q-28 20 0 25Q28 20 19 5Q11-5 0-26Z" fill="#ddd"/><path d="M-11 9q0 8 8 9" fill="none" stroke="#777"/>',
+ sb_moon:'<path d="M7-23Q-18-12-7 10Q1 23 20 11Q10 29-8 23Q-31 16-21-9Q-12-25 7-23Z" fill="#ddd"/>',
+ sb_plus:'<path d="M-9-25H9V-9H25V9H9V25H-9V9H-25V-9H-9Z" fill="#aaa"/><path d="M-3-16h6M-3 16h6" stroke="#fff" stroke-width="4"/>',
+ tb_whistle:'<path d="M-22-7H4Q22-7 22 9Q22 23 5 23H-3Q-20 21-20 7L-29 3Z" fill="#aaa"/><circle cx="6" cy="7" r="5" fill="#fff"/><path d="M-28-3l10 0" stroke-width="4"/>',
+ tb_clock:'<rect x="-21" y="-19" width="42" height="40" rx="8" fill="#333"/><path d="M-7-19v-7H7v7" fill="#ddd"/><rect x="-14" y="-10" width="28" height="18" rx="3" fill="#eee"/><path d="M-7-5v8M3-5h6v8H3Z" stroke-width="3" fill="none"/>',
+ tb_flag:'<path d="M-21 25V-23" stroke-width="5"/><path d="M-20-20H22V8H-20Z" fill="#fff"/><path d="M-20-20h14v14h-14zM8-20h14v14H8zM-6-6H8V8H-6Z" fill="#333" stroke="none"/>'
+ });
  function gearIcon(slot,id){
    let art='',transform='';
    if(id==='auto')art='<circle r="35" fill="none"/><path d="M-17 0l11 12 23-25" fill="none"/>';
@@ -137,11 +182,29 @@
  s10:'<path d="M-108-34L-75-45-36-25H36L75-45 108-34 96 26Q0 41-96 26Z" fill="#555"/><path d="M-91-22L-39 16M-91-5l32 24M91-22L39 16M91-5L59 19" stroke="#eee" fill="none" stroke-width="7"/><path d="M-28-2L0-13 28-2 20 24H-20Z" fill="#ddd"/><path d="M-9 5l7 7 14-14" stroke-width="4" fill="none"/>',
  s11:'<path d="M-109-35L-69-44 -37-20H37L69-44 109-35 96 27Q0 42-96 27Z" fill="#333"/><path d="M-102-29L-79-36 -39-10M102-29L79-36 39-10" stroke="#fff" fill="none" stroke-width="10"/><path d="M-43-19L-29-32 51 24 33 32Z" fill="#f3f3f3"/><path d="M0-10l5 8 10 1-7 7 2 10L0 11-10 16-8 6-15-1l10-1Z" fill="#ddd"/>'
  };
+ const signatureOutfits={
+ kettlebell:{
+ s12:'<path d="M-109-33L-74-44-40 20H40L74-44 109-33 94 32H-94Z" fill="#444"/><path d="M-74-37l32 62M74-37L42 25" stroke="#eee" stroke-width="9"/><rect x="-38" y="0" width="76" height="27" rx="5" fill="#ddd"/><path d="M-14 8H14v12H-14Z" fill="#555"/>',
+ s13:'<path d="M-111-21Q0-6 111-21L97 29Q0 43-97 29Z" fill="#161616"/><path d="M-95-7Q0 9 95-7M-95 16Q0 33 95 16" stroke="#ddd" stroke-width="5" fill="none"/><path d="M-32-12H32L43 8 32 28H-32L-43 8Z" fill="#ccc"/><path d="M-12 8h24" stroke-width="7"/>',
+ s14:'<path d="M-112-38L-64-44-24-9H24L64-44 112-38 96 30H-96Z" fill="#555"/><path d="M-112-32L-80-40-62 0H-105ZM112-32L80-40 62 0H105Z" fill="#aaa"/><path d="M-57 3L0-17 57 3 36 28H-36Z" fill="#222"/><path d="M-13 12H13" stroke="#fff" stroke-width="6"/>'},
+ plate:{
+ s12:'<path d="M-105-35L-68-43-36-17H36L68-43 105-35 98 30H-98Z" fill="#333"/><path d="M-83-24l20 46M83-24l-20 46" stroke="#eee" stroke-width="7"/><rect x="-28" y="-7" width="56" height="29" rx="5" fill="#aaa"/><path d="M-21 8h42" stroke="#222" stroke-width="4"/>',
+ s13:'<path d="M-109-39L-67-36-34-4 0 23 34-4 67-36 109-39 96 29H-96Z" fill="#eee"/><path d="M-68-31l36 51M68-31l-36 51" fill="none" stroke="#555" stroke-width="8"/><path d="M-34 12l17-19 12 10 22-25" stroke="#222" fill="none" stroke-width="5"/>',
+ s14:'<path d="M-106-30L-72-45-36-20H36L72-45 106-30 98 27Q0 43-98 27Z" fill="#333"/><path d="M-99-11H99M-92 23H92" stroke="#ddd" stroke-width="4"/><path d="M-59-30L-34-45 64 20 39 34Z" fill="#fff"/><circle cy="7" r="20" fill="#bbb"/><circle cy="7" r="7" fill="#333"/>'},
+ shaker:{
+ s12:'<path d="M-106-30L-70-42-32-19H32L70-42 106-30 98 32H-98Z" fill="#eee"/><path d="M-61-27L-36 4H36L61-27" fill="none" stroke="#333" stroke-width="7"/><path d="M-45 2H45V30H-45Z" fill="#aaa"/><path d="M-10 15H10" stroke="#555" stroke-width="5"/>',
+ s13:'<path d="M-110-42L-64-43-20-8-4 32H-98ZM110-42L64-43 20-8 4 32H98Z" fill="#ddd"/><path d="M-66-38L-42-10-53 1-30 24M66-38L42-10 53 1 30 24" fill="none" stroke="#555" stroke-width="4"/><path d="M-87 12h26v13h-26zM61 12h26v13H61z" fill="#bbb"/>',
+ s14:'<path d="M-109-25Q-95-51-53-38L-28-16H28L53-38Q95-51 109-25L97 28H-97Z" fill="#555"/><path d="M-53-34Q0 14 53-34" stroke="#ddd" fill="none" stroke-width="7"/><path d="M-34 9Q0-3 34 9L25 28H-25Z" fill="#ccc"/><path d="M-8 16h16" stroke="#fff" stroke-width="4"/>'},
+ sneaker:{
+ s12:'<path d="M-109-34L-73-41-34-15H34L73-41 109-34 98 29H-98Z" fill="#eee"/><path d="M-78-30l10 59M-46-19l7 48M46-19l-7 48M78-30l-10 59" stroke="#222" stroke-width="10"/><path d="M-22-15L0 4 22-15" fill="none" stroke="#222" stroke-width="5"/>',
+ s13:'<path d="M-108-27L-70-42-36-20H36L70-42 108-27 97 29H-97Z" fill="#333"/><path d="M-92-15L-64 4-36-15-8 4 20-15 48 4 76-15 96 0" fill="none" stroke="#eee" stroke-width="8"/><path d="M-25 8h50v20h-50z" fill="#aaa"/><text x="0" y="24" font-size="17" text-anchor="middle" fill="#161616" font-weight="800" stroke="none">01</text>',
+ s14:'<path d="M-110-39L-69-44 -33-14H33L69-44 110-39 96 32H-96Z" fill="#555"/><path d="M-88-28L-44 24M88-28L44 24" fill="none" stroke="#ddd" stroke-width="7"/><rect x="-35" y="-10" width="70" height="35" rx="6" fill="#222"/><path d="M-15-3H15L9 8 15 18H-15L-9 8Z" fill="#ddd"/>'}
+ };
  const costumeAnchors={kettlebell:[247,318,.98,.85],plate:[240,301,.96,.8],shaker:[248,324,.72,.82],sneaker:[244,312,.91,.72]};
  const hatsTop={kettlebell:[247,42,1.2],plate:[240,80,1.2],shaker:[250,45,1.05],sneaker:[244,79,1.12]};
  const forehead={kettlebell:[247,149,1.22],plate:[240,94,1.25],shaker:[250,110,1.04],sneaker:[244,107,1.05]};
  function addCostume(doc,part,who,skin){
-   const art=outfitArt[skin];if(!art)return;
+   const art=signatureOutfits[who]?.[skin]||outfitArt[skin];if(!art)return;
    const [x,y,sx,sy]=costumeAnchors[who];
    svgFragment(doc,art,part.base.parentNode,'translate('+x+' '+y+') scale('+sx+' '+sy+')').setAttribute('data-outfit',skin);
  }
@@ -155,7 +218,7 @@
    // Extra canvas over the silhouette keeps tall hats, hands and props within frame.
    if(hasLook(look)){svg.setAttribute('viewBox','-12 -44 524 548');svg.setAttribute('width','524');svg.setAttribute('height','548')}
    addCostume(doc,part,who,look.skin);
-   if(headArt[look.head]){const [x,y,s]=(['band','visor','phones'].includes(look.head)?forehead:hatsTop)[who];svgFragment(doc,headArt[look.head],bodyGroup,'translate('+x+' '+y+') scale('+s+')')}
+   if(headArt[look.head]){const [x,y,s]=(['band','visor','phones','kh_band'].includes(look.head)?forehead:hatsTop)[who];svgFragment(doc,headArt[look.head],bodyGroup,'translate('+x+' '+y+') scale('+s+')')}
    if(badges[look.badge]){const [x,y,s]=part.badge;svgFragment(doc,badges[look.badge],bodyGroup,'translate('+x+' '+y+') scale('+Math.min(1,s*1.25)+')')}
    const anchors={kettlebell:{neck:[247,329,.95],back:[357,269,1.12]},plate:{neck:[240,322,.91],back:[358,257,1.04]},shaker:{neck:[248,332,.82],back:[342,272,.96]},sneaker:{neck:[244,312,.84],back:[363,263,.92]}}[who];
    if(neckArt[look.neck]){const [x,y,s]=anchors.neck;svgFragment(doc,neckArt[look.neck],bodyGroup,'translate('+x+' '+y+') scale('+s+')')}
@@ -192,5 +255,5 @@
      image(who,pose,look).then(url=>{if(!url||!node.isConnected)return;const img=new Image();img.alt='';img.decoding='async';img.onload=()=>{if(node.isConnected){node.replaceChildren(img);node.classList.add('arcade-vector-ready')}};img.src=url});
    }
  }
- return {HEROES,skins,slots,eligible,normalize,defaultLook,resolve,hasLook,gearIcon,compose,image,hydrate};
+ return {HEROES,skins,slots,slotsFor,eligible,normalize,defaultLook,resolve,hasLook,gearIcon,compose,image,hydrate};
 });

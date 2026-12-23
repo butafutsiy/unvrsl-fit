@@ -12,7 +12,7 @@ test('the timer keeps sneaker IDs, 14 vector poses, PNG atlas, and all prior equ
  }
  const raw={skin:'s11',head:'crown',eyes:'sport',neck:'sash',wrist:'watch',back:'pack',badge:'medal'};
  assert.deepEqual(W.normalize(raw,'sneaker',{credits:60,finals:1}),raw);
- assert.equal(W.skins('sneaker').length,12);
+ assert.equal(W.skins('sneaker').length,15);
  const ui=fs.readFileSync('arcade-ui.js','utf8'),sw=fs.readFileSync('sw.js','utf8'),ward=fs.readFileSync('arcade-wardrobe.js','utf8');
  assert.match(ui,/sneaker:'Секундомер'/);assert.match(ui,/sneaker\.png\?v=840/);assert.match(sw,/sneaker\.png\?v=840/);assert.match(ward,/vector\.json\?v=840/);assert.match(sw,/vector\.json\?v=840/);
 });

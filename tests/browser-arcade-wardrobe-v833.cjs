@@ -34,8 +34,8 @@ const base=process.env.UNVRSL_AUDIT_URL||'http://127.0.0.1:8805/';
   assert.equal(await page.locator('.arcade-route .arcade-mascot').count(),0);
   await page.locator('[data-arcade-action="hero"]').click();
   await page.locator('[data-wardrobe-tab="skins"]').click();
-  assert.equal(await page.locator('.arcade-skin-grid [data-item-slot="skin"]').count(),12);
-  assert.equal(await page.locator('.arcade-skin-grid [data-item-slot="skin"]:disabled').count(),11);
+  assert.equal(await page.locator('.arcade-skin-grid [data-item-slot="skin"]').count(),15);
+  assert.equal(await page.locator('.arcade-skin-grid [data-item-slot="skin"]:disabled').count(),14);
   await page.waitForFunction(()=>document.querySelectorAll('.arcade-skin-grid .arcade-vector-ready img').length>=11,null,{timeout:15000});
   if(process.env.RPG_SCREENSHOT)await page.screenshot({path:process.env.RPG_SCREENSHOT+'-fresh-skins.png'});
   await page.locator('[data-wardrobe-tab="gear"]').click();
@@ -46,11 +46,11 @@ const base=process.env.UNVRSL_AUDIT_URL||'http://127.0.0.1:8805/';
   // Synthetic ledger with a finished campaign and 60 unique legitimate-shaped local records.
   await page.evaluate(()=>{const uid=cloud.user.id,records=Array.from({length:60},(_,i)=>({weekNumber:i+1,dayId:'qa-'+i,sessionId:'qa-session-'+i,completedAt:1,date:'2026-12-23',work:1}));localStorage.setItem('unvrsl-arcade-ledger-v2:'+encodeURIComponent(uid),JSON.stringify({version:2,tracks:{'qa-archive':{records:[],archive:[{records,closedWeeks:[]}]}},receipt:null}));startPage()});
   await page.locator('[data-wardrobe-tab="skins"]').click();
-  assert.equal(await page.locator('.arcade-skin-grid [data-item-slot="skin"]:disabled').count(),0);
+  assert.equal(await page.locator('.arcade-skin-grid [data-item-slot="skin"]:disabled').count(),3);
   for(const hero of ['kettlebell','plate','shaker','sneaker']){
    await page.locator('[data-hero="'+hero+'"]').click();
    await page.waitForFunction(()=>document.querySelectorAll('.arcade-skin-grid .arcade-vector-ready img').length>=11,null,{timeout:15000});
-   assert.equal(await page.locator('.arcade-skin-grid [data-item-slot="skin"]').count(),12);
+   assert.equal(await page.locator('.arcade-skin-grid [data-item-slot="skin"]').count(),15);
    await page.locator('[data-item="s11"]').click();
    await page.waitForFunction(()=>document.querySelector('.arcade-profile-art img')?.naturalWidth>0,null,{timeout:15000});
    await page.locator('[data-wardrobe-tab="gear"]').click();

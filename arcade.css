@@ -322,3 +322,19 @@ html[data-theme] body #start .arcade-inventory-profile .arcade-level-line b{colo
 /* v840: centered standing mascot sits naturally on the isometric mat. */
 #start .arcade-hq-scene.arcade-profile-art .arcade-hq-hero{left:49%;bottom:12%;width:32%;filter:drop-shadow(0 2px 1px #0005)}
 #start .arcade-hq-thumb .arcade-hq-mini{left:51%;bottom:12%}
+
+/* v841 — personal classes, readable signature rewards and subtle idle motion. */
+#start .arcade-hero-choice small.arcade-hero-lvl{display:block;color:var(--muted);font-size:9px;font-weight:700;line-height:1.15;white-space:nowrap;margin:1px 0 2px}
+#start .arcade-skin-rarity.signature{background:#242527;color:#fff;font-size:8px;font-weight:800;border-radius:4px;padding:2px 3px}
+#start .arcade-gear-grid .arcade-skin-rarity.signature{font-size:7px;top:3px;left:4px}
+#start .arcade-gear-grid .arcade-pose-choice:has(.signature){padding-top:17px}
+#start .arcade-hq-hero{transform-origin:50% 87%}
+#start .arcade-hq-hero[data-arcade-who="kettlebell"]{animation:arcade-idle-strong 2s ease-in-out 2}
+#start .arcade-hq-hero[data-arcade-who="plate"]{animation:arcade-idle-plate 2s ease-in-out 2}
+#start .arcade-hq-hero[data-arcade-who="shaker"]{animation:arcade-idle-shake 1.8s ease-in-out 2}
+#start .arcade-hq-hero[data-arcade-who="sneaker"]{animation:arcade-idle-time 1.6s ease-in-out 2}
+@keyframes arcade-idle-strong{0%,100%{transform:scale(1)}50%{transform:scale(1.015,.985) translateY(-2px)}}
+@keyframes arcade-idle-plate{0%,100%{transform:rotate(0)}50%{transform:rotate(2deg) translateY(-2px)}}
+@keyframes arcade-idle-shake{0%,100%{transform:translateY(0)}45%{transform:translateY(-3px) rotate(-1.5deg)}}
+@keyframes arcade-idle-time{0%,100%{transform:rotate(0)}45%{transform:rotate(-2.5deg) translateY(-3px)}}
+@media(prefers-reduced-motion:reduce){#start .arcade-hq-hero{animation:none!important}}
