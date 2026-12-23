@@ -96,11 +96,25 @@
  // v827: Arcade completion is a device-local ledger. No ordinary
  // workout history, saved Classic week, calendar date or cloud snapshot
  // participates in game credit. A missed day never becomes completed.
+ // Challenge evidence is written only at verified local Arcade completion.
+ // Tempo means a prescribed tempo was present on a recorded set, not measured motion.
+ function challengeEvidence(session,domain,registry){
+   const methods=new Set();let prescribedTempo=false;
+   for(const e of session.ex||[])for(const set of e.set||[]){
+     if(!domain?.complete(e,set,registry))continue;
+     const m=domain.method(e,set);
+     if(['DS','SLDR','UNVRSL','FST-7','AMRAP','EMOM','AFAP','HIIT'].includes(m))methods.add(m);
+     if(e.superGroup||e.method==='SUPERSET')methods.add('SUPERSET');
+     if(!['time','distance'].includes(domain.loadType(e,registry))&&/^\s*\d+\s*[-–—]\s*\d+\s*[-–—]\s*\d+(?:\s*[-–—]\s*\d+)?\s*$/.test(String(set.tempo||e.tempo||'')))prescribedTempo=true;
+   }
+   const timers=(session.conditioning||[]).filter(b=>b.status==='completed'&&b.result).map(b=>text(b.config?.type||b.type||'TIMER')).filter(Boolean);
+   return {methods:[...methods],prescribedTempo,timers:[...new Set(timers)]};
+ }
  function completedArcadeRecord(ticket,session,{domain,registry,owner}={}){
    if(!ticket||!session?.id||!session.ended||session.pendingCompletion||session.cancelled||session.discarded||text(ticket.owner)!==text(owner)||text(ticket.sessionId)!==text(session.id)||session.userId&&text(session.userId)!==text(owner))return null;
    if(!identity({id:ticket.planId,kind:ticket.kind},{n:ticket.weekNumber},{id:ticket.dayId,code:ticket.code,routineName:ticket.routineName},session))return null;
    const result=evaluateSession(session,domain,registry);if(!result.valid)return null;
-   return {weekNumber:ticket.weekNumber,dayId:ticket.dayId,sessionId:text(session.id),date:dayDate(session.date),completedAt:Number(session.ended)||0,work:result.work,repKnown:result.repKnown,repMet:result.repMet,effortKnown:result.effortKnown,effortMet:result.effortMet,...(validHero(ticket.hero)?{hero:ticket.hero}:{})};
+   return {weekNumber:ticket.weekNumber,dayId:ticket.dayId,sessionId:text(session.id),date:dayDate(session.date),completedAt:Number(session.ended)||0,work:result.work,repKnown:result.repKnown,repMet:result.repMet,effortKnown:result.effortKnown,effortMet:result.effortMet,...(validHero(ticket.hero)?{hero:ticket.hero,challengeEvidence:challengeEvidence(session,domain,registry)}:{})};
  }
  function deriveLocal(plan,track={},options={}){
    if(!plan?.weeks?.length)return null;
@@ -130,6 +144,38 @@
  // Legacy v827–840 records had no hero attribution. Retain all previously
  // open rewards as a common baseline, never invent historical ownership.
  // New credits are deduplicated and increase only the hero who started.
+ const challenges=[
+   {id:'first',name:'Первый шаг',goal:1,description:'Зачти тренировку из Аркады за этого героя.',reward:'Первый рейд'},
+   {id:'steady',name:'Ритм команды',goal:3,description:'Зачти три разные плановые тренировки.',reward:'Ритм'},
+   {id:'reps',name:'Точность повторений',goal:2,description:'В двух тренировках запиши хотя бы один рабочий подход в заданном диапазоне повторений. Не добивай повторения через боль или усталость.',reward:'Точность'},
+   {id:'effort',name:'Контроль усилия',goal:2,description:'В двух тренировках запиши хотя бы один рабочий подход с RPE/RIR в заданном диапазоне.',reward:'Контроль'},
+   {id:'tempo',name:'Темп по плану',goal:1,description:'Запиши выполненный рабочий подход с указанным тренером темпом. Приложение не измеряет само движение.',reward:'Метроном'},
+   {id:'method',name:'Метод тренера',goal:1,description:'Выполни рабочий подход в уже назначенном специальном методе или связке. Не добавляй метод ради награды.',reward:'Метод'},
+   {id:'timer',name:'Работа по часам',goal:1,description:'Заверши предусмотренный интервальный блок с сохранённым результатом.',reward:'Таймер'},
+   {id:'final',name:'Финальный рубеж',goal:1,description:'Заверши финальную неделю Аркады за этого героя.',reward:'Победитель'},
+   {id:'free',name:'Свободный вызов',goal:1,description:'По желанию собери дополнительную тренировку в обычном конструкторе. Сохрани реальный подход или таймер. Не требуется для кампании; при усталости пропусти.',reward:'Свободный атлет'}
+ ];
+ function challengeProgress(ledger={},who,personalFinals=0){
+   if(!validHero(who))return [];
+   const byId=new Map(),freeById=new Map();
+   for(const track of Object.values(ledger.tracks||{}))for(const cycle of [track,...(Array.isArray(track.archive)?track.archive:[])])for(const r of Array.isArray(cycle.records)?cycle.records:[]){
+     if(!r?.sessionId)continue;
+     const id=text(r.sessionId),previous=byId.get(id);
+     if(!previous||!validHero(previous.hero)&&validHero(r.hero))byId.set(id,r);
+   }
+   const records=[...byId.values()].filter(r=>r.hero===who);
+   for(const r of Array.isArray(ledger.challengeRecords)?ledger.challengeRecords:[]){
+     const id=text(r?.sessionId);if(!id||r.challengeId!=='free'||!validHero(r.hero)||byId.has(id)||freeById.has(id))continue;
+     freeById.set(id,r);
+   }
+   const free=[...freeById.values()].filter(r=>r.hero===who);
+   const values={first:records.length,steady:records.length,reps:records.filter(r=>r.repKnown>0&&r.repMet>0).length,
+     effort:records.filter(r=>r.effortKnown>0&&r.effortMet>0).length,tempo:records.filter(r=>r.challengeEvidence?.prescribedTempo===true).length,
+     method:records.filter(r=>Array.isArray(r.challengeEvidence?.methods)&&r.challengeEvidence.methods.length).length,
+     timer:[...records,...free].filter(r=>Array.isArray(r.challengeEvidence?.timers)&&r.challengeEvidence.timers.length).length,
+     final:personalFinals,free:new Set(free.map(r=>text(r.sessionId))).size};
+   return challenges.map(c=>({...c,progress:Math.min(c.goal,values[c.id]||0),unlocked:(values[c.id]||0)>=c.goal}));
+ }
  function characterProgress(ledger={},who){
    if(!validHero(who))who=heroes[0];
    const credits=new Map();let legacyFinals=0,personalFinals=0;
@@ -149,7 +195,7 @@
    let personal=0,legacy=0;
    for(const h of credits.values())if(h===who)personal++;else if(h===null)legacy++;
    const total=legacy+personal,level=heroThresholds.filter(n=>total>=n).length;
-   return {credits:total,personal,legacy,personalFinals,legacyFinals,level,finals:legacyFinals+personalFinals,next:heroThresholds[level]??null,base:heroThresholds[level-1]};
+   return {credits:total,personal,legacy,personalFinals,legacyFinals,level,finals:legacyFinals+personalFinals,next:heroThresholds[level]??null,base:heroThresholds[level-1],challenges:challengeProgress(ledger,who,personalFinals)};
  }
  function weekWinner(week){
    if(!week?.complete)return null;
@@ -208,5 +254,5 @@
    const total=Math.max(1,int(w.total)),completed=Math.min(total,Math.max(0,int(w.completed))),remaining=total-completed;
    return {...story,index:w.index,final,total,completed,remaining,defeated:remaining===0,closed:!!w.closed&&remaining>0};
  }
- return {normalizeProgram,derive,deriveLocal,completedArcadeRecord,evaluateSession,identity,dayDate,addDays,heroProgress,characterProgress,weekWinner,validHero,bossReport,gymProgress,weeklyBoss};
+ return {normalizeProgram,derive,deriveLocal,completedArcadeRecord,evaluateSession,identity,dayDate,addDays,heroProgress,characterProgress,challengeProgress,challengeEvidence,weekWinner,validHero,bossReport,gymProgress,weeklyBoss};
 });

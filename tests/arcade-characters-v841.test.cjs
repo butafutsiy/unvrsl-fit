@@ -21,7 +21,7 @@ test('each hero has three personal signature skins and six own gear items, with 
   assert.equal(special.filter(x=>W.eligible(x.req,{personal:6})).length,2);
   assert.equal(W.normalize({skin:'s12'},h,{credits:60,personal:0}).skin,'s0');
   assert.equal(W.normalize({skin:'s12'},h,{credits:1,personal:1}).skin,'s12');
-  const slots=W.slotsFor(h);assert.deepEqual(slots.map(x=>x.items.length),[18,9,12,9,6,12]);
+  const slots=W.slotsFor(h);assert.deepEqual(slots.map(x=>x.items.length),[18,9,12,9,6,21]);
   const gear=slots.flatMap(s=>s.items.filter(x=>x.exclusive).map(x=>({...x,slot:s.id})));
   assert.equal(gear.length,6);
   for(const g of gear){

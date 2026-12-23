@@ -44,11 +44,12 @@
  {id:'back',name:'Снаряжение',items:[['auto','По образу',0],['none','Без снаряжения',0],['pack','Рюкзак',6],['duffel','Спортивная сумка',12],['roller','Массажный ролик',18],['cape','Накидка','final']]},
  {id:'badge',name:'Значки',items:[['auto','По образу',0],['none','Без значка',0],['bolt','Молния',1],['star','Звезда',3],['shield','Щит',6],['dumbbell','Гантель',9],['flame','Огонь',12],['hourglass','Песочные часы',18],['medal','Медаль','final']]}
  ].map(s=>({...s,items:s.items.map(([id,name,req])=>({id,name,req}))}));
+ const challengeBadges=[['first','Первый рейд'],['steady','Ритм'],['reps','Точность'],['effort','Контроль'],['tempo','Метроном'],['method','Метод'],['timer','Таймер'],['final','Победитель'],['free','Свободный атлет']].map(([challenge,name])=>({id:'challenge_'+challenge,name,req:{challenge},challenge:true}));
  const slotsFor=who=>slots.map(slot=>{
-   const rows=signatures[who]?.[slot.id];if(!rows)return slot;
-   return {...slot,items:[...slot.items,...rows.map(([id,name],i)=>({id,name,req:personalReq(slot.id==='head'?[0,3,12][i]:[1,6,12][i]),exclusive:true}))]};
+   const rows=signatures[who]?.[slot.id],items=rows?[...slot.items,...rows.map(([id,name],i)=>({id,name,req:personalReq(slot.id==='head'?[0,3,12][i]:[1,6,12][i]),exclusive:true}))]:slot.items;
+   return slot.id==='badge'?{...slot,items:[...items,...challengeBadges]}:rows?{...slot,items}:slot;
  });
- const eligible=(req,progress={})=>req&&typeof req==='object'?Number(progress.personal||0)>=req.personal:req==='final'?Number(progress.finals)>0:Number(progress.credits||0)>=req;
+ const eligible=(req,progress={})=>req&&typeof req==='object'?(req.challenge?progress.challenges?.some(c=>c.id===req.challenge&&c.unlocked)===true:Number(progress.personal||0)>=req.personal):req==='final'?Number(progress.finals)>0:Number(progress.credits||0)>=req;
  const defaultLook=()=>Object.fromEntries([['skin','s0'],...slots.map(s=>[s.id,'auto'])]);
  const normalize=(raw={},who,progress={})=>{
    const user=raw&&typeof raw==='object'?raw:{};const out=defaultLook();
@@ -154,6 +155,17 @@
  tb_whistle:'<path d="M-22-7H4Q22-7 22 9Q22 23 5 23H-3Q-20 21-20 7L-29 3Z" fill="#aaa"/><circle cx="6" cy="7" r="5" fill="#fff"/><path d="M-28-3l10 0" stroke-width="4"/>',
  tb_clock:'<rect x="-21" y="-19" width="42" height="40" rx="8" fill="#333"/><path d="M-7-19v-7H7v7" fill="#ddd"/><rect x="-14" y="-10" width="28" height="18" rx="3" fill="#eee"/><path d="M-7-5v8M3-5h6v8H3Z" stroke-width="3" fill="none"/>',
  tb_flag:'<path d="M-21 25V-23" stroke-width="5"/><path d="M-20-20H22V8H-20Z" fill="#fff"/><path d="M-20-20h14v14h-14zM8-20h14v14H8zM-6-6H8V8H-6Z" fill="#333" stroke="none"/>'
+ });
+ Object.assign(badges,{
+ challenge_first:'<path d="M-23 20L0-21 23 20Z" fill="#ddd"/><path d="M-7 12L0-3 7 12" fill="none" stroke-width="4"/>',
+ challenge_steady:'<circle r="23" fill="#aaa"/><path d="M-14 3L-7-10 0 10 7-10 14 3" fill="none" stroke="#fff" stroke-width="4"/>',
+ challenge_reps:'<circle r="23" fill="#fff"/><circle r="14" fill="#bbb"/><circle r="5" fill="#333"/><path d="M0-24v9M24 0h-9M0 24v-9M-24 0h9" fill="none" stroke-width="3"/>',
+ challenge_effort:'<path d="M-23 11A23 23 0 0 1 23 11Z" fill="#ddd"/><path d="M0 10L11-8" stroke="#222" stroke-width="5"/><circle cy="10" r="4" fill="#333"/>',
+ challenge_tempo:'<path d="M-18 25L-12-24H12L18 25Z" fill="#bbb"/><path d="M0 14L14-16" stroke="#fff" stroke-width="5"/><path d="M-9-5h7M-9 5h7" stroke-width="3"/>',
+ challenge_method:'<path d="M-25 16L-13-5H-5L0-22 8-7 15-7 25 16Z" fill="#aaa"/><path d="M-13 8h26" stroke="#fff" stroke-width="4"/>',
+ challenge_timer:'<circle r="21" fill="#333"/><circle r="16" fill="#fff"/><path d="M0-21v-6M0-12v14l9 5" fill="none" stroke-width="4"/>',
+ challenge_final:'<path d="M-14-19h28v14q0 12-14 12t-14-12zM-14-15h-9v8q0 10 10 10M14-15h9v8q0 10-10 10M0 7v13m-10 0h20" fill="#ddd" stroke-width="3"/>',
+ challenge_free:'<path d="M0-25L23-10 20 17 0 25-20 17-23-10Z" fill="#bbb"/><path d="M-11 0h22M0-11v22" stroke="#fff" stroke-width="5"/>'
  });
  function gearIcon(slot,id){
    let art='',transform='';

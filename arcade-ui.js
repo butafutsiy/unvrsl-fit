@@ -36,6 +36,26 @@
    return true
  }
 
+ function reconcileChallengeReceipt(id=null){
+   if(!safeAccount()||!W.cloud?.user)return false;
+   const ledger=game(),receipt=ledger.challengeReceipt;
+   if(!receipt||receipt.owner!==user()||receipt.kind!=='challenge-free'||receipt.challengeId!=='free'||id&&String(id)!==receipt.sessionId)return false;
+   if(String(S().current?.id||'')===receipt.sessionId)return false;
+   const session=(S().sessions||[]).find(x=>String(x.id)===receipt.sessionId);
+   if(!session)return false;
+   const record=A.completedArcadeRecord({...receipt,kind:'program'},session,{owner:user(),domain:W.WorkoutDomain,registry:reg()});
+   if(!record||!A.validHero(record.hero))return false;
+   const records=Array.isArray(ledger.challengeRecords)?ledger.challengeRecords:[];
+   // One free challenge badge per hero, no extra campaign credit or XP.
+   const seen=records.some(r=>r.sessionId===record.sessionId||r.hero===record.hero&&r.challengeId==='free');
+   const ok=saveGame({...ledger,challengeReceipt:null,challengeRecords:seen?records:[...records,{...record,challengeId:'free'}]});
+   if(!ok)W.toast?.('Испытание: локальное сохранение недоступно. Тренировка сохранена в обычной истории.');
+   return true;
+ }
+ function challengeDraftAllowed(ticket){
+   return !!ticket&&ticket.kind==='challenge-free'&&ticket.challengeId==='free'&&A.validHero(ticket.hero)&&ticket.owner===user()&&!!W.cloud?.user&&safeAccount()&&mode()==='arcade'&&!S().current&&Date.now()-Number(ticket.at||0)<20*60*1000;
+ }
+
  const es=v=>String(v??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
  const routines=()=>{try{return typeof ROUTINES!=='undefined'?ROUTINES:W.UNVRSL_ROUTINES||[]}catch(_){return W.UNVRSL_ROUTINES||[]}};
  const today=()=>typeof W.iso==='function'?W.iso():new Date().toLocaleDateString('sv-SE');
@@ -70,7 +90,7 @@
    return ps.find(x=>x.key===String(selectedKey||''))||ps[0]||null
  }
  function model(){
-   refreshOwner();reconcileReceipt();const p=selected();if(!p)return null;
+   refreshOwner();reconcileReceipt();reconcileChallengeReceipt();const p=selected();if(!p)return null;
    // Old Classic progress, previous v825 projection, dates and start week are
    // never imported: on this device the first Arcade campaign starts at W1.
    const track=trackFor(p),result=A.deriveLocal(p.plan,trackFor(p),{today:today()});
@@ -124,6 +144,14 @@
    if(g.finals>0)parts.push('<g stroke="#191a1c" stroke-width="1.5" fill="#fff"><path d="M153 99h14v9q0 6-7 6t-7-6zM153 101h-4v4q0 4 5 4M167 101h4v4q0 4-5 4M160 114v6m-6 0h12"/></g>');
    return '<svg class="arcade-gym-scene" viewBox="0 0 310 184" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="M12 65l144-38 142 38v70l-142 40L12 135z" fill="#f3f3f3" stroke="#8e8e91" stroke-width="2"/><path d="M12 65l144-38v70L12 135z" fill="#d7d7d9"/><path d="M156 27l142 38v70L156 97z" fill="#ececed"/><path d="M12 135l144-38 142 38-142 40z" fill="#b8b8ba"/><path d="M12 135l144 40 142-40M156 27v70M50 145l144-38M87 155l143-38M123 165l143-38M50 125l145 39M87 115l145 39M123 105l145 39" stroke="#9c9c9f" stroke-width="1" fill="none"/>'+parts.join('')+'</svg>';
  }
+ function challengeCard(m){
+   const h=heroInfo(m),list=h.progress.challenges||[],earned=list.filter(c=>c.unlocked).length;
+   return '<section class="arcade-card arcade-challenges-preview">'+act('challenges','<span class="arcade-challenge-icon">'+icon('trophy')+'</span><span><small>ИСПЫТАНИЯ · '+es(heroNames[h.who])+'</small><b>Награды '+earned+' / '+list.length+'</b><span>Задания и свободный вызов</span></span><i>›</i>','arcade-challenges-button')+'</section>';
+ }
+ function challengesMarkup(m){
+   const h=heroInfo(m),p=h.progress,list=(p.challenges||[]).slice().sort((a,b)=>Number(b.id==='free')-Number(a.id==='free')),earned=list.filter(c=>c.unlocked).length;
+   return '<div class="arcade-week-header">'+act('back',icon('back')+' Аркада','arcade-link')+'<b>Испытания</b></div><section class="arcade-card arcade-challenges-overview"><small>ЛИЧНАЯ КОЛЛЕКЦИЯ · '+es(heroNames[h.who])+'</small><h2>'+earned+' из '+list.length+' наград</h2>'+progress(earned,list.length)+'<p>Испытания необязательны, не открывают недели и не меняют нагрузку. Значки доступны в экипировке героя после реального выполнения.</p></section><div class="arcade-challenge-list">'+list.map(c=>'<section class="arcade-card arcade-challenge-task'+(c.unlocked?' fulfilled':'')+'"><div class="arcade-challenge-head">'+(W.UNVRSLWardrobe?.gearIcon('badge','challenge_'+c.id)||icon('trophy'))+'<div><small>'+es(c.unlocked?'НАГРАДА ОТКРЫТА':c.id==='free'?'НЕОБЯЗАТЕЛЬНАЯ ТРЕНИРОВКА':'ИСПЫТАНИЕ ПО ПЛАНУ')+'</small><h3>'+es(c.name)+'</h3><span>Значок: '+es(c.reward)+'</span></div><span class="arcade-challenge-check">'+icon(c.unlocked?'check':'lock')+'</span></div><p>'+es(c.description)+'</p><div class="arcade-challenge-counter"><b>'+c.progress+' / '+c.goal+'</b><span>'+es(c.unlocked?'В коллекции':'В процессе')+'</span></div>'+progress(c.progress,c.goal)+(c.id==='free'&&!c.unlocked?act('challenge-free','Собрать свободный вызов','btn primary full'):'')+'</section>').join('')+'</div><div class="arcade-note">Зачёты считаются только для выбранного при старте героя. Свободный вызов сохраняется в обычную историю и не продвигает кампанию. При необходимости согласуй дополнительную нагрузку с тренером.</div>';
+ }
  function gymProfile(m,h){
    const g=A.gymProgress(game(),m),p=h.progress,next=g.next;
    return '<section class="arcade-card arcade-hq-profile arcade-gym-full arcade-profile"><div class="arcade-hq-title"><div><small>ШТАБ · LVL '+p.level+' · '+heroTitles[p.level-1].toUpperCase()+'</small><h2>'+heroNames[h.who]+'</h2><p>'+heroRoles[h.who]+'</p></div><span class="arcade-hq-label">ЗАЛ '+g.level+'/8</span></div><div class="arcade-hq-scene arcade-profile-art">'+gymScene(g)+mascot(h.who,h.pose,'arcade-hq-hero',h.look,true)+'</div><div class="arcade-gym-stats"><b>'+es(g.current.name)+'</b><span>'+creditsLabel(g.credits)+'</span></div>'+progress(g.level,8)+'<p>'+es(next?'Следующая награда: '+next.item+' · ещё '+creditsLabel(next.at-g.credits):'Все улучшения открыты.')+'</p>'+(g.finals?'<p>Кубков кампании: '+g.finals+'</p>':'')+'<details class="arcade-hq-upgrades"><summary>Улучшения зала · '+g.level+'/8</summary><div class="arcade-gym-upgrades">'+g.stages.map(s=>'<div class="arcade-gym-stage'+(s.unlocked?' unlocked':'')+'"><span class="arcade-gym-stage-icon">'+icon(s.unlocked?'check':'lock')+'</span><span><b>'+es(s.item)+'</b><small>'+es(s.name)+'</small></span><small>'+es(s.unlocked?'Открыто':creditsLabel(s.at))+'</small></div>').join('')+'</div></details><div class="arcade-hq-rank"><span>Лично · '+p.personal+' зачтено'+(p.legacy?' · прежний зачёт '+p.legacy:'')+'</span><b>'+(p.next==null?'MAX':'до LVL '+(p.level+1))+'</b></div>'+progress(p.next==null?1:p.credits-p.base,p.next==null?1:p.next-p.base)+'</section>';
@@ -170,13 +198,13 @@
    const next=nextPose?'<div class="arcade-next-reward">'+mascot(h.who,nextPose,'',h.look)+'<div><small>СЛЕДУЮЩАЯ НАГРАДА</small><b>'+poseNames[nextPose]+'</b><span>'+p.credits+' / '+p.next+' · '+(p.next-p.credits===1?'ещё 1 тренировка':'ещё '+creditsLabel(p.next-p.credits))+'</span></div>'+icon('lock')+'</div>':'<div class="arcade-next-reward">'+mascot(h.who,'trophy','',h.look)+'<div><small>КОЛЛЕКЦИЯ</small><b>'+(p.finals?'Все позы открыты':'Впереди кубок')+'</b><span>'+(p.finals?'Кубок уже в коллекции':'Пройди финал кампании')+'</span></div>'+icon(p.finals?'check':'lock')+'</div>';
    const unlockedSkins=wardrobe?wardrobe.skins(h.who).filter(x=>wardrobe.eligible(x.req,p)).length:0;
    const nav=wardrobe?'<div class="arcade-wardrobe-tabs" role="group" aria-label="Коллекция героя">'+[['poses','Позы'],['skins','Скины'],['gear','Предметы']].map(([id,label])=>act('wardrobe-tab',label,'arcade-wardrobe-tab'+(ui.wardrobe===id?' chosen':''),'data-wardrobe-tab="'+id+'" aria-pressed="'+(ui.wardrobe===id)+'"')).join('')+'</div>':'';
-   const requirement=req=>req&&typeof req==='object'?(req.personal===0?'Фирменный':req.final?'Финал за героя':req.personal+' за героя'):req==='final'?'Пройди финал':req===0?'Доступно':creditsLabel(req);
+   const requirement=req=>req&&typeof req==='object'?(req.challenge?'За испытание':req.personal===0?'Фирменный':req.final?'Финал за героя':req.personal+' за героя'):req==='final'?'Пройди финал':req===0?'Доступно':creditsLabel(req);
    const itemTile=(entry,slot,isSkin=false)=>{
      const unlocked=wardrobe.eligible(entry.req,p),selected=h.look[slot]===entry.id,preview=isSkin?{...wardrobe.defaultLook(),skin:entry.id}:{...h.look,[slot]:entry.id};
      const status=selected?'Экипировано':unlocked?'Открыто':requirement(entry.req);
      const badge=unlocked?icon('check'):icon('lock');
      const label=entry.name+': '+status;
-     const extra=entry.exclusive?'<span class="arcade-skin-rarity signature">Фирменный</span>':isSkin?'<span class="arcade-skin-rarity '+(entry.i===11?'legend':entry.i>=8?'epic':entry.i>=4?'rare':'common')+'">'+es(entry.rarity)+'</span>':'';
+     const extra=entry.challenge?'<span class="arcade-skin-rarity signature">Испытание</span>':entry.exclusive?'<span class="arcade-skin-rarity signature">Фирменный</span>':isSkin?'<span class="arcade-skin-rarity '+(entry.i===11?'legend':entry.i>=8?'epic':entry.i>=4?'rare':'common')+'">'+es(entry.rarity)+'</span>':'';
      return act('equip-item','<span class="arcade-pose-mark">'+badge+'</span>'+extra+(isSkin?mascot(h.who,h.pose,'',preview):wardrobe.gearIcon(slot,entry.id))+'<b>'+es(entry.name)+'</b><small>'+es(status)+'</small>','arcade-pose-choice arcade-wardrobe-item'+(selected?' chosen':'')+(!unlocked?' locked':'')+(isSkin&&entry.i===11?' legendary':''),'data-item-slot="'+slot+'" data-item="'+entry.id+'" aria-label="'+es(label)+'" aria-pressed="'+selected+'"'+(!unlocked?' disabled':''));
    };
    let collection='<div class="arcade-inventory-title"><b>Коллекция поз</b><strong>'+h.unlocked.length+' <span>/ '+(basePoses.length+1)+'</span></strong></div>'+nav+next+'<div class="arcade-pose-grid">'+choices+'</div>';
@@ -240,7 +268,7 @@
    const state=complete?(final?'trophy':'celebrate'):h.pose;
    const nextAction=m.archived?act('back','К текущей неделе','btn primary full'):complete||!w.total?act('summary','Посмотреть итоги '+icon('arrow'),'btn primary full'):act('next','Начать следующую '+icon('arrow'),'btn primary full');
    return '<section class="arcade-hero'+(final?' arcade-boss':'')+'"><div><small>'+(final?'ФИНАЛЬНЫЙ БОСС':'КАМПАНИЯ')+' · '+(m.cycle>1?'ЦИКЛ '+m.cycle:'ЛОКАЛЬНО')+'</small><h2>Неделя '+w.n+' из '+m.weeks.length+'</h2><p>'+es(m.plan.name)+'</p>'+progress(w.completed,w.total)+'<strong>'+w.completed+' из '+w.total+' тренировок</strong></div><div class="arcade-picture">'+mascot(h.who,state,'',h.look)+'</div></section>'+
-     '<section class="arcade-card arcade-bottom">'+nextAction+'</section>'+bossCard(m)+heroCard(m)+route(m)+'<div class="arcade-note">Зачёт только за тренировки из Аркады. История Классики не влияет.</div>';
+     '<section class="arcade-card arcade-bottom">'+nextAction+'</section>'+bossCard(m)+heroCard(m)+challengeCard(m)+route(m)+'<div class="arcade-note">Зачёт только за тренировки из Аркады. История Классики не влияет.</div>';
  }
  function mapMarkup(m){
    const rows=m.weeks.map((w,i)=>{
@@ -271,7 +299,7 @@
    if(!m)html=noPlan();
    else {
      const viewModel=forView(m);
-     html=ui.view==='map'?mapMarkup(m):ui.view==='hero'?heroesMarkup(m):ui.view==='summary'?summaryMarkup(viewModel):weekMarkup(viewModel);
+     html=ui.view==='map'?mapMarkup(m):ui.view==='hero'?heroesMarkup(m):ui.view==='challenges'?challengesMarkup(m):ui.view==='summary'?summaryMarkup(viewModel):weekMarkup(viewModel);
    }
    root.innerHTML=tabs()+'<div class="arcade-content">'+html+'</div>';W.UNVRSLWardrobe?.hydrate(root);
  }
@@ -305,6 +333,14 @@
  }
  function resolveLaunch(ticket){
    if(!ticket||mode()!=='arcade'||!safeAccount()||ticket.owner!==user()||S().current||Date.now()-Number(ticket.at||0)>20*60*1000)return null;
+   if(ticket.kind==='challenge-free'){
+     if(!challengeDraftAllowed(ticket))return null;
+     const id='free-workout-v335-'+user();
+     const p=(S().programs||[]).find(p=>String(p.id)===id&&p.isFreeWorkout&&p.isClientFreeWorkout&&String(p.ownerUserId)===user());
+     const day=p?.weeks?.[0]?.days?.[0];
+     if(!day||ticket.planId!==id||ticket.dayId!==String(day.id)||ticket.weekIndex!==0||ticket.dayIndex!==0||ticket.weekNumber!==1||!((day.ex||[]).length||(day.conditioning||[]).length))return null;
+     return {fn:'beginProgramDay',args:[id,0,0]};
+   }
    const p=programs().find(x=>x.key===ticket.planKey&&x.plan.id===ticket.planId&&x.kind===ticket.kind);if(!p)return null;
    const m=A.deriveLocal(p.plan,trackFor(p),{today:today()});
    const week=m?.weeks[ticket.weekIndex],day=week?.days.find(x=>x.id===ticket.dayId&&x.index===ticket.dayIndex);
@@ -313,8 +349,9 @@
  }
  function captureStarted(cur,ticket){
    try{
-     if(!cur?.id||ticket.owner!==user()||!safeAccount()||(cur.userId&&String(cur.userId)!==user())||!A.identity({id:ticket.planId,kind:ticket.kind},{n:ticket.weekNumber},{id:ticket.dayId,code:ticket.code,routineName:ticket.routineName},cur))return false;
-     const ok=saveGame({...game(),receipt:{...ticket,sessionId:String(cur.id)}});
+     const challenge=ticket.kind==='challenge-free';
+     if(!cur?.id||ticket.owner!==user()||!safeAccount()||(cur.userId&&String(cur.userId)!==user())||!A.identity({id:ticket.planId,kind:challenge?'program':ticket.kind},{n:ticket.weekNumber},{id:ticket.dayId,code:ticket.code,routineName:ticket.routineName},cur))return false;
+     const ok=saveGame({...game(),[challenge?'challengeReceipt':'receipt']:{...ticket,sessionId:String(cur.id)}});
      if(!ok)W.toast?.('Аркада: нет доступа к локальному хранилищу. Результат тренировки сохранится как обычно.');
      return true
    }catch(error){console.warn('Arcade local receipt',error);return false}
@@ -369,6 +406,13 @@
      write({...pref,looks:{...(pref.looks||{}),[h.who]:look}});rerender();return;
    }
    if(action==='choose-pose'){const h=heroInfo(m);if(!h.unlocked.includes(b.dataset.pose))return;const pref=read();write({...pref,hero:h.who,heroPose:b.dataset.pose,heroPoses:{...(pref.heroPoses||{}),[h.who]:b.dataset.pose}});rerender();return}
+   if(action==='challenges'){ui.view='challenges';ui.viewWeek=null;W.closeModal?.();rerender();scrollTop();return}
+   if(action==='challenge-free'){
+     const h=heroInfo(m);if(h.progress.challenges?.find(c=>c.id==='free')?.unlocked)return;
+     const ticket={kind:'challenge-free',challengeId:'free',owner:user(),hero:h.who,at:Date.now()};
+     if(typeof W.clientFreeWorkoutChallengeV842!=='function')return W.toast?.('Конструктор тренировки ещё загружается');
+     return W.clientFreeWorkoutChallengeV842(ticket);
+   }
    if(action==='map'){ui.view='map';ui.viewWeek=null;rerender();scrollTop();return}
    if(action==='back'){ui.view='week';ui.viewWeek=null;W.closeModal?.();rerender();scrollTop();return}
    if(action==='view-week'){
@@ -400,6 +444,14 @@
  // campaign only after a real matching session was durably saved.
  W.addEventListener('unvrsl:workout-completed',e=>{
    const id=String(e.detail?.sessionId||'');
+   const challengeCredited=reconcileChallengeReceipt(id)||(game().challengeRecords||[]).some(r=>r.sessionId===id);
+   if(challengeCredited&&!S().current&&mode()==='arcade'){
+     ui.view='challenges';ui.viewWeek=null;rerender();
+     const sheet=D.getElementById('sheet');if(sheet&&D.getElementById('modal')?.classList.contains('show')&&!sheet.querySelector('[data-arcade-action="challenges"]')){
+       const box=D.createElement('div');box.className='arcade-summary-return';box.innerHTML=act('challenges','К испытаниям','btn primary full');sheet.append(box)
+     }
+     return
+   }
    const credited=reconcileReceipt(id)||Object.values(game().tracks||{}).some(t=>(t.records||[]).some(r=>r.sessionId===id));
    if(S().current)return;
    if(!credited||mode()!=='arcade'){rerender();return;}
@@ -419,6 +471,6 @@
    W.addEventListener(n,()=>{install();refreshOwner();if(!S().current)rerender()})
  }
  W.addEventListener('click',e=>{if(!S().current&&e.target?.closest?.('.nav button[data-p="start"]'))install()},true);
- W.UNVRSLArcade={openStart,mode,model,install,resolveLaunch,captureStarted};
+ W.UNVRSLArcade={openStart,mode,model,install,resolveLaunch,captureStarted,challengeDraftAllowed};
  install();
 })();

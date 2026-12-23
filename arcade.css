@@ -338,3 +338,35 @@ html[data-theme] body #start .arcade-inventory-profile .arcade-level-line b{colo
 @keyframes arcade-idle-shake{0%,100%{transform:translateY(0)}45%{transform:translateY(-3px) rotate(-1.5deg)}}
 @keyframes arcade-idle-time{0%,100%{transform:rotate(0)}45%{transform:rotate(-2.5deg) translateY(-3px)}}
 @media(prefers-reduced-motion:reduce){#start .arcade-hq-hero{animation:none!important}}
+
+/* v842 — optional challenge board, earned cosmetic medals only. */
+#start .arcade-challenges-preview{padding:0;overflow:hidden}
+#start .arcade-challenges-button{display:grid;grid-template-columns:44px minmax(0,1fr) 12px;align-items:center;text-align:left;gap:12px;width:100%;min-height:74px;padding:11px 13px;border:0;background:transparent;color:var(--text);font:inherit}
+#start .arcade-challenges-button>span:nth-child(2){min-width:0;display:grid;gap:3px}
+#start .arcade-challenges-button>span:nth-child(2)>small{font-size:10px;font-weight:800;letter-spacing:.06em}
+#start .arcade-challenges-button>span:nth-child(2)>b{font-size:15px}
+#start .arcade-challenges-button>span:nth-child(2)>span{font-size:11px;color:var(--muted)}
+#start .arcade-challenges-button>i{font-style:normal;font-size:23px;color:var(--muted)}
+#start .arcade-challenge-icon{display:grid;place-items:center;width:44px;height:44px;background:var(--action);color:var(--action-text);border-radius:11px}
+#start .arcade-challenges-overview>small{font-size:10px;font-weight:800;letter-spacing:.06em}
+#start .arcade-challenges-overview h2{margin:5px 0}
+#start .arcade-challenges-overview p{margin-bottom:0}
+#start .arcade-challenge-list{display:grid;gap:9px;min-width:0}
+#start .arcade-challenge-task{padding:12px;min-width:0}
+#start .arcade-challenge-head{display:grid;grid-template-columns:46px minmax(0,1fr) 24px;align-items:center;gap:10px}
+#start .arcade-challenge-head>svg{width:46px;height:46px;background:#ededee;border-radius:10px;padding:3px}
+#start .arcade-challenge-head>div{min-width:0}
+#start .arcade-challenge-head h3{line-height:1.2;font-size:16px;margin:2px 0 3px;color:var(--text)}
+#start .arcade-challenge-head small{font-size:9px;font-weight:800;letter-spacing:.04em}
+#start .arcade-challenge-head>div>span{font-size:11px;color:var(--muted)}
+#start .arcade-challenge-check{display:grid;place-items:center;width:24px;height:24px;border-radius:8px;color:var(--muted);background:var(--panel2)}
+#start .arcade-challenge-check svg{width:15px;height:15px}
+#start .arcade-challenge-task.fulfilled .arcade-challenge-check{background:var(--action);color:var(--action-text)}
+#start .arcade-challenge-task p{font-size:12px;margin:9px 0}
+#start .arcade-challenge-counter{display:flex;justify-content:space-between;font-size:11px;gap:5px;color:var(--muted)}
+#start .arcade-challenge-counter b{color:var(--text)}
+#start .arcade-challenge-task .arcade-progress{margin:5px 0 0;height:6px}
+#start .arcade-challenge-task .btn{min-height:44px;margin-top:11px}
+@media(min-width:700px){#start .arcade-challenge-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#start .arcade-challenges-overview .arcade-progress,#start .arcade-challenge-task .arcade-progress{background:var(--panel2)}
+#start .arcade-challenges-overview .arcade-progress i,#start .arcade-challenge-task .arcade-progress i{background:var(--text)}
