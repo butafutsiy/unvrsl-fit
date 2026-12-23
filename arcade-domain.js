@@ -142,5 +142,37 @@
    const last=model.weeks.at(-1),first=model.weeks[0],completed=model.weeks.reduce((n,w)=>n+w.completed,0),total=model.weeks.reduce((n,w)=>n+w.total,0);
    return {first,last,completed,total,missed:Math.max(0,total-completed),victory:!!model.finished};
  }
- return {normalizeProgram,derive,deriveLocal,completedArcadeRecord,evaluateSession,identity,dayDate,addDays,heroProgress,bossReport};
+ // No new currency, storage, XP or workout requirements: the room is a
+ // projection of the same earned local credits, including archived campaigns.
+ const gymStages=[
+   {at:0,name:'Пустой зал',item:'Коврик'},
+   {at:1,name:'Первый шаг',item:'Стойка'},
+   {at:3,name:'Своя база',item:'Скамья'},
+   {at:6,name:'Рабочая зона',item:'Зеркало'},
+   {at:12,name:'Железный штаб',item:'Стеллаж с весами'},
+   {at:24,name:'Зал команды',item:'Зона восстановления'},
+   {at:40,name:'Клуб легенд',item:'Витрина наград'},
+   {at:60,name:'IRON CREW',item:'Фирменная вывеска'}
+ ];
+ function gymProgress(ledger={},activeModel=null){
+   const h=heroProgress(ledger,activeModel),stages=gymStages.map(x=>({...x,unlocked:h.credits>=x.at}));
+   const level=stages.filter(x=>x.unlocked).length,next=stages[level]||null;
+   return {level,credits:h.credits,finals:h.finals,stages,current:stages[level-1],next};
+ }
+ const weeklyBosses=[
+   {name:'Инерция',line:'Первый шаг важнее идеального старта.'},
+   {name:'Отговорки',line:'Ещё один зачёт по плану — и меньше отговорок.'},
+   {name:'Плато',line:'Планомерная работа, а не гонка за весом.'},
+   {name:'Нетерпение',line:'Даже лёгкая неделя — часть маршрута.'},
+   {name:'Монотонность',line:'Не меняй план ради красивой цифры.'},
+   {name:'Сомнения',line:'Каждая сохранённая тренировка имеет значение.'},
+   {name:'Последний рубеж',line:'Работай в рамках своего плана.'}
+ ];
+ function weeklyBoss(model){
+   const w=model?.week;if(!w||!w.total)return null;
+   const final=w.index===model.weeks.length-1,story=final?{name:'Финальный рубеж',line:'Закончи предусмотренные программой тренировки.'}:weeklyBosses[w.index%weeklyBosses.length];
+   const total=Math.max(1,int(w.total)),completed=Math.min(total,Math.max(0,int(w.completed))),remaining=total-completed;
+   return {...story,final,total,completed,remaining,defeated:remaining===0,closed:!!w.closed&&remaining>0};
+ }
+ return {normalizeProgram,derive,deriveLocal,completedArcadeRecord,evaluateSession,identity,dayDate,addDays,heroProgress,bossReport,gymProgress,weeklyBoss};
 });

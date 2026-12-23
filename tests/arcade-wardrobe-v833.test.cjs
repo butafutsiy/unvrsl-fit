@@ -25,6 +25,6 @@ test('equipping is local and gated by Arcade credits, final outfit not purchasab
 test('route has no second mascot and wardrobe is in the existing shell',()=>{
  const js=fs.readFileSync('arcade-ui.js','utf8'),html=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
  assert.doesNotMatch(js.slice(js.indexOf('function route(m)'),js.indexOf('function weekMarkup(m)')),/mascot\(/);
- assert.match(html,/arcade-wardrobe\.js\?v=83[3456]/);assert.match(sw,/vector\.json\?v=833/);
+ assert.match(html,/arcade-wardrobe\.js\?v=83[34567]/);assert.match(sw,/vector\.json\?v=833/);
  assert.match(js,/ward\.eligible\(item\.req,h\.progress\)/);
 });

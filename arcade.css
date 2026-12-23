@@ -189,3 +189,34 @@ html[data-theme] body #start .arcade-inventory-profile .arcade-level-line b{colo
 #start .arcade-pose-choice.trophy-tile b{align-self:center;text-align:center;font-size:11px}
 #start .arcade-pose-choice.trophy-tile small{align-self:center;text-align:center;font-size:9px;margin:0}
 @media(max-width:350px){#start .arcade-pose-choice.trophy-tile{grid-template-columns:minmax(0,1fr)}#start .arcade-pose-choice.trophy-tile .arcade-mascot{width:48px}#start .arcade-pose-choice.trophy-tile b{font-size:10px}}
+
+/* v837: compact local campaign cards; no new tab or training controls. */
+#start .arcade-gym-preview,#start .arcade-week-boss{padding:0;overflow:hidden}
+#start .arcade-gym-button,#start .arcade-boss-button{display:grid;grid-template-columns:84px minmax(0,1fr) 12px;gap:12px;align-items:center;text-align:left;width:100%;padding:11px 12px;border:0;background:transparent;color:var(--text);min-height:77px;font:inherit}
+#start .arcade-gym-copy,#start .arcade-boss-copy{display:grid;gap:4px;min-width:0}
+#start .arcade-gym-copy b,#start .arcade-boss-copy b{font-size:15px;line-height:1.2;overflow-wrap:anywhere}
+#start .arcade-gym-copy small,#start .arcade-boss-copy small{font-size:10px;font-weight:800;letter-spacing:.06em}
+#start .arcade-gym-copy>span,#start .arcade-boss-copy>span{font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+#start .arcade-gym-arrow{font-size:22px;color:var(--muted);line-height:1}
+#start .arcade-gym-thumb{display:grid;place-items:center;background:var(--panel2);border-radius:11px;padding:4px;min-width:0}
+#start .arcade-gym-scene{display:block;width:100%;height:auto;max-height:210px}
+#start .arcade-gym-full .arcade-gym-scene{margin:12px 0;background:var(--panel2);border-radius:13px;padding:5px}
+#start .arcade-gym-full>small{font-size:10px;font-weight:800;letter-spacing:.08em}
+#start .arcade-gym-full h2{margin-top:5px}
+#start .arcade-gym-stats{display:flex;justify-content:space-between;align-items:center;gap:7px;flex-wrap:wrap;font-size:12px}
+#start .arcade-gym-stats span{color:var(--muted)}
+#start .arcade-gym-stage{display:grid;grid-template-columns:32px minmax(0,1fr) minmax(65px,auto);align-items:center;gap:9px;padding:10px 0;border-bottom:1px solid var(--line);min-height:56px}
+#start .arcade-gym-stage:last-child{border-bottom:0;padding-bottom:0}
+#start .arcade-gym-stage>span:nth-child(2){display:grid;gap:3px;min-width:0;overflow-wrap:anywhere;font-size:13px}
+#start .arcade-gym-stage>small{text-align:right;font-size:10px}
+#start .arcade-gym-stage-icon{display:grid;place-items:center;width:30px;height:30px;background:var(--panel2);border-radius:9px;color:var(--muted)}
+#start .arcade-gym-stage.unlocked .arcade-gym-stage-icon{background:var(--action);color:var(--action-text)}
+#start .arcade-gym-stage-icon svg{width:17px;height:17px}
+#start .arcade-boss-button{grid-template-columns:46px minmax(0,1fr) 12px;gap:10px}
+#start .arcade-boss-emblem{display:grid;place-items:center;background:var(--action);color:var(--action-text);width:46px;height:46px;border-radius:12px}
+#start .arcade-boss-hp{display:block;height:7px;background:var(--panel2);border-radius:8px;overflow:hidden}
+#start .arcade-boss-hp i{display:block;height:100%;background:var(--text);border-radius:8px;transition:width .25s ease-out}
+#start .arcade-week-boss.defeated .arcade-boss-emblem{background:var(--panel2);color:var(--text)}
+#start .arcade-week-boss>p{margin:0 12px 12px}
+@media(max-width:350px){#start .arcade-gym-button{grid-template-columns:68px minmax(0,1fr) 10px;gap:8px;padding:10px}#start .arcade-boss-button{padding:10px;gap:8px}}
+@media(prefers-reduced-motion:reduce){#start .arcade-boss-hp i{transition:none}}
