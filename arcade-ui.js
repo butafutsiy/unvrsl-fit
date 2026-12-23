@@ -86,7 +86,7 @@
  function mascot(who,state,cls=''){
    const states=poses[who];if(!states)return '';
    const i=Math.max(0,states.indexOf(state)),x=(i%4)*100/3,y=Math.floor(i/4)*100/3;
-   return '<span class="arcade-mascot '+cls+'" aria-hidden="true" style="background-image:url(assets/arcade/'+who+'.png?v=825);background-position:'+x+'% '+y+'%"></span>';
+   return '<span class="arcade-mascot '+cls+'" aria-hidden="true" style="background-image:url(assets/arcade/'+who+'.png?v=831);background-position:'+x+'% '+y+'%"></span>';
  }
 
  const heroNames={kettlebell:'Гиря',plate:'Блин',shaker:'Шейкер',sneaker:'Кроссовок'};
