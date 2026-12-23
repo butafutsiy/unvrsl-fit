@@ -50,6 +50,13 @@ const base=process.env.UNVRSL_AUDIT_URL||'http://127.0.0.1:8805/';
     await page.locator('[data-wardrobe-tab="poses"]').click();await geometry(9);
     await page.locator('[data-wardrobe-tab="skins"]').click();await geometry(12);
     await page.locator('[data-wardrobe-tab="gear"]').click();
+    const tabs=await page.locator('.arcade-gear-tabs').evaluate(grid=>{
+      const cards=[...grid.children],rect=cards.map(x=>x.getBoundingClientRect()),rows={};
+      for(const r of rect)(rows[Math.round(r.top)]||=[]).push(Math.round(r.width));
+      return {count:cards.length,rows:Object.values(rows),heights:rect.map(r=>Math.round(r.height)),overflow:grid.scrollWidth>grid.clientWidth+1};
+    });
+    assert.equal(tabs.count,6);assert.deepEqual(tabs.rows.map(r=>r.length),[3,3]);assert.equal(tabs.overflow,false);
+    assert.ok(tabs.rows.flat().every(w=>Math.abs(w-tabs.rows[0][0])<=1));assert.ok(tabs.heights.every(h=>h===44));
     for(const [slot,count] of Object.entries(expected)){
       await page.locator('[data-gear-slot="'+slot+'"]').click();await geometry(count);
     }
@@ -71,6 +78,8 @@ const base=process.env.UNVRSL_AUDIT_URL||'http://127.0.0.1:8805/';
   if(process.env.RPG_SCREENSHOT)await page.screenshot({path:process.env.RPG_SCREENSHOT+'-poses.png'});
   await page.locator('[data-wardrobe-tab="gear"]').click();
   await page.locator('[data-gear-slot="badge"]').click();await geometry(9);
+  await page.locator('.arcade-gear-tabs').scrollIntoViewIfNeeded();
+  if(process.env.RPG_SCREENSHOT)await page.screenshot({path:process.env.RPG_SCREENSHOT+'-tabs.png'});
   await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));await page.waitForTimeout(100);
   if(process.env.RPG_SCREENSHOT)await page.screenshot({path:process.env.RPG_SCREENSHOT+'-items.png'});
   console.log('PASS 9 poses per hero, 12 skins, six exact complete gear grids at 320/390 light/dark, 60-credit new poses unlocked independently of final');
