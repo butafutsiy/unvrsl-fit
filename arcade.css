@@ -388,3 +388,7 @@ html[data-theme] body #start .arcade-inventory-profile .arcade-level-line b{colo
 #start .arcade-skin-replay svg{width:13px;height:13px}
 #start .arcade-hq-hero:not([data-arcade-skin-motion]){animation:none}
 #start .arcade-summary-header .arcade-link{color:var(--text);font-size:13px;font-weight:800;min-height:44px}
+
+#start .arcade-preset-details{border:1px solid var(--line);border-radius:11px;background:var(--panel2);padding:10px 12px;color:var(--text);font-size:13px}
+#start .arcade-preset-details summary{cursor:pointer;font-weight:700;min-height:24px}
+#start .arcade-preset-details[open] .arcade-preset-prescription{margin-top:8px;border:0;padding:0;background:transparent}

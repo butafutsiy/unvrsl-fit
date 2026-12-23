@@ -10,18 +10,22 @@ test('all 15 optional presets resolve real exercises and normalize canonical tim
  assert.equal(P.presets.length,15);assert.equal(new Set(P.presets.map(p=>p.id)).size,15);
  for(const p of P.presets){
    const plan=P.build(p,registry,C);
-   assert.ok(plan.ex.length||plan.conditioning.length,p.id);
+   const count=plan.ex.reduce((n,e)=>n+(e.items?.length||1),0);
+   assert.ok(count>=4,p.id+' full workout');
+   assert.ok(P.prescription(p).lines.length>=6);
+   assert.ok(plan.ex.reduce((n,e)=>n+(e.sets?.length||e.rounds*e.items.length),0)>=8,p.id);
    assert.ok(P.prescription(p).lines.length>0);
    assert.ok(plan.ex.every(e=>e.rpe<=6),p.id);
    const s=fakeSession(p);assert.ok(P.completed(p,s,D,registry),p.id);
    assert.equal(P.completed(p,{...s,ended:null},D,registry),false);
    assert.equal(P.completed(p,{...s,discarded:true},D,registry),false);
+   const partial=fakeSession(p);partial.ex[0].set[0].ok=false;assert.equal(P.completed(p,partial,D,registry),false,p.id+' incomplete strength');
    if(p.clock){s.conditioning[0].result.elapsedSeconds=1;s.conditioning[0].result.rounds=0;s.conditioning[0].result.intervals=0;assert.equal(P.completed(p,s,D,registry),false,p.id)}
    else {s.ex[0].set[0].ok=false;assert.equal(P.completed(p,s,D,registry),false,p.id)}
  }
 });
 test('drop-set requires lowered weights; prescribed tempo stays explicit; badge unlock stays personal',()=>{
- const s=fakeSession(P.byId('drop'));s.ex[0].set.forEach(x=>x.w=20);assert.equal(P.completed('drop',s,D,registry),false);
+ const s=fakeSession(P.byId('drop'));s.ex.find(e=>e.method==='DS').set.forEach(x=>x.w=20);assert.equal(P.completed('drop',s,D,registry),false);
  const temp=fakeSession(P.byId('tempo'));temp.ex[0].set[0].tempo='2-0-2';assert.equal(P.completed('tempo',temp,D,registry),false);
  const ledger={tracks:{},challengeRecords:[{sessionId:'a',hero:'plate',challengeId:'preset:straight',presetCompleted:true},{sessionId:'b',hero:'shaker',challengeId:'preset:tempo',presetCompleted:false}]};
  assert.deepEqual(A.characterProgress(ledger,'plate').presetAwards,['straight']);

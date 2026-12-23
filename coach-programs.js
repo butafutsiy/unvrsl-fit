@@ -228,7 +228,8 @@ let dragProgram=null;function programDragStart(ev,pid,wi,dayId,ei){dragProgram={
 function programDrop(ev,pid,wi,dayId,ei){ev.preventDefault();if(!dragProgram||dragProgram.pid!==pid||dragProgram.wi!==wi||dragProgram.dayId!==dayId)return;const p=programById(pid),d=p?.weeks?.[wi]?.days?.find(x=>x.id===dayId);if(!d)return;const [item]=d.ex.splice(dragProgram.ei,1);d.ex.splice(ei,0,item);dragProgram=null;p.updated=Date.now();save();renderProgramEditor()}
 function programWorkoutRepTarget(b,q,x){
  const n=v=>{if(v===''||v==null)return null;const z=Number(v);return Number.isFinite(z)&&z>0?z:null},method=String(b?.method||'STANDARD').toUpperCase(),mode=q?.reps?.mode||b?.reps?.mode||(method==='UNVRSL'||method==='SLDR'?'method':'auto'),planned=n(x?.r);
- const pair=b.cycleManaged&&mode==='auto'&&n(x?.targetRepMin)!=null?{min:n(x.targetRepMin),max:n(x.targetRepMax)??n(x.targetRepMin)}:mode==='method'?{min:(planned??1)/WorkoutDomain.planRepDivisor(b),max:(planned??1)/WorkoutDomain.planRepDivisor(b)}:{min:n(q?.reps?.min)??planned??1,max:n(q?.reps?.max)??n(q?.reps?.min)??planned??1},min=Math.min(pair.min,pair.max),max=Math.max(pair.min,pair.max);
+ const exactArcadeRep=String(b?.id||'').startsWith('arcade-preset-')&&planned!=null;
+ const pair=exactArcadeRep?{min:planned,max:planned}:b.cycleManaged&&mode==='auto'&&n(x?.targetRepMin)!=null?{min:n(x.targetRepMin),max:n(x.targetRepMax)??n(x.targetRepMin)}:mode==='method'?{min:(planned??1)/WorkoutDomain.planRepDivisor(b),max:(planned??1)/WorkoutDomain.planRepDivisor(b)}:{min:n(q?.reps?.min)??planned??1,max:n(q?.reps?.max)??n(q?.reps?.min)??planned??1},min=Math.min(pair.min,pair.max),max=Math.max(pair.min,pair.max);
  return{r:'',programR:planned??min,...(mode==='method'?{plannedReps:(planned??min)/WorkoutDomain.planRepDivisor(b)}:{}),targetRepMin:min,targetRepMax:max,targetRepLabel:programModel.formatRange({min,max}),repMode:mode}
 }
 function programCycleSetTargets(b,q,x){
