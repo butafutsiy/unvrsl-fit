@@ -113,6 +113,7 @@
             workoutRegistry,
             st.exerciseWeightProfiles || {},
             preparedHistory,
+            st.bw || [],
           );
           // This evidence is identical for sets with the same load context.
           // Keep the cache inside this calculation, never across user edits.
@@ -131,6 +132,12 @@
           }
           rec.fatigue={...fatigueCache.get(fatigueKey)};
           if(rec.fatigue.suggestDeload)rec.reason+='; несколько признаков усталости: предложена ранняя разгрузка';
+          // An old, untouched auto-generated added load is not safe to keep
+          // when the new system calculation explicitly requires review.
+          if(rec.systemLoadPrescription?.blocked&&set.weightMode==='auto'&&set.weightSource==='auto'&&
+              !set.manualOverride&&!set.dismissedRecommendation&&set.recommendationDecision?.status!=='applied'){
+            if(set.w!==''||set.autoInitialApplied){set.w='';set.plannedW='';set.selectedW='';delete set.autoInitialApplied;delete set.autoInitialWeight;delete set.initialAutoKey;delete set.liveAutoKey;changed=true;weightsChanged=true;}
+          }
           const suggested=A.applicationWeight(rec);
           if (JSON.stringify(set.recommendation) !== JSON.stringify(rec) || set.recommendedW !== suggested) {
             set.recommendation = rec;
@@ -281,6 +288,10 @@
     const p=A.profile(ex,workoutRegistry,st.exerciseWeightProfiles||{});
     const original=A.number(v)||0,coefficient=Math.min(1, Math.max(.9, factor));
     if(coefficient===1)return original;
+    if(A.wholeBodyAdded(ex,workoutRegistry)){
+      const bw=A.bodyWeightAt(cur||{},st.bw||[]);
+      return bw>0?A.roundWeight(Math.max(0,(bw+original)*coefficient-bw),p,'down'):original;
+    }
     if(p.loadType==='bodyweight_assisted'){
       const bw=A.number(cur?.bodyWeight);
       return bw>0?A.roundWeight(Math.max(0,bw-(bw-original)*coefficient),p,'up'):original;

@@ -877,14 +877,14 @@
     const row=reg?.resolve(e)||{};
     return /weighted_pullup|weighted_dip|pull.?up|chin.?up|\bdip\b|подтяг|брусь/i.test([row.id,row.n,e.exerciseId,e.n,e.name].filter(Boolean).join(' '));
   }
-  function bodyweightSystemStrength(e,s,session,rows,reg){
-    const body=bodyWeightAt(session);
+  function bodyweightSystemStrength(e,s,session,rows,reg,weights=[]){
+    const body=bodyWeightAt(session,weights);
     if(!wholeBodyAdded(e,reg)||!(body>0))return null;
     const observations=[];
     for(const x of rows){
       if(unsafeLoadEvidence(x.set)||isRecoveryForAutoweight(x.session)||!loadComparable(e,x.exercise,reg,s,x.set)||
         method(x.exercise,x.set)!=='STANDARD'||setRole(x.exercise,x.set)!=='standard'||x.exercise.superGroup)continue;
-      const mass=bodyWeightAt(x.session),w=number(x.set.w)??0;
+      const mass=bodyWeightAt(x.session,weights),w=number(x.set.w)??0;
       if(!(mass>0)||w<0||x.set.effortUncertain||x.set.effortCensored)continue;
       const proof=strengthEvidence(mass+w,performedReps(x.exercise,x.set),number(x.set.actualRpe??x.set.rpe),number(x.set.actualRir??x.set.rir));
       if(!(proof.confidenceWeight>0))continue;
@@ -1871,7 +1871,7 @@
     const valid=candidate!=null&&candidate>=min-1e-6&&candidate<=max+1e-6&&(!available.length||available.some(v=>Math.abs(v-candidate)<1e-6))&&(ceiling==null||(inverse?candidate>=ceiling-1e-6:candidate<=ceiling+1e-6));
     return {valid,weight:valid?candidate:w,code:valid?'FINAL_LOAD_LIMIT':'NO_VALID_LOAD'};
   }
-  function recommend(e, set, session, sessions, reg, overrides = {}, preparedHistory) {
+  function recommendExternal(e, set, session, sessions, reg, overrides = {}, preparedHistory) {
     const p = profile(e, reg, overrides),
       range = repRange(e, set),
       allHistory = preparedHistory ?? history(e, sessions, reg, {
@@ -2581,6 +2581,78 @@
       equipmentId:String(e?.equipmentProfileId||e?.equipmentProfile?.id||""),
       equipmentName:String(e?.equipmentProfile?.name||""),
     };
+  }
+  // Dips and pull-ups move the athlete plus the added plates. Percentages
+  // and rep/RIR targets must use that total, never the added plates alone.
+  // Keep the journal, manually prescribed loads, and old external-only
+  // statistics unchanged. A missing dated weigh-in is not a zero kg athlete.
+  function recommend(e,set,session,sessions,reg,overrides={},preparedHistory,bodyweights=[]){
+    const rec=recommendExternal(e,set,session,sessions,reg,overrides,preparedHistory);
+    if(!wholeBodyAdded(e,reg))return rec;
+    const p=profile(e,reg,overrides),rows=preparedHistory??history(e,sessions,reg,{
+      userId:session.userId,excludeId:session.id,before:sessionTime(session)>1e11?sessionTime(session):undefined});
+    const suspect=suspectLoadRows(e,set,rows,reg);
+    const system=bodyweightSystemStrength(e,set,session,rows.filter(x=>!suspect.has(x.set)),reg,bodyweights);
+    const body=bodyWeightAt(session,bodyweights),range=rec.repRange,effort=rec.targetEffort;
+    function blocked(message){
+      return {...rec,systemStrength:system,systemMassAdjusted:false,systemLoadPrescription:{blocked:true,bodyWeight:body},
+        reason:message,action:'stop',weight:null,raw:null,calculatedWeight:null,allowedWeightRange:null,
+        nextSetSuggestion:null,weeklyCalculated:false,peakRebase:false,weeklyIntensity:null,canApply:false,prediction:null,
+        proposalKey:proposalFingerprint([rec.proposalKey,'system-load-849-blocked',body,message])};
+    }
+    // Never override a safety stop from the canonical engine.
+    if(rec.action==='stop'||rec.nextSetSuggestion?.action==='stop')return rec;
+    if(!system?.estimate||!(body>0)||system.stale){
+      // A real, recorded set today can still inform a relative next-set
+      // adjustment without pretending that body-mass history is known.
+      if(rec.nextSetSuggestion&&!rec.weeklyCalculated&&!rec.peakRebase)return rec;
+      return blocked('Для расчёта отягощения нужна актуальная масса тела и сопоставимая история с массой тела. Внеси замер в профиль и проверь первый подход вручную.');
+    }
+    if(method(e,set)!=='STANDARD'||setRole(e,set)!=='standard'||rec.peakRebase||rec.testWeekSuggestion)
+      return blocked('Для специального метода или проходки на брусьях/подтягиваниях проверь отягощение вручную: проценты от дополнительного веса неприменимы.');
+    const total=rec.percentageBasis==='trainingMax'?(system.trainingMax??system.estimate):system.estimate;
+    const band=intensityBand(session,e,set);
+    const fromTotal=v=>Math.max(0,v-body);
+    const repLow=fromTotal(system.estimate/(1+(range.hi+10-effort.lo)/30)),
+      repHigh=fromTotal(system.estimate/(1+(range.lo+10-effort.hi)/30)),
+      repMid=fromTotal(system.estimate/(1+((range.lo+range.hi)/2+10-(effort.lo+effort.hi)/2)/30));
+    const pctLow=band?fromTotal(total*band.lo):null,pctHigh=band?fromTotal(total*band.hi):null;
+    const pctMid=band?fromTotal(total*(band.lo+band.hi)/2):null;
+    // RIR and repetitions take priority when the percentage would overload
+    // the athlete. For light weeks also respect the percentage ceiling.
+    let raw=band?Math.min(repMid,pctMid):repMid;
+    if(!band&&!rec.nextSetSuggestion&&rec.systemMassAdjusted)raw=Math.min(raw,rec.weight);
+    if(rec.nextSetSuggestion){
+      const live=number(rec.nextSetSuggestion.weight);
+      if(live!=null)raw=Math.min(raw,live);
+    }
+    if(rec.wellbeingApplied||rec.returnPlan?.applied){
+      const factor=Math.min(rec.wellbeingApplied?Math.max(.9,Math.min(1,number(session.wellbeing?.factor??session.readiness?.factor)??1)):1,
+        rec.returnPlan?.applied?(number(rec.returnPlan.factor)??1):1);
+      raw=fromTotal((body+raw)*factor);
+    }
+    raw=Math.max(0,raw);
+    const weight=roundWeight(raw,p,'down');
+    // If even the lightest available equipment is heavier than this target,
+    // ask for review instead of silently exceeding it.
+    if(weight==null||weight>raw+1e-6||p.correctionPolicy?.blocked)
+      return blocked('Нет доступного безопасного отягощения для расчётной цели. Проверь снаряд и начни с собственного веса.');
+    const finalBounds={inverse:false,ceiling:raw};
+    const finalCheck=validateFinalLoad(weight,p,finalBounds);
+    if(!finalCheck.valid)return blocked('Не удалось подобрать допустимое отягощение по доступному шагу.');
+    const conflict=band&&raw<pctLow-1e-6?'Целевые повторения и RIR требуют меньшей нагрузки, чем процент недели. Приоритет — повторы и запас.':null;
+    const next=rec.nextSetSuggestion?{...rec.nextSetSuggestion,weight,reason:rec.nextSetSuggestion.reason+'; ограничено расчётом полной нагрузки'}:null;
+    return {...rec,weight,raw,calculatedWeight:weight,weeklyCalculated:!!band,peakRebase:false,
+      systemStrength:system,systemMassAdjusted:true,
+      systemLoadPrescription:{bodyWeight:body,totalOneRepMax:system.estimate,totalTrainingMax:system.trainingMax,additionalEquivalent:system.additionalEquivalent,repLow,repHigh,pctLow,pctHigh},
+      allowedWeightRange:{min:repLow,max:repHigh},weeklyIntensity:band?{min:band.lo*100,max:band.hi*100,estimatedMin:pctLow,estimatedMax:pctHigh,applied:!conflict}:null,
+      reason:'Расчёт по полной нагрузке: масса тела + отягощение; после подбора по повторам/RIR масса тела вычтена.'+(conflict?' '+conflict:''),
+      reasonCodes:[...rec.reasonCodes,'BODYWEIGHT_SYSTEM_LOAD'],action:next?.action??'range_adjust',planPreserved:false,
+      confidence:system.confidence,canApply:rec.canApply!==false&&finalCheck.valid,
+      nextSetSuggestion:next,conflict,delta:rec.previous==null?0:weight-rec.previous,prediction:null,
+      rounding:'Расчётное дополнительное отягощение: '+Number(raw.toFixed(2))+' кг, округлено вниз до '+weight+' кг.',
+      finalValidation:finalCheck,finalLoadConstraints:{profile:{min:p.min,max:p.max,step:p.step,available:p.available,rounding:p.rounding},...finalBounds},
+      proposalKey:proposalFingerprint([rec.proposalKey,'system-load-849',body,system.estimate,weight,raw,band,effort,range])};
   }
   function proposalFingerprint(value) {
     const text=JSON.stringify(value);let a=2166136261,b=2246822519;

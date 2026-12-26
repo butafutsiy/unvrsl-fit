@@ -51,6 +51,7 @@ jobs:
             tests/program-flow-v386.test.cjs \
             tests/program-parameter-overrides-v381.test.cjs \
             tests/adaptive-engine-v2-beta.test.cjs \
+            tests/system-load-v849.test.cjs \
             tests/adaptive-load-series.test.cjs \
             tests/automatic-pending-load.test.cjs \
             tests/weekly-calculated-weight.test.cjs \

@@ -17,8 +17,8 @@
       const ex=entry.best.exercise,set=entry.best.set;
       if(ex.mode==='cardio'||ex.kind==='cardio')return null;
       const future={...s,id:`next-${s.id}`,started:(Number(s.ended)||Date.now())+1,ended:null,ex:[]};
-      const rec=A.recommend(ex,{...set,ok:false},future,st.sessions||[],workoutRegistry,st.exerciseWeightProfiles||{});
-      return rec?.sessionIds?.length&&rec.action!=='reps'&&Number.isFinite(Number(rec.weight))
+      const rec=A.recommend(ex,{...set,ok:false},future,st.sessions||[],workoutRegistry,st.exerciseWeightProfiles||{},undefined,st.bw||[]);
+      return rec?.sessionIds?.length&&rec.action!=='reps'&&rec.canApply!==false&&rec.weight!=null&&Number.isFinite(Number(rec.weight))
         ?`В следующий раз: ${String(rec.weight).replace('.',',')} кг · ${rec.reason||''}`:null;
     } catch(error) {
       console.warn('Next workout recommendation unavailable in completion summary',error);

@@ -114,7 +114,7 @@
     const domain=W.WorkoutDomain,registry=typeof workoutRegistry!=='undefined'?workoutRegistry:W.workoutRegistry;
     if(percent!==0&&domain&&registry)(cur.ex||[]).forEach(ex=>(ex.set||[]).forEach(s=>{
       if(s?.ok||s?.skipped||s?.manualOverride||s?.weightSource==='manual')return;
-      const rec=domain.recommend(ex,s,cur,W.trainingLoadModel292?.history?.()||W.st?.sessions||[],registry,W.st?.exerciseWeightProfiles||{});
+      const rec=domain.recommend(ex,s,cur,W.trainingLoadModel292?.history?.()||W.st?.sessions||[],registry,W.st?.exerciseWeightProfiles||{},undefined,W.st?.bw||[]);
       if(!rec.planPreserved)domain.applyAuto(s,rec);
     }));
     if(Array.isArray(W.st?.readinessLog)){const i=W.st.readinessLog.map(x=>String(x?.sessionId||'')).lastIndexOf(String(cur.id||'')),row={date:cur.date,sessionId:cur.id,...d};if(i>=0)W.st.readinessLog[i]=row;else W.st.readinessLog.push(row)}
