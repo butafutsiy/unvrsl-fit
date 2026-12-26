@@ -38,7 +38,7 @@
  }
 
  const stations=Object.freeze([
-  {id:'mat',level:1,name:'Коврик',x:169,y:145,hit:[94,111,150,47],actions:['squat','pushup','stretch','plank','lunge','calfRaise','shoulderTap','balance','march','mountainClimber','jumpingJack','sideBend','floorSit']},
+  {id:'mat',level:1,name:'Коврик',x:169,y:145,hit:[142,126,80,24],actions:['squat','pushup','stretch','plank','lunge','calfRaise','shoulderTap','balance','march','mountainClimber','jumpingJack','sideBend','floorSit']},
   {id:'rack',level:2,name:'Турник',x:rack.x,y:rack.y,hit:[43,38,77,101],actions:['pullup','hang','scapPull','kneeRaise']},
   {id:'bench',level:3,name:'Скамья',x:157,y:151,hit:[112,122,80,30],actions:['dip','benchIncline','stepUp','benchSit']},
   {id:'mirror',level:4,name:'Зеркало',x:249,y:125,hit:[257,63,34,31],actions:['flex','mirrorCheck','boxing','sideBend']},
@@ -77,7 +77,7 @@
   shaker:{start:14,shoulders:[[154,237],[347,245]],hips:[[199,335],[295,337]]},
   sneaker:{start:14,shoulders:[[154,237],[347,245]],hips:[[199,335],[295,337]]}
  };
- const available=level=>stations.filter(s=>s.level<=Math.max(1,Math.min(8,Number(level)||1)));
+ const available=level=>stations.filter(s=>s.level<=Math.max(1,Math.min(8,Number(level)||1))).map(s=>s.id==='mat'&&level>=3?{...s,x:199,y:151,hit:[169,140,63,24]}:s);
  const lerp=(a,b,t)=>a+(b-a)*t, ease=t=>t*t*(3-2*t);
  function pose(action,t,who='kettlebell'){
   const a=anchors[who]||anchors.kettlebell,q=(1-Math.cos(t*tau))/2,s=Math.sin(t*tau),f={dx:0,dy:0,angle:0,arms:[[105,300],[395,300]],feet:[[174,439],[326,439]],armBend:[[-36,-12],[36,-12]],legBend:[[-12,0],[12,0]],prop:false,blink:Math.abs((t%1)-.84)<.017};
@@ -105,7 +105,7 @@
    case 'jumpingJack':f.dy=-35*Math.sin(Math.PI*q);f.feet=[[174-55*q,439-16*q],[326+55*q,439-16*q]];f.arms=[[105-25*q,300-260*q],[395+25*q,300-260*q]];f.armBend=[[-28,8],[28,8]];break;
    case 'sideBend':f.angle=13*s;f.dx=10*s;f.arms=s>=0?[[110,293],[390-53*Math.abs(s),90]]:[[110+53*Math.abs(s),90],[390,293]];break;
    case 'floorSit':f.dy=74+3*q;f.feet=[[122,440],[378,440]];f.legBend=[[-35,-22],[35,-22]];f.arms=[[139,365],[361,365]];break;
-   case 'pullup':f.dy=-62-244*q;f.angle=-8;f.grip=true;f.armLengths=[101,124];f.arms=rack.grips.map(p=>[...p]);f.feet=[[181,429+f.dy],[320,429+f.dy]];f.armBend=[[-80,60],[80,60]];break;
+   case 'pullup':f.dy=-62-295*q;f.angle=-8;f.grip=true;f.armLengths=[101,124];f.arms=rack.grips.map(p=>[...p]);f.feet=[[181,429+f.dy],[320,429+f.dy]];f.armBend=[[-80,60],[80,60]];break;
    case 'hang':f.dy=-62+3*q;f.angle=-8;f.grip=true;f.armLengths=[101,124];f.dx=4*s;f.arms=rack.grips.map(p=>[...p]);f.feet=[[184,367],[317,367]];f.armBend=[[-80,60],[80,60]];break;
    case 'scapPull':f.dy=-62-22*q;f.angle=-8;f.grip=true;f.armLengths=[101,124];f.arms=rack.grips.map(p=>[...p]);f.feet=[[181,367-22*q],[320,367-22*q]];f.armBend=[[-80,60],[80,60]];break;
    case 'kneeRaise':f.dy=-62;f.angle=-8;f.grip=true;f.armLengths=[101,124];f.arms=rack.grips.map(p=>[...p]);f.feet=[[184-24*q,367-90*q],[316+24*q,367-90*q]];f.legBend=[[-35,-24],[35,-24]];f.armBend=[[-80,60],[80,60]];f.foreFeet=true;f.footTilt=[-12*q,12*q];break;
@@ -154,7 +154,7 @@
  function blendPose(from,to,t){
   if(!from||t>=1)return to;
   const n=ease(Math.max(0,Math.min(1,t))),mix=(a,b)=>a.map((v,i)=>Array.isArray(v)?mix(v,b[i]):lerp(v,b[i],n));
-  const f={...(n<.5?from:to)};
+  const f={...(n<.5?from:to),grip:!!to.grip};
   for(const k of ['dx','dy','angle','worldDx'])f[k]=lerp(from[k]||0,to[k]||0,n);
   for(const k of ['arms','feet','armBend','legBend'])f[k]=mix(from[k],to[k]);
   f.anchors={...to.anchors,shoulders:mix(from.anchors.shoulders,to.anchors.shoulders),hips:mix(from.anchors.hips,to.anchors.hips)};
@@ -227,6 +227,12 @@
   for(const [cx,cy,rx,ry] of eyelids){el(doc,'ellipse',{cx,cy,rx,ry,fill:'#fff',stroke:'none'},lids);el(doc,'path',{d:'M'+(cx-rx*.65)+' '+cy+' Q'+cx+' '+(cy+10)+' '+(cx+rx*.65)+' '+cy,fill:'none'},lids)}
   const foreShoes=shoes.map((shoe,j)=>{const copy=shoe.cloneNode(true);copy.setAttribute('data-hq-fore-shoe',j);copy.setAttribute('visibility','hidden');group.append(copy);return copy});
   const allowsLids=(W.UNVRSLWardrobe?.resolve(look,who)?.eyes||'none')==='none';
+  // Occlusion: the middle of the real steel beam must remain in front of
+  // the torso but behind the two closed hands. The outer spans stay on the rack.
+  const beam=el(doc,'g',{'data-hq-grip-beam':'true',visibility:'hidden','stroke-linecap':'round'},group);
+  const [ga,gb]=rack.grips,beamPath='M'+ga.join(' ')+'L'+gb.join(' ');
+  el(doc,'path',{d:beamPath,stroke:'#242729','stroke-width':38.52,fill:'none'},beam);
+  el(doc,'path',{d:beamPath,transform:'translate(0 -8.89)',stroke:'#a4a8aa','stroke-width':6.67,fill:'none'},beam);
   const gloves=[0,1].map(j=>{
    const holder=el(doc,'g',{'data-hq-glove':j},group),hand=el(doc,'g',{transform:'scale('+(j?-1:1)+' 1)'},holder);
    el(doc,'path',{d:'M-23 13 Q-33 0 -24 -11 Q-19 -18 -11 -15 Q-6 -26 4 -20 Q14 -25 19 -15 Q30 -16 35 -5 Q42 13 27 24 Q11 36 -8 29 Z'},hand);
@@ -251,11 +257,12 @@
   const cloth=el(doc,'g',{'data-hq-cloth':'true',visibility:'hidden'},group);el(doc,'path',{d:'M-30-10L21-21 34 9-16 24Z',fill:'#b8b8ba','stroke-width':5},cloth);el(doc,'path',{d:'M-20-4L24-13M-7 12L29 3',stroke:'#eee','stroke-width':3},cloth);
   const sleep=el(doc,'g',{'data-hq-sleep':'true',visibility:'hidden',fill:'#555',stroke:'none'},group);el(doc,'text',{x:367,y:96,'font-family':'sans-serif','font-size':36,'font-weight':800},sleep).textContent='z';el(doc,'text',{x:402,y:65,'font-family':'sans-serif','font-size':45,'font-weight':800},sleep).textContent='z';
   const line=(l,d)=>{l.base.setAttribute('d',d);l.inside.setAttribute('d',d)};
-  const pet=el(doc,'ellipse',{'data-hq-pet':'true',role:'button',tabindex:'0','aria-label':'Позвать героя',cx:0,cy:-36,rx:25,ry:28,fill:'transparent',stroke:'transparent','pointer-events':'all'},svg);
+  const pet=el(doc,'ellipse',{'data-hq-pet':'true',role:'button',tabindex:'0','aria-label':'Показать позу героя',cx:0,cy:-36,rx:25,ry:28,fill:'transparent',stroke:'transparent','pointer-events':'all'},svg);
   return {outer,shadow,model,torso,shoes,gloves,weights,pet,draw(x,y,f,skinTransform=''){
    outer.setAttribute('transform','translate('+(x+(f.worldDx||0))+' '+y+')');pet.setAttribute('transform','translate('+(x+(f.worldDx||0))+' '+y+')');
    model.setAttribute('transform','scale('+scale+') translate(-250 -460)'+skinTransform);
    torso.setAttribute('transform','translate('+f.dx+' '+f.dy+') rotate('+f.angle+' 250 235)');front.setAttribute('visibility',f.profile?'hidden':'visible');profile.setAttribute('visibility',f.profile?'visible':'hidden');lids.setAttribute('visibility',allowsLids&&!f.profile&&(f.sleep||f.blink)?'visible':'hidden');
+   beam.setAttribute('visibility',f.grip?'visible':'hidden');
    for(let j=0;j<2;j++){
     const foot=f.feet[j],hand=f.arms[j],start=bodyPoint(f.anchors.hips[j],f),shoulder=bodyPoint(f.anchors.shoulders[j],f);
     const floorProfile=!!f.profileFeet,ankle=floorProfile?[foot[0],foot[1]-37]:[foot[0],foot[1]-38];line(legs[j],f.profileFeet?jointPath(start,ankle,jointPoint(start,ankle,f.legBend[j],Math.max(64,Math.hypot(ankle[0]-start[0],ankle[1]-start[1])/2))):pathBetween(start,ankle,f.legBend[j]));shoes[j].setAttribute('visibility',floorProfile||f.foreFeet?'hidden':'visible');foreShoes[j].setAttribute('visibility',f.foreFeet?'visible':'hidden');profileShoes[j].setAttribute('visibility',floorProfile?'visible':'hidden');profileShoes[j].setAttribute('transform','translate('+foot.join(' ')+')');const shoeTransform='translate('+foot.join(' ')+')'+(f.footTilt?' rotate('+f.footTilt[j]+')':'');shoes[j].setAttribute('transform',shoeTransform);foreShoes[j].setAttribute('transform',shoeTransform);
@@ -315,7 +322,7 @@
   const ahead=nodes.find(n=>Number(n.getAttribute('data-hq-depth'))>y&&!(station==='rack'&&n.getAttribute('data-hq-equipment')==='pullup-bar'));
   svg.insertBefore(actor,ahead||hit);
  }
- let active=null;const minds=new Map();
+ let active=null;
  const listen=(e,n,f,options)=>{e?.addEventListener?.(n,f,options);return()=>e?.removeEventListener?.(n,f,options)};
  function mount(root){
   if(!W)return null;
@@ -323,12 +330,9 @@
   const scene=root?.querySelector('[data-hq-life]');if(!scene)return null;
   const level=Number(scene.dataset.hqLevel)||1,who=scene.dataset.hqWho,look=JSON.parse(scene.dataset.hqLook||'{}'),svg=scene.querySelector('.arcade-gym-scene'),list=[...available(level),...baseStations,...(W.UNVRSLArcadeWorld?.stations(JSON.parse(scene.dataset.hqDecor||'{}'))||[])],doc=scene.ownerDocument,media=W.matchMedia('(prefers-reduced-motion: reduce)');
   const selects=[...scene.querySelectorAll('[data-hq-station]')],counts={},obstacles=groundObstacles(level,W.UNVRSLArcadeWorld?.obstacles(JSON.parse(scene.dataset.hqDecor||'{}'))||[]);let route=[],depthKey='';
-  const brain=W.UNVRSLPetBrain,brainKey=String(W.cloud?.user?.id||'local')+':'+who;
-  let mind=minds.get(brainKey);if(!mind&&brain){mind=brain.create(who,Date.now()%2147483647);const initial=Number(scene.dataset.hqEnergyStart);if(Number.isFinite(initial))mind.energy=Math.max(0,Math.min(100,initial));minds.set(brainKey,mind);if(minds.size>16)minds.delete(minds.keys().next().value)}
- 
   let disposed=false,visible=false,frame=0,last=0,actor=null,x=192,y=151,from=[x,y],dest=null,action='walk',phase='waiting',elapsed=0,duration=1,nextIndex=0,skin=null,completed=0,roamIndex=0,resume=null,lastPose=null,blendFrom=null,blendAge=1;
   const roamSpots=[[67,137],[236,137],[130,153]],roamActions=['lookAround','idle','wave','breathe','balance','floorSit'];
-  const publish=()=>{if(scene.dataset.hqAction!==action&&lastPose){blendFrom=lastPose;blendAge=0}scene.dataset.hqAction=action;scene.dataset.hqPhase=phase;scene.dataset.hqTarget=dest?.id||'';scene.dataset.hqDuration=String(duration);if(mind){const v=brain.snapshot(mind);scene.dataset.hqEnergy=String(v.energy);scene.dataset.hqCuriosity=String(v.curiosity);scene.dataset.hqBrainTurn=String(v.turn)}scene.dispatchEvent(new W.CustomEvent('unvrsl:hq-status',{bubbles:true,detail:{label:actions[action]?.label||'Отдыхает',energy:mind?Math.round(mind.energy):82,phase,who}}))};
+  const publish=()=>{if(scene.dataset.hqAction!==action&&lastPose){blendFrom=lastPose;blendAge=0}scene.dataset.hqAction=action;scene.dataset.hqPhase=phase;scene.dataset.hqTarget=dest?.id||'';scene.dataset.hqDuration=String(duration);scene.dispatchEvent(new W.CustomEvent('unvrsl:hq-status',{bubbles:true,detail:{label:actions[action]?.label||'Отдыхает',phase,who}}))};
   function draw(t){if(!actor)return;const cycle=action==='walk'?t:Math.max(0,t)*(actions[action]?.cycles||1),target=pose(action,cycle,who),fixed=['pullup','hang','scapPull','kneeRaise'].includes(action),f=!media.matches&&action!=='skin'&&!fixed?blendPose(blendFrom,target,blendAge/.65):target;let transform='';
     if(action==='skin'&&skin){const frames=skin.frames,z=t*100,i=Math.max(0,frames.findIndex(v=>v[0]>=z)),r=frames[i]||frames.at(-1),l=frames[Math.max(0,i-1)],k=r[0]===l[0]?0:(z-l[0])/(r[0]-l[0]),v=l.map((val,j)=>lerp(val,r[j],Math.max(0,Math.min(1,k))));transform=' translate(250 460) translate('+v[1]*5+' '+v[2]*5+') rotate('+v[3]+') scale('+v[4]+' '+v[5]+') translate(-250 -460)'}
     lastPose=f;actor.draw(x,y,f,transform);const key=[...svg.querySelectorAll('[data-hq-depth]')].map(n=>Number(n.getAttribute('data-hq-depth'))>y?'1':'0').join('')+(phase==='exercise'?dest?.id:'');if(key!==depthKey){depthKey=key;arrangeDepth(svg,actor.outer,y,phase==='exercise'?dest?.id:'')}
@@ -337,27 +341,22 @@
    if(!dest)return;phase='exercise';action=dest.action;elapsed=0;duration=actions[action].seconds;publish();draw(media.matches ? .5 : 0);
   }
   function go(s,manual=false,chosen=null){
-   resume=null;const n=counts[s.id]||0;counts[s.id]=n+1;dest={...s,action:s.actions.includes(chosen)?chosen:s.actions[n%s.actions.length]};if(manual&&mind)brain.touch(mind);if(list.includes(s))nextIndex=(list.indexOf(s)+1)%list.length;from=[x,y];elapsed=0;
+   resume=null;const n=counts[s.id]||0;counts[s.id]=n+1;dest={...s,action:s.actions.includes(chosen)?chosen:s.actions[n%s.actions.length]};if(list.includes(s))nextIndex=(list.indexOf(s)+1)%list.length;from=[x,y];elapsed=0;
    route=walkRoute(from,[s.x,s.y],obstacles);if(route.length<2){dest={id:'roam',x,y,action:'idle'};route=[from,from]}duration=Math.max(.65,routeLength(route)/walkSpeed);phase='walk';action='walk';skin=null;
    for(const b of selects){const selected=b.dataset.hqStation===s.id;b.classList.toggle('hq-station-active',selected);if(b.tagName==='BUTTON')b.setAttribute('aria-pressed',String(selected))}
    if(media.matches||Math.hypot(s.x-x,s.y-y)<3){x=s.x;y=s.y;perform();if(media.matches)draw(.5)}else publish();
    schedule();
   }
-  function command(name,energy){
-   if(!['water','nap','dance','wave'].includes(name))return false;
-   if(mind&&Number.isFinite(energy))mind.energy=Math.max(0,Math.min(100,energy));
-   const target=(name==='water'?list.find(s=>s.id==='water-station'):list.find(s=>s.actions.includes(name)))||{id:'care',x:156,y:145,actions:[name]};go(target,true,name);if(dest&&Number.isFinite(energy))dest.careApplied=true;return true;
-  }
   function roam(){
    const n=roamIndex++,[rx,ry]=roamSpots[n%roamSpots.length];dest={id:'roam',x:rx,y:ry,action:roamActions[n%roamActions.length]};from=[x,y];elapsed=0;route=walkRoute(from,[rx,ry],obstacles);if(route.length<2){dest={id:'roam',x,y,action:'idle'};route=[from,from]}duration=Math.max(.65,routeLength(route)/walkSpeed);action='walk';phase='walk';skin=null;publish();
   }
-  function replay(){if(mind)brain.touch(mind);const selected=W.UNVRSLSkinMotion?.profile(who,look);if(!selected)return false;if(action!=='skin')resume={phase,action,elapsed,duration,from,dest,route};skin=selected;phase='exercise';action='skin';elapsed=0;duration=skin.duration/1000;publish();draw(media.matches ? .5 : 0);schedule();return true}
+  function replay(){const selected=W.UNVRSLSkinMotion?.profile(who,look);if(!selected)return false;if(action!=='skin')resume={phase,action,elapsed,duration,from,dest,route};skin=selected;phase='exercise';action='skin';elapsed=0;duration=skin.duration/1000;publish();draw(media.matches ? .5 : 0);schedule();return true}
   function rest(){phase='rest';action='idle';elapsed=0;duration=restSeconds(completed);publish();draw(0)}
-  function chooseNext(){const choice=mind&&brain.choose(mind,list,[x,y]);if(choice)go(choice.station,false,choice.action);else go(list[nextIndex])}
+  function chooseNext(){go(list[nextIndex])}
   function finish(){if(action==='skin'&&resume){({phase,action,elapsed,duration,from,dest,route}=resume);resume=null;skin=null;publish();return}
-   if(dest?.id==='roam'){if(mind)brain.record(mind,action,'roam');chooseNext();return}
-   if(phase==='rest'){if(mind)brain.rest(mind,duration);if(completed%3===0||list.length===1&&(!mind||mind.energy>34))roam();else chooseNext();return}
-   if(mind){const energy=mind.energy;brain.record(mind,action,dest?.id||'mat');if(dest?.careApplied)mind.energy=energy}completed++;rest();
+   if(dest?.id==='roam'){chooseNext();return}
+   if(phase==='rest'){if(completed%3===0||list.length===1)roam();else chooseNext();return}
+   completed++;rest();
   }
   function step(now){
    frame=0;if(!running())return;
@@ -385,7 +384,7 @@
   cleanup.push(listen(media,'change',()=>{if(media.matches){stop();if(dest){x=dest.x;y=dest.y;perform();draw(.5)}}else schedule()}));
   const observer=typeof W.IntersectionObserver==='function'?new W.IntersectionObserver(entries=>{visible=!!entries[0]?.isIntersecting;if(visible)schedule();else stop()},{threshold:.03}):null;
   if(observer)observer.observe(scene);else visible=true;
-  const controller={scene,replay,command,dispose(){disposed=true;stop();observer?.disconnect();cleanup.forEach(fn=>fn());actor?.outer.remove();actor?.pet.remove();scene.removeAttribute('data-hq-ready')}};
+  const controller={scene,replay,dispose(){disposed=true;stop();observer?.disconnect();cleanup.forEach(fn=>fn());actor?.outer.remove();actor?.pet.remove();scene.removeAttribute('data-hq-ready')}};
   active=controller;
   const fallback=()=>{if(!disposed&&scene.isConnected){scene.dataset.hqFallback='true';}};
   Promise.resolve(W.UNVRSLWardrobe?.image(who,'normal',look)).then(url=>{
@@ -396,6 +395,6 @@
   }).catch(fallback);
   return controller;
  }
- return {available,actions,pose,pullupArt,waterStationArt,baseStations,groundObstacles,walkRoute,routeLength,routePoint,crosses,rackGrips,rackGeometry,project,sip,bottleTip,mouths,blendPose,bodyPoint,pathBetween,jointPoint,jointPath,hitAreas,walkSpeed,walkCadence,walkProgress,restSeconds,createRig:rig,mount,command:(name,energy)=>active?.command(name,energy)||false,replay:()=>active?.replay()||false,stop:()=>{active?.dispose();active=null}};
+ return {available,actions,pose,pullupArt,waterStationArt,baseStations,groundObstacles,walkRoute,routeLength,routePoint,crosses,rackGrips,rackGeometry,project,sip,bottleTip,mouths,blendPose,bodyPoint,pathBetween,jointPoint,jointPath,hitAreas,walkSpeed,walkCadence,walkProgress,restSeconds,createRig:rig,mount,replay:()=>active?.replay()||false,stop:()=>{active?.dispose();active=null}};
 });
 

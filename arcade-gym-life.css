@@ -24,17 +24,9 @@
 #start .arcade-world-room-name b{font-size:14px;line-height:1.15;overflow-wrap:anywhere}
 #start .arcade-world-room-name span,#start .arcade-world-room small{font-size:11px;opacity:.75}
 #start .arcade-world-room.chosen small{font-weight:800;opacity:1}
-#start .arcade-pet-panel{display:grid;gap:9px;width:100%;margin-bottom:10px}
-#start .arcade-pet-status{display:flex;align-items:center;justify-content:space-between;gap:8px;color:inherit;font-weight:700;font-size:13px}
-#start .arcade-pet-meters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
-#start .arcade-pet-meters>div{display:grid;gap:5px;min-width:0}
-#start .arcade-pet-meters span{font-size:10px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px}
-#start .arcade-pet-meter{height:5px;border-radius:10px;background:var(--panel2);overflow:hidden}
-#start .arcade-pet-meter i{display:block;background:#789784;height:100%;border-radius:10px}
-#start .arcade-pet-meters>div:nth-child(2) i{background:#a2a27d}
-#start .arcade-pet-meters>div:nth-child(3) i{background:#8c8c9b}
-#start .arcade-pet-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
-#start .arcade-pet-button{color:inherit;min-height:42px;padding:5px 3px;border:1px solid var(--line,#ddd);border-radius:10px;background:var(--panel2);font-size:11px;font-weight:700;cursor:pointer}
+#start .arcade-activity-status{display:flex;align-items:center;gap:7px;min-height:32px;margin:2px 0 8px;font-size:12px;font-weight:700}
+#start .arcade-activity-dot{width:7px;height:7px;border-radius:50%;background:#789784;flex:none}
+#start .arcade-activity-status small{margin-left:auto;font-size:10px;font-weight:500;opacity:.65}
 #start .arcade-decor-group{border-top:1px solid var(--line,#ddd);padding:8px 0}
 #start .arcade-decor-group summary{font-size:12px;cursor:pointer}
 #start .arcade-decor-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
@@ -110,3 +102,15 @@
 #start .arcade-city-pin:focus-visible{outline:2px solid #405b47;outline-offset:3px}
 #start .arcade-city-pin.locked .arcade-city-landmark{opacity:.94}
 #start .arcade-city-label{background:#f8faf2df;box-shadow:0 1px 2px #334a3915;font-weight:750}
+
+#start .arcade-world-art{aspect-ratio:310/184;background:#e5e9e3}
+#start .arcade-world-district .arcade-world-art svg{padding:0}
+#start .arcade-world-district-route{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#start .arcade-world-district .arcade-world-room{min-height:0;padding:7px}
+#start .arcade-world-district .arcade-world-room-name b{font-size:12px}
+#start .arcade-world-district-route:before{display:none}
+
+#start .arcade-world-district-route .arcade-world-room:nth-child(3){grid-column:1/-1;display:grid;grid-template-columns:48% 1fr;grid-template-rows:auto auto;align-content:center;align-items:center;column-gap:10px}
+#start .arcade-world-district-route .arcade-world-room:nth-child(3) .arcade-world-art{grid-row:1/3}
+#start .arcade-world-district-route .arcade-world-room:nth-child(3) .arcade-world-room-name{align-self:end}
+#start .arcade-world-district-route .arcade-world-room:nth-child(3) small{align-self:start;margin:0}

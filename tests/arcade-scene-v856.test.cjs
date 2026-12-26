@@ -14,3 +14,17 @@ test('all actions produce finite limb trajectories and stable grip contacts',()=
   if(['pushup','plank','shoulderTap','mountainClimber','benchIncline'].includes(action)){assert.equal(p.profile,true);assert.ok(Math.sin(p.angle*Math.PI/180)<-.9)}
  }
 });
+
+test('all four outdoor locations are open stages, all indoor locations retain structural architecture',()=>{
+ for(const r of W.rooms){
+  const shell=W.roomShell(r.id);
+  if(W.openAir.includes(r.id)){assert.match(shell,new RegExp('data-outdoor-landscape="'+r.id+'"'));assert.doesNotMatch(shell,/data-room-architecture/)}
+  else assert.match(shell,new RegExp('data-room-signature="'+r.id+'"'));
+ }
+});
+test('leaving the rack immediately releases the grip while training positions stay fixed',()=>{
+ for(const who of ward.HEROES){const p=G.pose('pullup',.5,who),q=G.pose('idle',0,who);
+  assert.equal(G.blendPose(p,q,.1).grip,false);
+  assert.deepEqual(p.arms.map(a=>G.project(80,126,a)),G.rackGrips());
+ }
+});
