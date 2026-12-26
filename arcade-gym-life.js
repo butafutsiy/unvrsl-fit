@@ -207,21 +207,21 @@
   }};
  }
  // Only actual objects are clickable, no visible panels.
- function hitAreas(level){return available(level).map(({id,hit:[x,y,w,h],name})=>'<rect class="arcade-hq-station-hit" data-hq-station="'+id+'" data-hq-name="'+name+'" role="button" tabindex="0" aria-label="'+name+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="5" fill="transparent" stroke="transparent" pointer-events="all"/>').join('')}
+ function hitAreas(level,extra=[]){return [...available(level),...extra].map(({id,hit:[x,y,w,h],name})=>'<rect class="arcade-hq-station-hit" data-hq-station="'+id+'" data-hq-name="'+name+'" role="button" tabindex="0" aria-label="'+name+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="5" fill="transparent" stroke="transparent" pointer-events="all"/>').join('')}
  let active=null;const minds=new Map();
  const listen=(e,n,f,options)=>{e?.addEventListener?.(n,f,options);return()=>e?.removeEventListener?.(n,f,options)};
  function mount(root){
   if(!W)return null;
   active?.dispose();active=null;
   const scene=root?.querySelector('[data-hq-life]');if(!scene)return null;
-  const level=Number(scene.dataset.hqLevel)||1,who=scene.dataset.hqWho,look=JSON.parse(scene.dataset.hqLook||'{}'),svg=scene.querySelector('.arcade-gym-scene'),list=available(level),doc=scene.ownerDocument,media=W.matchMedia('(prefers-reduced-motion: reduce)');
+  const level=Number(scene.dataset.hqLevel)||1,who=scene.dataset.hqWho,look=JSON.parse(scene.dataset.hqLook||'{}'),svg=scene.querySelector('.arcade-gym-scene'),list=[...available(level),...(W.UNVRSLArcadeWorld?.stations(JSON.parse(scene.dataset.hqDecor||'{}'))||[])],doc=scene.ownerDocument,media=W.matchMedia('(prefers-reduced-motion: reduce)');
   const selects=[...scene.querySelectorAll('[data-hq-station]')],counts={};
   const brain=W.UNVRSLPetBrain,brainKey=String(W.cloud?.user?.id||'local')+':'+who;
-  let mind=minds.get(brainKey);if(!mind&&brain){mind=brain.create(who,Date.now()%2147483647);minds.set(brainKey,mind);if(minds.size>16)minds.delete(minds.keys().next().value)}
+  let mind=minds.get(brainKey);if(!mind&&brain){mind=brain.create(who,Date.now()%2147483647);const initial=Number(scene.dataset.hqEnergyStart);if(Number.isFinite(initial))mind.energy=Math.max(0,Math.min(100,initial));minds.set(brainKey,mind);if(minds.size>16)minds.delete(minds.keys().next().value)}
  
   let disposed=false,visible=false,frame=0,last=0,actor=null,x=192,y=151,from=[x,y],dest=null,action='walk',phase='waiting',elapsed=0,duration=1,nextIndex=0,skin=null,completed=0,roamIndex=0,resume=null,lastPose=null,blendFrom=null,blendAge=1;
   const roamSpots=[[67,137],[236,137],[130,153]],roamActions=['lookAround','idle','wave','breathe','balance','floorSit'];
-  const publish=()=>{if(scene.dataset.hqAction!==action&&lastPose){blendFrom=lastPose;blendAge=0}scene.dataset.hqAction=action;scene.dataset.hqPhase=phase;scene.dataset.hqTarget=dest?.id||'';scene.dataset.hqDuration=String(duration);if(mind){const v=brain.snapshot(mind);scene.dataset.hqEnergy=String(v.energy);scene.dataset.hqCuriosity=String(v.curiosity);scene.dataset.hqBrainTurn=String(v.turn)}};
+  const publish=()=>{if(scene.dataset.hqAction!==action&&lastPose){blendFrom=lastPose;blendAge=0}scene.dataset.hqAction=action;scene.dataset.hqPhase=phase;scene.dataset.hqTarget=dest?.id||'';scene.dataset.hqDuration=String(duration);if(mind){const v=brain.snapshot(mind);scene.dataset.hqEnergy=String(v.energy);scene.dataset.hqCuriosity=String(v.curiosity);scene.dataset.hqBrainTurn=String(v.turn)}scene.dispatchEvent(new W.CustomEvent('unvrsl:hq-status',{bubbles:true,detail:{label:actions[action]?.label||'Отдыхает',energy:mind?Math.round(mind.energy):82}}))};
   function draw(t){if(!actor)return;const cycle=action==='walk'?t:Math.max(0,t)*(actions[action]?.cycles||1),target=pose(action,cycle,who),f=!media.matches&&action!=='skin'?blendPose(blendFrom,target,blendAge/.65):target;let transform='';
     if(action==='skin'&&skin){const frames=skin.frames,z=t*100,i=Math.max(0,frames.findIndex(v=>v[0]>=z)),r=frames[i]||frames.at(-1),l=frames[Math.max(0,i-1)],k=r[0]===l[0]?0:(z-l[0])/(r[0]-l[0]),v=l.map((val,j)=>lerp(val,r[j],Math.max(0,Math.min(1,k))));transform=' translate(250 460) translate('+v[1]*5+' '+v[2]*5+') rotate('+v[3]+') scale('+v[4]+' '+v[5]+') translate(-250 -460)'}
     lastPose=f;actor.draw(x,y,f,transform)
@@ -230,11 +230,16 @@
    if(!dest)return;phase='exercise';action=dest.action;elapsed=0;duration=actions[action].seconds;publish();draw(media.matches ? .5 : 0);
   }
   function go(s,manual=false,chosen=null){
-   resume=null;const n=counts[s.id]||0;counts[s.id]=n+1;dest={...s,action:s.actions.includes(chosen)?chosen:s.actions[n%s.actions.length]};if(manual&&mind)brain.touch(mind);nextIndex=(list.indexOf(s)+1)%list.length;from=[x,y];elapsed=0;
+   resume=null;const n=counts[s.id]||0;counts[s.id]=n+1;dest={...s,action:s.actions.includes(chosen)?chosen:s.actions[n%s.actions.length]};if(manual&&mind)brain.touch(mind);if(list.includes(s))nextIndex=(list.indexOf(s)+1)%list.length;from=[x,y];elapsed=0;
    duration=Math.max(.65,Math.hypot(s.x-x,s.y-y)/walkSpeed);phase='walk';action='walk';skin=null;
    for(const b of selects){const selected=b.dataset.hqStation===s.id;b.classList.toggle('hq-station-active',selected);if(b.tagName==='BUTTON')b.setAttribute('aria-pressed',String(selected))}
    if(media.matches||Math.hypot(s.x-x,s.y-y)<3){x=s.x;y=s.y;perform();if(media.matches)draw(.5)}else publish();
    schedule();
+  }
+  function command(name,energy){
+   if(!['water','nap','dance','wave'].includes(name))return false;
+   if(mind&&Number.isFinite(energy))mind.energy=Math.max(0,Math.min(100,energy));
+   const target=list.find(s=>s.actions.includes(name))||{id:'care',x:156,y:145,actions:[name]};go(target,true,name);return true;
   }
   function roam(){
    const n=roamIndex++,[rx,ry]=roamSpots[n%roamSpots.length];dest={id:'roam',x:rx,y:ry,action:roamActions[n%roamActions.length]};from=[x,y];elapsed=0;duration=Math.max(.65,Math.hypot(rx-x,ry-y)/walkSpeed);action='walk';phase='walk';skin=null;publish();
@@ -259,14 +264,21 @@
   function schedule(){if(!frame&&running())frame=W.requestAnimationFrame(step)}
   function stop(){if(frame)W.cancelAnimationFrame(frame);frame=0;last=0}
   const cleanup=[];
-  const onClick=e=>{const pet=e.target.closest?.('[data-hq-pet]');if(pet&&scene.contains(pet)){e.preventDefault();e.stopPropagation();replay();return}const b=e.target.closest?.('[data-hq-station]');if(!b||!scene.contains(b))return;const s=list.find(v=>v.id===b.dataset.hqStation);if(!s)return;e.preventDefault();e.stopPropagation();go(s,true)};
+  const onClick=e=>{const pet=e.target.closest?.('[data-hq-pet]');if(pet&&scene.contains(pet)){e.preventDefault();e.stopPropagation();replay();return}const b=e.target.closest?.('[data-hq-station]');if(!b||!scene.contains(b)){
+   if(e.type==='click'&&e.target.closest?.('svg.arcade-gym-scene')===svg&&svg.getScreenCTM&&W.UNVRSLArcadeWorld){
+     const matrix=svg.getScreenCTM();if(!matrix)return;
+     const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(matrix.inverse());
+     // Ignore the walls; walk only when the user taps the floor diamond.
+     const side=Math.abs(p.x-156)*40/144;if(p.x<12||p.x>298||p.y<97+side||p.y>175-side)return;
+     const [fx,fy]=W.UNVRSLArcadeWorld.floorPoint(p.x,p.y);e.preventDefault();e.stopPropagation();go({id:'roam',x:fx,y:fy,actions:['wave']},true,'wave');
+   }return}const s=list.find(v=>v.id===b.dataset.hqStation);if(!s)return;e.preventDefault();e.stopPropagation();go(s,true)};
   const onKey=e=>{if(e.key==='Enter'||e.key===' '){if(e.target.matches('[data-hq-station],[data-hq-pet]'))onClick(e)}};
   cleanup.push(listen(scene,'click',onClick),listen(scene,'keydown',onKey));
   cleanup.push(listen(doc,'visibilitychange',()=>{if(doc.hidden)stop();else schedule()}));
   cleanup.push(listen(media,'change',()=>{if(media.matches){stop();if(dest){x=dest.x;y=dest.y;perform();draw(.5)}}else schedule()}));
   const observer=typeof W.IntersectionObserver==='function'?new W.IntersectionObserver(entries=>{visible=!!entries[0]?.isIntersecting;if(visible)schedule();else stop()},{threshold:.03}):null;
   if(observer)observer.observe(scene);else visible=true;
-  const controller={scene,replay,dispose(){disposed=true;stop();observer?.disconnect();cleanup.forEach(fn=>fn());actor?.outer.remove();scene.removeAttribute('data-hq-ready')}};
+  const controller={scene,replay,command,dispose(){disposed=true;stop();observer?.disconnect();cleanup.forEach(fn=>fn());actor?.outer.remove();scene.removeAttribute('data-hq-ready')}};
   active=controller;
   const fallback=()=>{if(!disposed&&scene.isConnected){scene.dataset.hqFallback='true';}};
   Promise.resolve(W.UNVRSLWardrobe?.image(who,'normal',look)).then(url=>{
@@ -277,5 +289,6 @@
   }).catch(fallback);
   return controller;
  }
- return {available,actions,pose,blendPose,bodyPoint,pathBetween,hitAreas,walkSpeed,walkCadence,walkProgress,restSeconds,createRig:rig,mount,replay:()=>active?.replay()||false,stop:()=>{active?.dispose();active=null}};
+ return {available,actions,pose,blendPose,bodyPoint,pathBetween,hitAreas,walkSpeed,walkCadence,walkProgress,restSeconds,createRig:rig,mount,command:(name,energy)=>active?.command(name,energy)||false,replay:()=>active?.replay()||false,stop:()=>{active?.dispose();active=null}};
 });
+

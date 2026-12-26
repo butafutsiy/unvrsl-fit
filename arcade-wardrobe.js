@@ -35,7 +35,60 @@
    const s=signatures[who];if(!s)return [];
    return s.names.map((name,i)=>({id:'s'+(12+i),name,req:personalReq([1,6,12][i]),rarity:'Фирменный',i:i+12,exclusive:true,preset:{head:s.head[i][0],badge:s.badge[i][0],neck:['whistle','chain','scarf'][i],wrist:['wrap','watch','watch'][i],...(i===2?{back:'pack'}:{})}}));
  }
- const skins=who=>(names[who]||[]).map((name,i)=>({id:'s'+i,name,req:skinReq[i],rarity:rarity(i),i,preset:presets[i]})).concat(signatureSkins(who));
+ // 35 new curated monochrome combinations, each with a garment silhouette.
+ const collections=[
+ ['Спорт',[
+ ['Разминка','visor','round','towel','wrap','none','bolt','s4'],
+ ['Командный капитан','cap','sport','whistle','smartband','duffel','shield','s1'],
+ ['Лёгкая атлетика','band','sport','bib','tape','none','hourglass','s4'],
+ ['Тяжелоатлет','band','none','towel','straps','duffel','dumbbell','s2'],
+ ['Тренер сборной','visor','square','whistle','watch','pack','star','s1']]],
+ ['Street',[
+ ['Скейт','bucket','sport','hood','bracelet','pack','bolt','s3'],
+ ['Граффити','beanie','shade','hood','tape','duffel','star','s3'],
+ ['Ночной город','phones','goggles','hood','smartband','roller','hourglass','s8'],
+ ['Городской атлет','beret','aviator','chain','wrap','pack','dumbbell','s3'],
+ ['Дворовый чемпион','cap','mono','bandana','straps','duffel','shield','s5']]],
+ ['Ретро',[
+ ['Профессор','beret','round','bow','cuff','none','hourglass','s6'],
+ ['Журналист','fedora','square','scarf','bracelet','duffel','star','s6'],
+ ['Клуб джаза','tophat','shade','tie','cuff','cape','bolt','s9'],
+ ['Пилот','helmet','aviator','scarf','watch','pack','shield','s10'],
+ ['Старый цирк','tophat','mono','bandana','wrap','none','flame','s9']]],
+ ['Экспедиция',[
+ ['Альпинист','ushanka','goggles','scarf','straps','pack','flame','s7'],
+ ['Рейнджер','cowboy','aviator','towel','tape','roller','shield','s7'],
+ ['Полярник','beanie','goggles','hood','smartband','pack','hourglass','s10'],
+ ['Пустынный рейд','bucket','aviator','bandana','straps','duffel','bolt','s7'],
+ ['Горный гид','helmet','round','scarf','bracelet','roller','star','s10']]],
+ ['Мастерская',[
+ ['Слесарь','helmet','goggles','bib','wrap','duffel','dumbbell','s10'],
+ ['Механик','cap','aviator','bib','tape','pack','bolt','s1'],
+ ['Инженер','beret','square','tie','smartband','roller','hourglass','s6'],
+ ['Лаборант','visor','goggles','bib','cuff','pack','shield','s1'],
+ ['Конструктор','helmet','mono','hood','straps','duffel','star','s10']]],
+ ['Фантастика',[
+ ['Звёздный пилот','helmet','goggles','chain','smartband','cape','star','s10'],
+ ['Хрононавт','phones','mono','scarf','watch','pack','hourglass','s8'],
+ ['Механический страж','helmet','shade','bib','straps','cape','shield','s2'],
+ ['Галактический рейдер','cowboy','goggles','hood','smartband','cape','flame','s7'],
+ ['Призрак арены','ushanka','shade','bandana','tape','cape','bolt','s5']]],
+ ['Легенды',[
+ ['Чемпион арены','crown','sport','sash','straps','cape','medal','s11'],
+ ['Великий мастер','tophat','mono','sash','cuff','cape','medal','s9'],
+ ['Хранитель клуба','helmet','aviator','sash','bracelet','cape','medal','s10'],
+ ['Король улиц','crown','shade','chain','smartband','cape','flame','s3'],
+ ['Абсолютный легендарный','crown','goggles','sash','watch','cape','hourglass','s11']]]
+ ];
+ const heroPrefix={kettlebell:'Iron',plate:'Disc',shaker:'Mix',sneaker:'Tempo'};
+ function expandedSkins(who){
+  if(!heroPrefix[who])return [];
+  return collections.flatMap(([collection,rows],group)=>rows.map(([name,head,eyes,neck,wrist,back,badge,outfit],j)=>{
+   const i=15+group*5+j,needsFinal=[head,neck,back,badge].some(x=>['crown','sash','cape','medal'].includes(x));
+   return {id:'s'+i,name:heroPrefix[who]+' · '+name,collection,req:needsFinal?{personal:10+group*5+j*2,final:true}:personalReq(2+group*5+j*2),rarity:group===6?'Легендарный':group>=4?'Эпический':group>=2?'Редкий':'Обычный',i,outfit,preset:{head,eyes,neck,wrist,back,badge}};
+  }));
+ }
+ const skins=who=>(names[who]||[]).map((name,i)=>({id:'s'+i,name,req:skinReq[i],rarity:rarity(i),i,preset:presets[i]})).concat(signatureSkins(who),expandedSkins(who));
  const slots=[
  {id:'head',name:'Головные уборы',items:[['auto','По образу',0],['none','Без убора',0],['band','Повязка',0],['cap','Кепка',1],['beanie','Шапка',3],['beret','Берет',4],['bucket','Панама',6],['phones','Наушники',6],['visor','Козырёк',12],['fedora','Федора',12],['cowboy','Ковбойская шляпа',18],['tophat','Цилиндр',24],['ushanka','Ушанка',32],['helmet','Шлем',40],['crown','Корона','final']]},
  {id:'eyes',name:'Очки',items:[['auto','По образу',0],['none','Без очков',0],['round','Круглые',1],['sport','Спортивные',3],['square','Квадратные',6],['shade','Тёмные',12],['aviator','Авиаторы',18],['mono','Монокль',24],['goggles','Гогглы',32]]},
@@ -51,7 +104,7 @@
    const rows=signatures[who]?.[slot.id],items=rows?[...slot.items,...rows.map(([id,name],i)=>({id,name,req:personalReq(slot.id==='head'?[0,3,12][i]:[1,6,12][i]),exclusive:true}))]:slot.items;
    return slot.id==='badge'?{...slot,items:[...items,...challengeBadges,...presetBadges]}:rows?{...slot,items}:slot;
  });
- const eligible=(req,progress={})=>req&&typeof req==='object'?(req.preset?progress.presetAwards?.includes(req.preset)===true:req.challenge?progress.challenges?.some(c=>c.id===req.challenge&&c.unlocked)===true:Number(progress.personal||0)>=req.personal):req==='final'?Number(progress.finals)>0:Number(progress.credits||0)>=req;
+ const eligible=(req,progress={})=>req&&typeof req==='object'?(req.preset?progress.presetAwards?.includes(req.preset)===true:req.challenge?progress.challenges?.some(c=>c.id===req.challenge&&c.unlocked)===true:Number(progress.personal||0)>=req.personal&&(!req.final||Number(progress.personalFinals||0)>0)):req==='final'?Number(progress.finals)>0:Number(progress.credits||0)>=req;
  const defaultLook=()=>Object.fromEntries([['skin','s0'],...slots.map(s=>[s.id,'auto'])]);
  const normalize=(raw={},who,progress={})=>{
    const user=raw&&typeof raw==='object'?raw:{};const out=defaultLook();
@@ -223,7 +276,7 @@
  const hatsTop={kettlebell:[247,42,1.2],plate:[240,80,1.2],shaker:[250,45,1.05],sneaker:[244,79,1.12]};
  const forehead={kettlebell:[247,149,1.22],plate:[240,94,1.25],shaker:[250,110,1.04],sneaker:[244,107,1.05]};
  function addCostume(doc,part,who,skin){
-   const art=signatureOutfits[who]?.[skin]||outfitArt[skin];if(!art)return;
+   const art=signatureOutfits[who]?.[skin]||outfitArt[skin]||outfitArt[skins(who).find(s=>s.id===skin)?.outfit];if(!art)return;
    const [x,y,sx,sy]=costumeAnchors[who];
    svgFragment(doc,art,part.base.parentNode,'translate('+x+' '+y+') scale('+sx+' '+sy+')').setAttribute('data-outfit',skin);
  }
@@ -271,8 +324,9 @@
    for(const node of container.querySelectorAll('[data-arcade-look]')){
      let look;try{look=JSON.parse(node.dataset.arcadeLook)}catch(_){continue}
      const who=node.dataset.arcadeWho,pose=node.dataset.arcadePose;
-     const animate=()=>{if(node.isConnected&&node.classList.contains('arcade-hq-hero'))window.UNVRSLSkinMotion?.apply(node)};image(who,pose,look).then(url=>{if(!node.isConnected)return;if(!url){animate();return}const img=new Image();img.alt='';img.decoding='async';img.onload=()=>{if(node.isConnected){node.replaceChildren(img);node.classList.add('arcade-vector-ready');animate()}};img.onerror=animate;img.src=url});
+     const animate=()=>{if(node.isConnected&&node.classList.contains('arcade-hq-hero'))window.UNVRSLSkinMotion?.apply(node)};image(who,pose,look).then(url=>{if(!node.isConnected)return;if(!url){animate();return}const img=new Image();img.alt='';img.decoding='async';img.loading='lazy';img.onload=()=>{if(node.isConnected){node.replaceChildren(img);node.classList.add('arcade-vector-ready');animate()}};img.onerror=animate;img.src=url});
    }
  }
  return {HEROES,skins,slots,slotsFor,eligible,normalize,defaultLook,resolve,hasLook,gearIcon,compose,image,hydrate};
 });
+

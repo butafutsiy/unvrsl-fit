@@ -6,7 +6,7 @@ const path=require('node:path');
 const motion=require('../arcade-skin-motion.js');
 const wardrobe=require('../arcade-wardrobe.js');
 const css=fs.readFileSync(path.join(__dirname,'../arcade-skin-motion.css'),'utf8');
-test('every one of the 60 existing hero skins has a unique purposeful choreography',()=>{
+test('every one of the 200 hero skins has a unique purposeful choreography',()=>{
  const ids=new Set(),frames=new Set();
  for(const who of wardrobe.HEROES)for(const skin of wardrobe.skins(who)){
    const p=motion.profile(who,skin.id);
@@ -20,8 +20,8 @@ test('every one of the 60 existing hero skins has a unique purposeful choreograp
    assert.ok(css.includes('arcade-skin-'+p.id+' '+p.duration+'ms ease-in-out 1!important'));
    assert.ok(css.includes('@keyframes arcade-skin-'+p.id+'{'));
  }
- assert.equal(ids.size,60);assert.equal(frames.size,60);
- assert.equal(Object.keys(motion.profiles).length,60);
+ assert.equal(ids.size,200);assert.equal(frames.size,200);
+ assert.equal(Object.keys(motion.profiles).length,200);
 });
 test('all motion is finite, gentle, with unchanged start and final poses',()=>{
  for(const profile of Object.values(motion.profiles)){
@@ -47,3 +47,4 @@ test('only explicit hero or preview nodes are decorated; apply is idempotent and
  assert.equal(motion.apply({dataset:{arcadeWho:'unknown',arcadeLook:'{}'}}),false);
  assert.equal(motion.apply({dataset:{arcadeWho:'shaker',arcadeLook:'{broken'}}),false);
 });
+

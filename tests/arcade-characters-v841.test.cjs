@@ -17,7 +17,7 @@ test('each hero has three personal signature skins and six own gear items, with 
  const items=new Set();
  for(const h of W.HEROES){
   const skins=W.skins(h),special=skins.filter(x=>x.exclusive);
-  assert.equal(skins.length,15);assert.equal(special.length,3);assert.equal(special.filter(x=>W.eligible(x.req,{credits:60,personal:0,finals:1})).length,0);
+  assert.equal(skins.length,50);assert.equal(special.length,3);assert.equal(special.filter(x=>W.eligible(x.req,{credits:60,personal:0,finals:1})).length,0);
   assert.equal(special.filter(x=>W.eligible(x.req,{personal:6})).length,2);
   assert.equal(W.normalize({skin:'s12'},h,{credits:60,personal:0}).skin,'s0');
   assert.equal(W.normalize({skin:'s12'},h,{credits:1,personal:1}).skin,'s12');
@@ -34,3 +34,4 @@ test('each hero has three personal signature skins and six own gear items, with 
  }
  assert.equal(items.size,24);
 });
+
