@@ -100,3 +100,13 @@
 #start .arcade-world-art{aspect-ratio:100/76;background:#e5e9e3}
 #start .arcade-world-district .arcade-world-art svg{padding:3px;box-sizing:border-box}
 #start .arcade-hq-scene.arcade-profile-art .arcade-hq-hero{width:25%}
+/* A location marker belongs to the terrain; selection highlights its name,
+   not an opaque card that masks the road and landscape. */
+#start .arcade-city-pin.chosen{background:transparent;outline:0;box-shadow:none}
+#start .arcade-city-pin.chosen .arcade-city-landmark{filter:drop-shadow(0 2px 2px #728e7377)}
+#start .arcade-city-pin.chosen .arcade-city-label{background:#405b47;color:#fff;box-shadow:0 1px 3px #344b3425}
+#start .arcade-city-pin.chosen .arcade-city-status{background:#f4f8ef;color:#405b47;box-shadow:0 1px 2px #344b3433;margin:2px 0;padding:2px 5px}
+#start .arcade-city-pin.next-room .arcade-city-status{background:#f9f8ec;color:#405b47;display:flex;gap:2px;padding:2px 4px;box-shadow:0 0 0 1px #8da296}
+#start .arcade-city-pin:focus-visible{outline:2px solid #405b47;outline-offset:3px}
+#start .arcade-city-pin.locked .arcade-city-landmark{opacity:.94}
+#start .arcade-city-label{background:#f8faf2df;box-shadow:0 1px 2px #334a3915;font-weight:750}
