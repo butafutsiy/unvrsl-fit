@@ -236,7 +236,7 @@
  // projection of the same earned local credits, including archived campaigns.
  const gymStages=[
    {at:0,name:'Пустой зал',item:'Коврик'},
-   {at:1,name:'Первый шаг',item:'Стойка'},
+   {at:1,name:'Первый шаг',item:'Турник'},
    {at:3,name:'Своя база',item:'Скамья'},
    {at:6,name:'Рабочая зона',item:'Зеркало'},
    {at:12,name:'Железный штаб',item:'Стеллаж с весами'},
@@ -266,3 +266,4 @@
  }
  return {normalizeProgram,derive,deriveLocal,completedArcadeRecord,evaluateSession,identity,dayDate,addDays,heroProgress,characterProgress,challengeProgress,challengeEvidence,presetAwards,weekWinner,validHero,bossReport,gymProgress,weeklyBoss};
 });
+

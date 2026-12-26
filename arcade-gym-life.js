@@ -4,9 +4,32 @@
 // rubber-hose limbs are articulated independently at fixed world contacts.
 (function(root,factory){const api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;else root.UNVRSLGymLife=api})(typeof window==='undefined'?null:window, W=>{
  const NS='http://www.w3.org/2000/svg', scale=.172, pivot=[250,235], tau=Math.PI*2;
+ // Same coordinates drive the equipment drawing and the rig. The old
+ // barbell rack was visually incompatible with the hanging animation.
+ const rack={x:79,y:137,grips:[[148,7],[355,7]]};
+ const project=(x,y,p)=>[x+scale*(p[0]-250),y+scale*(p[1]-460)];
+ const rackGrips=()=>rack.grips.map(p=>project(rack.x,rack.y,p));
+ function pullupArt(){
+   const [[a,y],[b]]=rackGrips(),lx=a-13,rx=b+13;
+   return '<g data-hq-equipment="pullup-bar" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="79" cy="139" rx="39" ry="9" fill="#222" opacity=".13"/><path d="M'+(lx-8)+' 132l21-5 8 6-21 6zM'+(rx-8)+' 132l21-5 8 6-21 6z" fill="#65686b" stroke="#424547" stroke-width="1"/><path d="M'+lx+' '+y+'V134M'+rx+' '+y+'V134" stroke="#25282b" stroke-width="6"/><path d="M'+(lx+1)+' '+y+'V131M'+(rx+1)+' '+y+'V131" stroke="#73777a" stroke-width="1.5"/><path d="M'+(lx-3)+' '+y+'H'+(rx+3)+'" stroke="#1b1d1f" stroke-width="4.8"/><path d="M'+(lx-2)+' '+(y-1)+'H'+(rx+2)+'" stroke="#a4a8aa" stroke-width="1"/><path d="M'+(a-7)+' '+y+'H'+(a+7)+'M'+(b-7)+' '+y+'H'+(b+7)+'" stroke="#505456" stroke-width="5"/><path d="M'+(a-4)+' '+(y-1)+'v2m4-2v2m4-2v2M'+(b-4)+' '+(y-1)+'v2m4-2v2m4-2v2" stroke="#96999a" stroke-width=".7"/><path d="M'+(lx+2)+' 115l10 15M'+(rx-2)+' 115l-10 15" stroke="#45484b" stroke-width="2.5"/><circle cx="'+lx+'" cy="'+(y+9)+'" r="1.2" fill="#d2d3d4"/><circle cx="'+rx+'" cy="'+(y+9)+'" r="1.2" fill="#d2d3d4"/></g>';
+ }
+ const baseStations=Object.freeze([{id:'water-station',name:'Кулер',x:266,y:137,hit:[267,91,23,42],actions:['water']}]);
+ function waterStationArt(){return '<g data-hq-equipment="water-station" stroke="#5d6062" stroke-width=".9" stroke-linejoin="round"><ellipse cx="278" cy="132" rx="12" ry="4" fill="#777" opacity=".2" stroke="none"/><path d="M270 110l14 3v18l-14-3z" fill="#72777b"/><path d="M284 113l5-3v18l-5 3z" fill="#4a4e51"/><path d="M270 110l5-3 14 3-5 3z" fill="#d5d8da"/><path d="M272 93q5-4 10 2l1 11-2 4-9-2-2-5z" fill="#c6ced0"/><path d="M273 95l8 2m-9 5 10 2" stroke="#fff"/><path d="M273 115l8 2v7l-8-2z" fill="#3b3e40"/><path d="M275 117h3v2" fill="none" stroke="#efefef"/><path d="M273 126l8 2" stroke="#aeb0b2"/></g>'}
+ const mouths={kettlebell:[281,291],plate:[276,277],shaker:[270,287],sneaker:[270,286]};
+ const bottleTip=[0,-66];
+ // Bottle mouthpiece is attached to the gripping hand and approaches the
+ // actual mouth, not the eyes. After the lift it tilts upwards and holds.
+ function sip(t,who){
+   const u=((t%1)+1)%1,raise=u<.28?ease(u/.28):u>.72?ease((1-u)/.28):1;
+   const mouth=mouths[who]||mouths.kettlebell,angle=-105*raise,rad=angle*Math.PI/180;
+   const dx=-bottleTip[1]*Math.sin(rad),dy=bottleTip[1]*Math.cos(rad);
+   const from=[392,324],at=[mouth[0]-dx,mouth[1]-dy];
+   return {hand:[lerp(from[0],at[0],raise),lerp(from[1],at[1],raise)],angle,raise,mouth};
+ }
+
  const stations=Object.freeze([
   {id:'mat',level:1,name:'Коврик',x:156,y:145,hit:[77,110,158,46],actions:['squat','pushup','stretch','plank','lunge','calfRaise','shoulderTap','balance','march','mountainClimber','jumpingJack','sideBend','floorSit']},
-  {id:'rack',level:2,name:'Стойка',x:79,y:126,hit:[35,37,85,80],actions:['pullup','hang','scapPull','kneeRaise']},
+  {id:'rack',level:2,name:'Турник',x:rack.x,y:rack.y,hit:[35,52,85,82],actions:['pullup','hang','scapPull','kneeRaise']},
   {id:'bench',level:3,name:'Скамья',x:157,y:151,hit:[112,122,80,30],actions:['dip','benchIncline','stepUp','benchSit']},
   {id:'mirror',level:4,name:'Зеркало',x:226,y:122,hit:[172,35,89,61],actions:['flex','mirrorCheck','boxing','sideBend']},
   {id:'weights',level:5,name:'Стеллаж с весами',x:244,y:143,hit:[220,103,54,38],actions:['curl','lateralRaise','overheadPress','frontRaise','gobletSquat','shrug','row','triceps','farmerCarry']},
@@ -72,7 +95,7 @@
    case 'jumpingJack':f.dy=-35*Math.sin(Math.PI*q);f.feet=[[174-55*q,439-16*q],[326+55*q,439-16*q]];f.arms=[[105-25*q,300-260*q],[395+25*q,300-260*q]];f.armBend=[[-28,8],[28,8]];break;
    case 'sideBend':f.angle=13*s;f.dx=10*s;f.arms=s>=0?[[110,293],[390-53*Math.abs(s),90]]:[[110+53*Math.abs(s),90],[390,293]];break;
    case 'floorSit':f.dy=74+3*q;f.feet=[[122,440],[378,440]];f.legBend=[[-35,-22],[35,-22]];f.arms=[[139,365],[361,365]];break;
-   case 'pullup':f.dy=-65*q;f.arms=[[148,7],[355,7]];f.feet=[[181,435-65*q],[320,435-65*q]];f.armBend=[[-53*q,12],[53*q,12]];break;
+   case 'pullup':f.dy=-36-164*q;f.arms=rack.grips.map(p=>[...p]);f.feet=[[181,400-150*q],[320,400-150*q]];f.armBend=[[-12-48*q,12+26*q],[12+48*q,12+26*q]];break;
    case 'hang':f.dy=-35+3*q;f.dx=4*s;f.arms=[[148,7],[355,7]];f.feet=[[184,395],[317,395]];f.armBend=[[-12,0],[12,0]];break;
    case 'scapPull':f.dy=-31-22*q;f.arms=[[148,7],[355,7]];f.feet=[[181,402-22*q],[320,402-22*q]];f.armBend=[[-12,0],[12,0]];break;
    case 'kneeRaise':f.dy=-33;f.arms=[[148,7],[355,7]];f.feet=[[188+25*q,395-110*q],[312-25*q,395-110*q]];f.legBend=[[-32,-24],[32,-24]];break;
@@ -97,7 +120,7 @@
    case 'stretch':f.angle=9*s;f.dy=7*q;f.arms=[[80,84+58*q],[420,84+58*(1-q)]];f.armBend=[[-22,0],[22,0]];break;
    case 'breathe':f.dy=-9*q;f.arms=[[126,322-14*q],[374,322-14*q]];break;
    case 'salute':f.arms=[[101,303],[407,108+22*s]];f.armBend=[[-25,12],[25,25]];break;
-   case 'water':f.arms=[[118,303],[390-132*q,306-74*q]];f.armBend=[[-22,8],[42,20]];f.bottle=true;f.bottleAngle=-48*q;break;
+   case 'water':{const v=sip(t,who);f.arms=[[118,303],v.hand];f.armBend=[[-22,8],[28+22*v.raise,8+32*v.raise]];f.bottle=true;f.bottleAngle=v.angle;break;}
    case 'nap':f.angle=10;f.dy=76+3*q;f.feet=[[132,438],[372,438]];f.legBend=[[-30,-20],[30,-20]];f.arms=[[123,352],[364,352]];f.sleep=true;break;
    case 'polish':f.angle=3*s;f.arms=[[108,298],[391-65*q,122+38*s]];f.armBend=[[-15,0],[25,8]];f.cloth=true;break;
    case 'celebrate':f.dy=-35*q;f.arms=[[88,112],[412,112]];f.feet=[[174-12*q,439-28*q],[326+12*q,439-28*q]];break;
@@ -185,7 +208,13 @@
    return {holder,hand,palm,wave};
   });
   const weights=[0,1].map(j=>{const g=el(doc,'g',{'data-hq-weight':j,visibility:'hidden'},group);el(doc,'path',{d:'M-46 0H46',stroke:'#303030','stroke-width':11},g);for(const x of [-43,28])el(doc,'rect',{x,y:-20,width:15,height:40,rx:3,fill:'#777','stroke-width':5},g);return g});
-  const bottle=el(doc,'g',{'data-hq-bottle':'true',visibility:'hidden'},group);el(doc,'rect',{x:-18,y:-35,width:36,height:70,rx:9,fill:'#b9babc','stroke-width':5},bottle);el(doc,'rect',{x:-11,y:-45,width:22,height:11,rx:3,fill:'#444','stroke-width':4},bottle);el(doc,'path',{d:'M-12 0H12M-12 9H12',stroke:'#fff','stroke-width':4},bottle);
+  const bottle=el(doc,'g',{'data-hq-bottle':'true',visibility:'hidden'},group);
+  el(doc,'path',{d:'M-10 -65H10V-49L22-36V46Q22 57 11 57H-11Q-22 57-22 46V-36L-10-49Z',fill:'#e5e9eb','stroke-width':4.5},bottle);
+  el(doc,'path',{d:'M-19 0Q0-8 19 0V46Q19 53 10 54H-10Q-19 53-19 46Z',fill:'#aebbc0',stroke:'none'},bottle);
+  el(doc,'ellipse',{cx:0,cy:-65,rx:10,ry:3,fill:'#fff','stroke-width':3},bottle);
+  el(doc,'path',{d:'M-14-31V-15M-14 23v17',stroke:'#fff','stroke-width':3,fill:'none'},bottle);
+  // Place the bottle behind the gripping glove, not in front of its fingers.
+  group.insertBefore(bottle,gloves[1].holder);
   const cloth=el(doc,'g',{'data-hq-cloth':'true',visibility:'hidden'},group);el(doc,'path',{d:'M-30-10L21-21 34 9-16 24Z',fill:'#b8b8ba','stroke-width':5},cloth);el(doc,'path',{d:'M-20-4L24-13M-7 12L29 3',stroke:'#eee','stroke-width':3},cloth);
   const sleep=el(doc,'g',{'data-hq-sleep':'true',visibility:'hidden',fill:'#555',stroke:'none'},group);el(doc,'text',{x:367,y:96,'font-family':'sans-serif','font-size':36,'font-weight':800},sleep).textContent='z';el(doc,'text',{x:402,y:65,'font-family':'sans-serif','font-size':45,'font-weight':800},sleep).textContent='z';
   const line=(l,d)=>{l.base.setAttribute('d',d);l.inside.setAttribute('d',d)};
@@ -214,7 +243,7 @@
   if(!W)return null;
   active?.dispose();active=null;
   const scene=root?.querySelector('[data-hq-life]');if(!scene)return null;
-  const level=Number(scene.dataset.hqLevel)||1,who=scene.dataset.hqWho,look=JSON.parse(scene.dataset.hqLook||'{}'),svg=scene.querySelector('.arcade-gym-scene'),list=[...available(level),...(W.UNVRSLArcadeWorld?.stations(JSON.parse(scene.dataset.hqDecor||'{}'))||[])],doc=scene.ownerDocument,media=W.matchMedia('(prefers-reduced-motion: reduce)');
+  const level=Number(scene.dataset.hqLevel)||1,who=scene.dataset.hqWho,look=JSON.parse(scene.dataset.hqLook||'{}'),svg=scene.querySelector('.arcade-gym-scene'),list=[...available(level),...baseStations,...(W.UNVRSLArcadeWorld?.stations(JSON.parse(scene.dataset.hqDecor||'{}'))||[])],doc=scene.ownerDocument,media=W.matchMedia('(prefers-reduced-motion: reduce)');
   const selects=[...scene.querySelectorAll('[data-hq-station]')],counts={};
   const brain=W.UNVRSLPetBrain,brainKey=String(W.cloud?.user?.id||'local')+':'+who;
   let mind=minds.get(brainKey);if(!mind&&brain){mind=brain.create(who,Date.now()%2147483647);const initial=Number(scene.dataset.hqEnergyStart);if(Number.isFinite(initial))mind.energy=Math.max(0,Math.min(100,initial));minds.set(brainKey,mind);if(minds.size>16)minds.delete(minds.keys().next().value)}
@@ -222,7 +251,7 @@
   let disposed=false,visible=false,frame=0,last=0,actor=null,x=192,y=151,from=[x,y],dest=null,action='walk',phase='waiting',elapsed=0,duration=1,nextIndex=0,skin=null,completed=0,roamIndex=0,resume=null,lastPose=null,blendFrom=null,blendAge=1;
   const roamSpots=[[67,137],[236,137],[130,153]],roamActions=['lookAround','idle','wave','breathe','balance','floorSit'];
   const publish=()=>{if(scene.dataset.hqAction!==action&&lastPose){blendFrom=lastPose;blendAge=0}scene.dataset.hqAction=action;scene.dataset.hqPhase=phase;scene.dataset.hqTarget=dest?.id||'';scene.dataset.hqDuration=String(duration);if(mind){const v=brain.snapshot(mind);scene.dataset.hqEnergy=String(v.energy);scene.dataset.hqCuriosity=String(v.curiosity);scene.dataset.hqBrainTurn=String(v.turn)}scene.dispatchEvent(new W.CustomEvent('unvrsl:hq-status',{bubbles:true,detail:{label:actions[action]?.label||'Отдыхает',energy:mind?Math.round(mind.energy):82}}))};
-  function draw(t){if(!actor)return;const cycle=action==='walk'?t:Math.max(0,t)*(actions[action]?.cycles||1),target=pose(action,cycle,who),f=!media.matches&&action!=='skin'?blendPose(blendFrom,target,blendAge/.65):target;let transform='';
+  function draw(t){if(!actor)return;const cycle=action==='walk'?t:Math.max(0,t)*(actions[action]?.cycles||1),target=pose(action,cycle,who),fixed=['pullup','hang','scapPull','kneeRaise'].includes(action),f=!media.matches&&action!=='skin'&&!fixed?blendPose(blendFrom,target,blendAge/.65):target;let transform='';
     if(action==='skin'&&skin){const frames=skin.frames,z=t*100,i=Math.max(0,frames.findIndex(v=>v[0]>=z)),r=frames[i]||frames.at(-1),l=frames[Math.max(0,i-1)],k=r[0]===l[0]?0:(z-l[0])/(r[0]-l[0]),v=l.map((val,j)=>lerp(val,r[j],Math.max(0,Math.min(1,k))));transform=' translate(250 460) translate('+v[1]*5+' '+v[2]*5+') rotate('+v[3]+') scale('+v[4]+' '+v[5]+') translate(-250 -460)'}
     lastPose=f;actor.draw(x,y,f,transform)
   }
@@ -239,7 +268,7 @@
   function command(name,energy){
    if(!['water','nap','dance','wave'].includes(name))return false;
    if(mind&&Number.isFinite(energy))mind.energy=Math.max(0,Math.min(100,energy));
-   const target=list.find(s=>s.actions.includes(name))||{id:'care',x:156,y:145,actions:[name]};go(target,true,name);return true;
+   const target=(name==='water'?list.find(s=>s.id==='water-station'):list.find(s=>s.actions.includes(name)))||{id:'care',x:156,y:145,actions:[name]};go(target,true,name);return true;
   }
   function roam(){
    const n=roamIndex++,[rx,ry]=roamSpots[n%roamSpots.length];dest={id:'roam',x:rx,y:ry,action:roamActions[n%roamActions.length]};from=[x,y];elapsed=0;duration=Math.max(.65,Math.hypot(rx-x,ry-y)/walkSpeed);action='walk';phase='walk';skin=null;publish();
@@ -289,6 +318,6 @@
   }).catch(fallback);
   return controller;
  }
- return {available,actions,pose,blendPose,bodyPoint,pathBetween,hitAreas,walkSpeed,walkCadence,walkProgress,restSeconds,createRig:rig,mount,command:(name,energy)=>active?.command(name,energy)||false,replay:()=>active?.replay()||false,stop:()=>{active?.dispose();active=null}};
+ return {available,actions,pose,pullupArt,waterStationArt,baseStations,rackGrips,project,sip,bottleTip,mouths,blendPose,bodyPoint,pathBetween,hitAreas,walkSpeed,walkCadence,walkProgress,restSeconds,createRig:rig,mount,command:(name,energy)=>active?.command(name,energy)||false,replay:()=>active?.replay()||false,stop:()=>{active?.dispose();active=null}};
 });
 

@@ -275,8 +275,25 @@
  const costumeAnchors={kettlebell:[247,318,.98,.85],plate:[240,301,.96,.8],shaker:[248,324,.72,.82],sneaker:[244,312,.91,.72]};
  const hatsTop={kettlebell:[247,42,1.2],plate:[240,80,1.2],shaker:[250,45,1.05],sneaker:[244,79,1.12]};
  const forehead={kettlebell:[247,149,1.22],plate:[240,94,1.25],shaker:[250,110,1.04],sneaker:[244,107,1.05]};
+ // The new series uses new monochrome garment shapes rather than just the
+ // original twelve clothing panels. Five trim treatments per theme.
+ function collectionCostume(skin){
+   const i=Number(String(skin).slice(1))-15;if(i<0||i>=35)return '';
+   const theme=Math.floor(i/5),variant=i%5;
+   const silhouettes=[
+    '<path d="M-104-16L-63-25-38-9H38L63-25 104-16 98 21Q0 41-98 21Z" fill="#bcbcbc"/><path d="M-84-15L-70 22M84-15L70 22" stroke="#fff" stroke-width="9"/>',
+    '<path d="M-111-21L-65-27-48-11 0-5 48-11 65-27 111-21 98 28H-98Z" fill="#373737"/><path d="M-60-16L-7 12M60-16L7 12M-7 12V28" stroke="#ddd" fill="none"/>',
+    '<path d="M-104-15L-52-23-18-5H18L52-23 104-15 93 29H-93Z" fill="#d8d8d8"/><path d="M-52-23L-33 11-11 28M52-23L33 11 11 28" stroke-width="6" fill="none"/>',
+    '<path d="M-111-16L-72-23-36-8H36L72-23 111-16 99 30H-99Z" fill="#909090"/><path d="M-88 4h35v18h-35zM53 4h35v18H53z" fill="#ddd"/><path d="M0-5v35" stroke="#eee"/>',
+    '<path d="M-106-10L-82-23-48-7H48L82-23 106-10 96 30H-96Z" fill="#ddd"/><path d="M-70-12L-45 30M70-12L45 30" stroke="#333" stroke-width="12"/><path d="M-25 8h50v16h-50z" fill="#fff"/>',
+    '<path d="M-112-15L-78-24-36-12H36L78-24 112-15 98 28H-98Z" fill="#474747"/><path d="M-96-9L-70 17H-35L-17-1H17L35 17H70L96-9" stroke="#eee" stroke-width="4" fill="none"/>',
+    '<path d="M-114-17L-76-26-42-10H42L76-26 114-17 97 30H-97Z" fill="#454545"/><path d="M-100-12L-66 16H66L100-12M-92 23H92" stroke="#ddd" stroke-width="5" fill="none"/>'
+   ];
+   const trims=['<path d="M-14 5L0-10 14 5 0 17Z" fill="#fff"/>','<path d="M-16-3H16V13H-16Z" fill="#eee"/><path d="M-9 5h18" stroke-width="3"/>','<circle cy="6" r="12" fill="#eee"/><path d="M-6 6h12M0 0v12" stroke-width="3"/>','<path d="M-16 14l8-21 8 11 8-11 8 21z" fill="#fff"/>','<path d="M0-9l5 8 10 3-7 6 2 10-10-5-10 5 2-10-7-6 10-3z" fill="#eee"/>'];
+   return silhouettes[theme]+trims[variant];
+ }
  function addCostume(doc,part,who,skin){
-   const art=signatureOutfits[who]?.[skin]||outfitArt[skin]||outfitArt[skins(who).find(s=>s.id===skin)?.outfit];if(!art)return;
+   const art=signatureOutfits[who]?.[skin]||outfitArt[skin]||collectionCostume(skin);if(!art)return;
    const [x,y,sx,sy]=costumeAnchors[who];
    svgFragment(doc,art,part.base.parentNode,'translate('+x+' '+y+') scale('+sx+' '+sy+')').setAttribute('data-outfit',skin);
  }
@@ -320,13 +337,40 @@
    artworks.set(key,p);p.then(v=>{if(!v&&artworks.get(key)===p)artworks.delete(key)});if(artworks.size>96)artworks.delete(artworks.keys().next().value);
    return p;
  }
+ function mountPreview(node,url,animate){
+   if(!node.isConnected||!url)return false;
+   const img=new Image();img.alt='';img.decoding='async';img.loading='eager';
+   img.style.visibility='hidden';
+   let settled=false;
+   const ready=()=>{if(settled||!node.isConnected)return;settled=true;img.style.visibility='';node.classList.add('arcade-vector-ready');animate()};
+   const fallback=()=>{if(settled||!node.isConnected)return;try{
+     const source=new DOMParser().parseFromString(decodeURIComponent(url.slice(url.indexOf(',')+1)),'image/svg+xml');
+     if(source.documentElement.localName!=='svg'||source.querySelector('parsererror'))throw Error('SVG');
+     const svg=node.ownerDocument.importNode(source.documentElement,true);svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');node.replaceChildren(svg);
+     settled=true;node.classList.add('arcade-vector-ready');animate()
+   }catch(_){img.remove();animate()}};
+   img.onload=ready;img.onerror=fallback;
+   // iOS WebKit can indefinitely defer lazy loading a detached image; attach
+   // first and keep the PNG visible only until the actual outfit is decoded.
+   node.replaceChildren(img);img.src=url;
+   if(img.complete&&img.naturalWidth>0)ready();
+   return true;
+ }
  function hydrate(container){
    for(const node of container.querySelectorAll('[data-arcade-look]')){
      let look;try{look=JSON.parse(node.dataset.arcadeLook)}catch(_){continue}
      const who=node.dataset.arcadeWho,pose=node.dataset.arcadePose;
-     const animate=()=>{if(node.isConnected&&node.classList.contains('arcade-hq-hero'))window.UNVRSLSkinMotion?.apply(node)};image(who,pose,look).then(url=>{if(!node.isConnected)return;if(!url){animate();return}const img=new Image();img.alt='';img.decoding='async';img.loading='lazy';img.onload=()=>{if(node.isConnected){node.replaceChildren(img);node.classList.add('arcade-vector-ready');animate()}};img.onerror=animate;img.src=url});
+     const animate=()=>{if(node.isConnected&&node.classList.contains('arcade-hq-hero'))window.UNVRSLSkinMotion?.apply(node)};
+     image(who,pose,look).then(async url=>{
+       if(!node.isConnected)return;
+       // Some non-frontal poses cannot be dressed consistently. Show the real
+       // costume in its standing pose rather than an identical base thumbnail.
+       if(!url&&pose!=='normal')url=await image(who,'normal',look);
+       if(!node.isConnected)return;
+       if(!mountPreview(node,url,animate))animate();
+     });
    }
  }
- return {HEROES,skins,slots,slotsFor,eligible,normalize,defaultLook,resolve,hasLook,gearIcon,compose,image,hydrate};
+ return {HEROES,skins,slots,slotsFor,eligible,normalize,defaultLook,resolve,hasLook,gearIcon,compose,image,hydrate,mountPreview,collectionCostume};
 });
 

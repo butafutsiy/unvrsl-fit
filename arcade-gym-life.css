@@ -44,3 +44,10 @@
 #start .arcade-decor-item small{font-size:9px;opacity:.7}
 #start .arcade-decor-item.locked{opacity:.5}
 #start .arcade-pet-button:focus-visible,#start .arcade-world-room:focus-visible,#start .arcade-decor-item:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+/* A skin preview is visible as soon as the real vector is loaded. */
+#start .arcade-mascot.arcade-vector-ready>svg{display:block;width:100%;height:auto;max-height:100%;pointer-events:none}
+#start .arcade-skin-groups.arcade-gear-tabs{display:flex;flex-wrap:wrap;gap:5px;margin:9px 0}
+#start .arcade-skin-groups .arcade-gear-tab{flex:0 1 auto;padding:7px 10px;min-height:32px;font-size:11px;white-space:nowrap}
+#start .arcade-skin-grid .arcade-pose-choice .arcade-mascot{width:100%;max-width:95px;aspect-ratio:1}
+#start .arcade-hq-scene.arcade-profile-art{background:#e8e9ea}
+[data-theme="dark"] #start .arcade-hq-scene.arcade-profile-art{background:#333537}
