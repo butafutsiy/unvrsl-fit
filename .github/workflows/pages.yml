@@ -52,6 +52,8 @@ jobs:
             tests/program-parameter-overrides-v381.test.cjs \
             tests/adaptive-engine-v2-beta.test.cjs \
             tests/system-load-v849.test.cjs \
+            tests/offline-workout-save-v850.test.cjs \
+            tests/account-sync-live.test.cjs \
             tests/adaptive-load-series.test.cjs \
             tests/automatic-pending-load.test.cjs \
             tests/weekly-calculated-weight.test.cjs \

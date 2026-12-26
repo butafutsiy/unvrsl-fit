@@ -5,6 +5,6 @@ Promise.resolve()
  .then(()=>window.UNVRSL_CLOUD?null:loadExternalScript('cloud-config.js?v=401'))
  .then(()=>loadExternalScript('supabase-loader.js?v=401'))
  .then(()=>window.UNVRSL_SUPABASE_READY)
- .then(()=>window.cloud?.client?null:loadExternalScript('cloud.js?v=401'))
- .then(()=>loadExternalScript('account-sync.js?v=401'))
+ .then(()=>window.cloud?.client?null:loadExternalScript('cloud.js?v=850'))
+ .then(()=>loadExternalScript('account-sync.js?v=850'))
  .catch(e=>console.warn('UNVRSL account bootstrap',e));

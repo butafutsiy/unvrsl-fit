@@ -147,7 +147,7 @@
     const compare=r.comparison
       ?`<p class="muted small">По сравнению с ${esc(r.comparison.date)}: подходы ${r.comparison.setDelta>0?'+':''}${r.comparison.setDelta}${r.comparison.volumeDelta==null?'':`, тоннаж ${r.comparison.volumeDelta>0?'+':''}${r.comparison.volumeDelta} кг`}</p>`
       :'';
-    const html=`<div class="wc392"><div class="row between"><h2>Тренировка завершена</h2><button class="btn" onclick="closeModal()" aria-label="Закрыть">✕</button></div><p class="muted">${esc(r.name)} · ${esc(r.date||'')}</p><div class="wc392-grid">${metrics.map(([label,v])=>`<div><small>${esc(label)}</small><b>${esc(v)}</b></div>`).join('')}</div>${r.unknownVolumeSets?'<p class="muted small">Тоннаж рассчитан только для подходов с известной нагрузкой.</p>':''}${compare}${distribution}<div class="wc392-exercises"><h3>Упражнения</h3>${exerciseHtml||'<p class="muted">Выполненные подходы не найдены.</p>'}</div>${conditioning}<div class="wc392-actions">${W.cloud?.user&&s?.ended?`<button type="button" class="btn full" onclick="UNVRSLFeedback.openOnline(window.__ufbCompletedSession710)">Как прошла тренировка?</button>`:''}${shareButton}<button type="button" class="btn full" onclick="closeModal();nav('stats')">К статистике</button></div></div>`;
+    const html=`<div class="wc392"><div class="row between"><h2>Тренировка завершена</h2><button class="btn" onclick="closeModal()" aria-label="Закрыть">✕</button></div><p class="muted">${esc(r.name)} · ${esc(r.date||'')}</p>${s?.syncStatus==='pending'?'<p class="muted small" role="status">Сохранено на устройстве · ожидает облачной синхронизации</p>':''}<div class="wc392-grid">${metrics.map(([label,v])=>`<div><small>${esc(label)}</small><b>${esc(v)}</b></div>`).join('')}</div>${r.unknownVolumeSets?'<p class="muted small">Тоннаж рассчитан только для подходов с известной нагрузкой.</p>':''}${compare}${distribution}<div class="wc392-exercises"><h3>Упражнения</h3>${exerciseHtml||'<p class="muted">Выполненные подходы не найдены.</p>'}</div>${conditioning}<div class="wc392-actions">${W.cloud?.user&&s?.ended?`<button type="button" class="btn full" onclick="UNVRSLFeedback.openOnline(window.__ufbCompletedSession710)">Как прошла тренировка?</button>`:''}${shareButton}<button type="button" class="btn full" onclick="closeModal();nav('stats')">К статистике</button></div></div>`;
     return showSummaryModal(html);
   };
   W.openWorkoutSummaryV596=id=>{
@@ -174,9 +174,16 @@
     if (!active?.pendingCompletion || !active.id || !uid || !cloud?.client) return null;
     if (active.userId && String(active.userId) !== String(uid)) return null;
     try {
-      const { data, error } = await cloud.client.from("workouts")
-        .select("payload").eq("user_id", uid)
+      const lookup = cloud.client.from("workouts").select("payload").eq("user_id", uid)
         .eq("external_id", String(active.id)).maybeSingle();
+      let timer;
+      let reply;
+      try {
+        reply = typeof setTimeout === "function" ? await Promise.race([lookup, new Promise(resolve => {
+          timer = setTimeout(() => resolve({error: true}), 4000);
+        })]) : await lookup;
+      } finally { if (timer != null) clearTimeout(timer); }
+      const { data, error } = reply;
       const remote = !error ? data?.payload : null;
       if (!remote || String(remote.id) !== String(active.id) || !remote.ended ||
           remote.pendingCompletion || !sameCloudSets(active, remote)) return null;
@@ -235,7 +242,7 @@
   W.completeWorkout = async function () {
     const s = st.current;
     if (!s || W.__workoutFinishing) return;
-    if (s.pendingCompletion) {
+    if (s.pendingCompletion && !W.cloud?.degraded && W.navigator?.onLine !== false) {
       W.__workoutFinishing = true;
       try { if (await recoverSyncedWorkout(s)) return; }
       finally { W.__workoutFinishing = false; }
@@ -262,9 +269,15 @@
           W.persistWorkoutState ? W.persistWorkoutState() : save(),
         closeDraft: W.closeWorkoutDraft,
         userId,
+        syncTimeoutMs: 8000,
+        deferSync: error => !!userId && (!s.userId || String(s.userId) === String(userId)) &&
+          (!W.cloud?.user || String(W.cloud.user.id) === String(userId)) &&
+          (error?.code === "WORKOUT_SYNC_TIMEOUT" || W.navigator?.onLine === false ||
+             W.cloud?.degraded === true || W.cloud?.ready === false ||
+             (!W.cloud?.user && String(st.accountOwnerId || "") === String(userId))),
         sync: mustSync
           ? async (result) => {
-              if (!W.cloud?.user || W.cloud.user.id !== userId) return false;
+              if (!W.cloud?.user || W.cloud.user.id !== userId || W.cloud.degraded === true || W.navigator?.onLine === false) return false;
               return await W.cloudSyncSession?.(result);
             }
           : null,
@@ -275,7 +288,8 @@
         // The durable save has already succeeded. UI rendering must never
         // turn it into a misleading "history saved" toast-only result.
         try{W.renderWorkoutSummary(result)}
-        catch(error){console.error('Workout results modal failed',error);toast('Тренировка сохранена. Итоги доступны в статистике')}
+        catch(error){console.error('Workout results modal failed',error);toast(result.syncStatus==="pending"?'Тренировка сохранена на устройстве. Облако ожидает синхронизации':'Тренировка сохранена. Итоги доступны в статистике')}
+        if(result.syncStatus==="pending")toast("Тренировка сохранена на устройстве. Синхронизация после восстановления облака.");
         W.dispatchEvent(
           new CustomEvent("unvrsl:workout-completed", {
             detail: { sessionId: result.id },
@@ -284,9 +298,11 @@
         try{save()}catch(error){console.warn('Post-completion local save unavailable',error)}
       }
     } catch (error) {
-      if (st.current?.id === s.id && await recoverSyncedWorkout(s)) return;
+      if (st.current?.id === s.id && !W.cloud?.degraded && W.navigator?.onLine !== false && await recoverSyncedWorkout(s)) return;
       toast(
-        st.current
+        error?.code === "WORKOUT_DRAFT_NOT_DURABLE"
+          ? "Не удалось подтвердить сохранение черновика. Не закрывай приложение, повтори попытку."
+          : st.current
           ? "Черновик сохранён. Если облако недоступно, повтори завершение позже."
           : "Тренировка сохранена. Открой результат из истории.",
       );

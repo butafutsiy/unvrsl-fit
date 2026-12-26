@@ -68,3 +68,16 @@ test('real account activation bypasses full localStorage write and uploads all p
  assert.deepEqual(server.row.state.programs.map(p=>p.id),['manual','auto','ordinary']);
  assert.equal(d.w.__unvrslSyncState.status,'synced');
 });
+test('pending local workout survives cloud outage and is acknowledged only after exact-ID upload',async()=>{
+ const server={writes:0},d=await device(server),sent=[];
+ const current={id:'offline-id',userId:'owner',date:'2026-12-26',ended:1766700000000,syncStatus:'pending',ex:[{n:'Брусья',set:[{w:20,r:10,rpe:8,ok:true}]}]};
+ d.c.st.sessions=[current];d.w.save();
+ let online=false;d.c.cloudSyncSession=async s=>{sent.push(clone(s));return online;};
+ assert.equal(await d.w.accountSyncNow({quiet:true}),false);
+ assert.equal(d.c.st.sessions.length,1);assert.equal(d.c.st.sessions[0].syncStatus,'pending');
+ online=true;assert.equal(await d.w.accountSyncNow({quiet:true}),true);
+ assert.equal(d.c.st.sessions.length,1);assert.equal(d.c.st.sessions[0].syncStatus,'synced');
+ assert.deepEqual(sent.map(s=>s.id),['offline-id','offline-id']);
+ assert.equal(sent[1].ex[0].set[0].w,20);
+ assert.equal(server.row.state.sessions.length,1);assert.equal(server.row.state.sessions[0].syncStatus,'synced');
+});

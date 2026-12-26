@@ -36,7 +36,7 @@ async function loadCloudModules(){
   if(!window.UNVRSL_CLOUD)await dynamicScript('./cloud-config.js');
   if(!window.supabase?.createClient){await dynamicScript('./supabase-loader.js');if(window.UNVRSL_SUPABASE_READY)try{await window.UNVRSL_SUPABASE_READY}catch(e){}}
   if(!window.cloud)await dynamicScript('./cloud.js');
-  if(!window.__unvrslAccountSync)await dynamicScript('./account-sync.js');
+  if(!window.__unvrslAccountSync)await dynamicScript('./account-sync.js?v=850');
   for(const src of ['./trainer-style.js','./trainer.js','./progression.js','./cloud-patch.js'])await dynamicScript(src)
 }
 async function openCloudAccount(){await loadCloudModules();if(typeof cloudAccountSheet==='function')cloudAccountSheet();else toast('Облако пока недоступно')}

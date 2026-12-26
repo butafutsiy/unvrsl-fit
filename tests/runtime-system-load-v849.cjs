@@ -19,7 +19,7 @@ const {make,wait,errors}=require('./runtime-v392.cjs');
     return {version:window.__unvrslRelease,weight:st.current.ex[0].set[0].w,recommendation:st.current.ex[0].set[0].recommendedW,text:card?.textContent,domText:card?null:document.getElementById('start').textContent.slice(0,200)};
   })()`);
   console.log(JSON.stringify(result));
-  assert.equal(result.version,'v849');assert.equal(result.weight,25);assert.equal(result.recommendation,25);
+  assert.ok(Number(result.version.slice(1))>=849);assert.equal(result.weight,25);assert.equal(result.recommendation,25);
   assert.match(result.text,/свой вес \+ 25 кг/);assert.match(result.text,/1ПМ полной нагрузки/);
   assert.deepEqual(errors,[]);
  }finally{dom.window.close()}

@@ -81,7 +81,7 @@ function renderCloudAffordances(){
  if(typeof refreshTrainerNav==='function')refreshTrainerNav();
 }
 function cloudAvgRpe(s){const vals=[];(s?.ex||[]).forEach(e=>(e.set||[]).forEach(x=>{if(x.ok&&x.rpe!==''&&Number.isFinite(+x.rpe))vals.push(+x.rpe)}));return vals.length?Math.round(vals.reduce((a,b)=>a+b,0)/vals.length*10)/10:null}
-async function cloudSyncSession(s){if(!cloud.ready||!cloud.user||!s)return false;if(s.userId&&s.userId!==cloud.user.id)return false;try{const r=await cloud.client.from('workouts').upsert({user_id:cloud.user.id,trainer_id:s.trainerId||null,plan_id:s.planId||null,external_id:String(s.id),workout_date:s.date||iso(),payload:s,avg_rpe:cloudAvgRpe(s),completed_sets:done(s),total_sets:total(s),updated_at:new Date().toISOString()},{onConflict:'user_id,external_id'});if(r.error){cloudMarkDegraded(r.error);return false}cloudMarkHealthy();return true}catch(e){cloudMarkDegraded(e);return false}}
+async function cloudSyncSession(s){if(!cloud.ready||!cloud.user||!s)return false;if(s.userId&&s.userId!==cloud.user.id)return false;try{const r=await cloud.client.from('workouts').upsert({user_id:cloud.user.id,trainer_id:s.trainerId||null,plan_id:s.planId||null,external_id:String(s.id),workout_date:s.date||iso(),payload:s.syncStatus==='pending'?{...s,syncStatus:'synced'}:s,avg_rpe:cloudAvgRpe(s),completed_sets:done(s),total_sets:total(s),updated_at:new Date().toISOString()},{onConflict:'user_id,external_id'});if(r.error){cloudMarkDegraded(r.error);return false}cloudMarkHealthy();return true}catch(e){cloudMarkDegraded(e);return false}}
 async function cloudSyncBodyweights(){if(!cloud.ready||!cloud.user)return false;const owner=cloud.user.id;const deleted=[...new Set((st.deletedBodyweights||[]).map(x=>String(x?.d||x||'').slice(0,10)).filter(Boolean))];if(deleted.length){const del=await cloud.client.from('bodyweights').delete().eq('user_id',cloud.user.id).in('measure_date',deleted);if(del.error){cloudMarkDegraded(del.error);console.warn('sync deleted bodyweights',del.error);return false}}const blocked=new Set(deleted),rows=(st.bw||[]).filter(x=>x.d&&x.w&&!blocked.has(String(x.d).slice(0,10))).map(x=>({user_id:cloud.user.id,measure_date:String(x.d).slice(0,10),weight_kg:Number(x.w)}));if(cloud.user?.id!==owner)return false;if(rows.length){const up=await cloud.client.from('bodyweights').upsert(rows,{onConflict:'user_id,measure_date'});if(up.error){cloudMarkDegraded(up.error);console.warn('sync bodyweights',up.error);return false}else cloudMarkHealthy()}return true}
 async function cloudSyncAll(){
  if(!cloud.user)return cloudAccountSheet();
@@ -91,7 +91,7 @@ async function cloudSyncAll(){
   // point must also work when the full-account module loads after cloud.js.
   if(typeof window.accountSyncNow!=='function'){
    if(typeof window.loadExternalScript!=='function')throw Error('Модуль синхронизации ещё не загружен');
-   await window.loadExternalScript('account-sync.js');
+   await window.loadExternalScript('account-sync.js?v=850');
   }
   if(typeof window.accountSyncNow!=='function')throw Error('Модуль синхронизации недоступен');
   const ok=await window.accountSyncNow({quiet:true});
@@ -107,4 +107,4 @@ async function cloudAcceptInvite(){if(!cloud.user)return cloudAccountSheet();con
 setTimeout(()=>{window.__unvrslCloudInitPromiseV257=cloudInit()},0);
 
 // Crash-safe local persistence is loaded separately so completed sessions and an active workout survive app updates/reloads.
-(()=>{if(document.querySelector('script[data-unvrsl-persistence]'))return;const s=document.createElement('script');s.src='./persistence-safety.js?v=401';s.dataset.unvrslPersistence='1';document.head.appendChild(s)})();
+(()=>{if(document.querySelector('script[data-unvrsl-persistence]'))return;const s=document.createElement('script');s.src='./persistence-safety.js?v=850';s.dataset.unvrslPersistence='1';document.head.appendChild(s)})();

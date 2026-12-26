@@ -208,7 +208,7 @@
     let completing = null;
     async function finish(
       state,
-      { persist = save, sync = null, userId = null, closeDraft = close } = {},
+      { persist = save, sync = null, userId = null, closeDraft = close, deferSync = null, syncTimeoutMs = 0 } = {},
     ) {
       if (completing) return completing;
       const active = state.current;
@@ -218,28 +218,54 @@
       completing = (async () => {
         active.pendingCompletion = true;
         active.ended = active.ended || now();
-        if ((await persist(state)) === false)
-          throw new Error("Не удалось сохранить данные");
+        try {
+          if ((await persist(state)) === false) throw new Error("Не удалось сохранить данные");
+        } catch (error) {
+          throw Object.assign(new Error("Не подтверждено сохранение черновика"), { code: "WORKOUT_DRAFT_NOT_DURABLE", cause: error });
+        }
         const result = clone(active);
+        if (userId && !result.userId) result.userId = userId;
         delete result.pendingCompletion;
         delete result.syncError;
         result.syncStatus = sync ? "synced" : "local";
         if (sync) {
           try {
-            if ((await sync(result)) !== true)
-              throw new Error("Не удалось сохранить тренировку в облаке");
+            let timer;
+            try {
+              const upload = Promise.resolve().then(() => sync(clone(result)));
+              const outcome = syncTimeoutMs > 0 && typeof setTimeout === "function"
+                ? await Promise.race([upload, new Promise((_, reject) => {
+                    timer = setTimeout(() => reject(Object.assign(new Error("Облако не ответило вовремя"), { code: "WORKOUT_SYNC_TIMEOUT" })), syncTimeoutMs);
+                  })])
+                : await upload;
+              if (outcome !== true) throw new Error("Не удалось сохранить тренировку в облаке");
+            } finally { if (timer != null) clearTimeout(timer); }
           } catch (error) {
-            active.syncError = String(error.message || error);
-            await persist(state);
-            throw error;
+            // The identical session ID is retried by account-sync, which
+            // upserts by (owner, external_id). Never mark an unconfirmed
+            // upload as synced. Default callers still retain the draft.
+            if (typeof deferSync === "function" && deferSync(error) === true) {
+              result.syncStatus = "pending";
+            } else {
+              active.syncError = String(error.message || error);
+              await persist(state);
+              throw error;
+            }
           }
         }
         const list = state.sessions || (state.sessions = []),
           index = list.findIndex((x) => String(x.id) === String(result.id));
+        const previous = index < 0 ? null : list[index];
         if (index < 0) list.push(result);
         else list[index] = result;
-        if ((await persist(state)) === false)
-          throw new Error("Не удалось сохранить результат");
+        try {
+          if ((await persist(state)) === false) throw new Error("Не удалось сохранить результат");
+        } catch (error) {
+          // A failed archive must not masquerade as saved during restore.
+          if (index < 0) { const i = list.indexOf(result); if (i >= 0) list.splice(i, 1); }
+          else if (list[index] === result) list[index] = previous;
+          throw error;
+        }
         if ((await closeDraft(state, active, "completed")) === false)
           throw new Error("Не удалось закрыть черновик");
         return result;

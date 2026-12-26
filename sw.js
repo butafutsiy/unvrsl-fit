@@ -1,6 +1,6 @@
 "use strict";
 // Keep the on-demand food catalog available offline.
-const SW_RELEASE = "v849",
+const SW_RELEASE = "v850",
   CACHE_PREFIX = "unvrsl-",
   SHELL = `${CACHE_PREFIX}shell-${SW_RELEASE}`,
   MEDIA = `${CACHE_PREFIX}media-stable-v1`;
@@ -35,6 +35,7 @@ self.addEventListener("install",event=>{
       }
     }
     files.add('legal.html');
+    for(const file of ['cloud.js?v=850','account-sync.js?v=850','persistence-safety.js?v=850'])files.add(file);
     for(const file of ['client-final-runtime.js?v=825','client-program-picker.js?v=825','stable-client-profile.js?v=825'])files.add(file);
     for(const who of ['kettlebell','plate','shaker'])files.add('assets/arcade/'+who+'.png?v=831');
     files.add('assets/arcade/sneaker.png?v=840');

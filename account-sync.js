@@ -205,7 +205,16 @@
         if(up.error)throw up.error;conflictRetries=0;
         if(!stateRes.data||mergedSignature!==remoteSignature)setMeta({localModifiedAt:stamp});
         if(c.user?.id!==user.id)return false;
-        if(typeof cloudSyncSession==='function')for(const s of arr(st.sessions)){if(s.userId&&s.userId!==user.id||s.pendingCompletion)continue;const key=user.id+':'+s.id,value=JSON.stringify(s);if(uploadedSessions.get(key)===value)continue;if(await cloudSyncSession(s)!==true)throw new Error('Не удалось синхронизировать тренировку');uploadedSessions.set(key,value);}
+        if(typeof cloudSyncSession==='function')for(const s of arr(st.sessions)){
+          if(s.userId&&s.userId!==user.id||s.pendingCompletion)continue;
+          const key=user.id+':'+s.id,value=JSON.stringify(s);
+          if(uploadedSessions.get(key)===value&&s.syncStatus!=='pending')continue;
+          if(await cloudSyncSession(s)!==true)throw new Error('Не удалось синхронизировать тренировку');
+          if(c.user?.id!==user.id)return false;
+          // Only a confirmed row upload changes the local pending status.
+          if(s.syncStatus==='pending'){s.syncStatus='synced';if(typeof save==='function')save();}
+          uploadedSessions.set(key,JSON.stringify(s));
+        }
         const weightSignature=signature([arr(st.bw),arr(st.deletedBodyweights)]);
         if(typeof cloudSyncBodyweights==='function'&&(force||weightSignatures.get(user.id)!==weightSignature)){const ok=await cloudSyncBodyweights();if(ok===false)throw Error('Не удалось синхронизировать вес');weightSignatures.set(user.id,weightSignature)}
         uploadedRevision=sentRevision;completed=true;attempts.set(user.id,{at:Date.now(),failures:0});

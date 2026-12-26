@@ -19,12 +19,14 @@
     alertNode.className='unvrsl-pwa-update';
     alertNode.setAttribute('role','status');
     alertNode.innerHTML='<div><strong>Доступно обновление '+String(release).replace(/[<>&"']/g,'')+'</strong><small>Тренировочные данные останутся на устройстве</small></div><button type="button">Обновить</button>';
-    alertNode.querySelector('button').addEventListener('click',()=>{
+    alertNode.querySelector('button').addEventListener('click',async(event)=>{
+      const button=event.currentTarget;if(button.disabled)return;button.disabled=true;
       try{
         if(window.st?.current&&typeof window.save==='function'){
-          if(window.save({draftOnly:true})===false){window.toast?.('Не удалось сохранить тренировку. Повтори попытку.');return;}
+          const ok=window.persistWorkoutState?await window.persistWorkoutState():window.save({draftOnly:true});
+          if(ok!==true){window.toast?.('Не удалось сохранить тренировку. Повтори попытку.');button.disabled=false;return;}
         }
-      }catch(e){window.toast?.('Не удалось сохранить тренировку. Повтори попытку.');return;}
+      }catch(e){window.toast?.('Не удалось сохранить тренировку. Повтори попытку.');button.disabled=false;return;}
       window.location.reload();
     });
     document.body.appendChild(alertNode);
