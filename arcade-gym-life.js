@@ -11,10 +11,10 @@
  const rackGrips=()=>rack.grips.map(p=>project(rack.x,rack.y,p));
  function pullupArt(){
    const [[a,y],[b]]=rackGrips(),lx=a-13,rx=b+13;
-   return '<g data-hq-equipment="pullup-bar" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="79" cy="139" rx="39" ry="9" fill="#222" opacity=".13"/><path d="M'+(lx-8)+' 132l21-5 8 6-21 6zM'+(rx-8)+' 132l21-5 8 6-21 6z" fill="#65686b" stroke="#424547" stroke-width="1"/><path d="M'+lx+' '+y+'V134M'+rx+' '+y+'V134" stroke="#25282b" stroke-width="6"/><path d="M'+(lx+1)+' '+y+'V131M'+(rx+1)+' '+y+'V131" stroke="#73777a" stroke-width="1.5"/><path d="M'+(lx-3)+' '+y+'H'+(rx+3)+'" stroke="#1b1d1f" stroke-width="4.8"/><path d="M'+(lx-2)+' '+(y-1)+'H'+(rx+2)+'" stroke="#a4a8aa" stroke-width="1"/><path d="M'+(a-7)+' '+y+'H'+(a+7)+'M'+(b-7)+' '+y+'H'+(b+7)+'" stroke="#505456" stroke-width="5"/><path d="M'+(a-4)+' '+(y-1)+'v2m4-2v2m4-2v2M'+(b-4)+' '+(y-1)+'v2m4-2v2m4-2v2" stroke="#96999a" stroke-width=".7"/><path d="M'+(lx+2)+' 115l10 15M'+(rx-2)+' 115l-10 15" stroke="#45484b" stroke-width="2.5"/><circle cx="'+lx+'" cy="'+(y+9)+'" r="1.2" fill="#d2d3d4"/><circle cx="'+rx+'" cy="'+(y+9)+'" r="1.2" fill="#d2d3d4"/></g>';
+   return '<g data-hq-equipment="pullup-bar" data-hq-depth="140" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="79" cy="139" rx="39" ry="9" fill="#222" opacity=".13"/><path d="M'+(lx-8)+' 132l21-5 8 6-21 6zM'+(rx-8)+' 132l21-5 8 6-21 6z" fill="#65686b" stroke="#424547" stroke-width="1"/><path d="M'+lx+' '+y+'V134M'+rx+' '+y+'V134" stroke="#25282b" stroke-width="6"/><path d="M'+(lx+1)+' '+y+'V131M'+(rx+1)+' '+y+'V131" stroke="#73777a" stroke-width="1.5"/><path d="M'+(lx-3)+' '+y+'H'+(rx+3)+'" stroke="#1b1d1f" stroke-width="4.8"/><path d="M'+(lx-2)+' '+(y-1)+'H'+(rx+2)+'" stroke="#a4a8aa" stroke-width="1"/><path d="M'+(a-7)+' '+y+'H'+(a+7)+'M'+(b-7)+' '+y+'H'+(b+7)+'" stroke="#505456" stroke-width="5"/><path d="M'+(a-4)+' '+(y-1)+'v2m4-2v2m4-2v2M'+(b-4)+' '+(y-1)+'v2m4-2v2m4-2v2" stroke="#96999a" stroke-width=".7"/><path d="M'+(lx+2)+' 115l10 15M'+(rx-2)+' 115l-10 15" stroke="#45484b" stroke-width="2.5"/><circle cx="'+lx+'" cy="'+(y+9)+'" r="1.2" fill="#d2d3d4"/><circle cx="'+rx+'" cy="'+(y+9)+'" r="1.2" fill="#d2d3d4"/></g>';
  }
  const baseStations=Object.freeze([{id:'water-station',name:'Кулер',x:266,y:137,hit:[267,91,23,42],actions:['water']}]);
- function waterStationArt(){return '<g data-hq-equipment="water-station" stroke="#5d6062" stroke-width=".9" stroke-linejoin="round"><ellipse cx="278" cy="132" rx="12" ry="4" fill="#777" opacity=".2" stroke="none"/><path d="M270 110l14 3v18l-14-3z" fill="#72777b"/><path d="M284 113l5-3v18l-5 3z" fill="#4a4e51"/><path d="M270 110l5-3 14 3-5 3z" fill="#d5d8da"/><path d="M272 93q5-4 10 2l1 11-2 4-9-2-2-5z" fill="#c6ced0"/><path d="M273 95l8 2m-9 5 10 2" stroke="#fff"/><path d="M273 115l8 2v7l-8-2z" fill="#3b3e40"/><path d="M275 117h3v2" fill="none" stroke="#efefef"/><path d="M273 126l8 2" stroke="#aeb0b2"/></g>'}
+ function waterStationArt(){return '<g data-hq-equipment="water-station" data-hq-depth="132" stroke="#5d6062" stroke-width=".9" stroke-linejoin="round"><ellipse cx="278" cy="132" rx="12" ry="4" fill="#777" opacity=".2" stroke="none"/><path d="M270 110l14 3v18l-14-3z" fill="#72777b"/><path d="M284 113l5-3v18l-5 3z" fill="#4a4e51"/><path d="M270 110l5-3 14 3-5 3z" fill="#d5d8da"/><path d="M272 93q5-4 10 2l1 11-2 4-9-2-2-5z" fill="#c6ced0"/><path d="M273 95l8 2m-9 5 10 2" stroke="#fff"/><path d="M273 115l8 2v7l-8-2z" fill="#3b3e40"/><path d="M275 117h3v2" fill="none" stroke="#efefef"/><path d="M273 126l8 2" stroke="#aeb0b2"/></g>'}
  const mouths={kettlebell:[281,291],plate:[276,277],shaker:[270,287],sneaker:[270,286]};
  const bottleTip=[0,-66];
  // Bottle mouthpiece is attached to the gripping hand and approaches the
@@ -31,7 +31,7 @@
   {id:'mat',level:1,name:'Коврик',x:156,y:145,hit:[77,110,158,46],actions:['squat','pushup','stretch','plank','lunge','calfRaise','shoulderTap','balance','march','mountainClimber','jumpingJack','sideBend','floorSit']},
   {id:'rack',level:2,name:'Турник',x:rack.x,y:rack.y,hit:[35,52,85,82],actions:['pullup','hang','scapPull','kneeRaise']},
   {id:'bench',level:3,name:'Скамья',x:157,y:151,hit:[112,122,80,30],actions:['dip','benchIncline','stepUp','benchSit']},
-  {id:'mirror',level:4,name:'Зеркало',x:226,y:122,hit:[172,35,89,61],actions:['flex','mirrorCheck','boxing','sideBend']},
+  {id:'mirror',level:4,name:'Зеркало',x:249,y:125,hit:[257,63,34,31],actions:['flex','mirrorCheck','boxing','sideBend']},
   {id:'weights',level:5,name:'Стеллаж с весами',x:244,y:143,hit:[220,103,54,38],actions:['curl','lateralRaise','overheadPress','frontRaise','gobletSquat','shrug','row','triceps','farmerCarry']},
   {id:'recovery',level:6,name:'Зона восстановления',x:156,y:166,hit:[135,159,42,14],actions:['stretch','breathe','water','floorSit','nap']},
   {id:'awards',level:7,name:'Витрина наград',x:143,y:121,hit:[115,54,38,31],actions:['polish','celebrate','clap','flex']},
@@ -218,9 +218,9 @@
   const cloth=el(doc,'g',{'data-hq-cloth':'true',visibility:'hidden'},group);el(doc,'path',{d:'M-30-10L21-21 34 9-16 24Z',fill:'#b8b8ba','stroke-width':5},cloth);el(doc,'path',{d:'M-20-4L24-13M-7 12L29 3',stroke:'#eee','stroke-width':3},cloth);
   const sleep=el(doc,'g',{'data-hq-sleep':'true',visibility:'hidden',fill:'#555',stroke:'none'},group);el(doc,'text',{x:367,y:96,'font-family':'sans-serif','font-size':36,'font-weight':800},sleep).textContent='z';el(doc,'text',{x:402,y:65,'font-family':'sans-serif','font-size':45,'font-weight':800},sleep).textContent='z';
   const line=(l,d)=>{l.base.setAttribute('d',d);l.inside.setAttribute('d',d)};
-  const pet=el(doc,'ellipse',{'data-hq-pet':'true',role:'button',tabindex:'0','aria-label':'Позвать героя',cx:0,cy:-36,rx:25,ry:28,fill:'transparent',stroke:'transparent','pointer-events':'all'},outer);
+  const pet=el(doc,'ellipse',{'data-hq-pet':'true',role:'button',tabindex:'0','aria-label':'Позвать героя',cx:0,cy:-36,rx:25,ry:28,fill:'transparent',stroke:'transparent','pointer-events':'all'},svg);
   return {outer,shadow,model,torso,shoes,gloves,weights,pet,draw(x,y,f,skinTransform=''){
-   outer.setAttribute('transform','translate('+(x+(f.worldDx||0))+' '+y+')');
+   outer.setAttribute('transform','translate('+(x+(f.worldDx||0))+' '+y+')');pet.setAttribute('transform','translate('+(x+(f.worldDx||0))+' '+y+')');
    model.setAttribute('transform','scale('+scale+') translate(-250 -460)'+skinTransform);
    torso.setAttribute('transform','translate('+f.dx+' '+f.dy+') rotate('+f.angle+' 250 235)');front.setAttribute('visibility',f.profile?'hidden':'visible');profile.setAttribute('visibility',f.profile?'visible':'hidden');lids.setAttribute('visibility',allowsLids&&!f.profile&&(f.sleep||f.blink)?'visible':'hidden');
    for(let j=0;j<2;j++){
@@ -237,6 +237,51 @@
  }
  // Only actual objects are clickable, no visible panels.
  function hitAreas(level,extra=[]){return [...available(level),...extra].map(({id,hit:[x,y,w,h],name})=>'<rect class="arcade-hq-station-hit" data-hq-station="'+id+'" data-hq-name="'+name+'" role="button" tabindex="0" aria-label="'+name+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="5" fill="transparent" stroke="transparent" pointer-events="all"/>').join('')}
+ // The floor is convex. A small visibility graph lets the pet route around
+ // hard equipment feet, not through them. Endpoints inside their chosen
+ // station may enter/leave it; intermediate segments never cut across it.
+ const floorValid=([x,y])=>{const side=Math.abs(x-156)*40/144;return x>=42&&x<=270&&y>=99+side&&y<=171-side};
+ const inside=(p,b)=>p[0]>b[0]+1e-7&&p[0]<b[0]+b[2]-1e-7&&p[1]>b[1]+1e-7&&p[1]<b[1]+b[3]-1e-7;
+ function crosses(a,b,r){
+  let lo=0,hi=1;for(let i=0;i<2;i++){const d=b[i]-a[i],min=r[i]+1e-5,max=r[i]+r[i+2]-1e-5;
+   if(Math.abs(d)<1e-9){if(a[i]<=min||a[i]>=max)return false;continue}
+   const t1=(min-a[i])/d,t2=(max-a[i])/d;lo=Math.max(lo,Math.min(t1,t2));hi=Math.min(hi,Math.max(t1,t2));if(lo>=hi)return false}
+  return hi>0&&lo<1;
+ }
+ function groundObstacles(level,decor=[]){
+  const blocks=[{id:'water-station',box:[266,125,24,10]}];
+  if(level>=2)blocks.push({id:'rack',box:[37,128,24,12]},{id:'rack',box:[101,128,29,12]});
+  if(level>=3)blocks.push({id:'bench',box:[118,133,61,23]});
+  if(level>=5)blocks.push({id:'weights',box:[220,126,49,21]});
+  return [...blocks,...decor];
+ }
+ function walkRoute(from,to,obstacles=[]){
+  if(Math.hypot(to[0]-from[0],to[1]-from[1])<.01)return [from,to];
+  const rects=obstacles.map(o=>o.box),pts=[from,to];
+  const usable=p=>floorValid(p)&&!rects.some(r=>inside(p,r));
+  for(const [x,y,w,h] of rects)for(const p of [[x-.6,y-.6],[x+w+.6,y-.6],[x-.6,y+h+.6],[x+w+.6,y+h+.6]])if(usable(p))pts.push(p);
+  // Additional edge points provide a route even when a rectangle touches a wall.
+  for(let x=45;x<=270;x+=15){const side=Math.abs(x-156)*40/144;
+   for(const y of [100+side,170-side,(270)/2])if(usable([x,y]))pts.push([x,y])}
+  const dist=pts.map(()=>Infinity),prev=pts.map(()=>-1),done=new Set();dist[0]=0;
+  const clear=(i,j)=>rects.every(r=>!crosses(pts[i],pts[j],r)||((i===0||i===1)&&inside(pts[i],r))||((j===0||j===1)&&inside(pts[j],r)));
+  while(done.size<pts.length){
+   let i=-1;for(let k=0;k<pts.length;k++)if(!done.has(k)&&(i<0||dist[k]<dist[i]))i=k;
+   if(i<0||!Number.isFinite(dist[i])||i===1)break;done.add(i);
+   for(let j=0;j<pts.length;j++)if(!done.has(j)&&clear(i,j)){
+    const d=dist[i]+Math.hypot(pts[i][0]-pts[j][0],pts[i][1]-pts[j][1]);if(d<dist[j]){dist[j]=d;prev[j]=i}}
+  }
+  if(!Number.isFinite(dist[1]))return [from];const path=[];for(let i=1;i>=0;i=prev[i]){path.push(pts[i]);if(i===0)break}return path.reverse();
+ }
+ const routeLength=path=>path.slice(1).reduce((sum,p,i)=>sum+Math.hypot(p[0]-path[i][0],p[1]-path[i][1]),0);
+ function routePoint(path,progress){let d=routeLength(path)*Math.max(0,Math.min(1,progress));for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(d<=l&&l)return [lerp(a[0],b[0],d/l),lerp(a[1],b[1],d/l)];d-=l}return path.at(-1)}
+ function arrangeDepth(svg,actor,y,station){
+  const nodes=[...svg.querySelectorAll('[data-hq-depth]')].sort((a,b)=>Number(a.getAttribute('data-hq-depth'))-Number(b.getAttribute('data-hq-depth')));
+  const hit=svg.querySelector('[data-hq-station]');
+  for(const n of nodes)svg.insertBefore(n,hit);
+  const ahead=nodes.find(n=>Number(n.getAttribute('data-hq-depth'))>y&&!(station==='rack'&&n.getAttribute('data-hq-equipment')==='pullup-bar'));
+  svg.insertBefore(actor,ahead||hit);
+ }
  let active=null;const minds=new Map();
  const listen=(e,n,f,options)=>{e?.addEventListener?.(n,f,options);return()=>e?.removeEventListener?.(n,f,options)};
  function mount(root){
@@ -244,23 +289,23 @@
   active?.dispose();active=null;
   const scene=root?.querySelector('[data-hq-life]');if(!scene)return null;
   const level=Number(scene.dataset.hqLevel)||1,who=scene.dataset.hqWho,look=JSON.parse(scene.dataset.hqLook||'{}'),svg=scene.querySelector('.arcade-gym-scene'),list=[...available(level),...baseStations,...(W.UNVRSLArcadeWorld?.stations(JSON.parse(scene.dataset.hqDecor||'{}'))||[])],doc=scene.ownerDocument,media=W.matchMedia('(prefers-reduced-motion: reduce)');
-  const selects=[...scene.querySelectorAll('[data-hq-station]')],counts={};
+  const selects=[...scene.querySelectorAll('[data-hq-station]')],counts={},obstacles=groundObstacles(level,W.UNVRSLArcadeWorld?.obstacles(JSON.parse(scene.dataset.hqDecor||'{}'))||[]);let route=[],depthKey='';
   const brain=W.UNVRSLPetBrain,brainKey=String(W.cloud?.user?.id||'local')+':'+who;
   let mind=minds.get(brainKey);if(!mind&&brain){mind=brain.create(who,Date.now()%2147483647);const initial=Number(scene.dataset.hqEnergyStart);if(Number.isFinite(initial))mind.energy=Math.max(0,Math.min(100,initial));minds.set(brainKey,mind);if(minds.size>16)minds.delete(minds.keys().next().value)}
  
   let disposed=false,visible=false,frame=0,last=0,actor=null,x=192,y=151,from=[x,y],dest=null,action='walk',phase='waiting',elapsed=0,duration=1,nextIndex=0,skin=null,completed=0,roamIndex=0,resume=null,lastPose=null,blendFrom=null,blendAge=1;
   const roamSpots=[[67,137],[236,137],[130,153]],roamActions=['lookAround','idle','wave','breathe','balance','floorSit'];
-  const publish=()=>{if(scene.dataset.hqAction!==action&&lastPose){blendFrom=lastPose;blendAge=0}scene.dataset.hqAction=action;scene.dataset.hqPhase=phase;scene.dataset.hqTarget=dest?.id||'';scene.dataset.hqDuration=String(duration);if(mind){const v=brain.snapshot(mind);scene.dataset.hqEnergy=String(v.energy);scene.dataset.hqCuriosity=String(v.curiosity);scene.dataset.hqBrainTurn=String(v.turn)}scene.dispatchEvent(new W.CustomEvent('unvrsl:hq-status',{bubbles:true,detail:{label:actions[action]?.label||'Отдыхает',energy:mind?Math.round(mind.energy):82}}))};
+  const publish=()=>{if(scene.dataset.hqAction!==action&&lastPose){blendFrom=lastPose;blendAge=0}scene.dataset.hqAction=action;scene.dataset.hqPhase=phase;scene.dataset.hqTarget=dest?.id||'';scene.dataset.hqDuration=String(duration);if(mind){const v=brain.snapshot(mind);scene.dataset.hqEnergy=String(v.energy);scene.dataset.hqCuriosity=String(v.curiosity);scene.dataset.hqBrainTurn=String(v.turn)}scene.dispatchEvent(new W.CustomEvent('unvrsl:hq-status',{bubbles:true,detail:{label:actions[action]?.label||'Отдыхает',energy:mind?Math.round(mind.energy):82,phase,who}}))};
   function draw(t){if(!actor)return;const cycle=action==='walk'?t:Math.max(0,t)*(actions[action]?.cycles||1),target=pose(action,cycle,who),fixed=['pullup','hang','scapPull','kneeRaise'].includes(action),f=!media.matches&&action!=='skin'&&!fixed?blendPose(blendFrom,target,blendAge/.65):target;let transform='';
     if(action==='skin'&&skin){const frames=skin.frames,z=t*100,i=Math.max(0,frames.findIndex(v=>v[0]>=z)),r=frames[i]||frames.at(-1),l=frames[Math.max(0,i-1)],k=r[0]===l[0]?0:(z-l[0])/(r[0]-l[0]),v=l.map((val,j)=>lerp(val,r[j],Math.max(0,Math.min(1,k))));transform=' translate(250 460) translate('+v[1]*5+' '+v[2]*5+') rotate('+v[3]+') scale('+v[4]+' '+v[5]+') translate(-250 -460)'}
-    lastPose=f;actor.draw(x,y,f,transform)
+    lastPose=f;actor.draw(x,y,f,transform);const key=[...svg.querySelectorAll('[data-hq-depth]')].map(n=>Number(n.getAttribute('data-hq-depth'))>y?'1':'0').join('')+(phase==='exercise'?dest?.id:'');if(key!==depthKey){depthKey=key;arrangeDepth(svg,actor.outer,y,phase==='exercise'?dest?.id:'')}
   }
   function perform(){
    if(!dest)return;phase='exercise';action=dest.action;elapsed=0;duration=actions[action].seconds;publish();draw(media.matches ? .5 : 0);
   }
   function go(s,manual=false,chosen=null){
    resume=null;const n=counts[s.id]||0;counts[s.id]=n+1;dest={...s,action:s.actions.includes(chosen)?chosen:s.actions[n%s.actions.length]};if(manual&&mind)brain.touch(mind);if(list.includes(s))nextIndex=(list.indexOf(s)+1)%list.length;from=[x,y];elapsed=0;
-   duration=Math.max(.65,Math.hypot(s.x-x,s.y-y)/walkSpeed);phase='walk';action='walk';skin=null;
+   route=walkRoute(from,[s.x,s.y],obstacles);if(route.length<2){dest={id:'roam',x,y,action:'idle'};route=[from,from]}duration=Math.max(.65,routeLength(route)/walkSpeed);phase='walk';action='walk';skin=null;
    for(const b of selects){const selected=b.dataset.hqStation===s.id;b.classList.toggle('hq-station-active',selected);if(b.tagName==='BUTTON')b.setAttribute('aria-pressed',String(selected))}
    if(media.matches||Math.hypot(s.x-x,s.y-y)<3){x=s.x;y=s.y;perform();if(media.matches)draw(.5)}else publish();
    schedule();
@@ -268,23 +313,23 @@
   function command(name,energy){
    if(!['water','nap','dance','wave'].includes(name))return false;
    if(mind&&Number.isFinite(energy))mind.energy=Math.max(0,Math.min(100,energy));
-   const target=(name==='water'?list.find(s=>s.id==='water-station'):list.find(s=>s.actions.includes(name)))||{id:'care',x:156,y:145,actions:[name]};go(target,true,name);return true;
+   const target=(name==='water'?list.find(s=>s.id==='water-station'):list.find(s=>s.actions.includes(name)))||{id:'care',x:156,y:145,actions:[name]};go(target,true,name);if(dest&&Number.isFinite(energy))dest.careApplied=true;return true;
   }
   function roam(){
-   const n=roamIndex++,[rx,ry]=roamSpots[n%roamSpots.length];dest={id:'roam',x:rx,y:ry,action:roamActions[n%roamActions.length]};from=[x,y];elapsed=0;duration=Math.max(.65,Math.hypot(rx-x,ry-y)/walkSpeed);action='walk';phase='walk';skin=null;publish();
+   const n=roamIndex++,[rx,ry]=roamSpots[n%roamSpots.length];dest={id:'roam',x:rx,y:ry,action:roamActions[n%roamActions.length]};from=[x,y];elapsed=0;route=walkRoute(from,[rx,ry],obstacles);if(route.length<2){dest={id:'roam',x,y,action:'idle'};route=[from,from]}duration=Math.max(.65,routeLength(route)/walkSpeed);action='walk';phase='walk';skin=null;publish();
   }
-  function replay(){if(mind)brain.touch(mind);const selected=W.UNVRSLSkinMotion?.profile(who,look);if(!selected)return false;if(action!=='skin')resume={phase,action,elapsed,duration,from,dest};skin=selected;phase='exercise';action='skin';elapsed=0;duration=skin.duration/1000;publish();draw(media.matches ? .5 : 0);schedule();return true}
+  function replay(){if(mind)brain.touch(mind);const selected=W.UNVRSLSkinMotion?.profile(who,look);if(!selected)return false;if(action!=='skin')resume={phase,action,elapsed,duration,from,dest,route};skin=selected;phase='exercise';action='skin';elapsed=0;duration=skin.duration/1000;publish();draw(media.matches ? .5 : 0);schedule();return true}
   function rest(){phase='rest';action='idle';elapsed=0;duration=restSeconds(completed);publish();draw(0)}
   function chooseNext(){const choice=mind&&brain.choose(mind,list,[x,y]);if(choice)go(choice.station,false,choice.action);else go(list[nextIndex])}
-  function finish(){if(action==='skin'&&resume){({phase,action,elapsed,duration,from,dest}=resume);resume=null;skin=null;publish();return}
+  function finish(){if(action==='skin'&&resume){({phase,action,elapsed,duration,from,dest,route}=resume);resume=null;skin=null;publish();return}
    if(dest?.id==='roam'){if(mind)brain.record(mind,action,'roam');chooseNext();return}
    if(phase==='rest'){if(mind)brain.rest(mind,duration);if(completed%3===0||list.length===1&&(!mind||mind.energy>34))roam();else chooseNext();return}
-   if(mind)brain.record(mind,action,dest?.id||'mat');completed++;rest();
+   if(mind){const energy=mind.energy;brain.record(mind,action,dest?.id||'mat');if(dest?.careApplied)mind.energy=energy}completed++;rest();
   }
   function step(now){
    frame=0;if(!running())return;
    const dt=last?Math.min(.08,(now-last)/1000):0;last=now;elapsed+=dt;blendAge+=dt;
-   if(phase==='walk'&&dest){const p=Math.min(1,elapsed/duration);const travel=walkProgress(p);x=lerp(from[0],dest.x,travel);y=lerp(from[1],dest.y,travel);draw(Math.hypot(dest.x-from[0],dest.y-from[1])*travel*walkCadence/walkSpeed);if(p>=1)perform()}
+   if(phase==='walk'&&dest){const p=Math.min(1,elapsed/duration);const travel=walkProgress(p);[x,y]=routePoint(route,travel);draw(routeLength(route)*travel*walkCadence/walkSpeed);if(p>=1)perform()}
    else if(phase==='exercise'||phase==='rest'){draw(Math.min(1,elapsed/duration));if(elapsed>=duration)finish()}
    else go(list[0]);
    schedule();
@@ -307,7 +352,7 @@
   cleanup.push(listen(media,'change',()=>{if(media.matches){stop();if(dest){x=dest.x;y=dest.y;perform();draw(.5)}}else schedule()}));
   const observer=typeof W.IntersectionObserver==='function'?new W.IntersectionObserver(entries=>{visible=!!entries[0]?.isIntersecting;if(visible)schedule();else stop()},{threshold:.03}):null;
   if(observer)observer.observe(scene);else visible=true;
-  const controller={scene,replay,command,dispose(){disposed=true;stop();observer?.disconnect();cleanup.forEach(fn=>fn());actor?.outer.remove();scene.removeAttribute('data-hq-ready')}};
+  const controller={scene,replay,command,dispose(){disposed=true;stop();observer?.disconnect();cleanup.forEach(fn=>fn());actor?.outer.remove();actor?.pet.remove();scene.removeAttribute('data-hq-ready')}};
   active=controller;
   const fallback=()=>{if(!disposed&&scene.isConnected){scene.dataset.hqFallback='true';}};
   Promise.resolve(W.UNVRSLWardrobe?.image(who,'normal',look)).then(url=>{
@@ -318,6 +363,6 @@
   }).catch(fallback);
   return controller;
  }
- return {available,actions,pose,pullupArt,waterStationArt,baseStations,rackGrips,project,sip,bottleTip,mouths,blendPose,bodyPoint,pathBetween,hitAreas,walkSpeed,walkCadence,walkProgress,restSeconds,createRig:rig,mount,command:(name,energy)=>active?.command(name,energy)||false,replay:()=>active?.replay()||false,stop:()=>{active?.dispose();active=null}};
+ return {available,actions,pose,pullupArt,waterStationArt,baseStations,groundObstacles,walkRoute,routeLength,routePoint,crosses,rackGrips,project,sip,bottleTip,mouths,blendPose,bodyPoint,pathBetween,hitAreas,walkSpeed,walkCadence,walkProgress,restSeconds,createRig:rig,mount,command:(name,energy)=>active?.command(name,energy)||false,replay:()=>active?.replay()||false,stop:()=>{active?.dispose();active=null}};
 });
 

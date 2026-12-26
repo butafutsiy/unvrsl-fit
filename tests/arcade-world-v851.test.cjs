@@ -8,8 +8,8 @@ test('city uses twelve distinct rooms unlocked by real campaign credits, includi
  let ledger={tracks:{p:{records:[],archive:[{records:Array.from({length:9},(_,i)=>({sessionId:'old'+i}))}]}}};
  assert.equal(W.rooms.filter(r=>W.unlock(r,A.gymProgress(ledger).credits)).length,4);
 });
-test('24 placeable objects support independent room inventories, verified gates and interaction actions',()=>{
- assert.equal(W.decor.length,24);assert.equal(new Set(W.decor.map(x=>x.id)).size,24);
+test('50 placeable objects support independent room inventories, verified gates and interaction actions',()=>{
+ assert.equal(W.decor.length,50);assert.equal(new Set(W.decor.map(x=>x.id)).size,50);
  let state=W.place({},'garage','wall','poster',0);
  assert.equal(W.placed(state,'garage',0).wall,'poster');
  assert.equal(W.place(state,'garage','wall','crest',0),state);

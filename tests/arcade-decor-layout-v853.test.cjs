@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),W=require('../arcade-world'),G=require('../arcade-gym-life');
 const intersects=(a,b)=>a[0]<b[0]+b[2]&&b[0]<a[0]+a[2]&&a[1]<b[1]+b[3]&&b[1]<a[1]+a[3];
 const close=(a,b)=>Math.abs(a-b)<1e-8;
-test('all 1296 fully furnished combinations fit dedicated disjoint decor niches',()=>{
+test('all 24336 fully furnished combinations fit dedicated disjoint decor niches',()=>{
  const groups=W.decorGroups.map(([slot])=>W.decor.filter(d=>d.slot===slot));
  let checked=0;
  for(const a of groups[0])for(const b of groups[1])for(const c of groups[2])for(const d of groups[3]){
@@ -17,12 +17,12 @@ test('all 1296 fully furnished combinations fit dedicated disjoint decor niches'
   }
   assert.equal((W.furniture(layout).match(/data-world-decor=/g)||[]).length,4);checked++;
  }
- assert.equal(checked,1296);
+ assert.equal(checked,24336);
 });
 test('new layout keeps all items away from the newly unlocked equipment',()=>{
  // Equipment footprint envelopes, excluding floor mats that intentionally
  // underlay the workout surface and slanted wall panels.
- const obstacles=[[43,55,72,8],[44,59,8,77],[106,59,8,77],[31,127,30,13],[101,127,30,13],[111,123,79,35],[166,35,94,74],[221,103,49,44],[135,159,42,14],[115,54,38,30],[113,39,41,23]];
+ const obstacles=[[43,55,72,8],[44,59,8,77],[106,59,8,77],[31,127,30,13],[101,127,30,13],[111,123,79,35],[257,63,34,31],[221,103,49,44],[135,159,42,14],[115,54,38,30],[113,39,41,23]];
  for(const d of W.decor){const p=W.decorationPlacement(d);for(const box of obstacles)assert.ok(!intersects(p.hit,box),d.id+' overlaps '+box.join(','))}
  assert.equal(G.available(8).find(s=>s.id==='recovery').y,166);
 });
