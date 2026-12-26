@@ -314,14 +314,14 @@
    if(backArt[look.back]){const [x,y,s]=anchors.back;const g=svgFragment(doc,backArt[look.back],bodyGroup,'translate('+x+' '+y+') scale('+s+')');bodyGroup.insertBefore(g,part.base);}
    if(wristArt[look.wrist]){
      const hands=[...svg.querySelectorAll('g[transform]')].filter(g=>/rotate\([-\d.]+\) scale\(-?1 1\)/.test(g.getAttribute('transform'))&&[...g.children].some(e=>/^(M-23 13 Q-33|M-11 20 Q-27)/.test(e.getAttribute('d')||'')));
-     for(const g of hands)svgFragment(doc,wristArt[look.wrist],g,'translate(0 7)');
-     if(!hands.length&&who==='kettlebell'){svgFragment(doc,wristArt[look.wrist],bodyGroup,'translate(101 173) rotate(-30)');svgFragment(doc,wristArt[look.wrist],bodyGroup,'translate(421 174) rotate(25)')}
+     for(const g of hands)svgFragment(doc,wristArt[look.wrist],g,'translate(0 7)').setAttribute('data-gear-slot','wrist');
+     if(!hands.length&&who==='kettlebell'){svgFragment(doc,wristArt[look.wrist],bodyGroup,'translate(101 173) rotate(-30)').setAttribute('data-gear-slot','wrist');svgFragment(doc,wristArt[look.wrist],bodyGroup,'translate(421 174) rotate(25)').setAttribute('data-gear-slot','wrist')}
    }
    const glasses=eyeArt[look.eyes];
    if(glasses){
      const face=[...svg.querySelectorAll('g[transform]')].find(g=>{const m=g.getAttribute('transform').match(/^translate\((\d+) (\d+)\) scale\([\d.]+ [\d.]+\)$/);return m&&+m[1]>160&&+m[1]<300&&+m[2]>180&&+m[2]<310});
-     if(face)svgFragment(doc,glasses,face,'scale(1.08)');
-     else {const [x,y,sx,sy]={kettlebell:[245,241,1,1],plate:[240,222,1.3,1],shaker:[240,232,.88,.9],sneaker:[244,246,.94,.84]}[who];svgFragment(doc,glasses,bodyGroup,'translate('+x+' '+y+') scale('+sx+' '+sy+')')}
+     if(face)svgFragment(doc,glasses,face,'scale(1.08)').setAttribute('data-gear-slot','eyes');
+     else {const [x,y,sx,sy]={kettlebell:[245,241,1,1],plate:[240,222,1.3,1],shaker:[240,232,.88,.9],sneaker:[244,246,.94,.84]}[who];svgFragment(doc,glasses,bodyGroup,'translate('+x+' '+y+') scale('+sx+' '+sy+')').setAttribute('data-gear-slot','eyes')}
    }
    return new XMLSerializer().serializeToString(svg);
  }

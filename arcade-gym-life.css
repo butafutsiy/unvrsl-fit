@@ -83,3 +83,20 @@
 #start .arcade-map-button svg{width:14px;height:14px}
 #start .arcade-map-button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 #start .arcade-week-hub .arcade-world-emblem{background:var(--panel2);border-radius:10px}
+/* Illustrated city: buildings remain legible even before unlocking. */
+#start .arcade-city-plan{aspect-ratio:360/438;background:#e5e9e3;border-color:#c3cbc3}
+#start .arcade-city-pin{width:29%;height:auto;min-height:0;display:flex;flex-direction:column;align-items:center;gap:0;transform:translate(-50%,-50%);border:0;border-radius:8px;background:transparent;color:#25332c;box-shadow:none;padding:0;isolation:isolate}
+#start .arcade-city-pin.locked{background:transparent;color:#34433a;opacity:1;border:0}
+#start .arcade-city-pin.chosen{background:#edf1e9;color:#15231a;outline:1.5px solid #49634f;outline-offset:1px;z-index:2;box-shadow:0 2px 6px #344b3425}
+#start .arcade-city-landmark{display:block;width:79%;height:auto;aspect-ratio:100/76;filter:drop-shadow(0 2px 1px #334a3920)}
+#start .arcade-city-landmark svg{display:block;width:100%;height:100%}
+#start .arcade-city-label{font-size:clamp(8px,2.4vw,12px);line-height:1.1;font-weight:800;text-align:center;max-width:100%;padding:2px 4px;background:#f8faf2e8;border-radius:5px}
+#start .arcade-city-status{display:grid;place-items:center;position:absolute;right:4%;top:5%;min-width:15px;height:15px;border-radius:9px;padding:1px 3px;background:#f5f7f0;color:#45574a;font-size:8px;line-height:1}
+#start .arcade-city-status svg{width:11px;height:11px}
+#start .arcade-city-pin.chosen .arcade-city-status{position:static;background:#48634e;color:#fff;margin:3px 0}
+#start .arcade-world-district-route:before,#start .arcade-world-district:not(:last-child):after{display:none}
+#start .arcade-world-district .arcade-world-room.locked:not(.next-room),#start .arcade-world-room.next-room{opacity:1}
+#start .arcade-world-district .arcade-world-room.locked{color:inherit;background:var(--panel)}
+#start .arcade-world-art{aspect-ratio:100/76;background:#e5e9e3}
+#start .arcade-world-district .arcade-world-art svg{padding:3px;box-sizing:border-box}
+#start .arcade-hq-scene.arcade-profile-art .arcade-hq-hero{width:25%}

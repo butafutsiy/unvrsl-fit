@@ -139,6 +139,74 @@
  olympus:['#d3d4d5','#fafafa','#b9babc','#e6e6e7','tile'],
  arena:['#b8b9bb','#d8dadb','#777a7d','#a3a5a7','rubber']
  };
+ // Each destination has its own exterior silhouette, not a reskinned room.
+ const landmarkArt={
+ garage:'<path d="M13 44 45 13 83 29 53 59Z" fill="#c6c8c8"/><path d="M13 44V56L53 72V43L32 20Z" fill="#b3b5b5"/><path d="M53 43 83 29V57L53 72Z" fill="#777d7e"/><path d="M10 43 32 17 58 41 53 46 32 26 15 47Z" fill="#3c4142"/><path d="M21 43 43 51V66L21 57Z" fill="#656a6c"/><path d="m23 47 18 7m-18-3 18 7m-18-3 18 7" stroke="#ddd"/><path d="M62 42 73 37V47L62 52Z" fill="#e9e9e9"/>',
+ iron:'<path d="M19 31 56 13 88 27 51 46Z" fill="#c4c6c6"/><path d="M19 31V59L51 71V46Z" fill="#737879"/><path d="M51 46 88 27V55L51 71Z" fill="#9ea2a1"/><path d="M65 20V4L77 1V19L70 23Z" fill="#555a5a"/><path d="M23 38 47 47V57L23 49Z" fill="#e1e4e3"/><path d="m27 40v10m9-7v10m7-7v10M56 50l27-14" stroke="#343838"/><path d="M57 60 81 48" stroke="#e9e9e9" stroke-width="4"/><circle cx="13" cy="58" r="8" fill="#555"/><circle cx="13" cy="58" r="3" fill="#ddd"/>',
+ street:'<path d="M7 39 48 20 94 41 53 64Z" fill="#b8c5bd"/><path d="M17 40 48 27 82 41 52 56Z" fill="#d9ddda"/><path d="M27 47 59 32M39 52 70 37" stroke="#fff"/><path d="M24 43V13L49 4V34M24 13 49 4M65 52V23L87 14V42M65 23 87 14" stroke="#404948" stroke-width="4" fill="none"/><path d="M9 35V22L18 17M91 39V25" stroke="#586b61" stroke-width="2"/><circle cx="10" cy="17" r="7" fill="#8fa99a"/>',
+ box:'<path d="M10 43 49 24 92 43 52 65Z" fill="#878b8b"/><path d="M19 42 49 28 83 43 52 57Z" fill="#d9d8d5"/><path d="M19 42V18M49 28V4M83 43V19M52 57V33" stroke="#3b4142" stroke-width="4"/><path d="M19 19 49 5 83 20 52 34 19 19M19 27 49 13 83 28 52 42 19 27M19 35 49 21 83 36 52 50 19 35" fill="none" stroke="#777"/><path d="M42 40q9-10 15-2l-1 7-10 3Z" fill="#555"/>',
+ underground:'<path d="M8 55 27 20 65 15 93 47 54 68Z" fill="#999c9d"/><path d="M22 51V36Q23 15 48 12Q72 12 74 35V54L53 65Z" fill="#777d7e"/><path d="M32 50V36Q32 22 48 21Q63 22 63 36V55L53 60Z" fill="#383c3e"/><path d="M33 51 53 60 63 55M35 46 53 54 61 50M38 40 53 47 59 44" stroke="#a9adad" fill="none"/><path d="M24 28 31 31M51 14V21M71 27 64 32" stroke="#d4d7d6" stroke-width="2"/>',
+ recovery:'<path d="M7 48 50 25 94 45 50 68Z" fill="#d4d6ce"/><path d="M19 45 50 30 80 45 50 60Z" fill="#8eadae"/><path d="M24 46q7-4 14 0t14 0 14 0" fill="none" stroke="#fff"/><path d="M12 37V16L45 2 76 16 45 31Z" fill="#c0beb4"/><path d="M12 16 45 2 76 16 45 31Z" fill="#f3f1e9"/><path d="M17 19v22M69 20v20M45 31v21" stroke="#686d68" stroke-width="3"/><path d="M84 42V25" stroke="#666"/><circle cx="84" cy="21" r="9" fill="#91aa95"/>',
+ lab:'<path d="M14 23 52 6 90 23 51 40Z" fill="#f2f4f3"/><path d="M14 23V56L51 71V40Z" fill="#aabdbf"/><path d="M51 40 90 23V56L51 71Z" fill="#7d999d"/><path d="M21 27 44 38V62L21 52ZM58 42 83 31V52L58 64Z" fill="#dbe7e7"/><path d="M32 32v24M69 37v20M20 39l24 10M58 52l25-11" stroke="#848f90"/><path d="M32 17 44 12 54 16 62 12 73 17" stroke="#536365" stroke-width="2.5" fill="none"/>',
+ roof:'<path d="M25 25 53 11 80 25 53 39Z" fill="#c7d1d1"/><path d="M25 25V62L53 73V39Z" fill="#899396"/><path d="M53 39 80 25V61L53 73Z" fill="#aab2b3"/><path d="M31 34v26m9-21v25m22-27v27m10-32v27" stroke="#e9eded" stroke-width="3"/><path d="M25 25V14L53 1 80 14V25M25 14 53 28 80 14M53 28V39" stroke="#515b5c" fill="none" stroke-width="2"/><path d="M36 21 54 13 68 20 50 28Z" fill="#899d92"/>',
+ beach:'<path d="M5 45Q39 24 94 42L88 58 53 72 8 54Z" fill="#d9d0bc"/><path d="M53 72 88 58 94 42 61 51Z" fill="#9eb8bc"/><path d="M61 51 94 42M60 59 91 50" stroke="#f6f7f2" stroke-width="2"/><path d="M25 48Q24 29 36 10" stroke="#7b7d6e" stroke-width="4" fill="none"/><path d="M36 10Q19-2 10 12Q24 8 36 10Q48-5 58 6Q43 4 36 10Q56 9 58 21Q45 13 36 10Q30 28 18 29Q24 17 36 10" fill="#7a9985"/><path d="M47 48V27" stroke="#5f6563" stroke-width="2"/><path d="M28 34Q47 11 66 34Z" fill="#f3f0e9"/>',
+ mountain:'<path d="M3 43 28 3 49 34 64 8 97 49 51 69Z" fill="#a1acb0"/><path d="M16 24 28 3 40 20 30 17 24 25ZM53 25 64 8 77 25 65 21 61 26Z" fill="#fff"/><path d="M29 46 49 29 72 44 52 57Z" fill="#616c70"/><path d="M35 45V58L52 67V54L49 34Z" fill="#a39a89"/><path d="M52 54 72 44V57L52 67Z" fill="#c0b7a4"/><path d="M43 49v10" stroke="#393e3d" stroke-width="5"/>',
+ olympus:'<path d="M6 57 49 39 94 57 51 74Z" fill="#b3b4ae"/><path d="M12 48 49 32 88 48 51 65Z" fill="#e7e5df"/><path d="M17 48V24M34 55V31M51 60V36M69 52V28M83 46V22" stroke="#f7f6f0" stroke-width="7"/><path d="M17 48V24M34 55V31M51 60V36M69 52V28M83 46V22" stroke="#a5a6a2" stroke-width="1"/><path d="M9 25 49 5 91 23 51 42Z" fill="#eeeae2"/><path d="M9 25 49 5 51 42Z" fill="#b9b8ad"/><path d="M23 23 49 12 48 34Z" fill="#f6f4ed"/>',
+ arena:'<ellipse cx="50" cy="47" rx="45" ry="22" fill="#7d8587"/><path d="M5 38V47Q5 68 50 69Q95 68 95 47V38Z" fill="#a4abad"/><ellipse cx="50" cy="38" rx="45" ry="24" fill="#d8dbda"/><ellipse cx="50" cy="38" rx="34" ry="17" fill="#5a6364"/><ellipse cx="50" cy="38" rx="23" ry="11" fill="#8da79b"/><path d="M28 38H72M50 28V49" stroke="#e5e9e4"/><path d="M11 47v9m12-2v8m15-5v10m25-10v10m15-13v8m11-15v9" stroke="#626c6e" stroke-width="2"/><path d="M11 28V13m78 15V13M6 13h12m64 0h12" stroke="#555f60" stroke-width="3"/>'
+ };
+ const landmark=id=>'<svg viewBox="0 0 100 76" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><ellipse cx="50" cy="65" rx="43" ry="8" fill="#333" opacity=".11"/><g stroke="#43494a" stroke-width="1.15" stroke-linejoin="round" stroke-linecap="round">'+(landmarkArt[id]||landmarkArt.garage)+'</g></svg>';
+ const openAir=['street','roof','beach','mountain'];
+ function architecture(id){
+  const outdoor=openAir.includes(id);
+  const scene={
+   street:'<path d="M0 49V21H18V9H38V44H53V16H73V31H88V3H103V48H142V64H0Z" fill="#9ba8a5"/><path d="M6 57V29M29 57V19M52 57V28M75 57V18M98 57V22M121 57V33M0 45H142M0 52H142" stroke="#586663" stroke-width="1.5"/>',
+   roof:'<path d="M0 58V26H16V15H32V50H45V6H63V43H78V24H90V0H106V28H125V15H142V58Z" fill="#a0a9ae"/><path d="M1 56H142M1 42H142M12 42V66M40 42V66M68 42V66M96 42V66M124 42V66" stroke="#525d60" stroke-width="2"/>',
+   beach:'<circle cx="106" cy="16" r="11" fill="#e4d7b1"/><path d="M0 32Q28 24 55 32T112 32T142 32V70H0Z" fill="#a7bec0"/><path d="M0 41Q28 33 55 41T112 41T142 41M0 54Q28 46 55 54T112 54T142 54" stroke="#f1f5f2" stroke-width="2" fill="none"/><path d="M118 70Q111 46 123 15" stroke="#74796d" stroke-width="4" fill="none"/><path d="M123 15Q100-1 89 15Q108 9 123 15Q139-2 142 6Q130 8 123 15Q143 15 142 29Q133 18 123 15Q120 34 104 33Q116 26 123 15" fill="#819a83"/>',
+   mountain:'<path d="M0 54 32 1 69 48 91 10 142 57V70H0Z" fill="#a4afb3"/><path d="M19 22 32 1 47 21 34 15 29 24ZM82 24 91 10 104 22 94 20 88 27Z" fill="#f8f9f8"/><path d="M0 59Q29 46 58 59T115 58T142 58V70H0Z" fill="#778c80"/>',
+   iron:'<path d="M0 0H142V70H0Z" fill="#a2a4a4"/><path d="M6 0V70M65 0V70M136 0V70" stroke="#565b5d" stroke-width="6"/><path d="M0 4H142M0 64H142" stroke="#505456" stroke-width="5"/><path d="M10 8 60 58M70 8 131 58" stroke="#83888a" stroke-width="3"/>',
+   box:'<path d="M0 0H142V70H0Z" fill="#9a9e9e"/><path d="M3 46H139V70H3Z" fill="#545a5b"/><path d="M9 47v23m14-23v23m14-23v23m14-23v23m14-23v23m14-23v23m14-23v23m14-23v23m14-23v23" stroke="#777d7e"/>',
+   underground:'<path d="M0 0H142V70H0Z" fill="#676d6f"/><path d="M3 70V40Q3 4 31 4Q59 4 59 40V70M78 70V40Q78 4 106 4Q134 4 134 40V70" fill="#363d40" stroke="#9a9e9f" stroke-width="5"/><path d="M0 13H142" stroke="#babec0" stroke-width="2"/>',
+   recovery:'<path d="M0 0H142V70H0Z" fill="#d9d4c6"/><path d="M7 0V70M19 0V70M31 0V70M43 0V70M55 0V70M67 0V70M79 0V70M91 0V70M103 0V70M115 0V70M127 0V70" stroke="#b3b0a5" stroke-width="2"/><path d="M0 60H142" stroke="#88a5a5" stroke-width="7"/>',
+   lab:'<path d="M0 0H142V70H0Z" fill="#e4ebeb"/><path d="M0 0H142V44H0Z" fill="#afc7c9"/><path d="M0 22H142M28 0V44M58 0V44M88 0V44M118 0V44" stroke="#eaf4f4" stroke-width="3"/>',
+   olympus:'<path d="M0 0H142V70H0Z" fill="#e4e2dc"/><path d="M5 4H137M5 65H137" stroke="#c3c0b7" stroke-width="6"/><path d="M8 8V62M47 8V62M95 8V62M134 8V62" stroke="#fbfaf5" stroke-width="12"/><path d="M10 9V62M49 9V62M97 9V62M136 9V62" stroke="#b4b1a9" stroke-width="1.4"/>',
+   arena:'<path d="M0 0H142V70H0Z" fill="#4e5659"/><path d="M0 9H142M0 20H142M0 31H142M0 42H142" stroke="#90999a" stroke-width="5"/><path d="M13 0V45M50 0V45M92 0V45M128 0V45" stroke="#5b6264" stroke-width="3"/><path d="M0 58H142" stroke="#d8dcdc" stroke-width="5"/>'
+  }[id];
+  return scene?'<g data-room-architecture="'+id+'" transform="matrix(1 .2676 0 1 156 27)">'+(outdoor?'<path d="M0 0H142V70H0Z" fill="#e5eaea"/>':'')+scene+'</g>':'';
+ }
+ // The left side retains a physically supported wall for the existing
+ // equipment and decoration slots. Each theme has its own material details.
+ function leftArchitecture(id){
+  const art={
+   garage:'<path d="M2 5H140V11H2Z" fill="#b9bbbc"/><path d="M5 24H29V47H5Z" fill="#c3c6c6" stroke="#969a9a"/><path d="M10 28h14m-14 5h14m-14 5h14" stroke="#888"/>',
+   iron:'<path d="M0 4H144M0 63H144" stroke="#626668" stroke-width="5"/><path d="M12 0V70M76 0V70M138 0V70" stroke="#85898a" stroke-width="5"/><path d="M17 7 70 60M81 7 133 60" stroke="#929899" stroke-width="2.5"/>',
+   street:'<path d="M0 0H144V70H0Z" fill="#c9ceca"/><path d="M0 8H144M0 29H144M0 50H144M20 8v21m40 0v21m40-42v21m29 0v21" stroke="#a1a9a3"/><path d="M91 34l9-13 9 10 12-15 9 7" fill="none" stroke="#889b8b" stroke-width="4"/>',
+   box:'<path d="M0 41H144V70H0Z" fill="#777d7d"/><path d="M0 46H144" stroke="#e1e2de" stroke-width="3"/><path d="M0 38H144" stroke="#535a5a" stroke-width="2"/><path d="M9 10H44V36H9Z" fill="#8f9494"/><path d="M15 17h23m-23 6h23m-23 6h23" stroke="#d7d8d5"/>',
+   underground:'<path d="M0 0H144V70H0Z" fill="#777d7f"/><path d="M0 8H144M0 17H144" stroke="#4b5255" stroke-width="3"/><path d="M0 10H144" stroke="#b3b8b8" stroke-width="1"/><path d="M4 35H29V56H4Z" fill="#a8adaa"/><path d="M8 45h17m-5-5 5 5-5 5" stroke="#545c5c" stroke-width="2" fill="none"/>',
+   recovery:'<path d="M0 0H144V70H0Z" fill="#ddd7c8"/><path d="M9 0V70M26 0V70M43 0V70M60 0V70M77 0V70M94 0V70M111 0V70M128 0V70" stroke="#bfb7a8" stroke-width="2"/><path d="M0 4H144" stroke="#f8f2e7" stroke-width="3"/>',
+   lab:'<path d="M0 0H144V70H0Z" fill="#e1e8e8"/><path d="M0 8H144M0 59H144" stroke="#aac3c4" stroke-width="5"/><path d="M5 17H46V45H5Z" fill="#a8bfc1" stroke="#829b9d"/><path d="M10 37l6-9 5 5 7-11 5 12 8-7" stroke="#ebf6f5" stroke-width="2" fill="none"/>',
+   roof:'<path d="M0 0H144V70H0Z" fill="#c8d0d1"/><path d="M0 14H144M0 59H144" stroke="#8c9a9c" stroke-width="3"/><path d="M12 18v36m38-36v36m38-36v36m38-36v36" stroke="#adb8b9" stroke-width="2"/>',
+   beach:'<path d="M0 0H144V70H0Z" fill="#e3ddd0"/><path d="M7 0V70M21 0V70M35 0V70M49 0V70M63 0V70M77 0V70M91 0V70M105 0V70M119 0V70M133 0V70" stroke="#c7bead"/><path d="M0 5H144" stroke="#f8f1e2" stroke-width="4"/>',
+   mountain:'<path d="M0 0H144V70H0Z" fill="#c9c4b8"/><path d="M0 8H144M0 19H144M0 30H144M0 41H144M0 52H144M0 63H144" stroke="#a7a092" stroke-width="2"/><path d="M8 0V70M136 0V70" stroke="#8f8c80" stroke-width="5"/>',
+   olympus:'<path d="M0 0H144V70H0Z" fill="#e8e6e1"/><path d="M7 0V70M71 0V70M136 0V70" stroke="#faf9f4" stroke-width="10"/><path d="M4 5H140M4 65H140" stroke="#c7c3b9" stroke-width="4"/>',
+   arena:'<path d="M0 0H144V70H0Z" fill="#6e7779"/><path d="M0 7H144M0 63H144" stroke="#b7c0c0" stroke-width="3"/><path d="M11 13V57M74 13V57M137 13V57" stroke="#4b5659" stroke-width="5"/><path d="M87 18h36l-9 7H78ZM87 29h36l-9 7H78Z" fill="#c4cecc" opacity=".8"/>'
+  }[id]||'';
+  return '<g transform="matrix(1 -.2639 0 1 12 65)">'+art+'</g>';
+ }
+ function floorDetail(id){
+  const marks={
+   street:'<path d="M50 135 156 107 261 135 156 164Z M156 107V164" stroke="#e8efea" stroke-width="1.8" fill="none"/><ellipse cx="156" cy="135" rx="26" ry="8" fill="none" stroke="#e8efea" stroke-width="1.4"/>',
+   box:'<path d="M28 135 156 101 282 135 156 170Z M35 135 156 104 274 135 156 167Z" stroke="#d9d9d6" stroke-width="1.4" fill="none"/><path d="M28 135l30-8m194 0 30 8" stroke="#f1f0eb" stroke-width="3"/>',
+   underground:'<path d="M24 135 156 170 288 135" stroke="#bcbcaf" stroke-width="5" stroke-dasharray="9 6" fill="none"/>',
+   recovery:'<path d="M21 135 156 172 290 135" stroke="#8ba9a5" stroke-width="3.5" fill="none"/>',
+   lab:'<path d="M26 135 156 101 286 135 156 170Z" stroke="#edf9f7" stroke-width="1.8" fill="none"/><path d="M156 105v12M156 153v12M56 135h26m148 0h26" stroke="#658e91" stroke-width="1.6"/>',
+   roof:'<path d="M32 135 156 103 279 135 156 168Z" fill="none" stroke="#e9efec" stroke-dasharray="8 5" stroke-width="1.4"/>',
+   beach:'<path d="M18 135 156 99 298 135" stroke="#aabdb9" stroke-width="5" fill="none"/>',
+   mountain:'<path d="M20 135 156 171 290 135" stroke="#a19378" stroke-width="4" fill="none"/>',
+   olympus:'<path d="M22 135 156 101 288 135 156 172Z M32 135 156 104 278 135 156 168Z" stroke="#f8f7ed" stroke-width="2" fill="none"/><path d="M22 135 156 101 288 135 156 172Z" stroke="#9e9c90" stroke-dasharray="4 4" fill="none"/>',
+   arena:'<path d="M32 135 156 104 279 135 156 167Z" stroke="#d5ddda" stroke-width="3" fill="none"/><path d="M40 135 156 107 271 135 156 164Z" stroke="#aebdb6" stroke-width="1" fill="none"/>'
+  }[id]||'';
+  return marks;
+ }
  function roomShell(id='garage',variant='full'){
   const [left,right,floor,light,kind]=materials[id]||materials.garage;
   const tag='room-'+id+'-'+variant,gradient=(name,a,b)=>'<linearGradient id="'+tag+'-'+name+'" x1="0" x2="0.8" y1="0" y2="1"><stop stop-color="'+a+'"/><stop offset="1" stop-color="'+b+'"/></linearGradient>';
@@ -162,9 +230,9 @@
    '<ellipse cx="155" cy="151" rx="137" ry="25" fill="#333" opacity=".09"/>'+
    '<path d="M12 135l144 40 142-40v7l-142 40L12 142Z" fill="#6d7072"/><path d="M12 135l144 40v7L12 142Z" fill="#96999a"/><path d="M156 175l142-40v7l-142 40Z" fill="#7e8184"/>'+
    '<path d="M12 65l144-38v70L12 135Z" fill="url(#'+tag+'-left)" stroke="#85888a" stroke-width="1"/><path d="M156 27l142 38v70L156 97Z" fill="url(#'+tag+'-right)" stroke="#85888a" stroke-width="1"/>'+
-   '<path d="M12 65l144-38 142 38" stroke="#fdfdfd" stroke-width="2.5" fill="none"/><path d="M156 27v70" stroke="#808486" stroke-width="1.5"/>'+
-   '<g clip-path="url(#'+tag+'-wall)">'+wallTexture+'</g><path d="M12 129l144-38 142 38v6L156 97 12 135Z" fill="#9ea1a3"/><path d="M12 129l144-38 142 38" fill="none" stroke="#e9e9ea" stroke-width="1"/>'+
-   '<path d="M12 135l144-38 142 38-142 40Z" fill="url(#'+tag+'-floor)" stroke="#747779" stroke-width="1.2"/><g clip-path="url(#'+tag+'-ground)">'+texture+'<path d="M158 101l133 35-133 36-136-37Z" stroke="#fff" opacity=".25" fill="none"/></g>'+
+   architecture(id)+'<path d="M12 65l144-38 142 38" stroke="#fdfdfd" stroke-width="2.5" fill="none"/><path d="M156 27v70" stroke="#808486" stroke-width="1.5"/>'+
+   '<g clip-path="url(#'+tag+'-wall)">'+wallTexture+leftArchitecture(id)+'</g><path d="M12 129l144-38 142 38v6L156 97 12 135Z" fill="#9ea1a3"/><path d="M12 129l144-38 142 38" fill="none" stroke="#e9e9ea" stroke-width="1"/>'+
+   '<path d="M12 135l144-38 142 38-142 40Z" fill="url(#'+tag+'-floor)" stroke="#747779" stroke-width="1.2"/><g clip-path="url(#'+tag+'-ground)">'+texture+floorDetail(id)+'<path d="M158 101l133 35-133 36-136-37Z" stroke="#fff" opacity=".25" fill="none"/></g>'+
    '<path d="M25 64L137 34" stroke="#777b7e" stroke-width="4" stroke-linecap="round"/><path d="M25 63L137 33" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M160 35l133 35" stroke="#fff" opacity=".7" stroke-width="1.5"/>';
  }
  // The feature wall is not a floating icon: use a wall-aligned recessed
@@ -183,7 +251,7 @@
  olympus:'<rect width="85" height="43" fill="#d9d9da"/><path d="M0 4H85V9H0ZM0 35H85V41H0Z" fill="#a0a0a1"/><path d="M10 9v26m21-26v26m23-26v26m21-26v26" stroke="#f8f8f8" stroke-width="9"/><path d="M8 10v24m21-24v24m23-24v24m21-24v24" stroke="#aaa" stroke-width="1"/>',
  arena:'<rect width="85" height="43" fill="#353638"/><path d="M5 5H80V38H5Z" stroke="#999" fill="#555"/><path d="M8 10H77M8 33H77" stroke="#aaa" stroke-width="1"/><path d="M23 16L42 9 62 16 42 25Z" fill="#ddd"/><path d="M28 28H57" stroke="#eee" stroke-width="3"/>'
  };
- const frame=(id)=>'<g data-room-feature="'+id+'" transform="matrix(1 .268 0 1 166 43)" stroke-linecap="round" stroke-linejoin="round"><rect x="-2" y="-2" width="89" height="47" rx="1" fill="#777b7e" opacity=".27"/><rect width="85" height="43" fill="#ddd" stroke="#494b4d" stroke-width="2"/>'+(feature[id]||feature.garage)+'<rect width="85" height="43" fill="none" stroke="#505355" stroke-width="1.8"/><path d="M-1 43H86" stroke="#f5f5f5" stroke-width="1.3"/>'+(['street','roof','beach','mountain'].includes(id)?'<path d="M42 0V43" stroke="#575b5d" stroke-width="2"/><path d="M2 3H83" stroke="#fff" opacity=".65"/>':'')+'</g>';
+ const frame=(id)=>['garage','box','lab','arena'].includes(id)?'<g data-room-feature="'+id+'" transform="matrix(1 .268 0 1 166 43)" stroke-linecap="round" stroke-linejoin="round"><rect x="-2" y="-2" width="89" height="47" rx="1" fill="#777b7e" opacity=".27"/><rect width="85" height="43" fill="#ddd" stroke="#494b4d" stroke-width="2"/>'+(feature[id]||feature.garage)+'<rect width="85" height="43" fill="none" stroke="#505355" stroke-width="1.8"/><path d="M-1 43H86" stroke="#f5f5f5" stroke-width="1.3"/>'+(['street','roof','beach','mountain'].includes(id)?'<path d="M42 0V43" stroke="#575b5d" stroke-width="2"/><path d="M2 3H83" stroke="#fff" opacity=".65"/>':'')+'</g>':'';
  const icon=d=>'<svg viewBox="-25 -29 50 58" aria-hidden="true" fill="#eee" stroke="#292929" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+d.art+'</svg>';
  function furniture(layout){return Object.entries(layout||{}).map(([slot,id])=>{const d=decor.find(x=>x.id===id&&x.slot===slot),p=decorationPlacement(d);return d&&p?'<g data-world-decor="'+id+'" data-world-slot="'+slot+'"'+(slot==='wall'?'':' data-hq-depth="'+zones[slot].bottom+'"')+' transform="translate('+p.x+' '+p.y+') scale('+p.k+')" fill="#eee" stroke="#292929" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+d.art+'</g>':''}).join('')}
  const decorActions={poster:'lookAround',clock:'lookAround',flag:'salute',neon:'dance',shelf:'polish',crest:'celebrate',plant:'lookAround',lamp:'lookAround',locker:'idle',speaker:'dance',vending:'water',statue:'celebrate',cushion:'nap',books:'floorSit',radio:'dance',game:'floorSit',camera:'wave',guitar:'dance',roller:'stretch',rope:'jumpingJack',ball:'gobletSquat',board:'balance',step:'stepUp',bag:'boxing'};
@@ -191,5 +259,5 @@
  // Floor is a convex diamond; keep the feet inside with a margin.
  function obstacles(layout){return Object.entries(layout||{}).flatMap(([slot,id])=>{if(slot==='wall')return [];const d=decor.find(x=>x.id===id&&x.slot===slot),p=decorationPlacement(d);return p?[{id:'decor-'+id,box:[p.hit[0]-1,p.hit[1]+p.hit[3]-5,p.hit[2]+2,6]}]:[]})}
  function floorPoint(x,y){x=Math.max(42,Math.min(270,num(x,156)));const side=Math.abs(x-156)*40/144;const lo=100+side,hi=170-side;return [x,Math.max(lo,Math.min(hi,num(y,145)))]}
- return {rooms,decor,decorGroups,room,unlock,placed,place,pet,care,careActions,careCooldown,frame,roomShell,icon,furniture,stations,decorationPlacement,zones,obstacles,floorPoint};
+ return {rooms,decor,decorGroups,room,unlock,placed,place,pet,care,careActions,careCooldown,frame,roomShell,landmark,icon,furniture,stations,decorationPlacement,zones,obstacles,floorPoint};
 });

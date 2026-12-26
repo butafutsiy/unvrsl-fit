@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const W=require('../arcade-world.js'),ward=require('../arcade-wardrobe.js'),G=require('../arcade-gym-life.js'),A=require('../arcade-domain.js');
 test('city uses twelve distinct rooms unlocked by real campaign credits, including archived campaigns',()=>{
- assert.equal(W.rooms.length,12);assert.equal(new Set(W.rooms.map(x=>W.frame(x.id))).size,12);
+ assert.equal(W.rooms.length,12);assert.equal(new Set(W.rooms.map(x=>W.roomShell(x.id)+W.frame(x.id))).size,12);assert.equal(new Set(W.rooms.map(x=>W.landmark(x.id))).size,12);
  assert.equal(W.room('arena',79).id,'garage');assert.equal(W.room('arena',80).id,'arena');
  assert.equal(W.rooms.filter(r=>W.unlock(r,0)).length,1);
  let ledger={tracks:{p:{records:[],archive:[{records:Array.from({length:9},(_,i)=>({sessionId:'old'+i}))}]}}};

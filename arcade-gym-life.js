@@ -3,17 +3,17 @@
 // workout, entitlement, XP, or network writes. Original wardrobe body art;
 // rubber-hose limbs are articulated independently at fixed world contacts.
 (function(root,factory){const api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;else root.UNVRSLGymLife=api})(typeof window==='undefined'?null:window, W=>{
- const NS='http://www.w3.org/2000/svg', scale=.172, pivot=[250,235], tau=Math.PI*2;
+ const NS='http://www.w3.org/2000/svg', scale=.135, pivot=[250,235], tau=Math.PI*2;
  // Same coordinates drive the equipment drawing and the rig. The old
  // barbell rack was visually incompatible with the hanging animation.
- const rack={x:80,y:126,grips:[[148,65],[355,10]]};
+ const rack={x:80,y:126,grips:[[120,1],[384,-69]]};
  const project=(x,y,p)=>[x+scale*(p[0]-250),y+scale*(p[1]-460)];
  const rackGrips=()=>rack.grips.map(p=>project(rack.x,rack.y,p));
  // The beam follows the same isometric vanishing direction as the left wall.
  // The floor plates and grips are generated from the same structural points.
  function rackGeometry(){
   const [a,b]=rackGrips(),slope=(b[1]-a[1])/(b[0]-a[0]),line=x=>a[1]+(x-a[0])*slope;
-  const posts=[a[0]-10,b[0]+10].map(x=>({x,top:line(x),foot:line(x)+69.98}));
+  const posts=[a[0]-10,b[0]+10].map(x=>({x,top:line(x),foot:line(x)+63.98}));
   return {a,b,slope,line,posts};
  }
  function pullupArt(){
@@ -105,10 +105,10 @@
    case 'jumpingJack':f.dy=-35*Math.sin(Math.PI*q);f.feet=[[174-55*q,439-16*q],[326+55*q,439-16*q]];f.arms=[[105-25*q,300-260*q],[395+25*q,300-260*q]];f.armBend=[[-28,8],[28,8]];break;
    case 'sideBend':f.angle=13*s;f.dx=10*s;f.arms=s>=0?[[110,293],[390-53*Math.abs(s),90]]:[[110+53*Math.abs(s),90],[390,293]];break;
    case 'floorSit':f.dy=74+3*q;f.feet=[[122,440],[378,440]];f.legBend=[[-35,-22],[35,-22]];f.arms=[[139,365],[361,365]];break;
-   case 'pullup':f.dy=-36-225*q;f.arms=rack.grips.map(p=>[...p]);f.feet=[[181,400-200*q],[320,400-200*q]];f.armBend=[[-12-48*q,12+26*q],[12+48*q,12+26*q]];break;
-   case 'hang':f.dy=-35+3*q;f.dx=4*s;f.arms=rack.grips.map(p=>[...p]);f.feet=[[184,395],[317,395]];f.armBend=[[-12,0],[12,0]];break;
-   case 'scapPull':f.dy=-31-22*q;f.arms=rack.grips.map(p=>[...p]);f.feet=[[181,402-22*q],[320,402-22*q]];f.armBend=[[-12,0],[12,0]];break;
-   case 'kneeRaise':f.dy=-33;f.arms=rack.grips.map(p=>[...p]);f.feet=[[188+25*q,395-110*q],[312-25*q,395-110*q]];f.legBend=[[-32,-24],[32,-24]];break;
+   case 'pullup':f.dy=-62-260*q;f.angle=-8;f.grip=true;f.arms=rack.grips.map(p=>[...p]);f.feet=[[181,429+f.dy],[320,429+f.dy]];f.armBend=[[-21-48*q,8+38*q],[21+48*q,8+38*q]];break;
+   case 'hang':f.dy=-62+3*q;f.angle=-8;f.grip=true;f.dx=4*s;f.arms=rack.grips.map(p=>[...p]);f.feet=[[184,367],[317,367]];f.armBend=[[-12,0],[12,0]];break;
+   case 'scapPull':f.dy=-62-22*q;f.angle=-8;f.grip=true;f.arms=rack.grips.map(p=>[...p]);f.feet=[[181,367-22*q],[320,367-22*q]];f.armBend=[[-12,0],[12,0]];break;
+   case 'kneeRaise':f.dy=-62;f.angle=-8;f.grip=true;f.arms=rack.grips.map(p=>[...p]);f.feet=[[188+25*q,367-110*q],[312-25*q,367-110*q]];f.legBend=[[-32,-24],[32,-24]];break;
    case 'dip':f.dy=38+48*q;f.dx=22;f.angle=-8*q;f.arms=[[74,326],[165,326]];f.feet=[[305,440],[391,439]];f.armBend=[[-39*q,-20],[24*q,-20]];f.legBend=[[16,-25],[20,-25]];break;
    case 'benchIncline':{
     const p=pose('pushup',t,who);p.angle=-69;p.dx=-25;p.dy=-5+37*q;p.arms=[[75,310],[135,317]];p.feet=[[420,415],[465,420]];return p;
@@ -170,7 +170,7 @@
   }[who];
   for(const n of [...copy.children]){
    const d=n.getAttribute('d')||'',t=n.getAttribute('transform')||'';
-   if(cfg.strip(n)||cfg.paths.some(prefix=>d.startsWith(prefix)))n.remove();
+   if(n.getAttribute('data-gear-slot')==='eyes'||cfg.strip(n)||cfg.paths.some(prefix=>d.startsWith(prefix)))n.remove();
    else if(who!=='sneaker'&&n.localName==='g'&&/^translate\((245 241|240 222|240 232)\)/.test(t))n.remove();
   }
   const [x,y]=cfg.eye;
@@ -197,7 +197,7 @@
   [...body.children].slice(0,a.start).forEach(n=>n.remove());
   // Kettlebell normal pose uses directly drawn hands and two wardrobe fallback
   // wrist overlays. Move these overlays to the replacement gloves instead.
-  const wristSource=who==='kettlebell'?[...body.children].find(n=>/^translate\(101 173\)/.test(n.getAttribute('transform')||'')):[...original.children].slice(8,a.start).flatMap(n=>[...n.children]).find(n=>n.getAttribute('transform')==='translate(0 7)');
+  const wristSource=original.querySelector('[data-gear-slot="wrist"]')||(who==='kettlebell'?[...body.children].find(n=>/^translate\(101 173\)/.test(n.getAttribute('transform')||'')):[...original.children].slice(8,a.start).flatMap(n=>[...n.children]).find(n=>n.getAttribute('transform')==='translate(0 7)'));
   const wrist=wristSource?doc.importNode(wristSource,true):null;
   if(wrist&&who==='kettlebell')[...body.children].filter(n=>/^translate\((101 173|421 174)\)/.test(n.getAttribute('transform')||'')).forEach(n=>n.remove());
   const torso=el(doc,'g',{'data-hq-torso':'true'},group),front=el(doc,'g',{'data-hq-front':'true'},torso),profile=el(doc,'g',{'data-hq-side':'true',visibility:'hidden',transform:'translate(250 235) scale(.78 1) translate(-250 -235)'},torso);front.append(body);profile.append(sideBody(doc,body,who,look));
@@ -209,13 +209,13 @@
    const holder=el(doc,'g',{'data-hq-glove':j},group),hand=el(doc,'g',{transform:'scale('+(j?-1:1)+' 1)'},holder);
    el(doc,'path',{d:'M-23 13 Q-33 0 -24 -11 Q-19 -18 -11 -15 Q-6 -26 4 -20 Q14 -25 19 -15 Q30 -16 35 -5 Q42 13 27 24 Q11 36 -8 29 Z'},hand);
    el(doc,'path',{d:'M-17 1 Q-7 6 1 -5 M-6 10 L17 13 M-3 21 L19 22','stroke-width':4,fill:'none'},hand);
-   if(wrist){const item=wrist.cloneNode(true);item.setAttribute('transform','translate(0 7)');hand.append(item)}
+   
    const palm=el(doc,'g',{'data-hq-palm':j,visibility:'hidden'},holder);
    el(doc,'path',{d:'M-17 1Q-22-9 -12-15 Q-2-19 8-7 L29-3Q37-1 35 6 Q32 12 20 12H-17Q-24 8-17 1Z','stroke-width':6},palm);
    el(doc,'path',{d:'M6 4L24 5M-6 0L-2 7',fill:'none','stroke-width':3.5},palm);
    const wave=el(doc,'g',{'data-hq-wave':j,visibility:'hidden'},holder);
    el(doc,'path',{d:'M-16 15Q-27 4-23-8Q-21-14-14-8L-11-3L-12-27Q-12-35-5-35Q2-35 2-27L2-12L10-28Q16-34 21-28L16-10L26-19Q33-24 36-16Q39-10 29-1L22 15Q17 28 1 28Z','stroke-width':6},wave);
-   return {holder,hand,palm,wave};
+   const grip=el(doc,'g',{'data-hq-grip':j,visibility:'hidden'},holder);el(doc,'path',{d:'M-24 4Q-29-12-18-22Q-9-27-4-17Q3-29 11-21Q21-27 26-14L26 10Q19 27 3 26Q-19 25-24 4Z','stroke-width':6},grip);el(doc,'path',{d:'M-13-17V2M-3-19V2M9-20V1M20-15V3M-18 10Q-3 15 10 8',fill:'none','stroke-width':3.5},grip);const cuff=el(doc,'g',{'data-hq-cuff':j},holder);if(wrist){const item=wrist.cloneNode(true);item.setAttribute('transform','translate(0 0)');cuff.append(item)}return {holder,hand,palm,wave,grip,cuff};
   });
   const weights=[0,1].map(j=>{const g=el(doc,'g',{'data-hq-weight':j,visibility:'hidden'},group);el(doc,'path',{d:'M-46 0H46',stroke:'#303030','stroke-width':11},g);for(const x of [-43,28])el(doc,'rect',{x,y:-20,width:15,height:40,rx:3,fill:'#777','stroke-width':5},g);return g});
   const bottle=el(doc,'g',{'data-hq-bottle':'true',visibility:'hidden'},group);
@@ -236,7 +236,7 @@
    for(let j=0;j<2;j++){
     const foot=f.feet[j],hand=f.arms[j],start=bodyPoint(f.anchors.hips[j],f),shoulder=bodyPoint(f.anchors.shoulders[j],f);
     line(legs[j],pathBetween(start,[foot[0]-(f.profile?20:0),foot[1]-(f.profile?32:38)],f.legBend[j]));shoes[j].setAttribute('transform','translate('+foot.join(' ')+')'+(f.profile?' rotate(-32)'+(!j?' scale(-1 1)':''):(f.footTilt?' rotate('+f.footTilt[j]+')':'')));
-    line(arms[j],pathBetween(shoulder,hand,f.armBend[j]));gloves[j].holder.setAttribute('transform','translate('+hand.join(' ')+')');const flat=f.flatHandsBySide?f.flatHandsBySide[j]:f.flatHands,waving=f.waveHand&&j===1;gloves[j].hand.setAttribute('visibility',flat||waving?'hidden':'visible');gloves[j].palm.setAttribute('visibility',flat?'visible':'hidden');gloves[j].wave.setAttribute('visibility',waving?'visible':'hidden');
+    line(arms[j],pathBetween(shoulder,hand,f.armBend[j]));gloves[j].holder.setAttribute('transform','translate('+hand.join(' ')+')');const flat=f.flatHandsBySide?f.flatHandsBySide[j]:f.flatHands,waving=f.waveHand&&j===1;gloves[j].hand.setAttribute('visibility',flat||waving||f.grip?'hidden':'visible');gloves[j].palm.setAttribute('visibility',flat?'visible':'hidden');gloves[j].wave.setAttribute('visibility',waving?'visible':'hidden');gloves[j].grip.setAttribute('visibility',f.grip?'visible':'hidden');const wristAngle=Math.atan2(shoulder[1]-hand[1],shoulder[0]-hand[0])*180/Math.PI-90;gloves[j].cuff.setAttribute('transform','rotate('+wristAngle+') translate(0 31)');
     weights[j].setAttribute('transform','translate('+hand.join(' ')+')');weights[j].setAttribute('visibility',(Array.isArray(f.prop)?f.prop[j]:f.prop)?'visible':'hidden');
    }
    bottle.setAttribute('visibility',f.bottle?'visible':'hidden');bottle.setAttribute('transform','translate('+f.arms[1].join(' ')+') rotate('+(f.bottleAngle||0)+')');
