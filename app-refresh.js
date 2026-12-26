@@ -46,12 +46,12 @@
     lastCheck=Date.now();
     checking=(async()=>{
       try{
-        const response=await W.fetch('./index.html',{cache:'no-store'});
+        const response=await W.fetch('./index.html?release-check='+Date.now(),{cache:'no-store'});
         if(!response.ok)throw Error('Проверь интернет и повтори проверку обновления');
         const html=await response.text(),release=html.match(/__unvrslRelease\s*=\s*['"](v\d+)['"]/)?.[1];
         if(!release)throw Error('Не удалось проверить версию приложения');
         const registration=await W.navigator.serviceWorker?.getRegistration?.();
-        if(registration)await registration.update();
+        if(registration&&(manual||newer(release)))await registration.update();
         if(newer(release)){offer(release);if(manual)W.toast?.('Обновление доступно — нажми «Сохранить данные и обновить»')}
         else if(manual)W.toast?.('Установлена актуальная версия '+current());
         return release;
@@ -77,4 +77,7 @@
   });
   D.addEventListener('visibilitychange',()=>{if(!D.hidden)W.checkAppUpdate()});
   W.addEventListener('unvrsl:app-ready',()=>W.checkAppUpdate(),{once:true});
+  W.addEventListener('pageshow',()=>W.checkAppUpdate());
+  W.setInterval?.(()=>{if(!D.hidden)W.checkAppUpdate()},75000);
 })();
+

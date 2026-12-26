@@ -22,7 +22,7 @@ test('all 24336 fully furnished combinations fit dedicated disjoint decor niches
 test('new layout keeps all items away from the newly unlocked equipment',()=>{
  // Equipment footprint envelopes, excluding floor mats that intentionally
  // underlay the workout surface and slanted wall panels.
- const obstacles=[[43,55,72,8],[44,59,8,77],[106,59,8,77],[31,127,30,13],[101,127,30,13],[111,123,79,35],[257,63,34,31],[221,103,49,44],[135,159,42,14],[115,54,38,30],[113,39,41,23]];
+ const obstacles=[...G.groundObstacles(2).filter(o=>o.id==='rack').map(o=>o.box),...G.rackGeometry().posts.map(p=>[p.x-3,p.top,6,p.foot-p.top]),[111,123,79,35],[257,63,34,31],[221,103,49,44],[135,159,42,14],[115,54,38,30],[113,39,41,23]];
  for(const d of W.decor){const p=W.decorationPlacement(d);for(const box of obstacles)assert.ok(!intersects(p.hit,box),d.id+' overlaps '+box.join(','))}
  assert.equal(G.available(8).find(s=>s.id==='recovery').y,166);
 });

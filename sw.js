@@ -1,6 +1,6 @@
 "use strict";
 // Keep the on-demand food catalog available offline.
-const SW_RELEASE = "v854",
+const SW_RELEASE = "v855",
   CACHE_PREFIX = "unvrsl-",
   SHELL = `${CACHE_PREFIX}shell-${SW_RELEASE}`,
   MEDIA = `${CACHE_PREFIX}media-stable-v1`;
@@ -76,6 +76,8 @@ self.addEventListener("fetch", (event) => {
   const u = new URL(req.url);
   // Preview navigation and resources must never fall back to the stable shell.
   if (isBeta(u)) return;
+  // Never retain version probes in the shell or return a previous release.
+  if(u.origin===self.location.origin&&u.searchParams.has("release-check")&&/(?:^|\/)(?:sw\.js|index\.html)$/.test(u.pathname))return;
   // Public client pages are live data views. Never substitute a cached shell or stale script.
   if(u.origin===self.location.origin&&/(?:^|\/)(?:progress\.html|public-progress\.js)$/.test(u.pathname)){
     event.respondWith(fetch(req,{cache:"no-store"}));return;

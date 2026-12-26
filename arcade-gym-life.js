@@ -6,12 +6,22 @@
  const NS='http://www.w3.org/2000/svg', scale=.172, pivot=[250,235], tau=Math.PI*2;
  // Same coordinates drive the equipment drawing and the rig. The old
  // barbell rack was visually incompatible with the hanging animation.
- const rack={x:79,y:137,grips:[[148,7],[355,7]]};
+ const rack={x:80,y:126,grips:[[148,65],[355,10]]};
  const project=(x,y,p)=>[x+scale*(p[0]-250),y+scale*(p[1]-460)];
  const rackGrips=()=>rack.grips.map(p=>project(rack.x,rack.y,p));
+ // The beam follows the same isometric vanishing direction as the left wall.
+ // The floor plates and grips are generated from the same structural points.
+ function rackGeometry(){
+  const [a,b]=rackGrips(),slope=(b[1]-a[1])/(b[0]-a[0]),line=x=>a[1]+(x-a[0])*slope;
+  const posts=[a[0]-10,b[0]+10].map(x=>({x,top:line(x),foot:line(x)+69.98}));
+  return {a,b,slope,line,posts};
+ }
  function pullupArt(){
-   const [[a,y],[b]]=rackGrips(),lx=a-13,rx=b+13;
-   return '<g data-hq-equipment="pullup-bar" data-hq-depth="140" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="79" cy="139" rx="39" ry="9" fill="#222" opacity=".13"/><path d="M'+(lx-8)+' 132l21-5 8 6-21 6zM'+(rx-8)+' 132l21-5 8 6-21 6z" fill="#65686b" stroke="#424547" stroke-width="1"/><path d="M'+lx+' '+y+'V134M'+rx+' '+y+'V134" stroke="#25282b" stroke-width="6"/><path d="M'+(lx+1)+' '+y+'V131M'+(rx+1)+' '+y+'V131" stroke="#73777a" stroke-width="1.5"/><path d="M'+(lx-3)+' '+y+'H'+(rx+3)+'" stroke="#1b1d1f" stroke-width="4.8"/><path d="M'+(lx-2)+' '+(y-1)+'H'+(rx+2)+'" stroke="#a4a8aa" stroke-width="1"/><path d="M'+(a-7)+' '+y+'H'+(a+7)+'M'+(b-7)+' '+y+'H'+(b+7)+'" stroke="#505456" stroke-width="5"/><path d="M'+(a-4)+' '+(y-1)+'v2m4-2v2m4-2v2M'+(b-4)+' '+(y-1)+'v2m4-2v2m4-2v2" stroke="#96999a" stroke-width=".7"/><path d="M'+(lx+2)+' 115l10 15M'+(rx-2)+' 115l-10 15" stroke="#45484b" stroke-width="2.5"/><circle cx="'+lx+'" cy="'+(y+9)+'" r="1.2" fill="#d2d3d4"/><circle cx="'+rx+'" cy="'+(y+9)+'" r="1.2" fill="#d2d3d4"/></g>';
+  const {a,b,line,posts}=rackGeometry(),[l,r]=posts,f=n=>Math.round(n*100)/100,xy=(x,y)=>f(x)+' '+f(y);
+  const plate=({x,foot:y})=>'<g><ellipse cx="'+f(x+2)+'" cy="'+f(y+2)+'" rx="12" ry="5" fill="#222" opacity=".14"/><path d="M'+xy(x-10,y+1)+'L'+xy(x+3,y-3)+'L'+xy(x+12,y+1)+'L'+xy(x-2,y+5)+'Z" fill="#44484b" stroke="#26292b" stroke-width=".8"/><path d="M'+xy(x-9,y)+'L'+xy(x+3,y-4)+'L'+xy(x+11,y)+'L'+xy(x-2,y+4)+'Z" fill="#777b7e" stroke="#484b4d" stroke-width=".65"/><circle cx="'+f(x-6)+'" cy="'+f(y)+'" r=".8" fill="#d0d1d2"/><circle cx="'+f(x+7)+'" cy="'+f(y)+'" r=".8" fill="#d0d1d2"/></g>';
+  const post=({x,top:y,foot})=>'<g><path d="M'+xy(x,y)+'V'+f(foot)+'" stroke="#25282a" stroke-width="6"/><path d="M'+xy(x+1.6,y+1)+'V'+f(foot-1)+'" stroke="#7d8184" stroke-width="1.7"/><path d="M'+xy(x+3,foot-16)+'L'+xy(x+9,foot)+'" stroke="#55595b" stroke-width="2.5"/><circle cx="'+f(x)+'" cy="'+f(y+9)+'" r="1.2" fill="#d4d5d6"/><circle cx="'+f(x)+'" cy="'+f(foot-7)+'" r="1" fill="#b9bbbc"/></g>';
+  const bar=(x1,x2,color,width,offset=0)=>'<path d="M'+xy(x1,line(x1)+offset)+'L'+xy(x2,line(x2)+offset)+'" stroke="'+color+'" stroke-width="'+width+'"/>';
+  return '<g data-hq-equipment="pullup-bar" data-hq-depth="'+f(Math.max(l.foot,r.foot))+'" stroke-linecap="round" stroke-linejoin="round">'+plate(r)+post(r)+plate(l)+post(l)+bar(l.x-2,r.x+2,'#242729',5.2)+bar(l.x-1,r.x+1,'#a4a8aa',.9,-1.2)+[a,b].map(([x])=>bar(x-6.5,x+6.5,'#515558',5.4)+[-4,0,4].map(dx=>'<path d="M'+xy(x+dx,line(x+dx)-1.4)+'v2.8" stroke="#a5a8aa" stroke-width=".65"/>').join('')).join('')+'</g>';
  }
  const baseStations=Object.freeze([{id:'water-station',name:'Кулер',x:266,y:137,hit:[267,91,23,42],actions:['water']}]);
  function waterStationArt(){return '<g data-hq-equipment="water-station" data-hq-depth="132" stroke="#5d6062" stroke-width=".9" stroke-linejoin="round"><ellipse cx="278" cy="132" rx="12" ry="4" fill="#777" opacity=".2" stroke="none"/><path d="M270 110l14 3v18l-14-3z" fill="#72777b"/><path d="M284 113l5-3v18l-5 3z" fill="#4a4e51"/><path d="M270 110l5-3 14 3-5 3z" fill="#d5d8da"/><path d="M272 93q5-4 10 2l1 11-2 4-9-2-2-5z" fill="#c6ced0"/><path d="M273 95l8 2m-9 5 10 2" stroke="#fff"/><path d="M273 115l8 2v7l-8-2z" fill="#3b3e40"/><path d="M275 117h3v2" fill="none" stroke="#efefef"/><path d="M273 126l8 2" stroke="#aeb0b2"/></g>'}
@@ -28,8 +38,8 @@
  }
 
  const stations=Object.freeze([
-  {id:'mat',level:1,name:'Коврик',x:156,y:145,hit:[77,110,158,46],actions:['squat','pushup','stretch','plank','lunge','calfRaise','shoulderTap','balance','march','mountainClimber','jumpingJack','sideBend','floorSit']},
-  {id:'rack',level:2,name:'Турник',x:rack.x,y:rack.y,hit:[35,52,85,82],actions:['pullup','hang','scapPull','kneeRaise']},
+  {id:'mat',level:1,name:'Коврик',x:169,y:145,hit:[94,111,150,47],actions:['squat','pushup','stretch','plank','lunge','calfRaise','shoulderTap','balance','march','mountainClimber','jumpingJack','sideBend','floorSit']},
+  {id:'rack',level:2,name:'Турник',x:rack.x,y:rack.y,hit:[43,38,77,101],actions:['pullup','hang','scapPull','kneeRaise']},
   {id:'bench',level:3,name:'Скамья',x:157,y:151,hit:[112,122,80,30],actions:['dip','benchIncline','stepUp','benchSit']},
   {id:'mirror',level:4,name:'Зеркало',x:249,y:125,hit:[257,63,34,31],actions:['flex','mirrorCheck','boxing','sideBend']},
   {id:'weights',level:5,name:'Стеллаж с весами',x:244,y:143,hit:[220,103,54,38],actions:['curl','lateralRaise','overheadPress','frontRaise','gobletSquat','shrug','row','triceps','farmerCarry']},
@@ -95,10 +105,10 @@
    case 'jumpingJack':f.dy=-35*Math.sin(Math.PI*q);f.feet=[[174-55*q,439-16*q],[326+55*q,439-16*q]];f.arms=[[105-25*q,300-260*q],[395+25*q,300-260*q]];f.armBend=[[-28,8],[28,8]];break;
    case 'sideBend':f.angle=13*s;f.dx=10*s;f.arms=s>=0?[[110,293],[390-53*Math.abs(s),90]]:[[110+53*Math.abs(s),90],[390,293]];break;
    case 'floorSit':f.dy=74+3*q;f.feet=[[122,440],[378,440]];f.legBend=[[-35,-22],[35,-22]];f.arms=[[139,365],[361,365]];break;
-   case 'pullup':f.dy=-36-164*q;f.arms=rack.grips.map(p=>[...p]);f.feet=[[181,400-150*q],[320,400-150*q]];f.armBend=[[-12-48*q,12+26*q],[12+48*q,12+26*q]];break;
-   case 'hang':f.dy=-35+3*q;f.dx=4*s;f.arms=[[148,7],[355,7]];f.feet=[[184,395],[317,395]];f.armBend=[[-12,0],[12,0]];break;
-   case 'scapPull':f.dy=-31-22*q;f.arms=[[148,7],[355,7]];f.feet=[[181,402-22*q],[320,402-22*q]];f.armBend=[[-12,0],[12,0]];break;
-   case 'kneeRaise':f.dy=-33;f.arms=[[148,7],[355,7]];f.feet=[[188+25*q,395-110*q],[312-25*q,395-110*q]];f.legBend=[[-32,-24],[32,-24]];break;
+   case 'pullup':f.dy=-36-225*q;f.arms=rack.grips.map(p=>[...p]);f.feet=[[181,400-200*q],[320,400-200*q]];f.armBend=[[-12-48*q,12+26*q],[12+48*q,12+26*q]];break;
+   case 'hang':f.dy=-35+3*q;f.dx=4*s;f.arms=rack.grips.map(p=>[...p]);f.feet=[[184,395],[317,395]];f.armBend=[[-12,0],[12,0]];break;
+   case 'scapPull':f.dy=-31-22*q;f.arms=rack.grips.map(p=>[...p]);f.feet=[[181,402-22*q],[320,402-22*q]];f.armBend=[[-12,0],[12,0]];break;
+   case 'kneeRaise':f.dy=-33;f.arms=rack.grips.map(p=>[...p]);f.feet=[[188+25*q,395-110*q],[312-25*q,395-110*q]];f.legBend=[[-32,-24],[32,-24]];break;
    case 'dip':f.dy=38+48*q;f.dx=22;f.angle=-8*q;f.arms=[[74,326],[165,326]];f.feet=[[305,440],[391,439]];f.armBend=[[-39*q,-20],[24*q,-20]];f.legBend=[[16,-25],[20,-25]];break;
    case 'benchIncline':{
     const p=pose('pushup',t,who);p.angle=-69;p.dx=-25;p.dy=-5+37*q;p.arms=[[75,310],[135,317]];p.feet=[[420,415],[465,420]];return p;
@@ -250,7 +260,7 @@
  }
  function groundObstacles(level,decor=[]){
   const blocks=[{id:'water-station',box:[266,125,24,10]}];
-  if(level>=2)blocks.push({id:'rack',box:[37,128,24,12]},{id:'rack',box:[101,128,29,12]});
+  if(level>=2)blocks.push(...rackGeometry().posts.map(p=>({id:'rack',box:[p.x-10,p.foot-4,22,10]})));
   if(level>=3)blocks.push({id:'bench',box:[118,133,61,23]});
   if(level>=5)blocks.push({id:'weights',box:[220,126,49,21]});
   return [...blocks,...decor];
@@ -363,6 +373,6 @@
   }).catch(fallback);
   return controller;
  }
- return {available,actions,pose,pullupArt,waterStationArt,baseStations,groundObstacles,walkRoute,routeLength,routePoint,crosses,rackGrips,project,sip,bottleTip,mouths,blendPose,bodyPoint,pathBetween,hitAreas,walkSpeed,walkCadence,walkProgress,restSeconds,createRig:rig,mount,command:(name,energy)=>active?.command(name,energy)||false,replay:()=>active?.replay()||false,stop:()=>{active?.dispose();active=null}};
+ return {available,actions,pose,pullupArt,waterStationArt,baseStations,groundObstacles,walkRoute,routeLength,routePoint,crosses,rackGrips,rackGeometry,project,sip,bottleTip,mouths,blendPose,bodyPoint,pathBetween,hitAreas,walkSpeed,walkCadence,walkProgress,restSeconds,createRig:rig,mount,command:(name,energy)=>active?.command(name,energy)||false,replay:()=>active?.replay()||false,stop:()=>{active?.dispose();active=null}};
 });
 

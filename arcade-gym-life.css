@@ -78,3 +78,8 @@
 #start .arcade-city-pin.locked{background:#d6d8d9;color:#74797c;border-color:#f5f5f5;box-shadow:none}
 #start .arcade-city-pin.chosen{background:#17191a;color:#fff;outline:2px solid #17191a;outline-offset:2px;z-index:2}
 #start .arcade-city-pin:focus-visible{outline:2px solid #202224;outline-offset:2px}
+#start .arcade-hq-top-actions{display:grid;justify-items:end;gap:6px;flex-shrink:0}
+#start .arcade-map-button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:36px;border:1px solid var(--line,#ccc);border-radius:10px;padding:7px 9px;background:var(--text,#222);color:var(--panel,#fff);font-weight:750;font-size:12px;white-space:nowrap;cursor:pointer}
+#start .arcade-map-button svg{width:14px;height:14px}
+#start .arcade-map-button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+#start .arcade-week-hub .arcade-world-emblem{background:var(--panel2);border-radius:10px}

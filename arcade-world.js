@@ -165,7 +165,7 @@
    '<path d="M12 65l144-38 142 38" stroke="#fdfdfd" stroke-width="2.5" fill="none"/><path d="M156 27v70" stroke="#808486" stroke-width="1.5"/>'+
    '<g clip-path="url(#'+tag+'-wall)">'+wallTexture+'</g><path d="M12 129l144-38 142 38v6L156 97 12 135Z" fill="#9ea1a3"/><path d="M12 129l144-38 142 38" fill="none" stroke="#e9e9ea" stroke-width="1"/>'+
    '<path d="M12 135l144-38 142 38-142 40Z" fill="url(#'+tag+'-floor)" stroke="#747779" stroke-width="1.2"/><g clip-path="url(#'+tag+'-ground)">'+texture+'<path d="M158 101l133 35-133 36-136-37Z" stroke="#fff" opacity=".25" fill="none"/></g>'+
-   '<path d="M36 64l79-21 13 3-80 22Z" fill="#878b8d"/><path d="M39 64l77-20 9 2-77 21Z" fill="#fdfdfd"/><path d="M49 68l77-20" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/><path d="M160 35l133 35" stroke="#fff" opacity=".7" stroke-width="1.5"/>';
+   '<path d="M25 64L137 34" stroke="#777b7e" stroke-width="4" stroke-linecap="round"/><path d="M25 63L137 33" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M160 35l133 35" stroke="#fff" opacity=".7" stroke-width="1.5"/>';
  }
  // The feature wall is not a floating icon: use a wall-aligned recessed
  // window, industrial door, padded panels, display or architectural finish.
