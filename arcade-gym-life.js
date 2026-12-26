@@ -33,9 +33,9 @@
   {id:'bench',level:3,name:'Скамья',x:157,y:151,hit:[112,122,80,30],actions:['dip','benchIncline','stepUp','benchSit']},
   {id:'mirror',level:4,name:'Зеркало',x:226,y:122,hit:[172,35,89,61],actions:['flex','mirrorCheck','boxing','sideBend']},
   {id:'weights',level:5,name:'Стеллаж с весами',x:244,y:143,hit:[220,103,54,38],actions:['curl','lateralRaise','overheadPress','frontRaise','gobletSquat','shrug','row','triceps','farmerCarry']},
-  {id:'recovery',level:6,name:'Зона восстановления',x:62,y:148,hit:[31,127,65,28],actions:['stretch','breathe','water','floorSit','nap']},
-  {id:'awards',level:7,name:'Витрина наград',x:126,y:113,hit:[109,26,45,34],actions:['polish','celebrate','clap','flex']},
-  {id:'sign',level:8,name:'Фирменная вывеска',x:142,y:117,hit:[103,3,56,23],actions:['salute','lookAround','dance','wave']}
+  {id:'recovery',level:6,name:'Зона восстановления',x:156,y:166,hit:[135,159,42,14],actions:['stretch','breathe','water','floorSit','nap']},
+  {id:'awards',level:7,name:'Витрина наград',x:143,y:121,hit:[115,54,38,31],actions:['polish','celebrate','clap','flex']},
+  {id:'sign',level:8,name:'Фирменная вывеска',x:147,y:120,hit:[113,39,41,23],actions:['salute','lookAround','dance','wave']}
  ]);
  // One set takes roughly 18–30 seconds; each repetition 4–6 seconds.
  // Rest/idle actions and walking are separate from repetitions.

@@ -50,7 +50,28 @@
  ]]
  ];
  const decor=decorGroups.flatMap(([slot,label,items])=>items.map(([id,name,at,art])=>({id,name,at,art,slot,label})));
- const spot={wall:[185,51],corner:[278,111],rest:[32,121],floor:[158,165]};
+ // Dedicated decor niches, shared by every room. They reserve their own
+ // space even before later gym upgrades unlock. Floor objects are anchored
+ // by their bottom edge, wall decor is mounted clear of the mirror/window.
+ const zones=Object.freeze({
+  wall:{x:28,bottom:106,width:24,height:28,target:[42,137]},
+  corner:{x:134,bottom:113,width:26,height:29,target:[146,125]},
+  rest:{x:102,bottom:154,width:18,height:13,target:[131,159]},
+  floor:{x:207,bottom:154,width:24,height:20,target:[185,155]}
+ });
+ // Conservative drawing bounds (including the stroke), in icon coordinates.
+ const artBounds={
+  poster:[-17,-21,17,21],clock:[-19,-19,19,19],flag:[-17,-21,17,20],neon:[-15,-22,16,22],shelf:[-20,-22,21,19],crest:[-18,-18,18,22],
+  plant:[-19,-26,20,22],lamp:[-14,-25,14,21],locker:[-17,-24,17,23],speaker:[-15,-24,15,22],vending:[-18,-26,18,24],statue:[-19,-20,19,22],
+  cushion:[-21,-15,21,14],books:[-18,-17,18,14],radio:[-20,-26,20,15],game:[-23,-11,23,16],camera:[-20,-20,20,15],guitar:[-21,-25,17,24],
+  roller:[-19,-9,19,9],rope:[-27,-18,27,18],ball:[-16,-16,16,16],board:[-21,-7,21,14],step:[-20,-8,20,14],bag:[-15,-24,15,22]
+ };
+ function decorationPlacement(d){
+  const z=zones[d?.slot],b=artBounds[d?.id];if(!z||!b)return null;
+  const [left,top,right,bottom]=b,w=right-left,h=bottom-top,k=Math.min(.67,z.width/w,z.height/h);
+  const x=z.x-(left+right)*k/2,y=z.bottom-bottom*k;
+  return {x,y,k,hit:[x+left*k,y+top*k,w*k,h*k],target:z.target};
+ }
  const clamp=n=>Math.max(0,Math.min(100,n));
  const num=(v,d)=>Number.isFinite(Number(v))?Number(v):d;
  const unlock=(entry,credits)=>!!entry&&num(credits,0)>=entry.at;
@@ -76,11 +97,10 @@
  };
  const frame=(id)=>'<g stroke="#666" stroke-width="1" stroke-linejoin="round">'+(art[id]||art.garage)+'</g>';
  const icon=d=>'<svg viewBox="-25 -29 50 58" aria-hidden="true" fill="#eee" stroke="#292929" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+d.art+'</svg>';
- function furniture(layout){return Object.entries(layout||{}).map(([slot,id])=>{const d=decor.find(x=>x.id===id&&x.slot===slot),p=spot[slot];return d&&p?'<g data-world-decor="'+id+'" transform="translate('+p.join(' ')+') scale(.67)" fill="#eee" stroke="#292929" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+d.art+'</g>':''}).join('')}
+ function furniture(layout){return Object.entries(layout||{}).map(([slot,id])=>{const d=decor.find(x=>x.id===id&&x.slot===slot),p=decorationPlacement(d);return d&&p?'<g data-world-decor="'+id+'" data-world-slot="'+slot+'" transform="translate('+p.x+' '+p.y+') scale('+p.k+')" fill="#eee" stroke="#292929" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+d.art+'</g>':''}).join('')}
  const decorActions={poster:'lookAround',clock:'lookAround',flag:'salute',neon:'dance',shelf:'polish',crest:'celebrate',plant:'lookAround',lamp:'lookAround',locker:'idle',speaker:'dance',vending:'water',statue:'celebrate',cushion:'nap',books:'floorSit',radio:'dance',game:'floorSit',camera:'wave',guitar:'dance',roller:'stretch',rope:'jumpingJack',ball:'gobletSquat',board:'balance',step:'stepUp',bag:'boxing'};
- const decorPoints={wall:[193,124],corner:[258,136],rest:[61,142],floor:[158,153]};
- function stations(layout){return Object.entries(layout||{}).flatMap(([slot,id])=>{const d=decor.find(x=>x.id===id&&x.slot===slot),p=spot[slot],q=decorPoints[slot];return d&&p&&q?[{id:'decor-'+id,name:d.name,x:q[0],y:q[1],hit:[p[0]-14,p[1]-17,28,34],actions:[decorActions[id]]}]:[]})}
+ function stations(layout){return Object.entries(layout||{}).flatMap(([slot,id])=>{const d=decor.find(x=>x.id===id&&x.slot===slot),p=decorationPlacement(d);return d&&p?[{id:'decor-'+id,name:d.name,x:p.target[0],y:p.target[1],hit:p.hit,actions:[decorActions[id]]}]:[]})}
  // Floor is a convex diamond; keep the feet inside with a margin.
  function floorPoint(x,y){x=Math.max(42,Math.min(270,num(x,156)));const side=Math.abs(x-156)*40/144;const lo=100+side,hi=170-side;return [x,Math.max(lo,Math.min(hi,num(y,145)))]}
- return {rooms,decor,decorGroups,room,unlock,placed,place,pet,care,careActions,frame,icon,furniture,stations,floorPoint};
+ return {rooms,decor,decorGroups,room,unlock,placed,place,pet,care,careActions,frame,icon,furniture,stations,decorationPlacement,zones,floorPoint};
 });
