@@ -29,7 +29,11 @@
   if(!c)return null;
   const a={id:c.id,paused:!!c.paused};
   if(['attendance','balance','reconcile','payment','advance'].includes(e.type))Object.assign(a,{balance:c.balance,price:c.price,block:c.block,debt:c.debt,advanceBalance:c.advanceBalance||0,reconciled:!!c.reconciled});
-  if(row) a.row={id:row.id,date:row.date,time:row.time,status:row.status,locked:!!row.locked};
+  if(row) a.row={id:row.id,date:row.date,time:row.time,status:row.status,locked:!!row.locked,scopeMode:row.scopeMode||null,scopeOrigin:row.scopeOrigin||null};
+  if(e.scope==='future'){
+   a.plan=list(p.repeatWeek?.clientPlans).filter(x=>x.clientId===c.id);
+   a.future=list(p.sessions).filter(x=>x.clientId===c.id&&x.date>=(row?.date||e.date||'')).map(x=>[x.id,x.date,x.time,x.status,!!x.locked,x.scopeMode||null]).sort((a,b)=>a[0].localeCompare(b[0]));
+  }
   if(e.type==='schedule'||e.type==='move') a.occupied=list(p.sessions).some(r=>r.id!==e.sessionId&&r.clientId===c.id&&r.date===e.date&&r.time===e.time&&r.status!=='cancelled');
   return JSON.stringify(a);
  }
@@ -42,7 +46,7 @@
  }
  function reduce(payload,e,recorded){
   if(applied(payload,e))return payload;
-  const p=copy(payload),{c,row}=subject(p,e),date=localDay(recorded),day=e.date||date;
+  const p=copy(payload),{c,row}=subject(p,e),origin=row?(Object.prototype.hasOwnProperty.call(row,'scopeOrigin')?row.scopeOrigin:{date:row.date,time:row.time}):null,date=localDay(recorded),day=e.date||date;
   if(!c)throw Error('Клиент не найден');
   const reject=msg=>{throw Error(msg)};
   const int=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
@@ -76,10 +80,13 @@
     if(day<date||!/^20\d\d-\d\d-\d\d$/.test(day)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(e.time))reject('Проверь дату и время');
     if(list(p.sessions).some(r=>r.id!==e.sessionId&&r.clientId===c.id&&r.date===day&&r.time===e.time&&r.status!=='cancelled'))reject('Клиент уже записан');
    }
-   if(e.type==='schedule'){p.sessions=list(p.sessions);p.sessions.push({id:e.id,clientId:c.id,date:day,time:e.time,status:'planned',pending:true});history.title='Добавлено занятие'}
+   if(e.scope&&e.scope!=='once'&&e.scope!=='future')reject('Выбери область изменения');
+   if(e.scope==='future'&&p.repeatWeek?.enabled!==true)reject('Сначала включи автоповтор');
+   if(e.type==='schedule'){p.sessions=list(p.sessions);p.sessions.push({id:e.id,clientId:c.id,date:day,time:e.time,status:'planned',pending:true,...(e.scope?{scopeMode:e.scope,...(e.scope==='once'?{scopeOrigin:null}:{})}:{})});history.title='Добавлено занятие'}
    else if(e.type==='move'){Object.assign(row,{date:day,time:e.time,pending:true});history.title='Перенос занятия'}
    else{row.status='cancelled';row.pending=true;history.title='Убран из записи'}
-   history.details=c.name+' · '+(e.time||row?.time||'')+' · без списания';
+   if(row&&e.scope){row.scopeMode=e.scope;if(e.scope==='once')row.scopeOrigin=origin;else delete row.scopeOrigin}
+   history.details=c.name+' · '+(e.time||row?.time||'')+' · без списания'+(e.scope==='future'?' · с этой недели и далее':e.scope==='once'?' · только это занятие':'');
   }else reject('Операция требует подключения');
   p.history=list(p.history);p.history.push(history);
   return p;

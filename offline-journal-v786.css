@@ -463,3 +463,29 @@ html[data-theme] body #clients #offlineClientsPane .journal786 .journal787-visit
 #clients #offlineClientsPane .journal-client-history .journal-ledger-content>small.done{color:var(--j-good);font-weight:650}
 #clients #offlineClientsPane .journal-client-history .journal-ledger-content>small.skip{color:var(--j-bad);font-weight:650}
 #clients #offlineClientsPane .journal-client-history .journal-ledger-content>small.paused{font-weight:650;color:var(--muted)}
+/* Weekly client calendar with compact navigation and status dots. */
+.journal-calendar-tools{display:grid;grid-template-columns:1fr 1fr;gap:6px;min-width:0}
+.journal-calendar-pick{position:relative;display:flex;align-items:center;justify-content:center;gap:4px;padding:7px;border:1px solid var(--line);border-radius:var(--j-control);background:var(--j-raised);font-size:12px;font-weight:650;min-width:0;color:var(--text)}
+.journal-calendar-pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.journal-week-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+#clients #offlineClientsPane .journal786 .journal-calendar-day{display:grid;justify-items:center;gap:3px;padding:6px 1px!important;min-height:64px!important;min-width:0;border-radius:10px;overflow:hidden}
+.journal-calendar-day small{font-size:10px;color:inherit;opacity:.82}
+.journal-calendar-day strong{font-size:15px}
+.journal-calendar-day[aria-current=date]:not([aria-pressed=true]){outline:1px solid var(--text);outline-offset:-2px}
+#clients #offlineClientsPane .journal786 .journal-calendar-day[aria-pressed=true]{background:var(--action)!important;color:var(--action-text)!important}
+.journal-calendar-dots{display:flex;justify-content:center;flex-wrap:wrap;gap:2px;min-height:7px}
+.journal-calendar-dots i,.journal-calendar-legend i{width:7px;height:7px;display:inline-block;border-radius:50%;background:var(--muted)}
+.journal-calendar-dots i.done,.journal-calendar-legend i.done{background:var(--j-good)}
+.journal-calendar-dots i.skip,.journal-calendar-legend i.skip{background:var(--j-bad)}
+.journal-calendar-dots i.planned,.journal-calendar-legend i.planned{background:var(--j-low)}
+.journal-calendar-dots i.cancelled,.journal-calendar-legend i.cancelled{background:#82828a}
+.journal-calendar-dots i.paused,.journal-calendar-legend i.paused{background:#82828a;border:1px solid var(--j-surface);box-sizing:border-box}
+.journal-calendar-dots i.empty{opacity:.15}
+.journal-calendar-legend{display:flex;gap:5px 9px;flex-wrap:wrap;font-size:10px;color:var(--muted)}
+.journal-calendar-legend span{display:inline-flex;align-items:center;gap:4px}
+.journal786 .journal-moved-ghost{opacity:.83;background:var(--j-raised);color:var(--muted);border:1px dashed var(--line);border-radius:8px;min-width:0;overflow-wrap:anywhere}
+.journal786 .journal786-slot.journal-moved-ghost{display:grid;grid-template-columns:1fr;padding:3px;white-space:normal;line-height:1.15}
+.journal786 .journal-moved-ghost small,.journal786 .journal-moved-origin{font-size:10px;color:var(--muted);overflow-wrap:anywhere}
+.journal786 .journal-moved-ghost strong{font-weight:650}
+.journal786 .journal787-visit.journal-moved-ghost{display:flex;align-items:center;padding:8px;gap:6px}
+.journal-calendar-dots i.moved-away,.journal-calendar-legend i.moved-away{background:#6689d8}

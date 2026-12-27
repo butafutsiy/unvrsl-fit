@@ -14,7 +14,7 @@ const actionable=row=>row?.status==='planned'&&!row.locked&&row.date<=today();
 const editable=row=>row?.status==='planned'&&!row.locked&&row.date>=today();
 const id=()=>crypto.randomUUID();
 const J=W.UnvrslJournalLocal;
-const status={paused:'На паузе',cancelled:'Отменено',done:'Проведено',skip:'Пропуск',planned:'Запланировано',unmarked:'Без отметки'};
+const status={'moved-away':'Перенос',paused:'На паузе',cancelled:'Отменено',done:'Проведено',skip:'Пропуск',planned:'Запланировано',unmarked:'Без отметки'};
 const tabs=[['day','Дни'],['grid','Сетка'],['clients','Клиенты'],['payments','Оплаты'],['finance','Финансы'],['history','История'],['evening','Вечерняя сводка']];
 const paths={
  day:'m3 6 1.5 1.5L7 5m3 1h11M3 12l1.5 1.5L7 11m3 1h11m-18 6 1.5 1.5L7 17m3 1h11',
@@ -122,17 +122,29 @@ function slotState(r,c,H,now){
   .sort((a,b)=>a.date.localeCompare(b.date));
  return changes.length&&String(changes.at(-1).change)==='true'?'paused':r.status;
 }
+function movedOrigin(r){
+ const x=r?.scopeOrigin;
+ return r?.scopeMode==='once'&&r.status!=='cancelled'&&x?.date&&x?.time&&(x.date!==r.date||x.time!==r.time)?x:null;
+}
 function journalModel(s,now){
  const p=s.doc.payload;
  if(s.model?.payload===p&&s.model.now===now)return s.model;
  const C=arr(p.clients),clients=new Map(C.map(c=>[c.id,c])),H=arr(p.history),sessions=arr(p.sessions).filter(a=>a.status!=='cancelled').map(r=>{const state=slotState(r,clients.get(r.clientId),H,now);return state===r.status?r:{...r,status:state}});
- const byDay=new Map(),bySlot=new Map();
+ const byDay=new Map(),bySlot=new Map(),ghostByDay=new Map(),ghostBySlot=new Map();
  for(const row of sessions){
   if(!byDay.has(row.date))byDay.set(row.date,[]);
   byDay.get(row.date).push(row);
   const key=row.date+'|'+row.time;
   if(!bySlot.has(key))bySlot.set(key,[]);
   bySlot.get(key).push(row);
+  const original=movedOrigin(row);
+  if(original){
+   const ghost={...row,date:original.date,time:original.time,status:'moved-away',targetDate:row.date,targetTime:row.time};
+   const gkey=ghost.date+'|'+ghost.time;
+   if(!ghostByDay.has(ghost.date))ghostByDay.set(ghost.date,[]);
+   if(!ghostBySlot.has(gkey))ghostBySlot.set(gkey,[]);
+   ghostByDay.get(ghost.date).push(ghost);ghostBySlot.get(gkey).push(ghost);
+  }
  }
  const moneyCache=new Map();
  const moneyDays=(first,last)=>{
@@ -143,7 +155,7 @@ function journalModel(s,now){
   }
   return moneyCache.get(key);
  };
- return s.model={payload:p,now,C,sessions,clients,byDay,bySlot,moneyDays,pay:arr(p.payments),H:arr(p.history),renewals:renewalForecast(C,sessions,now)};
+ return s.model={payload:p,now,C,sessions,clients,byDay,bySlot,ghostByDay,ghostBySlot,moneyDays,pay:arr(p.payments),H:arr(p.history),renewals:renewalForecast(C,sessions,now)};
 }
 function hasView(root,owner){
  return views.get(root)?.owner===owner&&!!root.querySelector('.journal786');
@@ -207,10 +219,10 @@ function render({root,cloud,doc}){
    const cached=J.read(owner);
    if(cached&&cached.version>(s.doc.localVersion||0)&&cached.base.revision>=s.doc.revision)s.doc=J.view(cached);
   }
-  const p=s.doc.payload,{C,sessions,pay,H,clients,byDay,bySlot,moneyDays,renewals}=journalModel(s,today());
+  const p=s.doc.payload,{C,sessions,pay,H,clients,byDay,bySlot,ghostByDay,ghostBySlot,moneyDays,renewals}=journalModel(s,today());
   const name=c=>clients.get(c)?.name||'Клиент';
-  const date=s.date,days=Array.from({length:byDay.has(offset(s.week,6))||date===offset(s.week,6)?7:6},(_,i)=>offset(s.week,i));
-  const week=days.flatMap(d=>byDay.get(d)||[]);
+  const date=s.date,days=Array.from({length:byDay.has(offset(s.week,6))||ghostByDay.has(offset(s.week,6))||date===offset(s.week,6)?7:6},(_,i)=>offset(s.week,i));
+  const week=days.flatMap(d=>byDay.get(d)||[]),weekGhosts=days.flatMap(d=>ghostByDay.get(d)||[]);
   const info=(a,n)=>el('p',a,n,'muted');
   const section=el('section',null,null,'journal786'),head=el('header',null,section,'journal-header');
   el('h2','Журнал офлайн-клиентов',head);
@@ -301,6 +313,7 @@ function render({root,cloud,doc}){
    const count=s.doc.pendingCount||0;
    el('span',s.doc.localError?'Нужна сверка':count?'На устройстве · '+count+' в очереди':s.doc.localCached?'Журнал сохранён на устройстве':'Журнал в облаке',syncBar).setAttribute('role','status');
    button(syncBar,'Синхр.',()=>J.sync(cloud,loadRemote,true));
+   if(J.read(owner)?.queue.some(q=>q.event.scope==='future'))el('p','Постоянные изменения применятся ко всем будущим неделям после отправки.',syncBar);
    if(s.doc.localError){
     el('p',s.doc.localError,syncBar,'journal-error');
     const pending=J.read(owner)?.queue[0], e=pending?.event;
@@ -314,6 +327,15 @@ function render({root,cloud,doc}){
   function formStart(title){const f=el('form',null,body);el('h3',title,f);button(f,'Отмена',()=>{s.form=null;paint()});return f}
   function choose(f,selected='',inactive=false,excluded=[]){const select=field(f,'Клиент','select',{required:true});el('option','Выбери клиента',select).value='';for(const c of C){const o=el('option',c.name,select);o.value=c.id;o.disabled=(!inactive&&!!c.paused)||excluded.includes(c.id)}select.value=selected;return select}
   function submit(f,txt,action){const b=el('button',txt,f,'btn primary');b.type='submit';f.addEventListener('submit',e=>{e.preventDefault();action()})}
+  function scopePicker(f){
+   const select=field(f,'Область изменения','select');
+   el('option','Только на эту неделю',select).value='once';
+   if(p.repeatWeek?.enabled===true)el('option','С этой недели и далее',select).value='future';
+   const hint=info('Разовое изменение не затронет постоянное расписание.',f);
+   select.onchange=()=>{hint.textContent=select.value==='future'?'Обновит будущие повторяющиеся записи этого клиента. Ручные исключения и проведённые занятия сохранятся.':'Разовое изменение не затронет постоянное расписание.'};
+   return select;
+  }
+  function scopedQuestion(action,c,scope){return action+' '+c+'? '+(scope==='future'?'С этой недели и далее; только будущие повторяющиеся записи.':'Только это занятие; шаблон сохранится.')+' Списания не изменятся.'}
   async function openProfile(c){
    if(!c||s.pending)return;
    if(c.profileId){if(typeof W.offlineClientDetail==='function')W.offlineClientDetail(c.profileId);else W.toast?.('Профили ещё загружаются');return}
@@ -325,10 +347,15 @@ function render({root,cloud,doc}){
    if(s.pending||!W.confirm(question)||W.cloud?.user?.id!==owner)return;
    s.error='';
    if(J?.supported.has(event.type)){
+    if(['schedule','move','remove'].includes(event.type)){
+     const clientKey=event.clientId||arr(p.sessions).find(r=>r.id===event.sessionId)?.clientId;
+     const waiting=J.read(owner)?.queue.some(q=>q.event.scope==='future'&&(q.event.clientId||arr(p.sessions).find(r=>r.id===q.event.sessionId)?.clientId)===clientKey);
+     if(waiting){s.error='Сначала синхронизируй изменение постоянного расписания этого клиента.';paint(true);return}
+    }
     try{
      s.pending=true;try{s.doc=J.enqueue(owner,s.doc,event)}finally{s.pending=false};s.form=['schedule','move','remove'].includes(event.type)&&s.form?.type==='slot'?s.form:null;
      if(['payment','advance'].includes(event.type))s.paymentNotice='Записано на устройстве · '+fmt(event.amount)+' · '+name(event.clientId);
-     paint(true);W.toast?.('Сохранено на устройстве');J.sync(cloud,loadRemote);
+     paint(true);W.toast?.(event.scope==='future'?'Сохранено локально · будущие недели обновятся после синхронизации':'Сохранено на устройстве');J.sync(cloud,loadRemote);
     }catch(e){s.error=e.message||'Не удалось сохранить на устройстве';paint(true)}
     return;
    }
@@ -367,6 +394,17 @@ function render({root,cloud,doc}){
    s.form={type:'slot',date,time};paint();
    root.querySelector('.journal787-slot-editor h3')?.focus();
   }
+  const moveTo=r=>'→ '+(r.date===r.targetDate?'':pretty(r.targetDate)+' ')+r.targetTime;
+  const moveFrom=r=>{const x=movedOrigin(r);return x?'С '+(x.date===r.date?'':pretty(x.date)+' ')+x.time:''};
+  function visitGhost(row,parent,compact=false){
+   const n=el('div',null,parent,compact?'journal786-slot journal-moved-ghost':'journal787-visit journal-moved-ghost');
+   if(!compact)n.append(icon('next'));
+   const main=el('div',null,n,compact?'':'journal787-visit-main');
+   el('strong',row.displayName||name(row.clientId),main);
+   el('small','Перенос '+moveTo(row),main);
+   n.title=(row.displayName||name(row.clientId))+' · Постоянное время · '+fullDate(row.date)+' '+row.time+' · Разово '+moveTo(row)+' · без списания';
+   return n;
+  }
   function visit(row,parent){
    const b=el('span',null,parent,'journal786-slot '+row.status);
    b.append(icon(row.status==='done'?'check':row.status==='skip'?'skip':'dot'));
@@ -380,6 +418,7 @@ function render({root,cloud,doc}){
    const tariff=rate(clients.get(row.clientId),row);
    const p=el('small',row.status==='paused'?'Пауза':tariff,b,'journal-slot-rate');p.title=row.status==='paused'?'На паузе · без списания':tariff==='—'?'Тариф не задан':tariff+' за занятие';
    b.title=fullName+' · '+p.title;
+   if(movedOrigin(row)){el('small','↪ '+moveFrom(row),b,'journal-moved-origin');b.title+=' · '+moveFrom(row)}
   }
   function visitDay(row,parent){
    const c=clients.get(row.clientId),can=actionable(row)&&!c?.paused;
@@ -396,6 +435,7 @@ function render({root,cloud,doc}){
    el('small','Остаток сейчас',side);
    const detail=row.status==='paused'?'На паузе · не списано':row.status==='done'?(row.pending?'Списано локально · ожидает отправки':row.recordedAt?'Занятие списано':'Проведено · время списания неизвестно'):row.status==='skip'?'Пропуск · не списано':row.date>today()?'Запланировано':'Без отметки';
    el('small',detail,meta,'journal-visit-status');
+   if(movedOrigin(row))el('small','Разовый перенос · '+moveFrom(row),meta,'journal-moved-origin');
    const actions=el('div',null,box,'journal787-visit-actions');profileActions(actions,c);
    if(can){
     button(actions,'Пропустил',()=>commit({type:'attendance',sessionId:row.id,status:'skip'},'Отметить пропуск без списания?'));
@@ -524,31 +564,54 @@ function render({root,cloud,doc}){
    button(panel,'‹ Все клиенты',()=>{s.form=null;paint()});
    el('h3',c?.name||'Клиент',panel);
    const controls=el('div',null,panel,'journal-history-week');
-   const change=n=>{s.form.week=offset(first,n);paint()};
+   const change=n=>{s.form.week=offset(first,n);s.form.day=null;paint()};
    iconButton(controls,'previous','Предыдущая неделя клиента',()=>change(-7));
    el('strong',pretty(first)+'–'+fullDate(last),controls);
    iconButton(controls,'next','Следующая неделя клиента',()=>change(7));
-   button(panel,'Текущая неделя',()=>{s.form.week=start(today());paint()});
+   const weekTools=el('div',null,panel,'journal-calendar-tools');
+   button(weekTools,'Текущая неделя',()=>{s.form.week=start(today());s.form.day=null;paint()});
+   const calendarPick=el('label',null,weekTools,'journal-calendar-pick');calendarPick.append(icon('grid'));el('span','Выбрать неделю',calendarPick);
+   const pick=el('input',null,calendarPick);pick.type='date';pick.value=first;pick.setAttribute('aria-label','Выбрать дату недели клиента');pick.onchange=()=>{if(pick.value){s.form.week=start(pick.value);s.form.day=null;paint()}};
    const rows=arr(p.sessions).filter(r=>r.clientId===c?.id&&r.date>=first&&r.date<=last).sort((a,b)=>a.date.localeCompare(b.date)||String(a.time).localeCompare(String(b.time)));
+   const movedGhosts=daysForHistory=>daysForHistory.flatMap(d=>(ghostByDay.get(d)||[]).filter(r=>r.clientId===c?.id));
+   const historyDays=Array.from({length:7},(_,i)=>offset(first,i)),oldVisits=movedGhosts(historyDays);
+   const calendar=el('div',null,panel,'journal-week-calendar');calendar.setAttribute('role','group');calendar.setAttribute('aria-label','Календарь занятий клиента');
+   for(let i=0;i<7;i++){
+    const d=offset(first,i),entries=rows.filter(r=>r.date===d),states=[...entries.map(r=>slotState(r,c,H,today())),...oldVisits.filter(r=>r.date===d).map(()=> 'moved-away')];
+    const b=button(calendar,null,()=>{s.form.day=s.form.day===d?null:d;paint()},'journal-calendar-day');
+    b.setAttribute('aria-pressed',String(s.form.day===d));b.setAttribute('aria-label',['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'][i]+' '+fullDate(d)+' · '+(states.map(x=>status[x]||'Без отметки').join(', ')||'Нет занятий'));
+    if(d===today())b.setAttribute('aria-current','date');
+    el('small',['Пн','Вт','Ср','Чт','Пт','Сб','Вс'][i],b);el('strong',d.slice(8),b);
+    const dots=el('span',null,b,'journal-calendar-dots');
+    for(const state of [...new Set(states)])el('i',null,dots,state);
+    if(!states.length)el('i',null,dots,'empty');
+   }
+   const legend=el('div',null,panel,'journal-calendar-legend');
+   for(const k of ['done','skip','planned','cancelled','paused','moved-away']){const item=el('span',null,legend);el('i',null,item,k);el('small',status[k],item)}
    const done=rows.filter(r=>r.status==='done').length,skip=rows.filter(r=>r.status==='skip').length;
    info('Проведено '+done+' · Пропущено '+skip+' · Остаток сейчас '+(c?.balance??'—'),panel);
-   if(!rows.length)info('На этой неделе занятий нет.',panel);
-   const l=el('ul',null,panel,'journal-ledger');
-   for(const r of rows){
+   if(s.form.day)button(panel,'Показать всю неделю',()=>{s.form.day=null;paint()});
+   const shown=[...rows,...oldVisits].sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time));const visible=s.form.day?shown.filter(r=>r.date===s.form.day):shown;
+   if(!visible.length)info(s.form.day?'В этот день занятий нет.':'На этой неделе занятий нет.',panel);
+   const l=el('ul',null,panel,'journal-ledger');if(!visible.length)l.hidden=true;
+   for(const r of visible){
     const row=el('li',null,l),who=el('div',null,row,'journal-ledger-content');
     const state=slotState(r,c,H,today());
     el('strong',fullDate(r.date)+' · '+r.time,who);
     el('small',status[state]||'Без отметки',who,state);
+    if(state==='moved-away'){el('small','Постоянное время · разово '+moveTo(r)+' · без списания',who,'journal-moved-origin');continue}
+    if(movedOrigin(r))el('small','Разовый перенос · '+moveFrom(r),who,'journal-moved-origin');
     let note=state==='done'?(r.recordedAt&&Number.isFinite(Date.parse(r.recordedAt))?'Списание '+new Intl.DateTimeFormat('ru-RU',{timeZone:'Asia/Irkutsk',dateStyle:'short',timeStyle:'short'}).format(new Date(r.recordedAt)):'Проведено · точное время списания не записано'):state==='skip'||state==='cancelled'||state==='paused'?'Без списания':'Не списано';
     if(state==='skip'&&r.recordedAt&&Number.isFinite(Date.parse(r.recordedAt)))note+=' · отметка '+new Intl.DateTimeFormat('ru-RU',{timeZone:'Asia/Irkutsk',dateStyle:'short',timeStyle:'short'}).format(new Date(r.recordedAt));
     if(r.pending)note+=' · ожидает отправки';
     el('small',note,who);
    }
    el('h4','Операции с абонементом',panel);
-   const ops=H.filter(x=>x.clientId===c?.id&&x.date>=first&&x.date<=last&&/^(balance|reconcile|pause):/.test(x.id||''));
+   const inPeriod=x=>s.form.day?x.date===s.form.day:x.date>=first&&x.date<=last;
+   const ops=H.filter(x=>x.clientId===c?.id&&inPeriod(x)&&/^(balance|reconcile|pause):/.test(x.id||''));
    for(const x of ops){el('p',fullDate(x.date)+' · '+x.title+' · '+(x.details||''),panel)}
-   for(const x of pay.filter(x=>x.clientId===c?.id&&x.date>=first&&x.date<=last))el('p',fullDate(x.date)+' · '+(x.kind==='advance'?'Аванс':'Оплата')+' '+fmt(x.amount),panel);
-   if(!ops.length&&!pay.some(x=>x.clientId===c?.id&&x.date>=first&&x.date<=last))info('Нет отдельных операций с абонементом.',panel);
+   for(const x of pay.filter(x=>x.clientId===c?.id&&inPeriod(x)))el('p',fullDate(x.date)+' · '+(x.kind==='advance'?'Аванс':'Оплата')+' '+fmt(x.amount),panel);
+   if(!ops.length&&!pay.some(x=>x.clientId===c?.id&&inPeriod(x)))info('Нет отдельных операций с абонементом.',panel);
   }else if(s.form?.type==='attendance'){
    const r=s.form.row;
    if(!actionable(sessions.find(x=>x.id===r.id))){s.form=null;paint();return}
@@ -556,9 +619,9 @@ function render({root,cloud,doc}){
    button(f,'Проведено',()=>commit({type:'attendance',sessionId:r.id,status:'done'},'Подтвердить посещение и списать одно занятие?'),'btn primary');
    button(f,'Пропуск',()=>commit({type:'attendance',sessionId:r.id,status:'skip'},'Отметить пропуск без списания?'));
   }else if(s.form?.type==='schedule'){
-   const f=formStart('Разовое занятие'),client=choose(f),d=field(f,'Дата','date',{required:true,value:date>=today()?date:today(),min:today()}),t=field(f,'Время','time',{required:true});
-   const key=id();
-   submit(f,'Добавить',()=>commit({type:'schedule',id:key,clientId:client.value,date:d.value,time:t.value},'Добавить разовое занятие?'));
+   const f=formStart('Добавить занятие'),client=choose(f),d=field(f,'Дата','date',{required:true,value:date>=today()?date:today(),min:today()}),t=field(f,'Время','time',{required:true});
+   const key=id(),scope=scopePicker(f);
+   submit(f,'Добавить',()=>commit({type:'schedule',id:key,clientId:client.value,date:d.value,time:t.value,scope:scope.value},scopedQuestion('Добавить занятие',name(client.value),scope.value)));
   }else if(s.form?.type==='slot'){
    const {date:d,time:t}=s.form;
    const panel=el('article',null,body,'journal787-slot-editor');
@@ -571,24 +634,33 @@ function render({root,cloud,doc}){
     picker.value=d;
     picker.onchange=()=>{s.date=picker.value;s.form={type:'slot',date:picker.value,time:t};paint();root.querySelector('.journal-slot-date select')?.focus()};
    }else el('small',fullDate(d),panel);
-   const rows=bySlot.get(d+'|'+t)||[];
-   if(!rows.length)info('В этом слоте никого нет.',panel);
+   const rows=bySlot.get(d+'|'+t)||[],ghosts=ghostBySlot.get(d+'|'+t)||[];
+   if(!rows.length&&!ghosts.length)info('В этом слоте никого нет.',panel);
+   for(const g of ghosts){const card=el('article',null,panel,'journal-moved-ghost');el('strong',g.displayName||name(g.clientId),card);el('small','Постоянное время · разово '+moveTo(g),card);button(card,'К новому слоту',()=>{s.date=g.targetDate;s.week=start(g.targetDate);openSlot(g.targetDate,g.targetTime)})}
    for(const row of rows){
-    const card=el('article',null,panel);el('strong',row.displayName||name(row.clientId),card);el('small',status[row.status]||'—',card);
+    const card=el('article',null,panel);el('strong',row.displayName||name(row.clientId),card);el('small',status[row.status]||'—',card);if(movedOrigin(row))el('small','Разовый перенос · '+moveFrom(row),card,'journal-moved-origin');
     const actions=el('div',null,card,'journal787-visit-actions');profileActions(actions,clients.get(row.clientId),true);
     if(!editable(row))continue;
     button(actions,'Перенести',()=>{s.form={type:'move',row};paint()});
-    const key=id();button(actions,'Убрать',()=>commit({type:'remove',id:key,sessionId:row.id},'Убрать '+name(row.clientId)+' из этого слота? Остаток не изменится.'));
+    button(actions,'Убрать',()=>{s.form={type:'remove',row};paint()});
    }
    if(d>=today()){
     const f=el('form',null,panel),client=choose(f,'',false,rows.map(r=>r.clientId)),key=id();
-    submit(f,'Добавить в слот',()=>commit({type:'schedule',id:key,clientId:client.value,date:d,time:t},'Добавить '+name(client.value)+' в этот слот?'));
+    const scope=scopePicker(f);
+    submit(f,'Добавить в слот',()=>commit({type:'schedule',id:key,clientId:client.value,date:d,time:t,scope:scope.value},scopedQuestion('Добавить в слот',name(client.value),scope.value)));
    }else info('Прошедший слот доступен только для просмотра.',panel);
+  }else if(s.form?.type==='remove'){
+   const r=sessions.find(x=>x.id===s.form.row.id);
+   if(!editable(r)){s.form=null;paint();return}
+   const f=formStart('Убрать · '+name(r.clientId)),scope=scopePicker(f),key=id();
+   info(fullDate(r.date)+' · '+r.time,f);
+   submit(f,'Подтвердить удаление',()=>commit({type:'remove',id:key,sessionId:r.id,scope:scope.value},scopedQuestion('Убрать занятие',name(r.clientId),scope.value)));
   }else if(s.form?.type==='move'){
    const r=sessions.find(x=>x.id===s.form.row.id);
    if(!editable(r)){s.form=null;paint();return}
    const f=formStart('Перенести · '+name(r.clientId)),d=field(f,'Дата','date',{required:true,value:r.date,min:today()}),t=field(f,'Время','time',{required:true,value:r.time}),key=id();
-   submit(f,'Подтвердить перенос',()=>{if(d.value===r.date&&t.value===r.time)return;commit({type:'move',id:key,sessionId:r.id,date:d.value,time:t.value},'Перенести только '+name(r.clientId)+' на '+fullDate(d.value)+' в '+t.value+'?')});
+   const scope=scopePicker(f);
+   submit(f,'Подтвердить перенос',()=>{if(d.value===r.date&&t.value===r.time)return;if(scope.value==='future'&&start(d.value)!==start(r.date)){s.error='Для постоянного переноса выбери день той же недели.';paint(true);return}commit({type:'move',id:key,sessionId:r.id,date:d.value,time:t.value,scope:scope.value},scopedQuestion('Перенести на '+fullDate(d.value)+' в '+t.value,name(r.clientId),scope.value))});
   }else if(['grid','day'].includes(s.tab)){
    const controls=el('div',null,body,'journal786-controls');
    const change=n=>{s.date=offset(s.date,n);s.week=start(s.date);s.gridScroll=s.gridScrollTop=0;paint()};
@@ -598,7 +670,7 @@ function render({root,cloud,doc}){
    iconButton(period,'next',s.tab==='grid'?'Следующая неделя':'Следующий день',()=>change(s.tab==='grid'?7:1));
    button(controls,'Сегодня',()=>{s.date=today();s.week=start(s.date);s.gridScroll=s.gridScrollTop=0;paint()});
    const newSession=iconButton(controls,'plus','Разовое занятие',()=>{s.form={type:'schedule'};paint()},'btn journal-add');
-   newSession.title='Разовое занятие';el('span','Разовое',newSession);
+   newSession.title='Добавить занятие';el('span','Добавить',newSession);
    if(s.tab==='grid'){
     const repeat=p.repeatWeek,enabled=repeat?.enabled===true;
     const validTime=value=>/^([01]\d|2[0-3]):[0-5]\d$/.test(value||'');
@@ -660,9 +732,10 @@ function render({root,cloud,doc}){
     const dayMoney=el('div',null,dayHead,'journal-selected-day-money');
     const money=(label,value)=>{const chip=el('div',null,dayMoney);el('small',label,chip);el('strong',value==null?'—':fmt(value/100),chip)};
     money('Начислено',selected?.accrued);money('Получено',selected?.received);
-    if(!rows.length)info('Записей на этот день нет.',body);
-    for(const time of [...new Set(rows.map(x=>x.time))]){const group=el('article',null,body,'journal787-group'),members=bySlot.get(date+'|'+time)||[];const h=button(group,time,()=>openSlot(date,time),'journal787-slot-heading');h.setAttribute('aria-label','Управление слотом '+time);if(members.length>1)el('small',members.length===2?'Сплит':'Группа',h);members.forEach(r=>visitDay(r,group))}
-   }else if(!week.length)info('Записей на этой неделе нет.',body);
+    const ghosts=ghostByDay.get(date)||[];
+    if(!rows.length&&!ghosts.length)info('Записей на этот день нет.',body);
+    for(const time of [...new Set([...rows,...ghosts].map(x=>x.time))].sort()){const group=el('article',null,body,'journal787-group'),members=bySlot.get(date+'|'+time)||[];const h=button(group,time,()=>openSlot(date,time),'journal787-slot-heading');h.setAttribute('aria-label','Управление слотом '+time);if(members.length>1)el('small',members.length===2?'Сплит':'Группа',h);members.forEach(r=>visitDay(r,group));(ghostBySlot.get(date+'|'+time)||[]).forEach(r=>visitGhost(r,group))}
+   }else if(!week.length&&!weekGhosts.length)info('Записей на этой неделе нет.',body);
    else{
     const wrap=el('div',null,body,'journal786-scroll');wrap.tabIndex=0;wrap.setAttribute('role','region');wrap.setAttribute('aria-label','Недельная сетка');
     const table=el('table',null,wrap,'journal-grid'),tr=el('tr',null,el('thead',null,table));
@@ -677,16 +750,16 @@ function render({root,cloud,doc}){
      if(d===now)b.setAttribute('aria-current','date');
     }
     const b=el('tbody',null,table);
-    for(const t of [...new Set(week.map(a=>a.time))].sort()){
+    for(const t of [...new Set([...week,...weekGhosts].map(a=>a.time))].sort()){
      const row=el('tr',null,b),timeCell=el('th',null,row);timeCell.scope='row';
      const timeButton=button(timeCell,t,()=>openSlot(date,t),'journal-time-button');
      timeButton.setAttribute('aria-label','Управление слотом '+t+' · '+fullDate(date));
      for(const d of days){
-      const td=el('td',null,row,d===now?'journal-today':null),rows=bySlot.get(d+'|'+t)||[];
+      const td=el('td',null,row,d===now?'journal-today':null),rows=bySlot.get(d+'|'+t)||[],ghosts=ghostBySlot.get(d+'|'+t)||[];
       const cell=button(td,null,()=>openSlot(d,t),'journal787-cell');
-      const members=rows.map(x=>(x.displayName||name(x.clientId))+', '+(status[x.status]||'без отметки'));
+      const members=[...rows.map(x=>(x.displayName||name(x.clientId))+', '+(status[x.status]||'без отметки')),...ghosts.map(x=>(x.displayName||name(x.clientId))+' · разовый '+moveTo(x))];
       cell.setAttribute('aria-label','Слот '+fullDate(d)+' в '+t+' · '+(members.join('; ')||'без записей'));
-      if(rows.length)rows.forEach(r=>visit(r,cell));
+      if(rows.length||ghosts.length){rows.forEach(r=>visit(r,cell));ghosts.forEach(r=>visitGhost(r,cell,true))}
       else if(d>=now)cell.append(icon('plus'));
       else cell.textContent='–';
      }
@@ -887,5 +960,5 @@ if(J&&W.addEventListener){
  const retry=(refresh=false)=>{const c=W.cloud;if(c?.user?.id){const state=J.read(c.user.id);if(state&&(state.queue.length||refresh))J.sync(c,loadRemote,refresh)}};
  W.addEventListener('online',()=>retry(true));W.addEventListener('unvrsl:auth-changed',()=>retry(true));W.addEventListener('focus',()=>retry());W.setInterval(()=>retry(false),45000);
 }
-W.UnvrslOfflineJournalV786={load,render,hasView,icon,renewalForecast,financeDays,financeTotal,lessonPriceCents,slotState};
+W.UnvrslOfflineJournalV786={load,render,hasView,icon,renewalForecast,financeDays,financeTotal,lessonPriceCents,slotState,movedOrigin};
 })();
