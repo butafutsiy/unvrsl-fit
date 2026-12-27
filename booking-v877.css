@@ -1,0 +1,30 @@
+/* Compact, monochrome coach share sheet and native Telegram booking page. */
+.ufb-booking-page{margin:0;background:#f4f5f8;color:#171719;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.ufb-booking-shell{width:min(100%,520px);box-sizing:border-box;margin:auto;padding:max(24px,env(safe-area-inset-top)) 18px max(24px,env(safe-area-inset-bottom))}
+.ufb-booking-shell h1,.ufb-booking-dialog h2{margin:12px 0 2px;font-size:26px;line-height:1.15;letter-spacing:-.03em}
+.ufb-brand{letter-spacing:-.07em;font-size:25px;font-weight:900;font-style:italic}
+.ufb-booking-muted,#bookingWeek{color:#696970;font-size:13px;margin:6px 0 18px}
+#bookingStatus{background:#fff;border:1px solid #e0e0e5;border-radius:16px;padding:14px;min-height:44px}
+#bookingStatus[data-state=success]{border-color:#409568}
+#bookingStatus[data-state=error]{border-color:#c63b43}
+.ufb-booking-day{padding:14px 0}.ufb-booking-day h2{font-size:15px;margin:0 0 8px;text-transform:capitalize}
+.ufb-booking-times{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px}
+.ufb-booking-slot,.ufb-booking-primary,.ufb-booking-secondary,.ufb-booking-dialog button{appearance:none;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:44px;border-radius:12px;border:1px solid #dadade;padding:9px 14px;font:inherit;font-weight:650;text-decoration:none;background:#fff;color:#252529}
+.ufb-booking-slot,.ufb-booking-primary,.ufb-booking-dialog .ufb-booking-primary{background:#242428;color:#fff;border-color:#242428}
+.ufb-booking-slot:disabled,.ufb-booking-dialog button:disabled{opacity:.42}
+.ufb-booking-secondary{width:100%;margin:12px 0}
+.ufb-booking-dialog{box-sizing:border-box;width:min(460px,calc(100% - 24px));max-height:calc(100dvh - 28px);overflow:auto;border:1px solid var(--line,#ddd);border-radius:24px;padding:18px;background:var(--panel,#fff);color:var(--text,#171719);box-shadow:0 12px 45px #0003}
+.ufb-booking-dialog::backdrop{background:#0007}
+.ufb-booking-dialog .ufb-booking-head,.ufb-booking-dialog .ufb-booking-actions,.ufb-booking-dialog .ufb-booking-fields{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ufb-booking-dialog .ufb-booking-head{justify-content:space-between}
+.ufb-booking-dialog .ufb-booking-fields label{flex:1;min-width:100px;font-size:13px}
+.ufb-booking-dialog input{width:100%;min-height:44px;box-sizing:border-box;font:inherit;background:var(--panel2,#f3f3f5);color:var(--text,#171719);border:1px solid var(--line,#ddd);border-radius:10px;padding:6px}
+.ufb-booking-dialog .ufb-booking-list{list-style:none;padding:0;max-height:32vh;overflow:auto}
+.ufb-booking-dialog .ufb-booking-list li{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--line,#ddd)}
+.ufb-booking-dialog .ufb-booking-actions{display:grid;grid-template-columns:1fr 1fr}
+.ufb-booking-dialog .ufb-booking-actions button{width:100%}
+.ufb-booking-dialog .ufb-booking-status{font-size:13px;color:var(--muted,#666)}
+.ufb-booking-dialog[open]:not(:modal){position:fixed;inset:0;z-index:10001;margin:auto}
+@media(prefers-color-scheme:dark){.ufb-booking-page{background:#0d0d0f;color:#f5f5f7}.ufb-booking-muted,#bookingWeek{color:#a7a7ad}#bookingStatus,.ufb-booking-secondary{background:#1d1d1f;color:#f5f5f7;border-color:#39393e}.ufb-booking-slot,.ufb-booking-primary{background:#f5f5f7;color:#121214;border-color:#f5f5f7}}
+html[data-theme=dark] .ufb-booking-dialog button{background:#252529;color:#f5f5f7;border-color:#45454a}
+html[data-theme=dark] .ufb-booking-dialog .ufb-booking-primary{background:#f5f5f7;color:#171719;border-color:#f5f5f7}

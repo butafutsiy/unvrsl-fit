@@ -1,0 +1,40 @@
+name: Weekly booking and check-in preview tests
+on:
+  push:
+    branches: [feature/weekly-booking-checkin]
+permissions:
+  contents: read
+jobs:
+  local_contracts:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: local_test_only
+          POSTGRES_DB: booking_test
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 4s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Static application build and syntax
+        run: node scripts/build-static.cjs
+      - name: Test actual mini-app/coach page scripts and notification resolution
+        run: |
+          npm install --prefix "$RUNNER_TEMP/preview-tests" --no-audit --no-fund --save-exact jsdom@26.1.0
+          UNVRSL_JSDOM="$RUNNER_TEMP/preview-tests/node_modules/jsdom" node tests/runtime-booking-v877.cjs
+          node --test tests/booking-notices-v877.test.cjs
+      - name: Test SQL on isolated disposable synthetic Postgres
+        env:
+          PGPASSWORD: local_test_only
+        run: |
+          psql -h localhost -U postgres -d booking_test -v ON_ERROR_STOP=1 -f tests/booking-checkins-v877.sql
+      - name: Syntax check changed Edge Functions
+        run: |
+          node --check supabase/functions/unvrsl-telegram-notify/booking-notice-runtime.mjs

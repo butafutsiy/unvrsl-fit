@@ -104,6 +104,16 @@ async function handler(req,admin,bot){
   if(r.error)return json({error:"service_unavailable"},503);
   return r.data?json(await withTrainerContact(admin,r.data,{website:true,hash},bot)):json({error:"link_invalid"},404);
  }
+ if(b?.action==="booking_read"||b?.action==="booking_book"){
+  const proof=await validate(b.initData,bot);
+  if(!proof||proof.start_param!==b.launch||!/^ufb_[a-f0-9]{32}$/.test(b.launch||""))return json({error:"invalid_telegram_proof"},401);
+  const x=b.launch.slice(4),id=x.slice(0,8)+"-"+x.slice(8,12)+"-"+x.slice(12,16)+"-"+x.slice(16,20)+"-"+x.slice(20);
+  const book=b.action==="booking_book";
+  if(book&&(typeof b.date!=="string"||!/^20[0-9]{2}-[0-9]{2}-[0-9]{2}$/.test(b.date)||!Number.isFinite(Date.parse(b.date))||new Date(b.date).toISOString().slice(0,10)!==b.date||typeof b.time!=="string"||!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(b.time)))return json({error:"invalid_slot"},400);
+  const r=await admin.rpc("unvrsl_booking_access_v877",{p_week_id:id,p_tg:proof.telegram_id,p_action:book?"book":"read",p_date:book?b.date:null,p_time:book?b.time:null});
+  if(r.error)return json({error:"service_unavailable"},503);
+  return r.data?json(r.data):json({error:"link_invalid"},404);
+ }
  if(!["read","activate","settings","submit","feedback_read","feedback_submit","notification_preferences"].includes(b?.action))return json({error:"invalid_action"},400);
  const proof=await validate(b.initData,bot);
  if(!proof||proof.start_param!==b.launch)return json({error:"invalid_telegram_proof"},401);

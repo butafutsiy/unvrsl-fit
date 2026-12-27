@@ -845,6 +845,7 @@ function render({root,cloud,doc}){
    const newSession=iconButton(controls,'plus','Разовое занятие',()=>{s.form={type:'schedule'};paint()},'btn journal-add');
    newSession.title='Добавить занятие';el('span','Добавить',newSession);
    if(s.tab==='grid'){
+    if(W.UNVRSLBookingCoach)button(controls,'Свободные окна',()=>W.UNVRSLBookingCoach.open({cloud,week:s.week,doc:s.doc}),'btn');
     const repeat=p.repeatWeek,enabled=repeat?.enabled===true;
     const validTime=value=>/^([01]\d|2[0-3]):[0-5]\d$/.test(value||'');
     const repeatTime=validTime(p.repeatRolloverTime)?p.repeatRolloverTime:'23:59';

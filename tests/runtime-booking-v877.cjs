@@ -1,0 +1,38 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const {JSDOM}=require(process.env.UNVRSL_JSDOM||'jsdom');
+const path=require('node:path');
+const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
+const wait=()=>new Promise(r=>setTimeout(r,25));
+const launch='ufb_'+'a'.repeat(32);
+let redirected='';
+vm.runInNewContext(read('offline-telegram-route.js'),{URL,URLSearchParams,window:{location:{href:'https://example.test/unvrsl-fit/?tgWebAppStartParam='+launch,search:'?tgWebAppStartParam='+launch,hash:'',replace(v){redirected=v}}}});
+assert.match(redirected,/booking\.html/);
+vm.runInNewContext(read('offline-telegram-route.js'),{URL,URLSearchParams,window:{location:{href:'https://example.test/unvrsl-fit/',search:'?tgWebAppStartParam=ufpv_'+'b'.repeat(32),hash:'',replace(v){redirected=v}}}});
+assert.match(redirected,/progress\.html/);
+(async()=>{
+ const dom=new JSDOM(read('booking.html'),{url:'https://example.test/booking.html?tgWebAppStartParam='+launch,runScripts:'outside-only'});
+ const W=dom.window,D=W.document;
+ W.AbortSignal=AbortSignal;W.UNVRSL_CLOUD={url:'https://mock.invalid',anonKey:'test'};
+ W.Telegram={WebApp:{initData:'start_param='+launch+'&hash=synthetic',ready(){},expand(){}}};W.confirm=()=>true;
+ const calls=[];
+ W.fetch=async (u,o)=>{const body=JSON.parse(o.body);calls.push(body);assert.match(body.initData,/hash=synthetic/);return {ok:true,json:async()=>body.action==='booking_read'?{week:'2027-01-04',canBook:true,slots:[{date:'2027-01-04',time:'10:00'}]}:{status:'booked',date:'2027-01-04',time:'10:00'}}};
+ W.eval(read('booking-v877.js'));await wait();
+ const slot=D.querySelector('.ufb-booking-slot');assert.ok(slot);slot.click();await wait();
+ assert.equal(calls.at(-1).action,'booking_book');assert.match(D.getElementById('bookingStatus').textContent,/записан/);dom.window.close();
+ // Unlinked visitors see advertised slots but cannot book.
+ const denied=new JSDOM(read('booking.html'),{url:'https://example.test/booking.html',runScripts:'outside-only'}),V=denied.window;
+ V.AbortSignal=AbortSignal;V.UNVRSL_CLOUD={url:'https://mock.invalid',anonKey:'test'};V.Telegram={WebApp:{initData:'start_param='+launch+'&hash=synthetic'}};
+ V.fetch=async()=>({ok:true,json:async()=>({week:'2027-01-04',canBook:false,slots:[{date:'2027-01-04',time:'10:00'}]})});
+ V.eval(read('booking-v877.js'));await wait();assert.equal(V.document.querySelector('.ufb-booking-slot').disabled,true);denied.window.close();
+ const coach=new JSDOM('<body></body>',{url:'https://example.test/',runScripts:'outside-only'}),C=coach.window;
+ const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Irkutsk'}).format(new Date());
+ const date=new Date(day+'T12:00:00Z');date.setUTCDate(date.getUTCDate()+7-((date.getUTCDay()+6)%7));const week=date.toISOString().slice(0,10);
+ let passed=null;C.cloud={user:{id:'trainer'},client:{rpc:async(name,p)=>{assert.equal(name,'unvrsl_booking_coach_v877');passed=p;return {data:{week,id:'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',revision:4,slots:p.p_slots||[]}}}}};
+ C.eval(read('booking-coach-v877.js'));await C.UNVRSLBookingCoach.open({cloud:C.cloud,week,doc:{pendingCount:0}});
+ const byText=t=>[...C.document.querySelectorAll('button')].find(x=>x.textContent===t);
+ byText('Добавить').click();assert.equal(byText('Скопировать ссылку').disabled,true);byText('Сохранить окна').click();await wait();
+ assert.equal(passed.p_revision,4);assert.deepEqual(JSON.parse(JSON.stringify(passed.p_slots)),[{date:week,time:'10:00'}]);assert.equal(byText('Поделиться').disabled,false);
+ byText('Закрыть').click();assert.equal(C.document.querySelector('dialog'),null);coach.window.close();
+ console.log('booking route, authenticated entry point, unlinked viewer, coach publish UI passed');
+})().catch(e=>{console.error(e);process.exitCode=1});

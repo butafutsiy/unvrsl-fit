@@ -1,3 +1,4 @@
+import { bookingCheckinDispatch } from "./booking-notice-runtime.mjs";
 import { weeklyRecapText } from "./weekly-recap-runtime.mjs";
 import { poolFor, resolveTone, quietTone } from "./notification-copy-v718.mjs";
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
@@ -2246,6 +2247,7 @@ async function dispatch(req,admin,token,request=fetch){
  }
  const offline=await offlineProgressDispatch(admin,token,request);
  const pilot=await offlinePilotDispatch(admin,token,request);
- return json({ok:true,sent,skipped,failed,offline,pilot});
+ const bookingCheckins=await bookingCheckinDispatch(admin,token,request);
+ return json({ok:true,sent,skipped,failed,offline,pilot,bookingCheckins});
 }
 Deno.serve(async req=>{const url=Deno.env.get("SUPABASE_URL"),key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),token=Deno.env.get("TELEGRAM_BOT_TOKEN");if(!url||!key)return json({error:"configuration_required"},503);return dispatch(req,createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}}),token)});
