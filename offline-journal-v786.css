@@ -585,3 +585,12 @@ html[data-theme] body #clients #offlineClientsPane .journal786 .journal787-visit
  #clients #offlineClientsPane .journal786 .journal-period-controls{grid-column:1/-1}
  #clients #offlineClientsPane .journal786 .journal786-controls>.btn{width:100%}
 }
+
+
+/* v868: distinguish acknowledged Supabase data from the retryable offline outbox. */
+.journal-cloud-status{display:inline-flex;align-items:center;gap:6px;min-width:0}
+.journal-cloud-status:before{content:'';flex:none;width:7px;height:7px;border-radius:50%;background:currentColor}
+.journal-cloud-status[data-state=synced]{color:var(--j-good)}
+.journal-cloud-status:is([data-state=pending],[data-state=unavailable]){color:var(--j-low)}
+.journal-cloud-status[data-state=conflict]{color:var(--j-bad)}
+.journal786 .journal-payment-notice.pending{color:var(--j-low)}

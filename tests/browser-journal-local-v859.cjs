@@ -18,6 +18,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
    window.onlineFixture=false;window.cloud={user:{id:'owner'},client:{from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>window.onlineFixture?{data:window.doc}:{error:{code:'PGRST000'}}})})}),rpc:async(_,args)=>{if(!window.onlineFixture)throw Error('offline');const J=window.UnvrslJournalLocal;if(!J.applied(window.doc.payload,args.p_event)){window.doc={...window.doc,revision:window.doc.revision+1,payload:J.reduce(window.doc.payload,args.p_event,new Date().toISOString())};for(const r of window.doc.payload.sessions)delete r.pending}return {data:window.doc}}}};
    const saved=window.UnvrslJournalLocal.accept('owner',window.doc);window.UnvrslOfflineJournalV786.render({root:document.querySelector('#journalRoot'),cloud:window.cloud,doc:saved});
   },theme);
+  assert.equal(await page.locator('.journal-cloud-status').innerText(),'Синхронизировано с Supabase');
   // Mobile weekly summary retains key metrics while hiding the full report.
   const compact=page.locator('.journal-overview-compact'),full=page.locator('.journal-overview-content'),toggle=page.locator('.journal-summary-toggle');
   assert.equal(await compact.isVisible(),true);assert.equal(await full.isVisible(),false);
@@ -49,6 +50,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   await page.evaluate(()=>{window.onlineFixture=true});
   await page.getByRole('button',{name:'Синхр.'}).click();
   await page.waitForFunction(()=>window.UnvrslJournalLocal.read('owner').queue.length===0);
+  await page.waitForFunction(()=>document.querySelector('.journal-cloud-status')?.textContent==='Синхронизировано с Supabase');
   await page.locator('[data-journal-tab=clients]').click();
   await page.getByRole('button',{name:'Возобновить: Тест А'}).click();
   await page.waitForFunction(()=>window.UnvrslJournalLocal.read('owner').queue.length===0);
@@ -61,4 +63,5 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
  }
  }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});
+
 

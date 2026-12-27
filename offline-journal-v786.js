@@ -204,28 +204,48 @@ async function loadRemote(cloud){
 }
 async function load(cloud){
  const owner=cloud?.user?.id,cached=J?.read(owner);
- if(cached){J.sync(cloud,loadRemote);return J.view(cached)}
+ if(cached){J.sync(cloud,loadRemote);return J.view(J.read(owner)||cached)}
  const doc=await loadRemote(cloud);
  if(!doc||!J)return doc;
- try{return J.accept(owner,doc)}catch(_){return doc}
+ try{return J.accept(owner,doc)}catch(_){return {...doc,cloudSyncState:'synced'}}
+}
+function syncPresentation(doc){
+ const count=doc.pendingCount||0,state=doc.cloudSyncState||'unknown';
+ return {
+  label:doc.localError?'Нужна сверка с Supabase':count?(state==='checking'?'Отправка в Supabase · ':'Ожидает отправки в Supabase · ')+count+' в очереди':state==='synced'?'Синхронизировано с Supabase':state==='checking'?'Синхронизация с Supabase…':state==='unavailable'?'Supabase недоступен · офлайн-копия':'Проверка данных Supabase…',
+  tone:doc.localError?'conflict':count?'pending':state,
+  busy:state==='checking'&&!doc.localError
+ };
 }
 function render({root,cloud,doc}){
  const owner=cloud.user.id;
  let s=views.get(root);
  if(!s||s.owner!==owner){s?.unsubscribe?.();const date=today();s={owner,tab:'grid',week:start(date),date,historyLegacy:false,filter:'all',payMode:'block',summaryCollapsed:W.matchMedia?.('(max-width: 600px)').matches===true};views.set(root,s);
-  s.unsubscribe=J?.subscribe(owner,next=>{if(views.get(root)===s&&W.cloud?.user?.id===owner&&root.isConnected&&!s.pending&&(!s.form||s.form.type==='clientHistory'))render({root,cloud,doc:next})});
+  s.unsubscribe=J?.subscribe(owner,next=>{
+   if(views.get(root)!==s||W.cloud?.user?.id!==owner||!root.isConnected||s.pending)return;
+   if(!s.form||s.form.type==='clientHistory')render({root,cloud,doc:next});
+   else{
+    // Do not replace an open payment/schedule form when the connection state changes.
+    const presentation=syncPresentation(next),label=root.querySelector('.journal-cloud-status'),btn=root.querySelector('.journal-cloud-sync');
+    if(label){label.textContent=presentation.label;label.dataset.state=presentation.tone}
+    if(btn)btn.disabled=presentation.busy;
+   }
+  });
  }
  if(s.pending)return;
  const mounted=hasView(root,owner);
  if(mounted&&s.doc&&Number(doc.revision)<Number(s.doc.revision))return;
- if(mounted&&s.doc&&Number(doc.revision)===Number(s.doc.revision)&&doc.localVersion===s.doc.localVersion)return;
+ if(mounted&&s.doc&&Number(doc.revision)===Number(s.doc.revision)&&doc.localVersion===s.doc.localVersion&&doc.cloudSyncVersion===s.doc.cloudSyncVersion)return;
  s.doc=doc;
  function paint(preserveViewport=false){
   if(views.get(root)!==s||W.cloud?.user?.id!==owner||!root.isConnected)return;
   const viewport=preserveViewport?captureViewport(root):null;
   if(J&&(!s.form||s.form.type==='clientHistory'||s.form.type==='slot')){
    const cached=J.read(owner);
-   if(cached&&cached.version>(s.doc.localVersion||0)&&cached.base.revision>=s.doc.revision)s.doc=J.view(cached);
+   if(cached&&cached.base.revision>=s.doc.revision){
+    const latest=J.view(cached);
+    if(cached.version>(s.doc.localVersion||0)||latest.cloudSyncVersion!==s.doc.cloudSyncVersion)s.doc=latest;
+   }
   }
   const p=s.doc.payload,{C,sessions,pay,H,clients,byDay,bySlot,ghostByDay,ghostBySlot,moneyDays,renewals}=journalModel(s,today());
   const name=c=>clients.get(c)?.name||'Клиент';
@@ -329,8 +349,13 @@ function render({root,cloud,doc}){
    const syncBar=el('div',null,section,'journal-sync-bar');section.insertBefore(syncBar,body);
    const count=s.doc.pendingCount||0;
    syncBar.classList.toggle('journal-sync-quiet',!s.doc.localError&&!count);
-   el('span',s.doc.localError?'Нужна сверка':count?'На устройстве · '+count+' в очереди':s.doc.localCached?'Журнал сохранён на устройстве':'Журнал в облаке',syncBar).setAttribute('role','status');
-   button(syncBar,'Синхр.',()=>J.sync(cloud,loadRemote,true));
+   const presentation=syncPresentation(s.doc);
+   const syncLabel=el('span',presentation.label,syncBar,'journal-cloud-status');
+   syncLabel.dataset.state=presentation.tone;
+   syncLabel.setAttribute('role','status');
+   const syncButton=button(syncBar,'Синхр.',()=>J.sync(cloud,loadRemote,true),'btn journal-cloud-sync');
+   syncButton.title='Синхронизировать журнал с Supabase';
+   syncButton.disabled=presentation.busy;
    if(J.read(owner)?.queue.some(q=>q.event.scope==='future'))el('p','Постоянные изменения применятся ко всем будущим неделям после отправки.',syncBar);
    if(s.doc.localError){
     el('p',s.doc.localError,syncBar,'journal-error');
@@ -372,8 +397,14 @@ function render({root,cloud,doc}){
     }
     try{
      s.pending=true;try{s.doc=J.enqueue(owner,s.doc,event)}finally{s.pending=false};if(s.form?.type==='clientHistory'&&['undo_balance','undo_visit','record_visit','attendance'].includes(event.type)){s.form.visitSelection=null;delete s.form.visitTime}else s.form=['schedule','move','remove'].includes(event.type)&&s.form?.type==='slot'?s.form:null;
-     if(['payment','advance'].includes(event.type))s.paymentNotice='Записано на устройстве · '+fmt(event.amount)+' · '+name(event.clientId);
-     paint(true);W.toast?.(event.scope==='future'?'Сохранено локально · будущие недели обновятся после синхронизации':'Сохранено на устройстве');J.sync(cloud,loadRemote);
+     if(['payment','advance'].includes(event.type))s.paymentNotice={id:event.id,amount:event.amount,clientName:name(event.clientId)};
+     paint(true);
+     const result=await J.sync(cloud,loadRemote);
+     if(W.cloud?.user?.id===owner){
+      const base=J.read(owner)?.base?.payload;
+      const confirmed=base&&J.applied(base,event);
+      W.toast?.(confirmed?'Сохранено в Supabase':result?.localError?'Нужна сверка с Supabase':'Ожидает отправки в Supabase');
+     }
     }catch(e){s.error=e.message||'Не удалось сохранить на устройстве';paint(true)}
     return;
    }
@@ -532,7 +563,14 @@ function render({root,cloud,doc}){
    el('strong',dueToday.length?forecastAmount(dueToday):fmt(0),total);
    el('small',dueToday.length?dueToday.length+' к продлению':'Сегодня продлений нет',total);
    info('Прогноз по остаткам и расписанию. Оплата учитывается только после подтверждения.',billing);
-   if(s.paymentNotice)el('p',s.paymentNotice,billing,'journal-payment-notice').setAttribute('role','status');
+   if(s.paymentNotice){
+    const notice=s.paymentNotice,confirmed=typeof notice==='string'||arr(J?.read(owner)?.base?.payload?.payments).some(x=>x.id===notice.id);
+    const pending=typeof notice==='object'&&J?.read(owner)?.queue.some(q=>q.event.id===notice.id);
+    if(confirmed||pending){
+     const label=typeof notice==='string'?notice:(confirmed?'Сохранено в Supabase':'Ожидает отправки в Supabase')+' · '+fmt(notice.amount)+' · '+notice.clientName;
+     el('p',label,billing,'journal-payment-notice'+(confirmed?'':' pending')).setAttribute('role','status');
+    }
+   }
    if(s.form?.type==='billingPayment')paymentForm(billing,true);
    const description=x=>{
     if(x.reason==='last')return 'Последнее занятие блока';
@@ -1074,9 +1112,14 @@ function render({root,cloud,doc}){
  paint(mounted);
 }
 if(J&&W.addEventListener){
- const retry=(refresh=false)=>{const c=W.cloud;if(c?.user?.id){const state=J.read(c.user.id);if(state&&(state.queue.length||refresh))J.sync(c,loadRemote,refresh)}};
- W.addEventListener('online',()=>retry(true));W.addEventListener('unvrsl:auth-changed',()=>retry(true));W.addEventListener('focus',()=>retry());W.setInterval(()=>retry(false),45000);
+ const journalVisible=()=>{const page=D.querySelector('#clients.active #offlineClientsPane:not([hidden]):not(.hidden) .journal786');return !!page&&!D.hidden};
+ const retry=(refresh=false)=>{const c=W.cloud;if(c?.user?.id){const state=J.read(c.user.id);if(state&&(state.queue.length||journalVisible()))J.sync(c,loadRemote,refresh)}};
+ W.addEventListener('online',()=>retry(true));W.addEventListener('offline',()=>retry(true));
+ W.addEventListener('unvrsl:auth-changed',()=>retry(true));W.addEventListener('focus',()=>retry(true));
+ D.addEventListener?.('visibilitychange',()=>{if(!D.hidden)retry(true)});
+ W.setInterval(()=>retry(false),60000);
 }
 W.UnvrslOfflineJournalV786={load,render,hasView,icon,renewalForecast,financeDays,financeTotal,lessonPriceCents,slotState,movedOrigin,pausedAt};
 })();
+
 

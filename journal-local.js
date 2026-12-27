@@ -1,7 +1,7 @@
 'use strict';
 // Durable, trainer-scoped snapshot plus operation outbox. The server RPC remains authoritative.
 (()=>{
- const W=window, prefix='unvrsl:offline-journal:v1:', inflight=new Map(), listeners=new Map(), refreshed=new Map();
+ const W=window, prefix='unvrsl:offline-journal:v1:', inflight=new Map(), listeners=new Map(), refreshed=new Map(), cloudStatus=new Map();
  const list=x=>Array.isArray(x)?x:[], copy=x=>JSON.parse(JSON.stringify(x));
  const supported=new Set(['undo_balance','undo_visit','record_visit','attendance','pause','balance','reconcile','payment','advance','schedule','move','remove']);
  const pausedAt=(c,d)=>!!(c?.pauseFrom?c.pauseFrom<=d:c?.paused);
@@ -16,6 +16,10 @@
   const raw=JSON.stringify(state);W.localStorage.setItem(prefix+owner,raw);
   if(W.localStorage.getItem(prefix+owner)!==raw)throw Error('Не удалось сохранить журнал на устройстве');
   return state;
+ }
+ function markCloud(owner,state){
+  const before=cloudStatus.get(owner);
+  if(before?.state!==state)cloudStatus.set(owner,{state,version:(before?.version||0)+1});
  }
  function notify(owner){const s=read(owner);if(s)for(const cb of listeners.get(owner)||[])try{cb(view(s))}catch(_){}}
  function subscribe(owner,cb){if(!listeners.has(owner))listeners.set(owner,new Set());listeners.get(owner).add(cb);return()=>listeners.get(owner)?.delete(cb)}
@@ -133,12 +137,14 @@
  function view(s){
   let p=s.base.payload;
   if(!s.error)for(const q of s.queue){try{p=reduce(p,q.event,q.recorded)}catch(_){break}}
-  return {...s.base,payload:p,localVersion:s.version,pendingCount:s.queue.length,localError:s.error||'',localCached:true};
+  const remote=cloudStatus.get(s.base.trainer_id);
+  return {...s.base,payload:p,localVersion:s.version,pendingCount:s.queue.length,localError:s.error||'',localCached:true,cloudSyncState:remote?.state||'unknown',cloudSyncVersion:remote?.version||0};
  }
  function accept(owner,doc){
   if(doc?.trainer_id!==owner||!doc.payload)return null;
   const s=read(owner)||{base:doc,queue:[],version:0};
   if(!s.version||Number(doc.revision)>Number(s.base.revision)){s.base=doc;write(owner,s);}
+  if(Number(doc.revision)>=Number(s.base.revision)){markCloud(owner,'synced');refreshed.set(owner,Date.now())}
   return view(s);
  }
  function enqueue(owner,doc,event){
@@ -154,25 +160,38 @@
  }
  const withTimeout=async promise=>{let timer;try{return await Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Сеть недоступна')),8000)})])}finally{clearTimeout(timer)}};
  function sync(cloud,loadRemote,force=false){
-  const owner=cloud?.user?.id;if(!owner||!cloud.client||cloud.offlineIdentity)return Promise.resolve(null);
+  const owner=cloud?.user?.id;if(!owner)return Promise.resolve(null);
   if(inflight.has(owner))return inflight.get(owner);
+  if(!cloud.client||cloud.offlineIdentity||W.navigator?.onLine===false){
+   markCloud(owner,'unavailable');notify(owner);const s=read(owner);return Promise.resolve(s?view(s):null);
+  }
+  const cached=read(owner);
+  if(!force&&cached&&!cached.queue.length&&cloudStatus.get(owner)?.state==='synced'&&Date.now()-(refreshed.get(owner)||0)<60000)return Promise.resolve(view(cached));
+  markCloud(owner,'checking');
+  let confirmed=false,failed=false;
+  const pull=async()=>{
+   const fresh=await withTimeout(loadRemote(cloud));
+   if(fresh?.trainer_id!==owner||!fresh.payload)throw Error('Supabase не вернул журнал');
+   if(W.cloud?.user?.id!==owner||W.cloud?.offlineIdentity)throw Error('Сессия изменена');
+   const accepted=accept(owner,fresh);
+   if(Number(fresh.revision)<Number(accepted?.revision))throw Error('Получена устаревшая версия журнала');
+   confirmed=true;return fresh;
+  };
   const run=(async()=>{
    let fresh;
-   const cached=read(owner);
-   // Mutations start from the confirmed local revision; only fetch on conflict.
-   // Ordinary tab visits refresh at most once per minute.
-   if(!cached?.queue.length||(force&&cached.error)){
-    if(!force&&cached&&Date.now()-(refreshed.get(owner)||0)<60000)return view(cached);
-    try{fresh=await withTimeout(loadRemote(cloud));if(!fresh)return null;accept(owner,fresh);refreshed.set(owner,Date.now())}catch(_){return read(owner)?view(read(owner)):null}
+   // On entry/manual refresh, fetch the authoritative cloud revision. Ordinary
+   // mutations go straight to the RPC with the last acknowledged revision.
+   if(!cached?.queue.length||force){
+    try{fresh=await pull()}catch(_){failed=true;return}
    }
-   if(W.cloud?.user?.id!==owner||W.cloud?.offlineIdentity)return null;
-   let s=read(owner);if(!s)return null;
+   if(W.cloud?.user?.id!==owner||W.cloud?.offlineIdentity)return;
+   let s=read(owner);if(!s)return;
    let revisionRetries=0;
    while(s.queue.length&&W.cloud?.user?.id===owner&&!W.cloud?.offlineIdentity){
     const q=s.queue[0],p=s.base.payload;
     if(s.error&&!applied(p,q.event))break;
     if(!applied(p,q.event)&&fingerprint(p,q.event)!==q.expected){
-     s.error='Журнал изменился на другом устройстве. Операция сохранена локально; проверь данные перед повтором.';write(owner,s);notify(owner);break;
+     s.error='Журнал изменился в Supabase. Операция ожидает сверки; проверь данные перед повтором.';write(owner,s);notify(owner);break;
     }
     try{
      if(!applied(p,q.event)){
@@ -180,22 +199,27 @@
       if(error)throw error;
       fresh=Array.isArray(data)?data[0]:data;
       if(fresh?.trainer_id!==owner||!fresh.payload||!applied(fresh.payload,q.event))throw Error('Не удалось подтвердить операцию');
+      confirmed=true;refreshed.set(owner,Date.now());
      }else fresh=s.base;
+     if(W.cloud?.user?.id!==owner||W.cloud?.offlineIdentity)return;
      const latest=read(owner);
      if(!latest||JSON.stringify(latest.queue[0]?.event)!==JSON.stringify(q.event))break;
-     latest.base=Number(fresh.revision)>=Number(latest.base.revision)?fresh:latest.base;latest.queue.shift();latest.error='';write(owner,latest);refreshed.set(owner,Date.now());s=latest;revisionRetries=0;notify(owner);
+     latest.base=Number(fresh.revision)>=Number(latest.base.revision)?fresh:latest.base;latest.queue.shift();latest.error='';write(owner,latest);s=latest;revisionRetries=0;notify(owner);
     }catch(e){
      // An RPC timeout can mean the server applied the event. Never resend under a new ID.
-     if(e?.code==='40001'&&revisionRetries++<2) {try{const newest=await withTimeout(loadRemote(cloud));if(newest){accept(owner,newest);s=read(owner);continue}}catch(_){}}
+     if(e?.code==='40001'&&revisionRetries++<2) {try{await pull();s=read(owner);continue}catch(_){}}
      if(e?.code&&e.code!=='40001'&&!/^5\d\d$/.test(String(e.code))&&!['PGRST000','PGRST001','PGRST002','PGRST003'].includes(e.code)){
-      s=read(owner);if(s){s.error='Сервер не подтвердил операцию: '+String(e.message||'проверь журнал');write(owner,s);notify(owner)}
+      s=read(owner);if(s){s.error='Supabase не подтвердил операцию: '+String(e.message||'проверь журнал');write(owner,s);notify(owner)}
      }
-     break;
+     failed=true;break;
     }
    }
-   notify(owner);return read(owner)?view(read(owner)):null;
-  })().catch(()=>{const s=read(owner);return s?view(s):null}).finally(()=>inflight.delete(owner));
-  inflight.set(owner,run);return run;
+   if(!confirmed&&!failed&&!read(owner)?.queue.length)try{await pull()}catch(_){failed=true}
+  })().catch(()=>{failed=true}).then(()=>{
+   markCloud(owner,confirmed&&!failed?'synced':'unavailable');notify(owner);
+   const s=read(owner);return s?view(s):null;
+  }).finally(()=>inflight.delete(owner));
+  inflight.set(owner,run);notify(owner);return run;
  }
  function review(owner,decision){
   const s=read(owner);if(!s?.queue.length||!s.error||inflight.has(owner))return null;
@@ -210,3 +234,4 @@
  if(W.addEventListener)W.addEventListener('storage',e=>{if(e.key?.startsWith(prefix))notify(e.key.slice(prefix.length))});
  W.UnvrslJournalLocal={read,view,accept,enqueue,sync,subscribe,review,supported,reduce,fingerprint,applied};
 })();
+

@@ -1,6 +1,6 @@
 "use strict";
 // Keep the on-demand food catalog available offline.
-const SW_RELEASE = "v867",
+const SW_RELEASE = "v868",
   CACHE_PREFIX = "unvrsl-",
   SHELL = `${CACHE_PREFIX}shell-${SW_RELEASE}`,
   MEDIA = `${CACHE_PREFIX}media-stable-v1`;
@@ -121,6 +121,7 @@ self.addEventListener("fetch", (event) => {
     })(),
   );
 });
+
 
 
 
