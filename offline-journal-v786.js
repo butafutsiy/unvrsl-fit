@@ -223,7 +223,7 @@ function render({root,cloud,doc}){
  if(!s||s.owner!==owner){s?.unsubscribe?.();const date=today();s={owner,tab:'grid',week:start(date),date,historyLegacy:false,filter:'all',payMode:'block'};views.set(root,s);
   s.unsubscribe=J?.subscribe(owner,next=>{
    if(views.get(root)!==s||W.cloud?.user?.id!==owner||!root.isConnected||s.pending)return;
-   if(!s.form||s.form.type==='clientHistory')render({root,cloud,doc:next});
+   if(!s.form||s.form.type==='clientHistory'&&!s.form.dayPayment)render({root,cloud,doc:next});
    else{
     // Do not replace an open payment/schedule form when the connection state changes.
     const presentation=syncPresentation(next),label=root.querySelector('.journal-cloud-status'),btn=root.querySelector('.journal-cloud-sync');
@@ -358,7 +358,7 @@ function render({root,cloud,doc}){
     button(syncBar,'Отменить ожидающую',()=>{if(W.confirm('Удалить только эту неотправленную операцию?')){J.review(owner,'discard');J.sync(cloud,loadRemote)}});
    }
   }
-  function formStart(title){const f=el('form',null,body,'journal-edit-form');const h=el('div',null,f,'journal-edit-head');el('h3',title,h);button(h,'Отмена',()=>{s.form=null;paint()},'btn journal-edit-cancel');return f}
+  function formStart(title){const f=el('form',null,body,'journal-edit-form');const h=el('div',null,f,'journal-edit-head');el('h3',title,h);button(h,'Отмена',()=>{s.form=s.form?.returnHistory||null;paint()},'btn journal-edit-cancel');return f}
   function choose(f,selected='',inactive=false,excluded=[]){const select=field(f,'Клиент','select',{required:true});el('option','Выбери клиента',select).value='';for(const c of C){const o=el('option',c.name,select);o.value=c.id;o.disabled=(!inactive&&pausedAt(c,today()))||excluded.includes(c.id)}select.value=selected;return select}
   function submit(f,txt,action){const b=el('button',txt,f,'btn primary');b.type='submit';f.addEventListener('submit',e=>{e.preventDefault();action()})}
   function scopePicker(f){
@@ -387,7 +387,7 @@ function render({root,cloud,doc}){
      if(waiting){s.error='Сначала синхронизируй изменение постоянного расписания этого клиента.';paint(true);return}
     }
     try{
-     s.pending=true;try{s.doc=J.enqueue(owner,s.doc,event)}finally{s.pending=false};if(s.form?.type==='clientHistory'&&['undo_balance','undo_visit','record_visit','attendance'].includes(event.type)){s.form.visitSelection=null;delete s.form.visitTime}else s.form=['schedule','move','remove'].includes(event.type)&&s.form?.type==='slot'?s.form:null;
+     s.pending=true;try{s.doc=J.enqueue(owner,s.doc,event)}finally{s.pending=false};if(s.form?.type==='clientHistory'){s.form.visitSelection=null;delete s.form.visitTime;s.form.dayPayment=false}else if(s.form?.returnHistory){s.form=s.form.returnHistory}else s.form=['schedule','move','remove'].includes(event.type)&&s.form?.type==='slot'?s.form:null;
      if(['payment','advance'].includes(event.type))s.paymentNotice={id:event.id,amount:event.amount,clientName:name(event.clientId)};
      paint(true);
      const result=await J.sync(cloud,loadRemote);
@@ -496,16 +496,17 @@ function render({root,cloud,doc}){
     button(actions,'Оплата',()=>{s.tab='payments';openPayment(c)});
    }
   }
-  function paymentForm(parent=body,inline=false){
-   const title=el('h3',inline?'Добавить оплату':'Оплаты и остатки',parent);
+  function paymentForm(parent=body,inline=false,dayContext=null){
+   const title=el('h3',dayContext?'Оплата за '+fullDate(dayContext.date):inline?'Добавить оплату':'Оплаты и остатки',parent);
    if(inline){title.tabIndex=-1;title.className='journal-quick-payment-title'}
    const f=el('form',null,parent,'journal787-payment'),client=choose(f,s.payClient||'',true);
-   if(inline)button(f,'Закрыть форму',()=>{s.form=null;paint()});
+   if(dayContext){client.value=dayContext.clientId;client.disabled=true;client.closest('label').hidden=true}
+   if(inline&&!dayContext)button(f,'Закрыть форму',()=>{s.form=null;paint()});
    client.onchange=()=>{s.payClient=client.value;if(inline&&s.payMode!=='advance')s.payMode=Number(clients.get(client.value)?.debt)>0?'topup':'block';paint()};
    const c=clients.get(client.value);
    if(c){const tile=el('div',null,f,'journal787-payment-tile');el('small','Текущий остаток',tile);el('strong',(c.balance??'—')+' зан.',tile);el('small',fmt(c.price)+' / '+(c.block??'—')+' зан. · Долг '+fmt(c.debt),tile);el('small','Аванс: '+fmt(c.advanceBalance||0),tile)}
    const seg=el('div',null,f,'journal787-segments');
-   for(const [k,l] of [['block','Абонемент'],['topup','Доплата'],['advance','Аванс'],['reconcile','Сверка']]){const n=button(seg,l,()=>{s.payMode=k;paint()});n.setAttribute('aria-pressed',String(s.payMode===k))}
+   for(const [k,l] of [['block','Абонемент'],['topup','Доплата'],['advance','Аванс'],...(!dayContext?[['reconcile','Сверка']]:[]) ] ){const n=button(seg,l,()=>{s.payMode=k;paint()});n.setAttribute('aria-pressed',String(s.payMode===k))}
    if(!c){info('Выбери клиента, чтобы записать операцию.',f);return}
    const key=id();
    if(s.payMode==='reconcile'){
@@ -516,7 +517,8 @@ function render({root,cloud,doc}){
    const price=n?field(f,'Полная цена блока, ₽','number',{required:true,min:'1',step:'1',value:c.price||''}):null;
    const deposit=s.payMode==='advance',advanceBalance=Number(c.advanceBalance)||0;
    const credit=!deposit&&advanceBalance>0?field(f,'Зачесть из аванса, ₽','number',{min:'0',max:String(advanceBalance),step:'1',value:'0'}):null;
-   const a=field(f,'Получено, ₽','number',{required:!credit,min:credit?'0':'1',step:'1'}),d=field(f,'Дата','date',{required:true,value:today()});
+   const a=field(f,'Получено, ₽','number',{required:!credit,min:credit?'0':'1',step:'1'}),d=field(f,'Дата','date',{required:true,value:dayContext?.date||today()});
+   if(dayContext){d.readOnly=true;d.closest('label').hidden=true}
    if(deposit)info('Аванс поступит в кассу, но не изменит долг или число занятий. Его можно зачесть при следующей оплате.',f);
    if(s.payMode==='topup'&&!credit&&Number(c.debt)>0)a.max=String(c.debt);
    if(inline&&!deposit&&(price||Number(c.debt)>0))button(f,'Внести всю сумму',()=>{a.value=String(Math.max(0,Number(price?price.value:c.debt)-Number(credit?.value||0)));a.dispatchEvent(new Event('input',{bubbles:true}));a.focus()});
@@ -529,7 +531,7 @@ function render({root,cloud,doc}){
     if(price)event.blockPrice=Number(price.value);if(credit)event.advanceUsed=Number(credit.value||0);
     if(!deposit&&(event.amount+(event.advanceUsed||0))<1){a.setCustomValidity('Укажи поступление или сумму из аванса');a.reportValidity();a.setCustomValidity('');return}
     const applied=event.advanceUsed?' и зачесть '+fmt(event.advanceUsed)+' из аванса':'';
-    commit(event,(deposit?'Записать аванс ':'Записать ')+fmt(event.amount)+applied+' для '+c.name+'?');
+    commit(event,(deposit?'Записать аванс ':'Записать ')+fmt(event.amount)+applied+' для '+c.name+(dayContext?' · '+fullDate(dayContext.date):'')+'?');
    });
   }
 
@@ -624,7 +626,7 @@ function render({root,cloud,doc}){
    const first=isMonth?(s.form.month||today().slice(0,7)+'-01'):(s.form.week||start(today()));
    const shiftMonth=(d,n)=>{const x=new Date(d.slice(0,7)+'-01T12:00:00Z');x.setUTCMonth(x.getUTCMonth()+n);return x.toISOString().slice(0,10)};
    const last=isMonth?offset(shiftMonth(first,1),-1):offset(first,6);
-   const clearDay=()=>{s.form.day=null;s.form.visitSelection=null;delete s.form.visitTime};
+   const clearDay=()=>{s.form.day=null;s.form.dayPayment=false;s.form.visitSelection=null;delete s.form.visitTime};
    const panel=el('article',null,body,'journal-client-history');
    button(panel,'‹ Все клиенты',()=>{s.form=null;paint()});
    el('h3',c?.name||'Клиент',panel);
@@ -679,17 +681,19 @@ function render({root,cloud,doc}){
    if(isMonth){weekdays.forEach(x=>el('small',x,calendar,'journal-month-weekday'));const leading=(new Date(first+'T12:00Z').getUTCDay()+6)%7;for(let i=0;i<leading;i++)el('span',null,calendar,'journal-month-blank')}
    for(const d of historyDays){
     const i=(new Date(d+'T12:00Z').getUTCDay()+6)%7,entries=rows.filter(r=>r.date===d),states=[...entries.map(r=>slotState(r,c,H,today())),...oldVisits.filter(r=>r.date===d).map(()=> 'moved-away')];
-    const b=button(calendar,null,()=>{const selected=s.form.day===d;clearDay();s.form.day=selected?null:d;paint()},'journal-calendar-day');
+    const b=button(calendar,null,()=>{const selected=s.form.day===d;clearDay();s.form.day=selected?null:d;paint(true);if(!selected){const detail=root.querySelector('.journal-calendar-day-panel');detail?.focus({preventScroll:true});detail?.scrollIntoView?.({block:'nearest',behavior:'smooth'})}},'journal-calendar-day');
     const unique=[...new Set(states)],daily=clientPayments.filter(x=>x.date===d),paid=daily.filter(confirmedPayment),pending=daily.filter(x=>!confirmedPayment(x));
-    b.dataset.state=unique.length===1?unique[0]:unique.length?'mixed':'empty';
+    b.dataset.state=unique.length===1?unique[0]:unique.length?'mixed':'empty';b.dataset.calendarDate=d;
     b.setAttribute('aria-pressed',String(s.form.day===d));b.setAttribute('aria-label',dayNames[i]+' '+fullDate(d)+' · '+(unique.map(x=>status[x]||'Без отметки').join(', ')||'Нет занятий')+(paid.length?' · Оплата '+fmt(paymentTotal(paid)):'')+(pending.length?' · Оплата ожидает синхронизации '+fmt(paymentTotal(pending)):''));
     if(d===today())b.setAttribute('aria-current','date');
     if(!isMonth)el('small',weekdays[i],b);el('strong',d.slice(8),b);
     const dots=el('span',null,b,'journal-calendar-dots');
     for(const state of unique)el('i',null,dots,state);
     if(!unique.length&&!daily.length)el('i',null,dots,'empty');
-    if(paid.length||pending.length){const mark=el('span','₽',dots,'journal-calendar-payment'+(paid.length?'':' pending'));mark.setAttribute('aria-hidden','true');if(paid.length&&pending.length)mark.classList.add('has-pending')}
+    if(paid.length||pending.length){const mark=el('span','₽',dots,'journal-calendar-payment'+(paid.length?'':' pending'));mark.setAttribute('aria-hidden','true');b.append(mark);if(paid.length&&pending.length)mark.classList.add('has-pending')}
    }
+   const dayPanel=s.form.day?el('section',null,panel,'journal-calendar-day-panel'):null;
+   if(dayPanel){dayPanel.tabIndex=-1;dayPanel.setAttribute('aria-label','Действия за выбранный день');const head=el('div',null,dayPanel,'journal-calendar-day-head');el('h4',new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}).format(new Date(s.form.day+'T12:00Z')),head);button(head,'Закрыть',()=>{const d=s.form.day;clearDay();paint(true);root.querySelector('[data-calendar-date="'+d+'"]')?.focus({preventScroll:true})},'btn journal-day-close').setAttribute('aria-label',isMonth?'Показать весь месяц':'Показать всю неделю');el('small','Остаток: '+(c?.balance??'—')+' зан.',dayPanel);}
    const legend=el('div',null,panel,'journal-calendar-legend');
    for(const k of ['done','skip','planned','cancelled','paused','moved-away']){const item=el('span',null,legend);el('i',null,item,k);el('small',status[k],item)}
    const payLegend=el('span',null,legend);el('span','₽',payLegend,'journal-calendar-payment');el('small','Оплата',payLegend);
@@ -698,16 +702,24 @@ function render({root,cloud,doc}){
    const done=rows.filter(r=>r.status==='done').length,skip=rows.filter(r=>r.status==='skip').length;
    const totals=el('div',null,panel,'journal-client-calendar-totals');
    for(const [label,value,cls] of [['Проведено',done,'done'],['Пропущено',skip,'skip'],['Получено',fmt(paymentTotal(periodCash.filter(confirmedPayment))),'paid']]){const item=el('div',null,totals,cls);el('small',label,item);el('strong',String(value),item)}
-   if(s.form.day)button(panel,isMonth?'Показать весь месяц':'Показать всю неделю',()=>{clearDay();paint()});
+   const detailHost=dayPanel||panel;
+   if(dayPanel&&c){
+    const target=s.form.day,closed=arr(p.daySummaries).some(x=>x.date===target&&x.closed),archived=target<p.weekStart;
+    if(target<=today()&&!archived&&!closed){const tabs=el('div',null,dayPanel,'journal787-segments journal-day-actions');
+     for(const [payMode,label] of [[false,'Занятия'],[true,'Внести оплату']]){const b=button(tabs,label,()=>{if(!!s.form.dayPayment===payMode)return;s.form.dayPayment=payMode;if(payMode){s.payClient=c.id;s.payMode=Number(c.debt)>0?'topup':'block'}paint(true)});b.setAttribute('aria-pressed',String(!!s.form.dayPayment===payMode));b.prepend(icon(payMode?'payments':'check'))}
+     if(s.form.dayPayment)paymentForm(dayPanel,true,{clientId:c.id,date:target});
+    }else if(target<=today())info('Закрытый или архивный день · только история.',dayPanel);
+    if(target>today()&&!pausedAt(c,target)){const f=el('form',null,dayPanel,'journal-history-mark-form');el('h4','Добавить занятие',f);const t=field(f,'Время','time',{required:true}),key=id();submit(f,'Запланировать',()=>commit({type:'schedule',id:key,clientId:c.id,date:target,time:t.value,scope:'once'},scopedQuestion('Добавить занятие',c.name,'once')))}
+    else if(target>today())info('Клиент на паузе на выбранную дату.',dayPanel);
+   }
    const relevantCash=periodCash.filter(x=>!s.form.day||x.date===s.form.day).sort((a,b)=>b.date.localeCompare(a.date));
-   if(relevantCash.length){const card=el('section',null,panel,'journal-client-calendar-payments');el('h4',s.form.day?'Оплаты за '+pretty(s.form.day):'Оплаты за период',card);for(const x of relevantCash){const row=el('div',null,card,'journal-client-calendar-payment-row');const mark=el('span','₽',row,'journal-calendar-payment'+(confirmedPayment(x)?'':' pending'));mark.setAttribute('aria-hidden','true');const label=el('div',null,row);el('strong',fullDate(x.date)+' · '+(x.kind==='advance'?'Аванс':'Оплата'),label);if(!confirmedPayment(x))el('small','Ожидает синхронизации',label);el('strong',fmt(x.amount),row)}}
+   if(relevantCash.length){const card=el('section',null,detailHost,'journal-client-calendar-payments');el('h4',s.form.day?'Оплаты за '+pretty(s.form.day):'Оплаты за период',card);for(const x of relevantCash){const row=el('div',null,card,'journal-client-calendar-payment-row');const mark=el('span','₽',row,'journal-calendar-payment'+(confirmedPayment(x)?'':' pending'));mark.setAttribute('aria-hidden','true');const label=el('div',null,row);el('strong',fullDate(x.date)+' · '+(x.kind==='advance'?'Аванс':'Оплата'),label);if(!confirmedPayment(x))el('small','Ожидает синхронизации',label);el('strong',fmt(x.amount),row)}}
    if(overview)panel.append(overview);
-   if(s.form.day&&s.form.day<=today()&&c){
+   if(s.form.day&&s.form.day<=today()&&c&&!s.form.dayPayment){
     const target=s.form.day,closed=arr(p.daySummaries).some(x=>x.date===target&&x.closed),paused=slotState({clientId:c.id,date:target,status:'planned'},c,H,today())==='paused';
-    if(target<p.weekStart||closed)info('Закрытый или архивный день · только история.',panel);
-    else if(paused)info('На эту дату клиент на паузе · списание недоступно.',panel);
-    else{
-     const f=el('form',null,panel,'journal-history-mark-form');el('h4','Отметить занятие · '+pretty(target),f);
+    if(target>=p.weekStart&&!closed&&paused)info('На эту дату клиент на паузе · списание недоступно.',detailHost);
+    else if(target>=p.weekStart&&!closed){
+     const f=el('form',null,detailHost,'journal-history-mark-form');el('h4','Отметить занятие · '+pretty(target),f);
      const possible=rows.filter(r=>r.date===target&&(actionable(r)&&slotState(r,c,H,today())==='planned'||r.status==='cancelled'&&r.lastReversal&&r.manualVisit&&!r.locked));
      const pickVisit=field(f,'Запись','select');for(const r of possible)el('option',(r.status==='cancelled'?'Восстановить · ':'Запланировано · ')+r.time,pickVisit).value=r.id;
      el('option',possible.length?'Дополнительное занятие':'Новое занятие',pickVisit).value='';
@@ -727,8 +739,8 @@ function render({root,cloud,doc}){
     }
    }
    const shown=[...rows,...oldVisits].sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time));const visible=s.form.day?shown.filter(r=>r.date===s.form.day):shown;
-   if(!visible.length)info(s.form.day?'В этот день занятий нет.':(isMonth?'В этом месяце занятий нет.':'На этой неделе занятий нет.'),panel);
-   const l=el('ul',null,panel,'journal-ledger');if(!visible.length)l.hidden=true;
+   if(!visible.length)info(s.form.day?'В этот день занятий нет.':(isMonth?'В этом месяце занятий нет.':'На этой неделе занятий нет.'),detailHost);
+   const l=el('ul',null,detailHost,'journal-ledger');if(!visible.length)l.hidden=true;
    for(const r of visible){
     const row=el('li',null,l),who=el('div',null,row,'journal-ledger-content');
     const state=slotState(r,c,H,today());
@@ -743,12 +755,13 @@ function render({root,cloud,doc}){
     if(state==='done'){const remaining=balanceAfter(r);el('small',remaining==null?'Остаток после списания не записан':'Остаток после списания: '+remaining,who)}
     if(r.lastReversal){const ts=r.lastReversal.undoneAt;el('small','Списание отменено'+(ts&&Number.isFinite(Date.parse(ts))?' '+new Intl.DateTimeFormat('ru-RU',{timeZone:'Asia/Irkutsk',dateStyle:'short',timeStyle:'short'}).format(new Date(ts)):'')+' · возвращено 1 занятие',who,'journal-reversed-status')}
     if(canUndo(r))button(who,'Отменить списание',()=>undoVisit(r),'btn journal-undo-visit');
+    if(s.form.day&&editable(r)&&state==='planned'){const actions=el('div',null,who,'journal-day-row-actions');for(const [type,label] of [['move','Перенести'],['remove','Отменить запись']])button(actions,label,()=>{s.form={type,row:r,returnHistory:s.form};paint()})}
    }
-   el('h4','Операции с абонементом',panel);
+   el('h4','Операции с абонементом',detailHost);
    const inPeriod=x=>s.form.day?x.date===s.form.day:x.date>=first&&x.date<=last;
    const ops=H.filter(x=>x.clientId===c?.id&&inPeriod(x)&&/^(balance|reconcile|pause|undo_visit|undo_balance):/.test(x.id||''));
    for(const x of ops){
-    const line=el('div',null,panel,'journal-client-operation');el('p',fullDate(x.date)+' · '+x.title+' · '+(x.details||''),line);
+    const line=el('div',null,detailHost,'journal-client-operation');el('p',fullDate(x.date)+' · '+x.title+' · '+(x.details||''),line);
     if(String(x.id||'').startsWith('balance:')&&x.change==='-1'){
      const idx=H.findIndex(h=>h.id===x.id),restored=H.some(h=>String(h.id||'').startsWith('undo_balance:')&&h.historyId===x.id);
      if(restored)el('small','Занятие возвращено',line,'journal-reversed-status');
@@ -756,8 +769,8 @@ function render({root,cloud,doc}){
     }
    }
    const otherPayments=pay.filter(x=>x.clientId===c?.id&&inPeriod(x)&&!(Number(x.amount)>0));
-   for(const x of otherPayments)el('p',fullDate(x.date)+' · '+(Number(x.advanceUsed)>0?'Зачёт аванса '+fmt(x.advanceUsed):'Операция без поступления денег'),panel);
-   if(!ops.length&&!otherPayments.length&&!relevantCash.length)info('Нет отдельных операций с абонементом.',panel);
+   for(const x of otherPayments)el('p',fullDate(x.date)+' · '+(Number(x.advanceUsed)>0?'Зачёт аванса '+fmt(x.advanceUsed):'Операция без поступления денег'),detailHost);
+   if(!ops.length&&!otherPayments.length&&!relevantCash.length)info('Нет отдельных операций с абонементом.',detailHost);
   }else if(s.form?.type==='pauseDate'){
    const c=clients.get(s.form.clientId);
    if(!c){s.form=null;paint();return}
