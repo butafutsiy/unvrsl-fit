@@ -306,8 +306,8 @@
  };
  const roomScenes=id=>(sceneCatalog[id]||sceneCatalog.garage).map(([key,name,w,d,theme,equipment,style],index)=>({id:key,name,w,d,theme,equipment:equipment.split(' '),style,index}));
  const round=n=>Math.round(n*100)/100;
- function spacePlan(id='garage',zone='main'){
-  const spec=roomScenes(id).find(x=>x.id===zone)||roomScenes(id)[0],{w,d}=spec,k=.32,ox=d+14,oy=96;
+ function spacePlan(id='garage',zone='main',custom={}){
+  const spec=roomScenes(id).find(x=>x.id===zone)||roomScenes(id)[0],w=spec.w+28,d=spec.d+24,k=.32,ox=d+14,oy=96;
   const point=(u,v,z=0)=>[round(ox+u-v),round(oy+k*(u+v)-z)];
   const at=(u,v)=>point(u*w,v*d);
   const inverse=([x,y])=>[((x-ox)+(y-oy)/k)/2,((y-oy)/k-(x-ox))/2];
@@ -364,19 +364,56 @@
    const pick=sorted.find(p=>clear(p)&&free(p))||sorted.find(free)||desired;
    occupied.push(...rects(key,pick));return pick;
   }
+  const cornerDefault=reserve('corner',at(.10,.10),true),cornerBox=occupied.at(-1);anchors.corner=cornerDefault;
   for(const key of ['rack','weights','bench','mat','recovery'])if(spec.equipment.includes(key))anchors[key]=reserve(key,at(...pos[key]));
+  // A pull-up station needs clear space BETWEEN its feet, not just beneath
+  // the uprights. Keep landing and approach areas clear of every accessory.
+  if(anchors.rack)occupied.push([anchors.rack[0]-29,anchors.rack[1]-16,58,32]);
+  const equipmentOccupied=occupied.filter(q=>q!==cornerBox);
   const wall={wall:{side:'left',fraction:.80,height:25},mirror:{side:'left',fraction:.54,height:33},awards:{side:'right',fraction:.64,height:53},sign:{side:'right',fraction:.25,height:62}};
   const wallCenter=({side,fraction,height})=>side==='left'?point(0,d*fraction,height):point(w*fraction,0,height);
   const wallNear=({side,fraction})=>side==='left'?at(.15,fraction):at(fraction,.15);
   for(const key of ['mirror','awards','sign'])anchors[key]=wallNear(wall[key]);
   // Storage and lounge accessories belong to the perimeter, never the main
   // exercise lane. Niches reserve both their physical base and visual height.
-  const prefs=spec.style==='right'?[[.09,.22],[.12,.84],[.53,.10]]:spec.style==='center'?[[.10,.10],[.12,.82],[.50,.10]]:[[.12,.13],[.12,.80],[.61,.12]];
-  const niches={};
-  for(const [i,key] of ['corner','rest','floor'].entries()){niches[key]=reserve(key,at(...prefs[i]),true);anchors[key]=niches[key]}
+  const prefs=spec.style==='right'?[[.09,.22],[.12,.84],[.53,.10]]:spec.style==='center'?[[.10,.10],[.12,.82],[.50,.10]]:[[.09,.09],[.30,.87],[.78,.12]];
+  const niches={corner:cornerDefault},floorSlots=['corner','rest','floor'];
+  for(const [i,key] of floorSlots.entries()){if(key==='corner')continue;niches[key]=reserve(key,at(...prefs[i]),true);anchors[key]=niches[key]}
+  const nicheBox=([x,y])=>[x-15,y-6,30,10];
+  const decorVisual=(slot,[x,y])=>{const h={corner:32,rest:24,floor:27}[slot]||24;return [x-15,y-h,30,h+3]};
+  const visuallyFree=(slot,p,places)=>floorSlots.filter(k=>k!==slot).every(k=>!overlaps(decorVisual(slot,p),decorVisual(k,places[k])));
+
+  const wallChoices=[{id:'wall-low',side:'left',fraction:.80,height:25},outdoor?{id:'wall-high',side:'left',fraction:.90,height:33}:{id:'wall-high',side:'left',fraction:.80,height:51}];
+  const floorOptions=slot=>{
+   const other=floorSlots.filter(k=>k!==slot).map(k=>nicheBox(niches[k]));
+   const choices=[niches[slot],...candidates.filter((_,i)=>i%2===0)];
+   const result=[],seen=new Set();
+   for(const p of choices){
+    const box=nicheBox(p),code=p.map(n=>Math.round(n*100)/100).join(',');
+    if(seen.has(code)||!fit(box)||[...equipmentOccupied,...other].some(o=>overlaps(o,box))||(!visuallyFree(slot,p,niches)&&p!==niches[slot]))continue;
+    seen.add(code);if(result.some(q=>Math.hypot(q.x-p[0],q.y-p[1])<23))continue;
+    result.push({id:code,x:p[0],y:p[1]});
+   }
+   return result;
+  };
+  const requested={...niches};
+  for(const slot of floorSlots){
+   const value=custom?.[slot];if(typeof value!=='string')continue;
+   const p=value.split(',').map(Number);
+   if(p.length===2&&p.every(Number.isFinite)&&fit(nicheBox(p))&&!equipmentOccupied.some(o=>overlaps(o,nicheBox(p))))requested[slot]=p;
+  }
+  // Apply the stored layout together, so moving A into B's old position
+  // after B was moved does not silently revert A on the next launch.
+  if(floorSlots.every((slot,i)=>floorSlots.slice(i+1).every(other=>!overlaps(nicheBox(requested[slot]),nicheBox(requested[other]))))){
+   for(const slot of floorSlots){niches[slot]=requested[slot];anchors[slot]=niches[slot]}
+  }
+  const wc=wallChoices.find(c=>c.id===custom?.wall);if(wc)wall.wall={side:wc.side,fraction:wc.fraction,height:wc.height};
+  occupied.splice(0,occupied.length,...equipmentOccupied,...floorSlots.map(slot=>nicheBox(niches[slot])));
+  const placementOptions=slot=>slot==='wall'?wallChoices.map(c=>{const [x,y]=wallCenter(c);return {...c,x,y}}):floorSlots.includes(slot)?floorOptions(slot):[];
+
   const spawn=at(.52,.84),roam=[at(.30,.54),at(.68,.42),at(.52,.84)];
   const grid=[];for(let u=10;u<w;u+=18)for(let v=10;v<d;v+=18)if(floorValid(point(u,v)))grid.push(point(u,v));
-  return {...spec,roomId:id,k,ox,oy,outdoor,point,at,inverse,floorValid,floorPoint,floor,wall,wallCenter,wallNear,anchors,niches,hydration,corners,bounds,occupied,spawn,roam,grid,width:w+d+28,height:Math.ceil(oy+k*(w+d)+14)};
+  return {...spec,w,d,roomId:id,k,ox,oy,outdoor,point,at,inverse,floorValid,floorPoint,floor,wall,wallCenter,wallNear,anchors,niches,hydration,corners,bounds,occupied,equipmentOccupied,placementOptions,spawn,roam,grid,width:w+d+28,height:Math.ceil(oy+k*(w+d)+14)};
  }
  const xy=p=>p.join(' '),poly=(pts,fill,stroke='#64706d',sw=.9)=>'<polygon points="'+pts.map(xy).join(' ')+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linejoin="round"/>';
  function wallMount(plan,side,u,z,art,width=40,height=35){
@@ -473,14 +510,17 @@
     const [x,y]=plan.wallCenter(plan.wall.wall),[tx,ty]=plan.wallNear(plan.wall.wall);
     // Plane coordinates: the icon is centered on the plane, with its bottom edge horizontal in world coordinates.
     const size=25,slope=-plan.k,wallArt='<g transform="translate('+size/2+' '+size/2+') scale(.58)" fill="#eee" stroke="#303735" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">'+d.art+'</g>';
-    const support=plan.outdoor?'<path d="M'+x+' '+(y+12)+'L'+xy(plan.point(0,plan.d*.8))+'" stroke="#65736d" stroke-width="2.4"/>':'';
+    const support=plan.outdoor?'<path d="M'+x+' '+(y+12)+'L'+xy(plan.point(0,plan.d*plan.wall.wall.fraction))+'" stroke="#65736d" stroke-width="2.4"/>':'';
     result.art+=support+'<g data-world-decor="'+id+'" data-world-slot="wall">'+wallDecoration(plan,'wall',wallArt,size,size)+'</g>';
     result.stations.push({id:'decor-'+id,name:d.name,x:tx,y:ty,hit:[x-15,y-16,30,32],actions:[act]});continue;
    }
    const [x,y]=plan.niches[slot]||plan.spawn,dx=x-zones[slot].x,dy=y-zones[slot].bottom;
    const [u,v]=plan.inverse([x,y]),towardU=u<plan.w*.35?1:u>plan.w*.65?-1:0,towardV=v<plan.d*.35?1:v>plan.d*.65?-1:0;
    const preferred=plan.floorPoint(...plan.point(u+towardU*24,v+towardV*24)),free=q=>plan.floorValid(q)&&!plan.occupied.some(([l,t,w,h])=>q[0]>l-2&&q[0]<l+w+2&&q[1]>t-2&&q[1]<t+h+2);
-   const target=[preferred,...plan.grid.slice().sort((a,b)=>Math.hypot(a[0]-x,a[1]-y)-Math.hypot(b[0]-x,b[1]-y))].find(free)||preferred;
+   const fromCenter=q=>{const [a,b]=plan.inverse(q);return Math.hypot((a-plan.w/2)/plan.w,(b-plan.d/2)/plan.d)};
+   const centerDist=fromCenter([x,y]),inward=q=>free(q)&&fromCenter(q)<centerDist+.015;
+   const near=plan.grid.slice().sort((a,b)=>Math.hypot(a[0]-x,a[1]-y)-Math.hypot(b[0]-x,b[1]-y));
+   const target=[preferred,...near].find(inward)||[preferred,...near].find(free)||preferred;
    // Each small accessory has an intentional home: a low lounge platform
    // or a shallow rubber equipment tray; large tools keep their own feet.
    const onStand=slot==='rest'&&!['cushion','guitar'].includes(id),tray=slot==='floor'&&!['bag','step','minihurdle','board'].includes(id),h=onStand?8:tray?2:0;

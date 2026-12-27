@@ -120,3 +120,16 @@
 #start .arcade-space-tab.chosen{background:#242827;color:white;border-color:#242827}
 #start .arcade-city-pin.locked .arcade-city-landmark{opacity:1}
 #start .arcade-world-art .arcade-gym-scene{max-height:none;object-fit:contain}
+
+#start .arcade-placement-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:3px 0 8px}
+#start .arcade-placement-button{border:1px solid var(--line,#d4d7d2);color:inherit;background:var(--panel2,#f0f0ef);border-radius:11px;padding:10px 13px;font-size:13px;font-weight:750;min-height:42px}
+#start .arcade-placement-button.primary{background:#242827;color:white;border-color:#242827}
+#start .arcade-placement-button:disabled{opacity:.45}
+#start .arcade-placement-editor{display:grid;gap:8px;margin:2px 0 8px}
+#start .arcade-placement-head{display:flex;justify-content:space-between;align-items:center}
+#start .arcade-placement-items{display:flex;gap:6px;flex-wrap:wrap}
+#start .arcade-placement-chip{border-radius:10px;border:1px solid var(--line,#ddd);color:inherit;background:var(--panel2,#f0f0ef);padding:9px 12px;font-size:12px;font-weight:650;min-height:36px}
+#start .arcade-placement-chip.chosen{color:white;background:#315846;border-color:#315846}
+#start .arcade-placement-reset{border:0;background:none;color:inherit;padding:5px 0;text-align:left;font-size:12px;text-decoration:underline}
+#start .arcade-placement-mark{cursor:pointer;pointer-events:all;outline:none}
+#start .arcade-placement-mark:focus circle{stroke:#162d20;stroke-width:3}
