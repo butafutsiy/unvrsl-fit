@@ -97,6 +97,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   assert.equal(await page.evaluate(()=>window.doc.payload.clients.find(c=>c.id==='one').balance),3);
   assert.ok(await page.locator('.journal-week-calendar').isVisible());
   await page.screenshot({path:'/tmp/journal-month-'+theme+'-'+width+'.png'});
+  assert.ok(await page.locator('.journal-client-pass').isVisible());
+  await page.getByRole('button',{name:'Отменить списание',exact:true}).last().click();
+  await page.waitForFunction(()=>window.UnvrslJournalLocal.read('owner').queue.length===0);
+  assert.equal(await page.evaluate(()=>window.doc.payload.clients.find(c=>c.id==='one').balance),4);
+  assert.match(await page.locator('.journal-reversed-status').last().innerText(),/возвращено 1 занятие/);
   assert.deepEqual(errors,[]);
   await page.close();
   console.log('PASS',width,theme,'pause/history/local restore/sync/resume');
