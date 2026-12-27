@@ -3,7 +3,8 @@
 (()=>{
  const W=window, prefix='unvrsl:offline-journal:v1:', inflight=new Map(), listeners=new Map(), refreshed=new Map();
  const list=x=>Array.isArray(x)?x:[], copy=x=>JSON.parse(JSON.stringify(x));
- const supported=new Set(['attendance','pause','balance','reconcile','payment','advance','schedule','move','remove']);
+ const supported=new Set(['record_visit','attendance','pause','balance','reconcile','payment','advance','schedule','move','remove']);
+ const pausedAt=(c,d)=>!!(c?.pauseFrom?c.pauseFrom<=d:c?.paused);
  const localDay=x=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Irkutsk'}).format(new Date(x));
  function read(owner){
   if(!owner)return null;
@@ -27,18 +28,19 @@
  function fingerprint(p,e){
   const {c,row}=subject(p,e);
   if(!c)return null;
-  const a={id:c.id,paused:!!c.paused};
-  if(['attendance','balance','reconcile','payment','advance'].includes(e.type))Object.assign(a,{balance:c.balance,price:c.price,block:c.block,debt:c.debt,advanceBalance:c.advanceBalance||0,reconciled:!!c.reconciled});
+  const a={id:c.id,paused:!!c.paused};if(c.pauseFrom)a.pauseFrom=c.pauseFrom;
+  if(['record_visit','attendance','balance','reconcile','payment','advance'].includes(e.type))Object.assign(a,{balance:c.balance,price:c.price,block:c.block,debt:c.debt,advanceBalance:c.advanceBalance||0,reconciled:!!c.reconciled});
   if(row) a.row={id:row.id,date:row.date,time:row.time,status:row.status,locked:!!row.locked,scopeMode:row.scopeMode||null,scopeOrigin:row.scopeOrigin||null};
   if(e.scope==='future'){
    a.plan=list(p.repeatWeek?.clientPlans).filter(x=>x.clientId===c.id);
    a.future=list(p.sessions).filter(x=>x.clientId===c.id&&x.date>=(row?.date||e.date||'')).map(x=>[x.id,x.date,x.time,x.status,!!x.locked,x.scopeMode||null]).sort((a,b)=>a[0].localeCompare(b[0]));
   }
-  if(e.type==='schedule'||e.type==='move') a.occupied=list(p.sessions).some(r=>r.id!==e.sessionId&&r.clientId===c.id&&r.date===e.date&&r.time===e.time&&r.status!=='cancelled');
+  if(e.type==='schedule'||e.type==='move'||e.type==='record_visit') a.occupied=list(p.sessions).some(r=>r.id!==e.sessionId&&r.clientId===c.id&&r.date===e.date&&r.time===e.time&&r.status!=='cancelled');
   return JSON.stringify(a);
  }
  function applied(p,e){
-  if(e.type==='pause'&&list(p.clients).some(x=>x.id===e.clientId&&!!x.paused===e.paused))return true;
+  if(e.type==='pause'&&list(p.clients).some(x=>x.id===e.clientId&&(e.paused?(e.pauseFrom?x.pauseFrom===e.pauseFrom:pausedAt(x,localDay(new Date()))):!x.pauseFrom&&!x.paused)))return true;
+  if(e.type==='record_visit')return list(p.sessions).some(x=>(x.recordVisitId===e.id||x.id===e.id)&&x.clientId===e.clientId&&x.date===e.date&&x.time===e.time&&x.status===e.status);
   if(e.type==='attendance')return list(p.sessions).some(x=>x.id===e.sessionId&&x.status===e.status);
   if(e.type==='payment'||e.type==='advance')return list(p.payments).some(x=>x.id===e.id&&x.clientId===e.clientId);
   if(e.type==='schedule')return list(p.sessions).some(x=>x.id===e.id&&x.clientId===e.clientId&&x.date===e.date&&x.time===e.time);
@@ -52,15 +54,30 @@
   const int=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
   const history={id:(e.type==='attendance'?'attendance:'+e.sessionId:e.type+':'+e.id),date:day,clientId:c.id,recordedAt:recorded,pending:true};
   let earned=0,received=0;
-  if(e.type==='attendance'){
-   if(!row||row.status!=='planned'||row.locked||row.date>date||c.paused||!['done','skip'].includes(e.status))reject('Отметка занятия недоступна');
+  if(e.type==='record_visit'){
+   const oldPause=list(p.history).filter(x=>x.clientId===c.id&&String(x.id||'').startsWith('pause:')&&x.date<=day).at(-1);
+   if(!/^20\d{2}-\d{2}-\d{2}$/.test(day)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(e.time)||day<p.weekStart||day>date||!['done','skip'].includes(e.status))reject('Проверь дату, время и отметку');
+   if(pausedAt(c,day)||oldPause?.change==='true'&&(oldPause.pauseFrom||oldPause.date)<=day)reject('Клиент на паузе на дату занятия');
+   if(list(p.daySummaries).some(x=>x.date===day&&x.closed))reject('Этот день уже закрыт. Проверь историю');
+   if(e.sessionId&&(!row||row.clientId!==e.clientId||row.date!==day||row.status!=='planned'||row.locked))reject('Запись уже отмечена или недоступна');
+   if(list(p.sessions).some(x=>x.clientId===c.id&&x.date===day&&x.time===e.time&&x.id!==e.sessionId))reject('На это время уже есть запись клиента');
+   if(e.status==='done'){if(!Number.isInteger(c.balance)||!Number.isFinite(Number(c.price))||!Number(c.block))reject('Сначала проверь остаток и тариф');c.balance--;earned=Math.round(Number(c.price)*100/Number(c.block))}
+   const updated={date:day,time:e.time,status:e.status,recordedAt:recorded,recordVisitId:e.id,accruedCents:earned,pending:true};
+   if(row){if(row.time!==e.time){row.scopeMode='once';row.scopeOrigin=origin}Object.assign(row,updated)}
+   else{p.sessions=list(p.sessions);p.sessions.push({id:e.id,clientId:c.id,scopeMode:'once',scopeOrigin:null,...updated})}
+   history.date=day;history.title=e.status==='done'?'Занятие проведено':'Пропуск';history.details=c.name+' · '+e.time+(e.status==='done'?' · остаток '+c.balance:' · без списания');
+  }else if(e.type==='attendance'){
+   if(!row||row.status!=='planned'||row.locked||row.date>date||pausedAt(c,row.date)||!['done','skip'].includes(e.status))reject('Отметка занятия недоступна');
    if(e.status==='done'){if(!Number.isInteger(c.balance)||!Number.isFinite(Number(c.price))||!Number(c.block))reject('Сначала проверь остаток и тариф');c.balance--;earned=Math.round(Number(c.price)*100/Number(c.block))}
    Object.assign(row,{status:e.status,recordedAt:recorded,accruedCents:earned,pending:true});
    history.date=row.date;history.title=e.status==='done'?'Занятие проведено':'Пропуск';history.details=c.name+' · '+row.time+(e.status==='done'?' · остаток '+c.balance:' · без списания');
   }else if(e.type==='pause'){
-   if(typeof e.paused!=='boolean')reject('Неверный статус');c.paused=e.paused;history.change=String(e.paused);history.title=c.paused?'Клиент поставлен на паузу':'Клиент возобновил занятия';history.details=c.name+' · остаток без изменений';
+   if(typeof e.paused!=='boolean')reject('Неверный статус');
+   if(e.paused){const from=e.pauseFrom||date;if(!/^20\d{2}-\d{2}-\d{2}$/.test(from)||!Number.isFinite(Date.parse(from))||from<date)reject('Выбери дату начала паузы');c.pauseFrom=from;c.paused=from<=date;}
+   else{delete c.pauseFrom;c.paused=false}
+   history.change=String(e.paused);history.pauseFrom=c.pauseFrom||null;history.title=e.paused?(c.paused?'Клиент поставлен на паузу':'Пауза запланирована'):'Пауза отменена / занятия возобновлены';history.details=c.name+(c.pauseFrom?' · с '+c.pauseFrom:'')+' · остаток без изменений';
   }else if(e.type==='balance'||e.type==='reconcile'){
-   if(c.paused)reject('Клиент на паузе');
+   if(pausedAt(c,date))reject('Клиент на паузе');
    if(e.type==='balance'&&(![-1,1].includes(e.delta)||!Number.isInteger(c.balance)))reject('Проверь остаток');
    if(e.type==='reconcile'&&!int(e.balance,-99999,99999))reject('Проверь остаток');
    const old=c.balance;c.balance=e.type==='balance'?old+e.delta:e.balance;c.reconciled=e.type==='reconcile';
@@ -74,7 +91,7 @@
    p.payments=list(p.payments);p.payments.push({id:e.id,date:day,clientId:c.id,amount:a,addedSessions:n,blockPrice:b,advanceUsed:u,kind:e.type,imported:false,pending:true});
    received=a*100;history.title=e.type==='advance'?'Аванс получен':'Оплата получена';history.details=c.name+' · '+a+' ₽';
   }else if(['schedule','move','remove'].includes(e.type)){
-   if(c.paused)reject('Клиент на паузе');
+   if(e.type!=='remove'&&pausedAt(c,day))reject('Клиент на паузе на выбранную дату');
    if(e.type!=='schedule'&&(!row||row.status!=='planned'||row.locked||row.date<date))reject('Нельзя изменить занятие');
    if(e.type!=='remove'){
     if(day<date||!/^20\d\d-\d\d-\d\d$/.test(day)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(e.time))reject('Проверь дату и время');

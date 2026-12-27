@@ -19,7 +19,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
    const saved=window.UnvrslJournalLocal.accept('owner',window.doc);window.UnvrslOfflineJournalV786.render({root:document.querySelector('#journalRoot'),cloud:window.cloud,doc:saved});
   },theme);
   await page.locator('[data-journal-tab=clients]').click();
-  await page.getByRole('button',{name:'На паузу: Тест А'}).click();
+  await page.getByRole('button',{name:'На паузу: Тест А'}).click();await page.getByRole('button',{name:'Сохранить паузу'}).click();
   await page.waitForFunction(()=>document.querySelector('.journal-sync-bar').textContent.includes('1 в очереди'));
   await page.locator('[data-journal-tab=grid]').click();
   assert.equal(await page.locator('.journal786-slot.paused').count(),1);

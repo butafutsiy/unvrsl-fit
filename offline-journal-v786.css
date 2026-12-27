@@ -489,3 +489,25 @@ html[data-theme] body #clients #offlineClientsPane .journal786 .journal787-visit
 .journal786 .journal-moved-ghost strong{font-weight:650}
 .journal786 .journal787-visit.journal-moved-ghost{display:flex;align-items:center;padding:8px;gap:6px}
 .journal-calendar-dots i.moved-away,.journal-calendar-legend i.moved-away{background:#6689d8}
+.journal786 .journal-pause-scheduled{color:var(--j-low);font-weight:650}
+/* Fit native iOS date/time controls within the real card box (including WebKit intrinsic size). */
+#clients #offlineClientsPane .journal786 .journal-edit-form{box-sizing:border-box;min-width:0;width:100%;max-width:100%;gap:8px}
+#clients #offlineClientsPane .journal786 .journal-edit-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+#clients #offlineClientsPane .journal786 .journal-edit-head h3{min-width:0;overflow-wrap:break-word}
+#clients #offlineClientsPane .journal786 .journal-edit-head .journal-edit-cancel{flex:0 0 auto;width:auto!important;min-width:0!important;min-height:40px!important}
+#clients #offlineClientsPane .journal786 form>label{box-sizing:border-box;min-width:0;max-width:100%;width:100%;display:grid;gap:4px}
+#clients #offlineClientsPane .journal786 form :is(input,textarea,select){box-sizing:border-box!important;min-width:0!important;max-width:100%!important;width:100%!important;display:block;margin:0!important}
+#clients #offlineClientsPane .journal786 form :is(input[type=date],input[type=time]){appearance:none;-webkit-appearance:none;min-height:44px;text-align:left;overflow:hidden}
+#clients #offlineClientsPane .journal786 form :is(input[type=date],input[type=time])::-webkit-date-and-time-value{text-align:left;min-width:0}
+#clients #offlineClientsPane .journal786 .journal786-slot.journal-moved-ghost{padding:3px;box-sizing:border-box;min-width:0;line-height:1.15;border:1px dashed var(--line)}
+#clients #offlineClientsPane .journal786 .journal786-slot.journal-moved-ghost>div{min-width:0;display:grid;gap:2px;overflow:hidden}
+#clients #offlineClientsPane .journal786 .journal786-slot.journal-moved-ghost strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#clients #offlineClientsPane .journal786 .journal786-slot.journal-moved-ghost small,#clients #offlineClientsPane .journal786 .journal786-slot .journal-moved-origin{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px}
+.journal-month-calendar{row-gap:4px}
+.journal-month-weekday{text-align:center;font-weight:650;font-size:11px;color:var(--muted)}
+#clients #offlineClientsPane .journal786 .journal-month-calendar .journal-calendar-day{min-height:44px!important;padding:5px 1px!important;gap:3px}
+.journal-history-modes{margin:0}
+.journal-history-mark-form{min-width:0;margin:0;padding:9px!important;border-radius:var(--j-control)!important}
+.journal-history-mark-actions{display:grid;grid-template-columns: minmax(0,1.5fr) minmax(0,1fr);gap:6px;min-width:0}
+#clients #offlineClientsPane .journal786 .journal-history-mark-form .btn.primary{background:var(--action,#252527)!important;border-color:var(--action,#252527)!important;color:var(--action-text,#fff)!important}
+#clients #offlineClientsPane .journal786 .journal-month-calendar .journal-calendar-day:not([aria-pressed=true]){border:1px solid var(--line,transparent);background:var(--j-raised,transparent)}

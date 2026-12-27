@@ -5,6 +5,7 @@ const arr=x=>Array.isArray(x)?x:[];
 const sortableBalance=x=>x==null||String(x).trim()===''||!Number.isFinite(Number(x))?Infinity:Number(x);
 const byBalance=(a,b)=>(sortableBalance(a.balance)-sortableBalance(b.balance))||a.name.localeCompare(b.name,'ru');
 const fmt=(x=0)=>Number(x).toLocaleString('ru-RU')+' ₽';
+const pausedAt=(c,d)=>!!(c?.pauseFrom?c.pauseFrom<=d:c?.paused);
 const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Irkutsk'}).format(new Date());
 const offset=(d,n)=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
 const start=d=>offset(d,-((new Date(d+'T12:00:00Z').getUTCDay()+6)%7));
@@ -56,12 +57,12 @@ function renewalForecast(clients,sessions,now){
  }
  const result=[];
  for(const c of arr(clients)){
-  if(!c||!c.id||c.paused||c.balance==null||c.balance==='')continue;
+  if(!c||!c.id||pausedAt(c,now)||c.balance==null||c.balance==='')continue;
   const balance=Number(c.balance);
   if(!Number.isInteger(balance))continue;
   const entries=byClient.get(c.id)||[];
   const byTime=(a,b)=>a.date.localeCompare(b.date)||String(a.time||'').localeCompare(String(b.time||''));
-  const scheduled=entries.filter(r=>r.status==='planned'&&!r.locked&&r.date>=now).sort(byTime);
+  const scheduled=entries.filter(r=>r.status==='planned'&&!r.locked&&r.date>=now&&!pausedAt(c,r.date)).sort(byTime);
   const completedToday=entries.filter(r=>r.status==='done'&&r.date===now).sort(byTime);
   let target=null,reason='';
   if(balance<=0){
@@ -117,10 +118,17 @@ const views=new WeakMap();
 // Derive the journal index once per received payload, not once per tab or slot.
 function slotState(r,c,H,now){
  if(r.status!=='planned'||r.locked)return r.status;
- if(r.date>=now)return c?.paused?'paused':r.status;
- const changes=H.filter(x=>x.clientId===r.clientId&&String(x.id||'').startsWith('pause:')&&x.date<=r.date)
+ if(r.date>=now)return pausedAt(c,r.date)?'paused':r.status;
+ const changes=H.filter(x=>x.clientId===r.clientId&&String(x.id||'').startsWith('pause:'))
   .sort((a,b)=>a.date.localeCompare(b.date));
- return changes.length&&String(changes.at(-1).change)==='true'?'paused':r.status;
+ let paused=false,known=false;
+ for(const x of changes){
+  if(x.date>r.date)continue;
+  if(String(x.change)==='true'){paused=(x.pauseFrom||x.date)<=r.date;known=true}
+  else if(String(x.change)==='false'){paused=false;known=true}
+ }
+ if(!known&&c?.pauseFrom)paused=c.pauseFrom<=r.date;
+ return paused?'paused':r.status;
 }
 function movedOrigin(r){
  const x=r?.scopeOrigin;
@@ -238,7 +246,7 @@ function render({root,cloud,doc}){
   const dayCash=financeTotal(topRows.filter(r=>r.date===date));
   const monthCash=financeTotal(topRows.filter(r=>r.date>=monthBegin&&r.date<=monthLast));
   const forecast=(rows,actual)=>{
-   const open=rows.filter(r=>r.status==='planned'&&!r.locked&&!clients.get(r.clientId)?.paused);
+   const open=rows.filter(r=>r.status==='planned'&&!r.locked&&!pausedAt(clients.get(r.clientId),r.date));
    const amounts=open.map(r=>lessonPriceCents(r,clients.get(r.clientId))).filter(x=>x!=null);
    return {total:actual!=null||amounts.length?(actual??0)+amounts.reduce((n,x)=>n+x,0):null,pending:open.length,missing:open.length-amounts.length};
   };
@@ -248,7 +256,7 @@ function render({root,cloud,doc}){
   const metrics=el('section',null,section,'journal-finance-overview');
   metrics.setAttribute('aria-label','Финансовая сводка офлайн-журнала');if(!['day','grid'].includes(s.tab))metrics.hidden=true;
   const shortMoney=v=>v==null?'—':fmt(v/100);
-  const active=C.filter(c=>!c.paused);
+  const active=C.filter(c=>!pausedAt(c,today()));
   const currentPasses=active.filter(c=>Number.isInteger(Number(c.balance))&&Number(c.balance)>0);
   const knownTariffs=currentPasses.filter(c=>Number.isFinite(Number(c.price))&&Number(c.price)>0);
   const cardHead=el('header',null,metrics,'journal-overview-head');
@@ -318,14 +326,14 @@ function render({root,cloud,doc}){
     el('p',s.doc.localError,syncBar,'journal-error');
     const pending=J.read(owner)?.queue[0], e=pending?.event;
     const c=e&&clients.get(e.clientId||arr(p.sessions).find(r=>r.id===e.sessionId)?.clientId);
-    if(e)el('p',(c?.name||'Клиент')+' · '+({attendance:'Посещение',pause:'Пауза',balance:'Остаток',reconcile:'Сверка',payment:'Оплата',advance:'Аванс',schedule:'Запись',move:'Перенос',remove:'Отмена'}[e.type]||e.type)+(e.amount!=null?' · '+fmt(e.amount):''),syncBar);
+    if(e)el('p',(c?.name||'Клиент')+' · '+({record_visit:'Посещение из календаря',attendance:'Посещение',pause:'Пауза',balance:'Остаток',reconcile:'Сверка',payment:'Оплата',advance:'Аванс',schedule:'Запись',move:'Перенос',remove:'Отмена'}[e.type]||e.type)+(e.amount!=null?' · '+fmt(e.amount):''),syncBar);
     if(e&&c){try{const expected=JSON.parse(pending.expected||'{}');el('p','До операции: '+(expected.balance??'—')+' зан. · Сейчас в облаке: '+(c.balance??'—')+' зан.'+(expected.row?' · '+(expected.row.date||'')+' '+(expected.row.time||''):''),syncBar)}catch(_){}}
     button(syncBar,'Применить после сверки',()=>{if(W.confirm('Подтверждаешь применение этой операции к текущим данным сервера?'))try{J.review(owner,'reapply');J.sync(cloud,loadRemote)}catch(e){W.alert?.(e.message)}});
     button(syncBar,'Отменить ожидающую',()=>{if(W.confirm('Удалить только эту неотправленную операцию?')){J.review(owner,'discard');J.sync(cloud,loadRemote)}});
    }
   }
-  function formStart(title){const f=el('form',null,body);el('h3',title,f);button(f,'Отмена',()=>{s.form=null;paint()});return f}
-  function choose(f,selected='',inactive=false,excluded=[]){const select=field(f,'Клиент','select',{required:true});el('option','Выбери клиента',select).value='';for(const c of C){const o=el('option',c.name,select);o.value=c.id;o.disabled=(!inactive&&!!c.paused)||excluded.includes(c.id)}select.value=selected;return select}
+  function formStart(title){const f=el('form',null,body,'journal-edit-form');const h=el('div',null,f,'journal-edit-head');el('h3',title,h);button(h,'Отмена',()=>{s.form=null;paint()},'btn journal-edit-cancel');return f}
+  function choose(f,selected='',inactive=false,excluded=[]){const select=field(f,'Клиент','select',{required:true});el('option','Выбери клиента',select).value='';for(const c of C){const o=el('option',c.name,select);o.value=c.id;o.disabled=(!inactive&&pausedAt(c,today()))||excluded.includes(c.id)}select.value=selected;return select}
   function submit(f,txt,action){const b=el('button',txt,f,'btn primary');b.type='submit';f.addEventListener('submit',e=>{e.preventDefault();action()})}
   function scopePicker(f){
    const select=field(f,'Область изменения','select');
@@ -353,7 +361,7 @@ function render({root,cloud,doc}){
      if(waiting){s.error='Сначала синхронизируй изменение постоянного расписания этого клиента.';paint(true);return}
     }
     try{
-     s.pending=true;try{s.doc=J.enqueue(owner,s.doc,event)}finally{s.pending=false};s.form=['schedule','move','remove'].includes(event.type)&&s.form?.type==='slot'?s.form:null;
+     s.pending=true;try{s.doc=J.enqueue(owner,s.doc,event)}finally{s.pending=false};if(s.form?.type==='clientHistory'&&['record_visit','attendance'].includes(event.type)){s.form.visitSelection=null;delete s.form.visitTime}else s.form=['schedule','move','remove'].includes(event.type)&&s.form?.type==='slot'?s.form:null;
      if(['payment','advance'].includes(event.type))s.paymentNotice='Записано на устройстве · '+fmt(event.amount)+' · '+name(event.clientId);
      paint(true);W.toast?.(event.scope==='future'?'Сохранено локально · будущие недели обновятся после синхронизации':'Сохранено на устройстве');J.sync(cloud,loadRemote);
     }catch(e){s.error=e.message||'Не удалось сохранить на устройстве';paint(true)}
@@ -380,7 +388,7 @@ function render({root,cloud,doc}){
      W.toast?.('Время обновления сохранено · '+event.time);
     }
     if(event.type==='stop_repeat_week'&&row.payload?.repeatWeek?.enabled!==false)throw Error('Не удалось выключить повтор');
-    if(event.type==='pause'&&arr(row.payload?.clients).find(x=>x.id===event.clientId)?.paused!==event.paused)throw Error('Статус паузы не сохранён');
+    if(event.type==='pause'){const c=arr(row.payload?.clients).find(x=>x.id===event.clientId);if(event.paused?event.pauseFrom?c?.pauseFrom!==event.pauseFrom:!pausedAt(c,today()):!!c?.pauseFrom||!!c?.paused)throw Error('Статус паузы не сохранён')}
     if(event.type==='profile'){openProfileId=arr(row.payload?.clients).find(x=>x.id===event.clientId)?.profileId;if(!openProfileId)throw Error('Профиль не найден после сохранения')}
     s.doc=row;if(J)try{s.doc=J.accept(owner,row)}catch(_){};s.form=['schedule','move','remove'].includes(event.type)&&s.form?.type==='slot'?s.form:null;
    }catch(e){try{const fresh=await loadRemote(cloud);if(fresh)s.doc=J?J.accept(owner,fresh):fresh}catch(_){}
@@ -401,7 +409,7 @@ function render({root,cloud,doc}){
    if(!compact)n.append(icon('next'));
    const main=el('div',null,n,compact?'':'journal787-visit-main');
    el('strong',row.displayName||name(row.clientId),main);
-   el('small','Перенос '+moveTo(row),main);
+   el('small',compact?moveTo(row):'Перенос '+moveTo(row),main);
    n.title=(row.displayName||name(row.clientId))+' · Постоянное время · '+fullDate(row.date)+' '+row.time+' · Разово '+moveTo(row)+' · без списания';
    return n;
   }
@@ -418,10 +426,10 @@ function render({root,cloud,doc}){
    const tariff=rate(clients.get(row.clientId),row);
    const p=el('small',row.status==='paused'?'Пауза':tariff,b,'journal-slot-rate');p.title=row.status==='paused'?'На паузе · без списания':tariff==='—'?'Тариф не задан':tariff+' за занятие';
    b.title=fullName+' · '+p.title;
-   if(movedOrigin(row)){el('small','↪ '+moveFrom(row),b,'journal-moved-origin');b.title+=' · '+moveFrom(row)}
+   if(movedOrigin(row)){el('small',moveFrom(row),b,'journal-moved-origin');b.title+=' · '+moveFrom(row)}
   }
   function visitDay(row,parent){
-   const c=clients.get(row.clientId),can=actionable(row)&&!c?.paused;
+   const c=clients.get(row.clientId),can=actionable(row)&&!pausedAt(c,row.date);
    const box=el('div',null,parent,'journal787-visit '+row.status);box.dataset.journalSession=String(row.id);
    if(can)iconButton(box,'check','Отметить посещение: '+(c?.name||'клиент'),()=>commit({type:'attendance',sessionId:row.id,status:'done'},'Подтвердить посещение и списать одно занятие?'),'journal787-round');
    else el('span',null,box,'journal787-round').append(icon(row.status==='done'?'check':row.status==='skip'?'skip':'dot'));
@@ -539,7 +547,7 @@ function render({root,cloud,doc}){
     const list=el('ul',null,group,'journal-evening-list journal-billing-list');
     for(const c of debts){
      const row=el('li',null,list),details=el('div',null,row,'journal-billing-copy');
-     el('strong',c.name,details);el('small','Долг '+fmt(c.debt)+(c.paused?' · пауза':''),details,'skip');
+     el('strong',c.name,details);el('small','Долг '+fmt(c.debt)+(pausedAt(c,today())?' · пауза':''),details,'skip');
      const b=button(row,'Доплата',()=>openPayment(c,'topup'));b.setAttribute('aria-label','Записать доплату: '+c.name);
     }
    }
@@ -559,29 +567,39 @@ function render({root,cloud,doc}){
     submit(f,'Сохранить профиль',()=>commit({type:'profile',clientId:c.id,displayName:n.value.trim(),profileId:pick.value||null},pick.value?'Связать выбранный профиль с '+c.name+'?':'Создать личный профиль для '+c.name+'?'));
    }
   }else if(s.form?.type==='clientHistory'){
-   const c=clients.get(s.form.clientId), first=s.form.week,last=offset(first,6);
+   const c=clients.get(s.form.clientId),mode=s.form.mode||'week',isMonth=mode==='month';
+   const first=isMonth?(s.form.month||today().slice(0,7)+'-01'):s.form.week;
+   const shiftMonth=(d,n)=>{const x=new Date(d.slice(0,7)+'-01T12:00:00Z');x.setUTCMonth(x.getUTCMonth()+n);return x.toISOString().slice(0,10)};
+   const last=isMonth?offset(shiftMonth(first,1),-1):offset(first,6);
+   const clearDay=()=>{s.form.day=null;s.form.visitSelection=null;delete s.form.visitTime};
    const panel=el('article',null,body,'journal-client-history');
    button(panel,'‹ Все клиенты',()=>{s.form=null;paint()});
    el('h3',c?.name||'Клиент',panel);
+   const modes=el('div',null,panel,'journal787-segments journal-history-modes');
+   for(const [k,l] of [['week','Неделя'],['month','Месяц']]){
+    const b=button(modes,l,()=>{s.form.mode=k;if(k==='month')s.form.month=(s.form.day||s.form.week||today()).slice(0,7)+'-01';else s.form.week=start(s.form.day||today());clearDay();paint()});b.setAttribute('aria-pressed',String(mode===k));
+   }
    const controls=el('div',null,panel,'journal-history-week');
-   const change=n=>{s.form.week=offset(first,n);s.form.day=null;paint()};
-   iconButton(controls,'previous','Предыдущая неделя клиента',()=>change(-7));
-   el('strong',pretty(first)+'–'+fullDate(last),controls);
-   iconButton(controls,'next','Следующая неделя клиента',()=>change(7));
+   const change=n=>{if(isMonth)s.form.month=shiftMonth(first,n);else s.form.week=offset(first,n*7);clearDay();paint()};
+   iconButton(controls,'previous',isMonth?'Предыдущий месяц клиента':'Предыдущая неделя клиента',()=>change(-1));
+   el('strong',isMonth?new Intl.DateTimeFormat('ru-RU',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(first+'T12:00Z')):pretty(first)+'–'+fullDate(last),controls);
+   iconButton(controls,'next',isMonth?'Следующий месяц клиента':'Следующая неделя клиента',()=>change(1));
    const weekTools=el('div',null,panel,'journal-calendar-tools');
-   button(weekTools,'Текущая неделя',()=>{s.form.week=start(today());s.form.day=null;paint()});
-   const calendarPick=el('label',null,weekTools,'journal-calendar-pick');calendarPick.append(icon('grid'));el('span','Выбрать неделю',calendarPick);
-   const pick=el('input',null,calendarPick);pick.type='date';pick.value=first;pick.setAttribute('aria-label','Выбрать дату недели клиента');pick.onchange=()=>{if(pick.value){s.form.week=start(pick.value);s.form.day=null;paint()}};
+   button(weekTools,isMonth?'Текущий месяц':'Текущая неделя',()=>{if(isMonth)s.form.month=today().slice(0,7)+'-01';else s.form.week=start(today());clearDay();paint()});
+   const calendarPick=el('label',null,weekTools,'journal-calendar-pick');calendarPick.append(icon('grid'));el('span',isMonth?'Выбрать месяц':'Выбрать неделю',calendarPick);
+   const pick=el('input',null,calendarPick);pick.type='date';pick.value=first;pick.setAttribute('aria-label',isMonth?'Выбрать дату месяца клиента':'Выбрать дату недели клиента');pick.onchange=()=>{if(pick.value){if(isMonth)s.form.month=pick.value.slice(0,7)+'-01';else s.form.week=start(pick.value);clearDay();paint()}};
    const rows=arr(p.sessions).filter(r=>r.clientId===c?.id&&r.date>=first&&r.date<=last).sort((a,b)=>a.date.localeCompare(b.date)||String(a.time).localeCompare(String(b.time)));
    const movedGhosts=daysForHistory=>daysForHistory.flatMap(d=>(ghostByDay.get(d)||[]).filter(r=>r.clientId===c?.id));
-   const historyDays=Array.from({length:7},(_,i)=>offset(first,i)),oldVisits=movedGhosts(historyDays);
-   const calendar=el('div',null,panel,'journal-week-calendar');calendar.setAttribute('role','group');calendar.setAttribute('aria-label','Календарь занятий клиента');
-   for(let i=0;i<7;i++){
-    const d=offset(first,i),entries=rows.filter(r=>r.date===d),states=[...entries.map(r=>slotState(r,c,H,today())),...oldVisits.filter(r=>r.date===d).map(()=> 'moved-away')];
-    const b=button(calendar,null,()=>{s.form.day=s.form.day===d?null:d;paint()},'journal-calendar-day');
-    b.setAttribute('aria-pressed',String(s.form.day===d));b.setAttribute('aria-label',['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'][i]+' '+fullDate(d)+' · '+(states.map(x=>status[x]||'Без отметки').join(', ')||'Нет занятий'));
+   const totalDays=Math.round((Date.parse(last)-Date.parse(first))/86400000)+1,historyDays=Array.from({length:totalDays},(_,i)=>offset(first,i)),oldVisits=movedGhosts(historyDays);
+   const calendar=el('div',null,panel,'journal-week-calendar'+(isMonth?' journal-month-calendar':''));calendar.setAttribute('role','group');calendar.setAttribute('aria-label','Календарь занятий клиента');
+   const weekdays=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'],dayNames=['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
+   if(isMonth){weekdays.forEach(x=>el('small',x,calendar,'journal-month-weekday'));const leading=(new Date(first+'T12:00Z').getUTCDay()+6)%7;for(let i=0;i<leading;i++)el('span',null,calendar,'journal-month-blank')}
+   for(const d of historyDays){
+    const i=(new Date(d+'T12:00Z').getUTCDay()+6)%7,entries=rows.filter(r=>r.date===d),states=[...entries.map(r=>slotState(r,c,H,today())),...oldVisits.filter(r=>r.date===d).map(()=> 'moved-away')];
+    const b=button(calendar,null,()=>{const selected=s.form.day===d;clearDay();s.form.day=selected?null:d;paint()},'journal-calendar-day');
+    b.setAttribute('aria-pressed',String(s.form.day===d));b.setAttribute('aria-label',dayNames[i]+' '+fullDate(d)+' · '+(states.map(x=>status[x]||'Без отметки').join(', ')||'Нет занятий'));
     if(d===today())b.setAttribute('aria-current','date');
-    el('small',['Пн','Вт','Ср','Чт','Пт','Сб','Вс'][i],b);el('strong',d.slice(8),b);
+    if(!isMonth)el('small',weekdays[i],b);el('strong',d.slice(8),b);
     const dots=el('span',null,b,'journal-calendar-dots');
     for(const state of [...new Set(states)])el('i',null,dots,state);
     if(!states.length)el('i',null,dots,'empty');
@@ -590,9 +608,33 @@ function render({root,cloud,doc}){
    for(const k of ['done','skip','planned','cancelled','paused','moved-away']){const item=el('span',null,legend);el('i',null,item,k);el('small',status[k],item)}
    const done=rows.filter(r=>r.status==='done').length,skip=rows.filter(r=>r.status==='skip').length;
    info('Проведено '+done+' · Пропущено '+skip+' · Остаток сейчас '+(c?.balance??'—'),panel);
-   if(s.form.day)button(panel,'Показать всю неделю',()=>{s.form.day=null;paint()});
+   if(s.form.day)button(panel,isMonth?'Показать весь месяц':'Показать всю неделю',()=>{clearDay();paint()});
+   if(s.form.day&&s.form.day<=today()&&c){
+    const target=s.form.day,closed=arr(p.daySummaries).some(x=>x.date===target&&x.closed),paused=slotState({clientId:c.id,date:target,status:'planned'},c,H,today())==='paused';
+    if(target<p.weekStart||closed)info('Закрытый или архивный день · только история.',panel);
+    else if(paused)info('На эту дату клиент на паузе · списание недоступно.',panel);
+    else{
+     const f=el('form',null,panel,'journal-history-mark-form');el('h4','Отметить занятие · '+pretty(target),f);
+     const possible=rows.filter(r=>r.date===target&&actionable(r)&&slotState(r,c,H,today())==='planned');
+     const pickVisit=field(f,'Запись','select');for(const r of possible)el('option','Запланировано · '+r.time,pickVisit).value=r.id;
+     el('option',possible.length?'Дополнительное занятие':'Новое занятие',pickVisit).value='';
+     const selected=possible.find(r=>r.id===s.form.visitSelection)||(s.form.visitSelection===''?null:possible[0]);
+     pickVisit.value=selected?.id||'';
+     const time=field(f,'Фактическое время','time',{required:true,value:s.form.visitTime!==undefined?s.form.visitTime:selected?.time||''});
+     pickVisit.onchange=()=>{s.form.visitSelection=pickVisit.value;s.form.visitTime=possible.find(r=>r.id===pickVisit.value)?.time||'';time.value=s.form.visitTime};
+     time.oninput=()=>{s.form.visitTime=time.value;s.form.visitSelection=pickVisit.value};
+     const key=id();
+     const sendVisit=state=>{if(!f.reportValidity())return;const existing=pickVisit.value||null;
+      commit({type:'record_visit',id:key,clientId:c.id,...(existing?{sessionId:existing}:{}),date:target,time:time.value,status:state},
+       (state==='done'?'Списать одно занятие':'Отметить пропуск без списания')+' · '+c.name+' · '+fullDate(target)+' в '+time.value+(existing?'?':' (новая запись)?'))};
+     const actions=el('div',null,f,'journal-history-mark-actions');
+     const submitVisit=el('button','Списать занятие',actions,'btn primary');submitVisit.type='submit';f.addEventListener('submit',e=>{e.preventDefault();sendVisit('done')});
+     button(actions,'Пропуск',()=>sendVisit('skip'));
+     if(!possible.length&&rows.some(r=>r.date===target&&r.status==='done'))info('Уже проведённое занятие повторно не списывается. Новая запись — только для другого фактического времени.',f);
+    }
+   }
    const shown=[...rows,...oldVisits].sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time));const visible=s.form.day?shown.filter(r=>r.date===s.form.day):shown;
-   if(!visible.length)info(s.form.day?'В этот день занятий нет.':'На этой неделе занятий нет.',panel);
+   if(!visible.length)info(s.form.day?'В этот день занятий нет.':(isMonth?'В этом месяце занятий нет.':'На этой неделе занятий нет.'),panel);
    const l=el('ul',null,panel,'journal-ledger');if(!visible.length)l.hidden=true;
    for(const r of visible){
     const row=el('li',null,l),who=el('div',null,row,'journal-ledger-content');
@@ -612,6 +654,12 @@ function render({root,cloud,doc}){
    for(const x of ops){el('p',fullDate(x.date)+' · '+x.title+' · '+(x.details||''),panel)}
    for(const x of pay.filter(x=>x.clientId===c?.id&&inPeriod(x)))el('p',fullDate(x.date)+' · '+(x.kind==='advance'?'Аванс':'Оплата')+' '+fmt(x.amount),panel);
    if(!ops.length&&!pay.some(x=>x.clientId===c?.id&&inPeriod(x)))info('Нет отдельных операций с абонементом.',panel);
+  }else if(s.form?.type==='pauseDate'){
+   const c=clients.get(s.form.clientId);
+   if(!c){s.form=null;paint();return}
+   const f=formStart('Пауза · '+c.name),dateField=field(f,'Дата начала','date',{required:true,min:today(),max:offset(today(),365),value:c.pauseFrom&&c.pauseFrom>=today()?c.pauseFrom:today()}),key=id();
+   info('До выбранного числа клиент активен. С этой даты занятия не считаются пропущенными и не списываются. Оплаты и остаток сохранятся.',f);
+   submit(f,'Сохранить паузу',()=>{if(!dateField.value||dateField.value<today())return;commit({type:'pause',id:key,clientId:c.id,paused:true,pauseFrom:dateField.value},'Поставить '+c.name+' на паузу с '+fullDate(dateField.value)+'?')});
   }else if(s.form?.type==='attendance'){
    const r=s.form.row;
    if(!actionable(sessions.find(x=>x.id===r.id))){s.form=null;paint();return}
@@ -710,7 +758,7 @@ function render({root,cloud,doc}){
     const repeatNote=el('small',enabled&&repeat.finalizedFor?'Обновлено: неделя с '+pretty(repeat.finalizedFor):enabled?'Ручные правки сохраняются.':'Автоповтор можно включить для этой недели.',repeatActions,'muted');
     if(enabled){
      button(repeatActions,'Отключить',()=>commit({type:'stop_repeat_week',id:id()},'Остановить воскреснее обновление расписания? Созданные записи останутся.'),'btn journal-repeat-stop');
-    }else if(week.some(r=>['planned','done','skip','unmarked'].includes(r.status)&&clients.has(r.clientId)&&!clients.get(r.clientId).paused)){
+    }else if(week.some(r=>['planned','done','skip','unmarked'].includes(r.status)&&clients.has(r.clientId)&&(!pausedAt(clients.get(r.clientId),r.date)||!!clients.get(r.clientId)?.pauseFrom))){
      button(repeatActions,'Включить',()=>commit({type:'repeat_week',id:id(),week:s.week},'Повторять расписание '+pretty(days[0])+'–'+pretty(days.at(-1))+' каждую неделю? По воскресеньям в '+repeatTime+' по Иркутску расписание следующей недели будет обновляться по текущей. Ручные правки сохранятся. Отметки, оплаты и уведомления клиентам не копируются.'),'btn journal-repeat-enable');
     }else repeatNote.textContent='Выбери неделю с занятиями, чтобы включить повтор.';
    }
@@ -777,7 +825,7 @@ function render({root,cloud,doc}){
     const row=el('li',null,list),details=el('div',null,row);
     const person=r.displayName||name(r.clientId);
     el('strong',r.time+' · '+person,details);
-    const can=actionable(r)&&!clients.get(r.clientId)?.paused;
+    const can=actionable(r)&&!pausedAt(clients.get(r.clientId),r.date);
     el('small',r.status==='planned'?'Без отметки':status[r.status]||'Без отметки',details,r.status);
     if(can){
      const actions=el('div',null,row,'journal-evening-actions');
@@ -798,7 +846,7 @@ function render({root,cloud,doc}){
    const search=el('input',null,searchBox);search.type='search';search.placeholder='Поиск клиента';search.setAttribute('aria-label','Поиск офлайн-клиента');search.value=s.clientSearch||'';
    const seg=el('div',null,body,'journal787-segments');
    for(const [k,l] of [['all','Все'],['renew','Продления'],['check','Сверка']]){const b=button(seg,l,()=>{s.filter=k;paint()});b.setAttribute('aria-pressed',String(s.filter===k))}
-   const shown=C.filter(c=>s.filter==='all'||s.filter==='renew'&&!c.paused&&Number(c.balance)<=2||s.filter==='check'&&!c.reconciled).sort(byBalance);
+   const shown=C.filter(c=>s.filter==='all'||s.filter==='renew'&&!pausedAt(c,today())&&Number(c.balance)<=2||s.filter==='check'&&!c.reconciled).sort(byBalance);
    const empty=info('Клиенты не найдены.',body);
    const directory=[];
    function filterClients(){
@@ -811,26 +859,31 @@ function render({root,cloud,doc}){
    for(const c of shown){
     const row=el('article',null,body,'journal787-client'),main=el('div',null,row);
     directory.push({row,name:String(c.name||'').toLocaleLowerCase('ru')});
-    const title=el('h3',null,main);const open=button(title,c.name,()=>{s.form={type:'clientHistory',clientId:c.id,week:s.week};paint()},'journal-client-title');open.setAttribute('aria-label','История клиента: '+c.name);
+    const title=el('h3',null,main);const open=button(title,c.name,()=>{s.form={type:'clientHistory',clientId:c.id,week:start(today()),mode:'week'};paint()},'journal-client-title');open.setAttribute('aria-label','История клиента: '+c.name);
     const facts=el('div',null,main,'journal-client-facts');
     el('strong',(rate(c)==='—'?'Тариф не задан':rate(c)+' / занятие'),facts,'journal-client-rate');
     if(Number(c.block)>0)el('small','Абонемент: '+fmt(c.price)+' / '+c.block+' зан.',facts);
-    if(c.paused)el('small','На паузе',facts);
+    if(pausedAt(c,today()))el('small','На паузе'+(c.pauseFrom?' с '+fullDate(c.pauseFrom):''),facts);
+    else if(c.pauseFrom)el('small','Пауза с '+fullDate(c.pauseFrom),facts,'journal-pause-scheduled');
     const financial=el('div',null,facts,'journal-client-financial');
     if(Number(c.advanceBalance)>0)el('span','Аванс '+fmt(c.advanceBalance),financial,'advance');
     if(Number(c.debt)>0)el('span','Долг '+fmt(c.debt),financial,'debt');
     if(!financial.childElementCount)financial.remove();
-    const profileButtons=el('div',null,row,'journal787-visit-actions');profileActions(profileButtons,c,true);button(profileButtons,'История',()=>{s.form={type:'clientHistory',clientId:c.id,week:s.week};paint()});
-    const pauseLabel=c.paused?'Возобновить':'На паузу';
-    const pause=button(profileButtons,pauseLabel,()=>commit({type:'pause',id:id(),clientId:c.id,paused:!c.paused},
-      (c.paused?'Возобновить занятия: ':'Поставить на паузу: ')+c.name+'? Остаток занятий, долг и записи сохранятся.'));
+    const profileButtons=el('div',null,row,'journal787-visit-actions');profileActions(profileButtons,c,true);button(profileButtons,'История',()=>{s.form={type:'clientHistory',clientId:c.id,week:start(today()),mode:'week'};paint()});
+    const isPaused=pausedAt(c,today()),scheduled=!isPaused&&!!c.pauseFrom;
+    const pauseLabel=isPaused?'Возобновить':scheduled?'Отменить паузу':'На паузу';
+    const pause=button(profileButtons,pauseLabel,()=>{
+     if(isPaused||scheduled)commit({type:'pause',id:id(),clientId:c.id,paused:false},(scheduled?'Отменить запланированную паузу: ':'Возобновить занятия: ')+c.name+'? Остаток и оплаты не изменятся.');
+     else{s.form={type:'pauseDate',clientId:c.id};paint()}
+    });
     pause.setAttribute('aria-label',pauseLabel+': '+c.name);
+    if(scheduled)button(profileButtons,'Изменить дату',()=>{s.form={type:'pauseDate',clientId:c.id};paint()});
     const actions=el('div',null,row,'journal787-balance');
     const adjust=n=>commit({type:'balance',id:id(),clientId:c.id,delta:n},(n<0?'Уменьшить':'Увеличить')+' остаток на одно занятие для '+c.name+'?');
-    const minus=iconButton(actions,'minus','Уменьшить остаток: '+c.name,()=>adjust(-1),'journal787-round');minus.disabled=!!c.paused;
+    const minus=iconButton(actions,'minus','Уменьшить остаток: '+c.name,()=>adjust(-1),'journal787-round');minus.disabled=isPaused;
     const val=el('strong',(c.balance??'—')+(c.reconciled?'★':''),actions,Number(c.balance)<=0?'negative':Number(c.balance)<=2?'low':'positive');
     val.setAttribute('aria-label','Остаток '+(c.balance??'неизвестен')+(c.reconciled?', сверено':''));
-    const plus=iconButton(actions,'plus','Увеличить остаток: '+c.name,()=>adjust(1),'journal787-round');plus.disabled=!!c.paused;
+    const plus=iconButton(actions,'plus','Увеличить остаток: '+c.name,()=>adjust(1),'journal787-round');plus.disabled=isPaused;
    }
    filterClients();
   }else if(s.tab==='payments'){
@@ -960,5 +1013,5 @@ if(J&&W.addEventListener){
  const retry=(refresh=false)=>{const c=W.cloud;if(c?.user?.id){const state=J.read(c.user.id);if(state&&(state.queue.length||refresh))J.sync(c,loadRemote,refresh)}};
  W.addEventListener('online',()=>retry(true));W.addEventListener('unvrsl:auth-changed',()=>retry(true));W.addEventListener('focus',()=>retry());W.setInterval(()=>retry(false),45000);
 }
-W.UnvrslOfflineJournalV786={load,render,hasView,icon,renewalForecast,financeDays,financeTotal,lessonPriceCents,slotState,movedOrigin};
+W.UnvrslOfflineJournalV786={load,render,hasView,icon,renewalForecast,financeDays,financeTotal,lessonPriceCents,slotState,movedOrigin,pausedAt};
 })();
