@@ -736,3 +736,78 @@ html[data-theme] body #clients #offlineClientsPane .journal786 .journal-calendar
  background:#f4b334!important;border-color:#f4b334!important;color:#251a04!important;-webkit-text-fill-color:#251a04!important;
 }
 @media(max-width:350px){.journal-calendar-day-panel .journal-day-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* v876: monochrome controls consistent with the rest of the offline journal.
+   Attendance colors belong to calendar indicators and status labels, not action buttons. */
+#clients #offlineClientsPane .journal786 .journal-client-history{
+ --day-visit:var(--j-select-bg,var(--action,#18181b));
+ --day-pay:var(--j-select-bg,var(--action,#18181b));
+}
+.journal-client-history .journal-calendar-legend{
+ display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:7px 3px;padding:4px 0;align-items:center;
+}
+.journal-client-history .journal-calendar-legend>.journal-legend-item{
+ grid-column:span 3;display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;
+}
+.journal-client-history .journal-calendar-legend>.journal-legend-item:nth-child(-n+3){grid-column:span 4}
+.journal-client-history .journal-calendar-legend>.journal-legend-pending{grid-column:1/-1;justify-content:center}
+.journal-client-history .journal-calendar-legend small{font-size:clamp(10px,2.8vw,12px);line-height:1.15;white-space:normal;overflow-wrap:normal}
+.journal-client-history .journal-calendar-legend .journal-calendar-payment{width:13px;height:13px;font-size:10px;border-radius:4px}
+#clients #offlineClientsPane .journal786 .journal-client-history .journal-calendar-day:not([data-state=empty]):not([data-state=mixed]){
+ background:color-mix(in srgb,var(--cal-state) 14%,var(--j-surface))!important;
+ border-color:color-mix(in srgb,var(--cal-state) 48%,var(--line))!important;
+}
+#clients #offlineClientsPane .journal786 .journal-calendar-day-panel{
+ gap:9px;padding:11px;border-radius:var(--j-radius);box-shadow:var(--j-card-shadow);
+}
+#clients #offlineClientsPane .journal786 .journal-calendar-day-panel .journal-day-actions{
+ padding:3px;gap:4px;border-radius:var(--j-control);
+}
+html[data-theme] body #clients #offlineClientsPane .journal786 .journal-calendar-day-panel .journal-day-actions .btn[aria-pressed=true]:is([data-action=visit],[data-action=payment]),
+html[data-theme] body #clients #offlineClientsPane .journal786 .journal-calendar-day-panel .journal-day-payment-form .journal787-segments .btn[aria-pressed=true],
+html[data-theme] body #clients #offlineClientsPane .journal786 .journal-calendar-day-panel .journal-history-mark-form .journal-history-mark-actions>.btn.primary.journal-day-done,
+html[data-theme] body #clients #offlineClientsPane .journal786 .journal-calendar-day-panel .journal-history-mark-form.journal-day-schedule>.btn.primary,
+html[data-theme] body #clients #offlineClientsPane .journal786 .journal-calendar-day-panel .journal-day-payment-form>.btn.primary{
+ background:var(--j-select-bg,var(--action,#18181b))!important;
+ color:var(--j-select-fg,var(--action-text,#fff))!important;
+ -webkit-text-fill-color:var(--j-select-fg,var(--action-text,#fff))!important;
+ border-color:var(--j-select-bg,var(--action,#18181b))!important;
+}
+html[data-theme] body #clients #offlineClientsPane .journal786 .journal-calendar-day-panel .journal-day-actions .btn[aria-pressed=false]{
+ background:var(--j-tile-surface,var(--j-raised))!important;border-color:var(--line)!important;
+ color:var(--muted)!important;-webkit-text-fill-color:var(--muted)!important;
+}
+html[data-theme] body #clients #offlineClientsPane .journal786 .journal-calendar-day-panel .journal-history-mark-form .journal-history-mark-actions>.btn.journal-day-skip,
+html[data-theme] body #clients #offlineClientsPane .journal786 .journal-calendar-day-panel .journal-day-row-actions>.btn:is(.journal-day-move,.journal-day-remove),
+html[data-theme] body #clients #offlineClientsPane .journal786 .journal-calendar-day-panel .journal-undo-visit{
+ background:var(--j-raised)!important;border-color:var(--line)!important;
+ color:var(--text)!important;-webkit-text-fill-color:var(--text)!important;
+}
+#clients #offlineClientsPane .journal786 .journal-calendar-day-panel :is(.journal-history-mark-form,.journal-day-payment-form){gap:8px}
+#clients #offlineClientsPane .journal786 .journal-calendar-day-panel .journal-history-mark-actions{
+ grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;
+}
+#clients #offlineClientsPane .journal786 .journal-calendar-day-panel .journal-history-mark-actions .btn{font-size:12px!important}
+.journal-day-payment-balances{
+ grid-template-columns:repeat(2,minmax(0,1fr));gap:0;
+ background:var(--j-raised);border:1px solid var(--line);border-radius:var(--j-control);overflow:hidden;
+}
+.journal-day-payment-balances>div{
+ background:transparent;border:0;border-radius:0;padding:7px 9px;
+ gap:3px;
+}
+.journal-day-payment-balances>div+div{border-left:1px solid var(--line)}
+.journal-day-payment-balances :is(.debt,.advance) strong{color:var(--text);font-size:15px}
+.journal-client-calendar-totals :is(.done,.skip,.paid) strong{color:var(--text)}
+.journal-calendar-day-panel .journal-day-status{border-radius:6px;padding:3px 6px}
+.journal-calendar-day-panel .journal-day-status.done{background:color-mix(in srgb,var(--cal-done) 9%,var(--j-surface))}
+.journal-calendar-day-panel .journal-day-status.skip{background:color-mix(in srgb,var(--cal-skip) 9%,var(--j-surface))}
+.journal-calendar-day-panel .journal-day-status.planned{background:color-mix(in srgb,var(--cal-planned) 10%,var(--j-surface))}
+.journal-calendar-day-panel .journal-day-status.moved-away{background:color-mix(in srgb,var(--cal-moved) 10%,var(--j-surface))}
+@media(max-width:350px){
+ #clients #offlineClientsPane .journal786 .journal-calendar-day-panel{padding:9px}
+ .journal-client-history .journal-calendar-legend{gap:6px 1px}
+ .journal-client-history .journal-calendar-legend>.journal-legend-item{gap:2px}
+ .journal-client-history .journal-calendar-legend small{font-size:10px}
+ .journal-client-history .journal-calendar-legend i{width:7px;height:7px}
+}

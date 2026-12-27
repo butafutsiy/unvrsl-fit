@@ -23,19 +23,23 @@ const {chromium}=require(process.env.UNVRSL_PLAYWRIGHT||'playwright'),assert=req
   await page.getByRole('button',{name:'История клиента: Тест А'}).click();
   const panel=page.locator('.journal-client-history'), day=panel.locator('.journal-calendar-day[aria-current=date]');
   assert.ok(await panel.locator('.journal-month-calendar').count());
+  assert.equal(await panel.locator('.journal-history-modes button').first().innerText(),'Месяц');
+  const legend=await panel.locator('.journal-calendar-legend').evaluate(n=>({fit:n.scrollWidth<=n.clientWidth+1,rows:[...n.querySelectorAll('.journal-legend-item')].map(x=>{const b=x.getBoundingClientRect();return {center:b.top+b.height/2,width:b.width}})}));assert.ok(legend.fit,JSON.stringify(legend));assert.equal(legend.rows.length,7);assert.ok(legend.rows.slice(0,3).every(x=>Math.abs(x.center-legend.rows[0].center)<2));assert.ok(legend.rows.slice(3).every(x=>Math.abs(x.center-legend.rows[3].center)<2));assert.ok(legend.rows[3].center>legend.rows[0].center);
   await day.click();
   const actions=panel.locator('.journal-calendar-day-panel');
   assert.ok(await actions.isVisible());
   assert.equal(await actions.evaluate(n=>n.scrollWidth<=n.clientWidth+1),true);
   const mark=actions.getByRole('button',{name:'Списать занятие'}),skip=actions.getByRole('button',{name:'Пропуск',exact:true});
   const pair=await actions.locator('.journal-history-mark-actions').evaluate(n=>[...n.querySelectorAll('button')].map(b=>{const r=b.getBoundingClientRect();return {top:r.top,height:r.height,left:r.left,right:r.right}}));assert.ok(pair.every(b=>b.height>=44),JSON.stringify(pair));assert.ok(Math.abs(pair[0].top-pair[1].top)<=1,JSON.stringify(pair));assert.ok(pair[0].right<=pair[1].left,JSON.stringify(pair));
-  assert.equal(await mark.evaluate(n=>getComputedStyle(n).backgroundColor),'rgb(8, 123, 75)');assert.notEqual(await mark.evaluate(n=>getComputedStyle(n).backgroundColor),await skip.evaluate(n=>getComputedStyle(n).backgroundColor));
+  const visitBg=await actions.locator('[data-action=visit]').evaluate(n=>getComputedStyle(n).backgroundColor);assert.equal(await mark.evaluate(n=>getComputedStyle(n).backgroundColor),visitBg);assert.notEqual(await mark.evaluate(n=>getComputedStyle(n).backgroundColor),await skip.evaluate(n=>getComputedStyle(n).backgroundColor));
   await actions.getByRole('button',{name:'Списать занятие'}).click();
   await page.waitForFunction(()=>window.UnvrslJournalLocal.read('owner').queue.length===0);
   assert.equal(await page.evaluate(()=>window.doc.payload.clients[0].balance),3);
   assert.ok(await actions.isVisible());
   await actions.getByRole('button',{name:'Внести оплату'}).click();
   assert.equal(await actions.evaluate(n=>n.scrollWidth<=n.clientWidth+1),true);
+  const paymentBg=await actions.locator('[data-action=payment]').evaluate(n=>getComputedStyle(n).backgroundColor);assert.equal(paymentBg,visitBg);assert.equal(await actions.getByRole('button',{name:'Записать оплату'}).evaluate(n=>getComputedStyle(n).backgroundColor),visitBg);
+  if(process.env.UNVRSL_AUDIT_OUTPUT){const fs=require('node:fs');fs.mkdirSync(process.env.UNVRSL_AUDIT_OUTPUT,{recursive:true});await page.screenshot({path:path.join(process.env.UNVRSL_AUDIT_OUTPUT,'journal-payment-'+width+'-'+theme+'.png'),fullPage:true})}
   await actions.getByRole('button',{name:'Аванс',exact:true}).click();
   await actions.getByLabel('Получено, ₽').fill('500');
   const selectedDate=await day.getAttribute('data-calendar-date');
