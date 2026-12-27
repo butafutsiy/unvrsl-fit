@@ -114,3 +114,9 @@
 #start .arcade-world-district-route .arcade-world-room:nth-child(3) .arcade-world-art{grid-row:1/3}
 #start .arcade-world-district-route .arcade-world-room:nth-child(3) .arcade-world-room-name{align-self:end}
 #start .arcade-world-district-route .arcade-world-room:nth-child(3) small{align-self:start;margin:0}
+
+#start .arcade-space-tabs{display:flex;gap:6px;flex-wrap:wrap;width:100%;margin:1px 0 0}
+#start .arcade-space-tab{flex:1;min-width:85px;min-height:37px;border:1px solid var(--line,#ddd);border-radius:11px;background:var(--panel2);color:inherit;font-weight:650;font-size:11px;padding:7px;cursor:pointer}
+#start .arcade-space-tab.chosen{background:#242827;color:white;border-color:#242827}
+#start .arcade-city-pin.locked .arcade-city-landmark{opacity:1}
+#start .arcade-world-art .arcade-gym-scene{max-height:none;object-fit:contain}

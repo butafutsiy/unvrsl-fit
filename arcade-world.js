@@ -117,8 +117,8 @@
  const num=(v,d)=>Number.isFinite(Number(v))?Number(v):d;
  const unlock=(entry,credits)=>!!entry&&num(credits,0)>=entry.at;
  function room(id,credits){return rooms.find(r=>r.id===id&&unlock(r,credits))||rooms[0]}
- function placed(raw={},id,credits){const current=room(id,credits);return Object.fromEntries(decorGroups.map(([slot])=>{const pick=decor.find(d=>d.slot===slot&&d.id===raw?.[current.id]?.[slot]&&unlock(d,credits));return [slot,pick?.id||'none']}))}
- function place(raw,id,slot,item,credits){const r=rooms.find(x=>x.id===id&&unlock(x,credits));if(!r||!decorGroups.some(x=>x[0]===slot))return raw||{};if(item!=='none'&&!decor.some(d=>d.id===item&&d.slot===slot&&unlock(d,credits)))return raw||{};return {...raw,[id]:{...placed(raw,id,credits),[slot]:item}}}
+ function placed(raw={},id,credits,zone="main"){const current=room(id,credits),key=zone==="main"?current.id:current.id+"::"+zone;return Object.fromEntries(decorGroups.map(([slot])=>{const pick=decor.find(d=>d.slot===slot&&d.id===raw?.[key]?.[slot]&&unlock(d,credits));return [slot,pick?.id||'none']}))}
+ function place(raw,id,slot,item,credits,zone="main"){const r=rooms.find(x=>x.id===id&&unlock(x,credits));if(!r||!decorGroups.some(x=>x[0]===slot))return raw||{};if(item!=='none'&&!decor.some(d=>d.id===item&&d.slot===slot&&unlock(d,credits)))return raw||{};const key=zone==="main"?id:id+"::"+zone;return {...raw,[key]:{...placed(raw,id,credits,zone),[slot]:item}}}
  function pet(raw={},now=Date.now()){const last=Math.min(now,Math.max(0,num(raw?.at,now))),hours=Math.max(0,now-last)/3600000;return {bond:Math.round(clamp(num(raw?.bond,10))),mood:Math.round(clamp(num(raw?.mood,80)+Math.min(hours,8)*2)),energy:Math.round(clamp(num(raw?.energy,82)+Math.min(hours,12)*4)),at:now,actionAt:Math.min(now,Math.max(0,num(raw?.actionAt,0)))}}
  const careCooldown=20000;
  const careActions={water:['Вода',8,3,12],nap:['Отдых',12,4,20],dance:['Играть',14,5,-4],wave:['Дать пять',8,3,0]};
@@ -154,7 +154,7 @@
  olympus:'<path d="M6 57 49 39 94 57 51 74Z" fill="#b3b4ae"/><path d="M12 48 49 32 88 48 51 65Z" fill="#e7e5df"/><path d="M17 48V24M34 55V31M51 60V36M69 52V28M83 46V22" stroke="#f7f6f0" stroke-width="7"/><path d="M17 48V24M34 55V31M51 60V36M69 52V28M83 46V22" stroke="#a5a6a2" stroke-width="1"/><path d="M9 25 49 5 91 23 51 42Z" fill="#eeeae2"/><path d="M9 25 49 5 51 42Z" fill="#b9b8ad"/><path d="M23 23 49 12 48 34Z" fill="#f6f4ed"/>',
  arena:'<ellipse cx="50" cy="47" rx="45" ry="22" fill="#7d8587"/><path d="M5 38V47Q5 68 50 69Q95 68 95 47V38Z" fill="#a4abad"/><ellipse cx="50" cy="38" rx="45" ry="24" fill="#d8dbda"/><ellipse cx="50" cy="38" rx="34" ry="17" fill="#5a6364"/><ellipse cx="50" cy="38" rx="23" ry="11" fill="#8da79b"/><path d="M28 38H72M50 28V49" stroke="#e5e9e4"/><path d="M11 47v9m12-2v8m15-5v10m25-10v10m15-13v8m11-15v9" stroke="#626c6e" stroke-width="2"/><path d="M11 28V13m78 15V13M6 13h12m64 0h12" stroke="#555f60" stroke-width="3"/>'
  };
- const landmark=id=>'<svg viewBox="0 0 100 76" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><ellipse cx="50" cy="65" rx="43" ry="8" fill="#333" opacity=".11"/><g stroke="#43494a" stroke-width="1.15" stroke-linejoin="round" stroke-linecap="round">'+(landmarkArt[id]||landmarkArt.garage)+'</g></svg>';
+ const landmark=id=>mapLandmark(id);
  const openAir=['street','roof','beach','mountain'];
  function architecture(id){
   const outdoor=openAir.includes(id);
@@ -288,5 +288,218 @@
  // Floor is a convex diamond; keep the feet inside with a margin.
  function obstacles(layout){return Object.entries(layout||{}).flatMap(([slot,id])=>{if(slot==='wall')return [];const d=decor.find(x=>x.id===id&&x.slot===slot),p=decorationPlacement(d);return p?[{id:'decor-'+id,box:[p.hit[0]-1,p.hit[1]+p.hit[3]-5,p.hit[2]+2,6]}]:[]})}
  function floorPoint(x,y){x=Math.max(42,Math.min(270,num(x,156)));const side=Math.abs(x-156)*40/144;const lo=100+side,hi=170-side;return [x,Math.max(lo,Math.min(hi,num(y,145)))]}
- return {rooms,openAir,decor,decorGroups,room,unlock,placed,place,pet,care,careActions,careCooldown,frame,roomShell,landmark,icon,furniture,stations,decorationPlacement,zones,obstacles,floorPoint};
+ // Spatial plan: a single projection drives floors, walls, wall objects,
+ // boundaries and station positions. Rooms have different dimensions and zones.
+ const sceneCatalog={
+  garage:[['main','Гараж',168,162,'garage','rack mat bench mirror weights recovery awards sign','left']],
+  iron:[['main','Силовой зал',198,157,'iron','rack bench mat weights mirror','right'],['free','Свободные веса',156,149,'iron','bench mat weights recovery awards sign','left']],
+  street:[['main','Воркаут-парк',186,155,'street','rack mat bench recovery mirror weights awards sign','center']],
+  box:[['main','Боксёрский ринг',175,178,'box','mat mirror recovery awards sign','center'],['strength','ОФП',153,165,'iron','rack bench mat weights','left']],
+  underground:[['main','Подземная качалка',184,172,'underground','rack weights mat bench mirror','right'],['tunnel','Тоннель подготовки',172,145,'underground','mat recovery awards sign','left']],
+  recovery:[['main','Студия мобильности',175,160,'recovery','mat recovery mirror awards sign','center'],['studio','Лёгкая нагрузка',149,156,'recovery','rack bench mat weights','right']],
+  lab:[['main','Тестовая лаборатория',190,170,'lab','mat mirror bench awards sign','right'],['performance','Зал мощности',168,174,'lab','rack weights bench mat recovery','left']],
+  roof:[['main','Терраса',198,160,'roof','rack mat weights bench recovery mirror awards sign','center']],
+  beach:[['main','Пляжная площадка',195,175,'beach','rack mat weights bench','right'],['deck','Зона под навесом',161,143,'beach','mat recovery mirror awards sign','left']],
+  mountain:[['main','Горная площадка',188,158,'mountain','rack mat bench weights','left'],['lodge','Шале',150,157,'recovery','mat recovery mirror awards sign','right']],
+  olympus:[['main','Зал чемпионов',200,183,'olympus','rack bench weights mat mirror','center'],['gallery','Галерея наград',158,173,'olympus','mat recovery awards sign','left']],
+  arena:[['main','Главная арена',220,198,'arena','mat rack weights bench mirror','right'],['warmup','Разминочная',170,162,'iron','rack mat bench weights recovery','left'],['trophies','Клубная галерея',166,178,'olympus','mat recovery awards sign mirror','center']]
+ };
+ const roomScenes=id=>(sceneCatalog[id]||sceneCatalog.garage).map(([key,name,w,d,theme,equipment,style],index)=>({id:key,name,w,d,theme,equipment:equipment.split(' '),style,index}));
+ const round=n=>Math.round(n*100)/100;
+ function spacePlan(id='garage',zone='main'){
+  const spec=roomScenes(id).find(x=>x.id===zone)||roomScenes(id)[0],{w,d}=spec,k=.32,ox=d+14,oy=96;
+  const point=(u,v,z=0)=>[round(ox+u-v),round(oy+k*(u+v)-z)];
+  const at=(u,v)=>point(u*w,v*d);
+  const inverse=([x,y])=>[((x-ox)+(y-oy)/k)/2,((y-oy)/k-(x-ox))/2];
+  const floorValid=(p,margin=7)=>{const [u,v]=inverse(p);return u>=margin-.1&&v>=margin-.1&&u<=w-margin+.1&&v<=d-margin+.1};
+  const floorPoint=(x,y)=>{const [u,v]=inverse([x,y]);return point(Math.max(8,Math.min(w-8,u)),Math.max(8,Math.min(d-8,v)))};
+  // Left, right and central layouts are actual independent station anchors.
+  // Heavy equipment is set back; accessories have their own front niches.
+  const positions={
+   left:{rack:[.19,.66],weights:[.79,.15],bench:[.50,.43],mat:[.69,.67],recovery:[.79,.82],water:[.91,.37]},
+   right:{rack:[.67,.22],weights:[.18,.74],bench:[.44,.50],mat:[.72,.66],recovery:[.69,.84],water:[.38,.91]},
+   center:{rack:[.23,.29],weights:[.82,.20],bench:[.21,.72],mat:[.63,.67],recovery:[.83,.78],water:[.93,.48]}
+  }[spec.style];
+  const pos={...positions};
+  // Every site has its own layout, not merely a material reskin.
+  const tweaks={
+   garage:{mat:[.48,.57],rack:[.19,.69],bench:[.48,.35],weights:[.82,.20],recovery:[.79,.82]},
+   iron:{rack:[.75,.26],bench:[.47,.61],mat:[.73,.75]},
+   street:{rack:[.25,.36],bench:[.12,.76],mat:[.68,.64],weights:[.81,.18]},
+   box:{mat:[.53,.54],recovery:[.77,.84]},
+   underground:{rack:[.62,.28],weights:[.20,.69],bench:[.52,.62]},
+   recovery:{mat:[.45,.52],recovery:[.72,.79]},
+   lab:{bench:[.65,.31],mat:[.49,.63]},
+   roof:{rack:[.28,.21],bench:[.26,.75],weights:[.81,.26],mat:[.67,.72]},
+   beach:{rack:[.75,.30],weights:[.17,.73],bench:[.40,.63]},
+   mountain:{rack:[.15,.62],bench:[.53,.34],mat:[.71,.72]},
+   olympus:{rack:[.36,.25],bench:[.22,.72],weights:[.82,.24],mat:[.66,.68]},
+   arena:{rack:[.73,.25],weights:[.20,.74],bench:[.42,.51],mat:[.71,.71]}
+  }[id]||{};
+  if(spec.id==='main')Object.assign(pos,tweaks);
+  const outdoor=openAir.includes(spec.theme),floor=[point(0,0),point(w,0),point(w,d),point(0,d)];
+  // Conservative footprints are measured in the original equipment art units.
+  // Reserve every unlocked future station and maximum decor footprint once,
+  // so the layout does not jump when credits or furniture change.
+  const footprints={rack:[[-38,.5,22,10],[18,-14.5,23,11]],weights:[[-24,-17,49,21]],bench:[[-39,-18,61,23]],mat:[[-31,-11,63,23]],recovery:[[-21,-7,42,14]],water:[[0,-12,24,10]],corner:[[-14,-5,28,8]],rest:[[-10,-5,20,8]],floor:[[-13,-5,26,8]]};
+  const anchors={},occupied=[],candidates=[];
+  for(let u=10;u<=w-10;u+=6)for(let v=10;v<=d-10;v+=6)candidates.push(point(u,v));
+  const rects=(key,[x,y])=>footprints[key].map(([l,t,ww,hh])=>[x+l,y+t,ww,hh]);
+  const fit=q=>[[q[0],q[1]],[q[0]+q[2],q[1]],[q[0],q[1]+q[3]],[q[0]+q[2],q[1]+q[3]]].every(v=>floorValid(v,1));
+  const overlaps=(a,b)=>a[0]<b[0]+b[2]+2&&a[0]+a[2]+2>b[0]&&a[1]<b[1]+b[3]+2&&a[1]+a[3]+2>b[1];
+  function reserve(key,desired){
+   const sorted=[desired,...candidates.slice().sort((a,b)=>Math.hypot(a[0]-desired[0],(a[1]-desired[1])*1.9)-Math.hypot(b[0]-desired[0],(b[1]-desired[1])*1.9))];
+   const tall={rack:[-38,42],weights:[-24,29],water:[0,24]};
+   const clearTall=p=>!tall[key]||Object.entries(anchors).every(([k,a])=>!tall[k]||p[0]+tall[key][1]+4<a[0]+tall[k][0]||p[0]+tall[key][0]>a[0]+tall[k][1]+4);
+   const free=p=>rects(key,p).every(q=>fit(q)&&!occupied.some(o=>overlaps(q,o)));
+   const pick=sorted.find(p=>clearTall(p)&&free(p))||sorted.find(free)||desired;
+   occupied.push(...rects(key,pick));return pick;
+  }
+  for(const key of ['rack','weights','bench','mat','recovery','water'])if(key==='water'||spec.equipment.includes(key))anchors[key]=reserve(key,at(...pos[key]));
+  const wall={wall:{side:'left',fraction:.80,height:25},mirror:{side:'right',fraction:.78,height:32},awards:{side:'right',fraction:.28,height:53},sign:{side:'left',fraction:.38,height:50}};
+  const wallCenter=({side,fraction,height})=>side==='left'?point(0,d*fraction,height):point(w*fraction,0,height);
+  const wallNear=({side,fraction})=>side==='left'?at(.15,fraction):at(fraction,.15);
+  for(const key of ['mirror','awards','sign'])anchors[key]=wallNear(wall[key]);
+  const prefs=spec.style==='right'?[[.12,.08],[.80,.84],[.23,.84]]:spec.style==='center'?[[.08,.12],[.82,.78],[.12,.84]]:[[.09,.12],[.33,.90],[.90,.61]];
+  const niches=Object.fromEntries(['corner','rest','floor'].map((key,i)=>[key,reserve(key,at(...prefs[i]))]));
+  const spawn=at(.52,.84),roam=[at(.30,.54),at(.68,.42),at(.52,.84)];
+  const grid=[];for(let u=10;u<w;u+=18)for(let v=10;v<d;v+=18)if(floorValid(point(u,v)))grid.push(point(u,v));
+  return {...spec,roomId:id,k,ox,oy,outdoor,point,at,inverse,floorValid,floorPoint,floor,wall,wallCenter,wallNear,anchors,niches,spawn,roam,grid,width:w+d+28,height:Math.ceil(oy+k*(w+d)+14)};
+ }
+ const xy=p=>p.join(' '),poly=(pts,fill,stroke='#64706d',sw=.9)=>'<polygon points="'+pts.map(xy).join(' ')+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linejoin="round"/>';
+ function wallMount(plan,side,u,z,art,width=40,height=35){
+  const center=side==='left'?plan.point(0,u,z):plan.point(u,0,z),slope=side==='left'?-plan.k:plan.k;
+  const x=center[0]-width/2,y=center[1]-height/2-slope*width/2;
+  return '<g transform="matrix(1 '+slope+' 0 1 '+round(x)+' '+round(y)+')">'+art+'</g>';
+ }
+ function wallDecoration(plan,key,art,width,height){
+  const w=plan.wall[key],along=(w.side==='left'?plan.d:plan.w)*w.fraction;
+  return wallMount(plan,w.side,along,w.height,art,width,height);
+ }
+ function spaceShell(plan,variant='live'){
+  const {w,d,point:p,k,theme,outdoor,width,height}=plan,[left,right,floor,light,kind]=materials[theme]||materials.garage;
+  const H=theme==='arena'?78:theme==='underground'?66:70,tag='space-'+plan.roomId+'-'+plan.id+'-'+variant;
+  const [a,b,c,e]=plan.floor;let out='<defs><linearGradient id="'+tag+'-floor" x2="0.75" y2="1"><stop stop-color="'+light+'"/><stop offset="1" stop-color="'+floor+'"/></linearGradient></defs>';
+  out+='<ellipse cx="'+width/2+'" cy="'+(height-17)+'" rx="'+(width*.45)+'" ry="15" fill="#343a37" opacity=".11"/>';
+  out+=poly([e,c,[c[0],c[1]+6],[e[0],e[1]+6]],'#929996')+poly([c,b,[b[0],b[1]+6],[c[0],c[1]+6]],'#697571');
+  if(outdoor){
+   const horizon=theme==='beach'?'#9ebec3':theme==='mountain'?'#b8c5bd':'#d5e0dc';
+   out+='<g data-outdoor-landscape="'+theme+'"><rect x="14" y="12" width="'+(width-28)+'" height="'+(plan.oy+48)+'" rx="8" fill="#e1e9e5"/>';
+   if(theme==='beach'){out+='<circle cx="'+(width*.78)+'" cy="33" r="13" fill="#ebd5a5"/><path d="M14 58Q'+width*.3+' 52 '+width*.5+' 59T'+(width-14)+' 57V'+(plan.oy+48)+'H14Z" fill="'+horizon+'"/>';for(let i=0;i<3;i++)out+='<path d="M18 '+(72+i*13)+'Q'+width*.3+' '+(66+i*13)+' '+width*.6+' '+(72+i*13)+'T'+(width-18)+' '+(72+i*13)+'" stroke="#edf2e8" fill="none" stroke-width="1.6"/>'}
+   else if(theme==='mountain'){for(let i=0;i<5;i++){const x=14+i*(width-28)/5,peak=x+40,y=24+(i%2)*18;out+=poly([[Math.max(14,x-25),108],[peak,y],[Math.min(width-14,x+110),108]],i%2?'#9eb3ac':'#8fa6a1','none')+poly([[peak-14,y+18],[peak,y],[peak+14,y+18],[peak,y+12]],'#f5f5ee','none')}}
+   else{for(let i=0;i<12;i++){const x=17+i*(width-34)/12,h=25+(i*19)%53,bw=(width-38)/12-3;out+='<rect x="'+x+'" y="'+(95-h)+'" width="'+bw+'" height="'+h+'" fill="'+(i%2?'#aabbb4':'#b8c9c1')+'"/>';for(let j=0;j<3;j++)if(h>30+j*10)out+='<path d="M'+(x+3)+' '+(95-h+8+j*10)+'h'+(bw-6)+'" stroke="#e6eee6" stroke-width="1.5"/>'}}
+   out+='</g>';
+  }else{
+   out+=poly([p(0,0,H),p(0,d,H),e,a],left)+poly([p(0,0,H),p(w,0,H),b,a],right);
+   if(theme==='underground'){
+    out+=wallMount(plan,'right',w*.45,30,'<path d="M0 50V25Q0 0 36 0Q72 0 72 25V50Z" fill="#394246" stroke="#8d9390" stroke-width="4"/><path d="M8 50V26Q8 8 36 8Q64 8 64 26V50" stroke="#535c5b" fill="none" stroke-width="2"/>',72,50);
+   }else if(theme==='olympus'){
+    for(const side of ['left','right'])for(const f of [.15,.40,.65,.90])out+=wallMount(plan,side,(side==='left'?d:w)*f,H/2,'<path d="M0 0H11V61H0Z" fill="#f3efe3" stroke="#a69e8d"/><path d="M-2 0H13V5H-2ZM-2 56H13V61H-2Z" fill="#d2c8b3"/>',11,61);
+   }else if(theme==='arena'){
+    for(let i=0;i<4;i++){const y=9+i*10;out+=poly([p(0,0,H-y),p(w,0,H-y),p(w,0,H-y-5),p(0,0,H-y-5)],i%2?'#9ba9a5':'#687675','none')}
+   }else{
+    const panel=theme==='garage'?feature.garage:theme==='box'?feature.box:theme==='lab'?feature.lab:theme==='recovery'?feature.recovery:feature.iron;
+    out+=wallMount(plan,'right',w*.38,34,'<rect x="-2" y="-2" width="89" height="47" rx="1" fill="#666f6d"/>'+panel+'<rect width="85" height="43" fill="none" stroke="#616865" stroke-width="1.2"/>',85,43);
+   }
+   const details={
+    garage:'<rect width="34" height="22" rx="1" fill="#77817c"/><path d="M4 5H30M4 10H30M4 15H30" stroke="#bcc8bf" stroke-width="1"/><path d="M6 4v12m10-12v12m10-12v12" stroke="#e1e4dc" stroke-width="2"/>',
+    iron:'<rect width="34" height="22" fill="#4a5351"/><path d="M4 5H30M4 17H30" stroke="#929e98"/><path d="M7 5V17M27 5V17" stroke="#d3d9d2" stroke-width="3"/><path d="M9 11H25" stroke="#e3e5e0" stroke-width="2"/>',
+    box:'<rect width="34" height="22" fill="#875e50"/><path d="M9 5Q2 7 6 14L12 18 18 12 16 6ZM23 5Q32 7 28 14L22 18 16 12 18 6Z" fill="#e1bb9d" stroke="#604d45"/>',
+    underground:'<rect width="34" height="22" fill="#343f3d"/><path d="M3 19L13 3M13 19L23 3M23 19L33 3" stroke="#bfac72" stroke-width="4"/>',
+    recovery:'<rect width="34" height="22" fill="#d4c9ad"/><path d="M3 17Q10 1 17 17Q24 1 31 17" fill="none" stroke="#82968b" stroke-width="2"/><path d="M3 19H31" stroke="#b09b7d"/>',
+    lab:'<rect width="34" height="22" fill="#637e7d"/><path d="M3 17H31M3 5V17M5 14L11 9 16 13 22 5 29 9" stroke="#d4e5e0" fill="none" stroke-width="1.5"/>',
+    olympus:'<rect width="34" height="22" fill="#b9ac8e"/><path d="M10 5H24L21 12 17 15 13 12ZM17 15V19M12 19H22" fill="#efe9d4" stroke="#796e55" stroke-width="1.2"/>',
+    arena:'<rect width="34" height="22" fill="#3e5551"/><path d="M4 6H30M4 16H30" stroke="#9bb6a8"/><text x="17" y="13" fill="#edf0e7" text-anchor="middle" font-size="5" font-weight="800">UNVRSL</text>'
+   };
+   if(details[theme]&&theme!=='olympus')out+=wallMount(plan,'left',d*.34,36,details[theme],34,22);
+   for(let h of [6,H-3]){out+=poly([p(0,0,h),p(0,d,h),p(0,d,h-3),p(0,0,h-3)],'#dce0db','none');out+=poly([p(0,0,h),p(w,0,h),p(w,0,h-3),p(0,0,h-3)],'#dce0db','none')}
+   for(let v=35;v<d;v+=35)out+='<path d="M'+xy(p(0,v,H-7))+'L'+xy(p(0,v,7))+'" stroke="#747e79" stroke-width=".7" opacity=".4"/>';
+  }
+  out+=poly(plan.floor,'url(#'+tag+'-floor)','#75807b',1.2);
+  const seam=(a,b)=>'<path d="M'+xy(a)+'L'+xy(b)+'" stroke="#697772" stroke-width=".55" opacity=".40"/>';
+  for(let u=20;u<w;u+=kind==='wood'?14:35)out+=seam(p(u,0),p(u,d));
+  for(let v=20;v<d;v+=kind==='wood'?60:35)out+=seam(p(0,v),p(w,v));
+  if(theme==='box'||theme==='arena'||theme==='street'||theme==='roof'){
+   const f=theme==='box'?.24:.12;out+=poly([plan.at(f,f),plan.at(1-f,f),plan.at(1-f,1-f),plan.at(f,1-f)],'none','#edf0e7',1.6);
+  }
+  if(outdoor){
+   const railH=theme==='beach'?9:17,rail='#6d8078';
+   for(let u=0;u<=w;u+=w/5)out+='<path d="M'+xy(p(u,0))+'L'+xy(p(u,0,railH))+'" stroke="'+rail+'" stroke-width="2"/>';
+   for(let v=0;v<=d;v+=d/5)out+='<path d="M'+xy(p(0,v))+'L'+xy(p(0,v,railH))+'" stroke="'+rail+'" stroke-width="2"/>';
+   out+='<path d="M'+xy(p(0,d,railH))+'L'+xy(p(0,0,railH))+'L'+xy(p(w,0,railH))+'" stroke="'+rail+'" stroke-width="2.8" fill="none"/>';
+  }
+  // 3D ring perimeter, anchored directly to the floor instead of a wall icon.
+  if(theme==='box'&&plan.id==='main'){
+   const corners=[[.19,.19],[.81,.19],[.81,.81],[.19,.81]];
+   for(const [u,v] of [corners[3],corners[0],corners[1]]){const q=plan.at(u,v);out+='<path d="M'+xy(q)+'v-17" stroke="#595e5b" stroke-width="3"/>'}
+   for(let z=6;z<=16;z+=5)out+='<path d="M'+xy(p(.19*w,.81*d,z))+'L'+xy(p(.19*w,.19*d,z))+'L'+xy(p(.81*w,.19*d,z))+'" stroke="#ab8475" fill="none" stroke-width="1.4"/>';
+  }
+  return out;
+ }
+ function spaceFurniture(plan,layout){
+  const result={art:'',stations:[],obstacles:[]};
+  for(const [slot,id] of Object.entries(layout||{})){
+   const d=decor.find(x=>x.id===id&&x.slot===slot),base=decorationPlacement(d);if(!d||!base)continue;
+   const act=d.action||decorActions[id];if(slot==='wall'){
+    const [x,y]=plan.wallCenter(plan.wall.wall),[tx,ty]=plan.wallNear(plan.wall.wall);
+    // Plane coordinates: the icon is centered on the plane, with its bottom edge horizontal in world coordinates.
+    const size=25,slope=-plan.k,wallArt='<g transform="translate('+size/2+' '+size/2+') scale(.58)" fill="#eee" stroke="#303735" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">'+d.art+'</g>';
+    const support=plan.outdoor?'<path d="M'+x+' '+(y+12)+'L'+xy(plan.point(0,plan.d*.8))+'" stroke="#65736d" stroke-width="2.4"/>':'';
+    result.art+=support+'<g data-world-decor="'+id+'" data-world-slot="wall">'+wallDecoration(plan,'wall',wallArt,size,size)+'</g>';
+    result.stations.push({id:'decor-'+id,name:d.name,x:tx,y:ty,hit:[x-15,y-16,30,32],actions:[act]});continue;
+   }
+   const [x,y]=plan.niches[slot]||plan.spawn,dx=x-zones[slot].x,dy=y-zones[slot].bottom;
+   const hit=[base.hit[0]+dx,base.hit[1]+dy,base.hit[2],base.hit[3]],target=plan.floorPoint(x+(slot==='corner'?16:-13),y+9);
+   result.art+='<g data-world-decor="'+id+'" data-world-slot="'+slot+'" data-hq-depth="'+y+'" transform="translate('+round(base.x+dx)+' '+round(base.y+dy)+') scale('+base.k+')" fill="#eee" stroke="#303735" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="0" cy="'+(base.hit[3]/base.k/2-3)+'" rx="16" ry="4" fill="#444" opacity=".13" stroke="none"/>'+d.art+'</g>';
+   result.stations.push({id:'decor-'+id,name:d.name,x:target[0],y:target[1],hit,actions:[act]});
+   result.obstacles.push({id:'decor-'+id,box:[hit[0]-1,y-4,hit[2]+2,6]});
+  }
+  return result;
+ }
+ // Map construction kit. The same 3D vertices generate the roof and the two
+ // visible faces, preventing cracks, detached walls and nonparallel projections.
+ function mapLandmark(id){
+  const p=(u,v,z=0)=>[round(50+(u-v)*.87),round(40+(u+v)*.40-z*.60)];
+  const face=(points,fill,stroke='#4f5c55',sw=.9)=>poly(points.map(q=>p(...q)),fill,stroke,sw);
+  const box=(u,v,w,d,h,z=0,colors=['#d8ded5','#aebbb0','#8c9c93'])=>{
+   const a=[u,v,z],b=[u+w,v,z],c=[u+w,v+d,z],e=[u,v+d,z],top=q=>[q[0],q[1],q[2]+h];
+   return face([e,c,top(c),top(e)],colors[1])+face([c,b,top(b),top(c)],colors[2])+face([top(a),top(b),top(c),top(e)],colors[0]);
+  };
+  const beam=(a,b,color='#53615a',width=2.5)=>'<path d="M'+xy(p(...a))+'L'+xy(p(...b))+'" stroke="'+color+'" stroke-width="'+width+'" stroke-linecap="round" fill="none"/>';
+  const facade=(u,v,w,h,z,fill)=>face([[u,v,z],[u+w,v,z],[u+w,v,z+h],[u,v,z+h]],fill,'#596961',.65);
+  const side=(u,v,d,h,z,fill)=>face([[u,v,z],[u,v+d,z],[u,v+d,z+h],[u,v,z+h]],fill,'#596961',.65);
+  const tree=(u,v,h=12)=>{const [x,y]=p(u,v,h);return beam([u,v,0],[u,v,h],'#78826c',2)+'<ellipse cx="'+x+'" cy="'+y+'" rx="6" ry="7" fill="#809d80" stroke="#5d7e66" stroke-width=".8"/>'};
+  let body=box(-25,-22,50,45,2,-2,['#dce4d8','#aebbb0','#9dac9f']);
+  const roof=(u,v,w,d,h)=>{const ridge1=[u+w/2,v,h+10],ridge2=[u+w/2,v+d,h+10];return face([[u,v+d,h],[u+w,v+d,h],ridge2],'#ccd3c8')+face([[u,v,h],[u,v+d,h],ridge2,ridge1],'#a0b0a5')+face([ridge1,ridge2,[u+w,v+d,h],[u+w,v,h]],'#687b6e')};
+  if(id==='garage'){
+   body+=box(-17,-15,34,32,20,0,['#dce0d8','#acb9ae','#87998b'])+roof(-17,-15,34,32,20)+facade(-11,17,22,14,0,'#616e65');for(let z=3;z<14;z+=3)body+=beam([-11,17.1,z],[11,17.1,z],'#dce3d8',.8);body+=side(17,-8,9,7,9,'#e5e9dd');
+  }else if(id==='iron'){
+   body+=box(-20,-14,40,30,23,0,['#b7c8bc','#798b80','#64766d']);for(let i=0;i<4;i++)body+=facade(-17+i*9,16,6,9,9,'#e0e9dd');body+=facade(7,16,10,8,1,'#394d44')+box(8,-10,8,8,8,23,['#83958a','#637b6c','#52695c']);
+  }else if(id==='street'){
+   body+=box(-20,-18,40,36,1,0,['#8dac98','#688d77','#5d826a']);for(const [u,v] of [[-13,-11],[13,-11],[-13,11],[13,11]])body+=beam([u,v,1],[u,v,24],'#485e53',3);body+=beam([-13,-11,24],[13,-11,24])+beam([-13,11,24],[13,11,24])+beam([-13,-11,24],[-13,11,24]);body+=tree(-20,17,11);
+  }else if(id==='box'){
+   body+=box(-19,-18,38,36,4,0,['#d0b6a4','#9a8274','#80695d']);const corners=[[-16,-15],[16,-15],[16,15],[-16,15]];for(let i=0;i<4;i++)body+=beam([...corners[i],4],[...corners[i],25],'#4f6058',3);for(let z=10;z<=24;z+=7)for(let i=0;i<4;i++)body+=beam([...corners[i],z],[...corners[(i+1)%4],z],'#8a6e61',1.3);
+  }else if(id==='underground'){
+   body+=box(-19,-16,38,33,19,0,['#9faeaa','#768985','#596b67']);body+=facade(-13,17,26,17,0,'#394743');for(let z=2;z<14;z+=4)body+=beam([-10,17.1,z],[10,17.1,z],'#95a49a',1.2);body+=box(-18,-15,36,33,3,19,['#c0c9bd','#9aa79d','#82968b']);
+  }else if(id==='recovery'){
+   body+=box(-19,-15,38,30,14,0,['#e2ddce','#bdbaaa','#a3ac9c']);body+=box(-17,-13,34,26,2,14,['#f2eee0','#c7c7b5','#aeb8a9']);body+=facade(-15,15,12,10,2,'#91b5b1')+facade(1,15,14,10,2,'#91b5b1');body+=tree(21,17,12);
+  }else if(id==='lab'){
+   body+=box(-20,-16,40,32,24,0,['#dbe6df','#94b0ac','#73958f']);for(let i=0;i<3;i++){body+=facade(-16+i*11,16,8,17,3,'#c8dcd5');body+=side(20,-12+i*9,7,17,3,'#bcd5cc')}body+=box(-10,-8,20,16,2,24,['#7b9b8e','#718f80','#647f70']);
+  }else if(id==='roof'){
+   body+=box(-14,-14,28,28,39,0,['#d8e0d9','#93a8a0','#748e83']);for(let z=4;z<31;z+=8){body+=facade(-11,14,22,5,z,'#c9dbd2');body+=side(14,-11,22,5,z,'#b9d1c5')}body+=box(-12,-12,24,24,1,39,['#8eaa91','#6f917a','#54785f']);for(const [u,v] of [[-13,-13],[13,-13],[13,13],[-13,13]])body+=beam([u,v,40],[u,v,48],'#516e5c',1.6);body+=beam([-13,-13,48],[13,-13,48])+beam([13,-13,48],[13,13,48]);
+  }else if(id==='beach'){
+   body+=box(-23,-19,46,38,1,0,['#dcccaa','#b7ab8e','#9fada0']);body+=face([[7,-19,1],[23,-19,1],[23,19,1],[7,19,1]],'#9ebfc0','none');body+=tree(-16,-11,21);for(const [u,v] of [[-9,-3],[6,-3],[-9,12],[6,12]])body+=beam([u,v,1],[u,v,18],'#8b8874',1.8);body+=face([[-11,-5,18],[8,-5,18],[8,14,18],[-11,14,18]],'#f0e2c6');
+  }else if(id==='mountain'){
+   body+=face([[-24,-22,0],[-7,-22,31],[10,-22,0]],'#9caeaa')+face([[-7,-22,31],[11,-6,0],[10,-22,0]],'#7c9590');body+=face([[-13,-22,20],[-7,-22,31],[-1,-22,20]],'#f0f3ec','none');body+=box(-9,-5,24,21,15,0,['#c9c3aa','#ab9f85','#8d947c'])+roof(-9,-5,24,21,15)+facade(-3,16,9,10,0,'#4e6256');body+=tree(19,15,11);
+  }else if(id==='olympus'){
+   body+=box(-21,-18,42,36,4,0,['#deddd0','#c4c6b7','#a4b2a1']);for(const v of [-12,0,12])for(const u of [-15,15])body+=box(u-2,v-2,4,4,21,4,['#f0ede0','#d3cbbb','#b4b8aa']);body+=box(-20,-17,40,34,2,25,['#ebe8da','#c7cbbd','#abb8a6'])+roof(-20,-17,40,34,27);
+  }else{
+   const ring=(r,z)=>Array.from({length:24},(_,i)=>[Math.cos(i*Math.PI/12)*r,Math.sin(i*Math.PI/12)*r,z]);
+   const bottom=ring(24,0),top=ring(24,12),inner=ring(16,12);
+   for(let i=0;i<24;i++){const j=(i+1)%24;if((bottom[i][0]+bottom[i][1]+bottom[j][0]+bottom[j][1])>0)body+=face([bottom[i],bottom[j],top[j],top[i]],i%2?'#9cad9e':'#889d90')}
+   body+=face(top,'#cbd7c9')+face(inner,'#617e6e')+face(ring(12,12),'#93b49a');for(const [u,v] of [[-20,0],[0,-20],[20,0],[0,20]])body+=beam([u,v,12],[u,v,28],'#52695b',2.4);
+  }
+  return '<svg viewBox="0 0 100 76" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><ellipse cx="50" cy="58" rx="43" ry="10" fill="#43594b" opacity=".14"/>'+body+'</svg>';
+ }
+ return {rooms,roomScenes,spacePlan,spaceShell,wallDecoration,spaceFurniture,openAir,decor,decorGroups,room,unlock,placed,place,pet,care,careActions,careCooldown,frame,roomShell,landmark,icon,furniture,stations,decorationPlacement,zones,obstacles,floorPoint};
 });

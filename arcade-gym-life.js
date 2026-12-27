@@ -275,8 +275,26 @@
    shadow.setAttribute('rx',f.angle<-45?'33':'25');
   }};
  }
+ // The same anchor and translation are used for artwork, hit areas, obstacle footprints and rig.
+ const stationKey=id=>id==='water-station'?'water':id;
+ function sceneStations(level,plan,extra=[]){
+  const base=[...available(level),...baseStations];
+  if(!plan)return [...base,...extra];
+  return [...base.filter(s=>s.id==='water-station'||plan.equipment.includes(s.id)).map(s=>{
+   const key=stationKey(s.id),[x,y]=plan.anchors[key]||[s.x,s.y],dx=x-s.x,dy=y-s.y;
+   let hit=[s.hit[0]+dx,s.hit[1]+dy,s.hit[2],s.hit[3]];
+   if(plan.wall[key]){const [cx,cy]=plan.wallCenter(plan.wall[key]);hit=[cx-22,cy-16,44,32]}
+   return {...s,x,y,dx,dy,hit};
+  }),...extra];
+ }
+ function sceneObstacles(level,plan,decor=[]){
+  if(!plan)return groundObstacles(level,decor);
+  const list=sceneStations(level,plan);
+  return [...groundObstacles(level).flatMap(o=>{const s=list.find(x=>x.id===o.id);return s?[{...o,box:[o.box[0]+s.dx,o.box[1]+s.dy,o.box[2],o.box[3]]}]:[]}),...decor];
+ }
+ function stationHits(list){return list.map(({id,hit:[x,y,w,h],name})=>'<rect class="arcade-hq-station-hit" data-hq-station="'+id+'" data-hq-name="'+name+'" role="button" tabindex="0" aria-label="'+name+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="5" fill="transparent" stroke="transparent" pointer-events="all"/>').join('')}
  // Only actual objects are clickable, no visible panels.
- function hitAreas(level,extra=[]){return [...available(level),...extra].map(({id,hit:[x,y,w,h],name})=>'<rect class="arcade-hq-station-hit" data-hq-station="'+id+'" data-hq-name="'+name+'" role="button" tabindex="0" aria-label="'+name+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="5" fill="transparent" stroke="transparent" pointer-events="all"/>').join('')}
+ function hitAreas(level,extra=[]){return stationHits([...available(level),...extra])}
  // The floor is convex. A small visibility graph lets the pet route around
  // hard equipment feet, not through them. Endpoints inside their chosen
  // station may enter/leave it; intermediate segments never cut across it.
@@ -295,13 +313,13 @@
   if(level>=5)blocks.push({id:'weights',box:[220,126,49,21]});
   return [...blocks,...decor];
  }
- function walkRoute(from,to,obstacles=[]){
+ function walkRoute(from,to,obstacles=[],plan=null){
   if(Math.hypot(to[0]-from[0],to[1]-from[1])<.01)return [from,to];
   const rects=obstacles.map(o=>o.box),pts=[from,to];
-  const usable=p=>floorValid(p)&&!rects.some(r=>inside(p,r));
+  const usable=p=>(plan?plan.floorValid(p):floorValid(p))&&!rects.some(r=>inside(p,r));
   for(const [x,y,w,h] of rects)for(const p of [[x-.6,y-.6],[x+w+.6,y-.6],[x-.6,y+h+.6],[x+w+.6,y+h+.6]])if(usable(p))pts.push(p);
   // Additional edge points provide a route even when a rectangle touches a wall.
-  for(let x=45;x<=270;x+=15){const side=Math.abs(x-156)*40/144;
+  if(plan){for(const p of plan.grid)if(usable(p))pts.push(p)}else for(let x=45;x<=270;x+=15){const side=Math.abs(x-156)*40/144;
    for(const y of [100+side,170-side,(270)/2])if(usable([x,y]))pts.push([x,y])}
   const dist=pts.map(()=>Infinity),prev=pts.map(()=>-1),done=new Set();dist[0]=0;
   const clear=(i,j)=>rects.every(r=>!crosses(pts[i],pts[j],r)||((i===0||i===1)&&inside(pts[i],r))||((j===0||j===1)&&inside(pts[j],r)));
@@ -328,10 +346,10 @@
   if(!W)return null;
   active?.dispose();active=null;
   const scene=root?.querySelector('[data-hq-life]');if(!scene)return null;
-  const level=Number(scene.dataset.hqLevel)||1,who=scene.dataset.hqWho,look=JSON.parse(scene.dataset.hqLook||'{}'),svg=scene.querySelector('.arcade-gym-scene'),list=[...available(level),...baseStations,...(W.UNVRSLArcadeWorld?.stations(JSON.parse(scene.dataset.hqDecor||'{}'))||[])],doc=scene.ownerDocument,media=W.matchMedia('(prefers-reduced-motion: reduce)');
-  const selects=[...scene.querySelectorAll('[data-hq-station]')],counts={},obstacles=groundObstacles(level,W.UNVRSLArcadeWorld?.obstacles(JSON.parse(scene.dataset.hqDecor||'{}'))||[]);let route=[],depthKey='';
-  let disposed=false,visible=false,frame=0,last=0,actor=null,x=192,y=151,from=[x,y],dest=null,action='walk',phase='waiting',elapsed=0,duration=1,nextIndex=0,skin=null,completed=0,roamIndex=0,resume=null,lastPose=null,blendFrom=null,blendAge=1;
-  const roamSpots=[[67,137],[236,137],[130,153]],roamActions=['lookAround','idle','wave','breathe','balance','floorSit'];
+  const level=Number(scene.dataset.hqLevel)||1,who=scene.dataset.hqWho,look=JSON.parse(scene.dataset.hqLook||'{}'),svg=scene.querySelector('.arcade-gym-scene'),doc=scene.ownerDocument,media=W.matchMedia('(prefers-reduced-motion: reduce)'),world=W.UNVRSLArcadeWorld,plan=world?.spacePlan?.(scene.dataset.hqRoom,scene.dataset.hqZone),decor=JSON.parse(scene.dataset.hqDecor||'{}'),furniture=plan?world.spaceFurniture(plan,decor):{stations:world?.stations(decor)||[],obstacles:world?.obstacles(decor)||[]},list=sceneStations(level,plan,furniture.stations);
+  const selects=[...scene.querySelectorAll('[data-hq-station]')],counts={},obstacles=sceneObstacles(level,plan,furniture.obstacles);let route=[],depthKey='';
+  let disposed=false,visible=false,frame=0,last=0,actor=null,[x,y]=plan?.spawn||[192,151],from=[x,y],dest=null,action='walk',phase='waiting',elapsed=0,duration=1,nextIndex=0,skin=null,completed=0,roamIndex=0,resume=null,lastPose=null,blendFrom=null,blendAge=1;
+  const roamSpots=plan?.roam||[[67,137],[236,137],[130,153]],roamActions=['lookAround','idle','wave','breathe','balance','floorSit'];
   const publish=()=>{if(scene.dataset.hqAction!==action&&lastPose){blendFrom=lastPose;blendAge=0}scene.dataset.hqAction=action;scene.dataset.hqPhase=phase;scene.dataset.hqTarget=dest?.id||'';scene.dataset.hqDuration=String(duration);scene.dispatchEvent(new W.CustomEvent('unvrsl:hq-status',{bubbles:true,detail:{label:actions[action]?.label||'Отдыхает',phase,who}}))};
   function draw(t){if(!actor)return;const cycle=action==='walk'?t:Math.max(0,t)*(actions[action]?.cycles||1),target=pose(action,cycle,who),fixed=['pullup','hang','scapPull','kneeRaise'].includes(action),f=!media.matches&&action!=='skin'&&!fixed?blendPose(blendFrom,target,blendAge/.65):target;let transform='';
     if(action==='skin'&&skin){const frames=skin.frames,z=t*100,i=Math.max(0,frames.findIndex(v=>v[0]>=z)),r=frames[i]||frames.at(-1),l=frames[Math.max(0,i-1)],k=r[0]===l[0]?0:(z-l[0])/(r[0]-l[0]),v=l.map((val,j)=>lerp(val,r[j],Math.max(0,Math.min(1,k))));transform=' translate(250 460) translate('+v[1]*5+' '+v[2]*5+') rotate('+v[3]+') scale('+v[4]+' '+v[5]+') translate(-250 -460)'}
@@ -342,13 +360,13 @@
   }
   function go(s,manual=false,chosen=null){
    resume=null;const n=counts[s.id]||0;counts[s.id]=n+1;dest={...s,action:s.actions.includes(chosen)?chosen:s.actions[n%s.actions.length]};if(list.includes(s))nextIndex=(list.indexOf(s)+1)%list.length;from=[x,y];elapsed=0;
-   route=walkRoute(from,[s.x,s.y],obstacles);if(route.length<2){dest={id:'roam',x,y,action:'idle'};route=[from,from]}duration=Math.max(.65,routeLength(route)/walkSpeed);phase='walk';action='walk';skin=null;
+   route=walkRoute(from,[s.x,s.y],obstacles,plan);if(route.length<2){dest={id:'roam',x,y,action:'idle'};route=[from,from]}duration=Math.max(.65,routeLength(route)/walkSpeed);phase='walk';action='walk';skin=null;
    for(const b of selects){const selected=b.dataset.hqStation===s.id;b.classList.toggle('hq-station-active',selected);if(b.tagName==='BUTTON')b.setAttribute('aria-pressed',String(selected))}
    if(media.matches||Math.hypot(s.x-x,s.y-y)<3){x=s.x;y=s.y;perform();if(media.matches)draw(.5)}else publish();
    schedule();
   }
   function roam(){
-   const n=roamIndex++,[rx,ry]=roamSpots[n%roamSpots.length];dest={id:'roam',x:rx,y:ry,action:roamActions[n%roamActions.length]};from=[x,y];elapsed=0;route=walkRoute(from,[rx,ry],obstacles);if(route.length<2){dest={id:'roam',x,y,action:'idle'};route=[from,from]}duration=Math.max(.65,routeLength(route)/walkSpeed);action='walk';phase='walk';skin=null;publish();
+   const n=roamIndex++,[rx,ry]=roamSpots[n%roamSpots.length];dest={id:'roam',x:rx,y:ry,action:roamActions[n%roamActions.length]};from=[x,y];elapsed=0;route=walkRoute(from,[rx,ry],obstacles,plan);if(route.length<2){dest={id:'roam',x,y,action:'idle'};route=[from,from]}duration=Math.max(.65,routeLength(route)/walkSpeed);action='walk';phase='walk';skin=null;publish();
   }
   function replay(){const selected=W.UNVRSLSkinMotion?.profile(who,look);if(!selected)return false;if(action!=='skin')resume={phase,action,elapsed,duration,from,dest,route};skin=selected;phase='exercise';action='skin';elapsed=0;duration=skin.duration/1000;publish();draw(media.matches ? .5 : 0);schedule();return true}
   function rest(){phase='rest';action='idle';elapsed=0;duration=restSeconds(completed);publish();draw(0)}
@@ -375,8 +393,8 @@
      const matrix=svg.getScreenCTM();if(!matrix)return;
      const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(matrix.inverse());
      // Ignore the walls; walk only when the user taps the floor diamond.
-     const side=Math.abs(p.x-156)*40/144;if(p.x<12||p.x>298||p.y<97+side||p.y>175-side)return;
-     const [fx,fy]=W.UNVRSLArcadeWorld.floorPoint(p.x,p.y);e.preventDefault();e.stopPropagation();go({id:'roam',x:fx,y:fy,actions:['wave']},true,'wave');
+     const side=Math.abs(p.x-156)*40/144;if(plan?!plan.floorValid([p.x,p.y],0):p.x<12||p.x>298||p.y<97+side||p.y>175-side)return;
+     const [fx,fy]=plan?plan.floorPoint(p.x,p.y):W.UNVRSLArcadeWorld.floorPoint(p.x,p.y);e.preventDefault();e.stopPropagation();go({id:'roam',x:fx,y:fy,actions:['wave']},true,'wave');
    }return}const s=list.find(v=>v.id===b.dataset.hqStation);if(!s)return;e.preventDefault();e.stopPropagation();go(s,true)};
   const onKey=e=>{if(e.key==='Enter'||e.key===' '){if(e.target.matches('[data-hq-station],[data-hq-pet]'))onClick(e)}};
   cleanup.push(listen(scene,'click',onClick),listen(scene,'keydown',onKey));
@@ -395,6 +413,6 @@
   }).catch(fallback);
   return controller;
  }
- return {available,actions,pose,pullupArt,waterStationArt,baseStations,groundObstacles,walkRoute,routeLength,routePoint,crosses,rackGrips,rackGeometry,project,sip,bottleTip,mouths,blendPose,bodyPoint,pathBetween,jointPoint,jointPath,hitAreas,walkSpeed,walkCadence,walkProgress,restSeconds,createRig:rig,mount,replay:()=>active?.replay()||false,stop:()=>{active?.dispose();active=null}};
+ return {available,sceneStations,sceneObstacles,stationHits,actions,pose,pullupArt,waterStationArt,baseStations,groundObstacles,walkRoute,routeLength,routePoint,crosses,rackGrips,rackGeometry,project,sip,bottleTip,mouths,blendPose,bodyPoint,pathBetween,jointPoint,jointPath,hitAreas,walkSpeed,walkCadence,walkProgress,restSeconds,createRig:rig,mount,replay:()=>active?.replay()||false,stop:()=>{active?.dispose();active=null}};
 });
 
