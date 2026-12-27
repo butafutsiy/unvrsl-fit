@@ -35,6 +35,7 @@ jobs:
           PGPASSWORD: local_test_only
         run: |
           psql -h localhost -U postgres -d booking_test -v ON_ERROR_STOP=1 -f tests/booking-checkins-v877.sql
+          bash tests/booking-concurrency-v877.sh
       - name: Syntax check changed Edge Functions
         run: |
           node --check supabase/functions/unvrsl-telegram-notify/booking-notice-runtime.mjs

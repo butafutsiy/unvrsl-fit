@@ -128,6 +128,10 @@ begin
   order by x.updated_at desc,x.id limit 1;
   if p_action='book' and l.id is not null then
    select x.* into l from public.offline_progress_view_links x where x.id=l.id and x.telegram_id=p_tg and x.revoked_at is null and x.expires_at>now() for update;
+   if l.id is not null then
+    perform 1 from public.offline_clients o where o.id=l.offline_client_id and o.trainer_id=w.trainer_id and o.archived_at is null for share;
+    if not found then l:=null;end if;
+   end if;
   end if;
   select a into c from jsonb_array_elements(body->'clients') a where a->>'profileId'=l.offline_client_id::text limit 1;
  end if;
