@@ -212,7 +212,7 @@ async function load(cloud){
 function render({root,cloud,doc}){
  const owner=cloud.user.id;
  let s=views.get(root);
- if(!s||s.owner!==owner){s?.unsubscribe?.();const date=today();s={owner,tab:'grid',week:start(date),date,historyLegacy:false,filter:'all',payMode:'block'};views.set(root,s);
+ if(!s||s.owner!==owner){s?.unsubscribe?.();const date=today();s={owner,tab:'grid',week:start(date),date,historyLegacy:false,filter:'all',payMode:'block',summaryCollapsed:W.matchMedia?.('(max-width: 600px)').matches===true};views.set(root,s);
   s.unsubscribe=J?.subscribe(owner,next=>{if(views.get(root)===s&&W.cloud?.user?.id===owner&&root.isConnected&&!s.pending&&(!s.form||s.form.type==='clientHistory'))render({root,cloud,doc:next})});
  }
  if(s.pending)return;
@@ -262,15 +262,24 @@ function render({root,cloud,doc}){
   const cardHead=el('header',null,metrics,'journal-overview-head');
   el('strong','Сводка недели',cardHead);
   el('small',active.length+' активных клиентов',cardHead);
+  const compact=el('div',null,metrics,'journal-overview-compact');
+  for(const [label,value,cls] of [
+   ['Начислено',shortMoney(weekCash.accrued),''],
+   ['Получено',shortMoney(weekCash.received),'received'],
+   ['Занятия',weekDone+' / '+activeWeek.length,'']
+  ]){const item=el('div',null,compact,cls);el('small',label,item);el('strong',value,item)}
+  compact.hidden=!s.summaryCollapsed;
   const summaryBody=el('div',null,metrics,'journal-overview-content');
+  summaryBody.id='journal-overview-expanded';
   summaryBody.hidden=!!s.summaryCollapsed;
   const summaryToggle=button(cardHead,s.summaryCollapsed?'Развернуть':'Свернуть',()=>{
-   s.summaryCollapsed=!s.summaryCollapsed;summaryBody.hidden=s.summaryCollapsed;
+   s.summaryCollapsed=!s.summaryCollapsed;summaryBody.hidden=s.summaryCollapsed;compact.hidden=!s.summaryCollapsed;
    summaryToggle.textContent=s.summaryCollapsed?'Развернуть':'Свернуть';
    summaryToggle.setAttribute('aria-expanded',String(!s.summaryCollapsed));
   },'journal-summary-toggle');
   summaryToggle.setAttribute('aria-expanded',String(!s.summaryCollapsed));
   summaryToggle.setAttribute('aria-label','Развернуть или свернуть сводку недели');
+  summaryToggle.setAttribute('aria-controls',summaryBody.id);
   const cards=el('div',null,summaryBody,'journal-hero-cards');
   const selectedLabel=date===today()?'Сегодня':'Выбранный день';
   const dayLabel=selectedLabel+' · '+pretty(date);
@@ -319,6 +328,7 @@ function render({root,cloud,doc}){
   if(J){
    const syncBar=el('div',null,section,'journal-sync-bar');section.insertBefore(syncBar,body);
    const count=s.doc.pendingCount||0;
+   syncBar.classList.toggle('journal-sync-quiet',!s.doc.localError&&!count);
    el('span',s.doc.localError?'Нужна сверка':count?'На устройстве · '+count+' в очереди':s.doc.localCached?'Журнал сохранён на устройстве':'Журнал в облаке',syncBar).setAttribute('role','status');
    button(syncBar,'Синхр.',()=>J.sync(cloud,loadRemote,true));
    if(J.read(owner)?.queue.some(q=>q.event.scope==='future'))el('p','Постоянные изменения применятся ко всем будущим неделям после отправки.',syncBar);
@@ -757,12 +767,12 @@ function render({root,cloud,doc}){
    submit(f,'Подтвердить перенос',()=>{if(d.value===r.date&&t.value===r.time)return;if(scope.value==='future'&&start(d.value)!==start(r.date)){s.error='Для постоянного переноса выбери день той же недели.';paint(true);return}commit({type:'move',id:key,sessionId:r.id,date:d.value,time:t.value,scope:scope.value},scopedQuestion('Перенести на '+fullDate(d.value)+' в '+t.value,name(r.clientId),scope.value))});
   }else if(['grid','day'].includes(s.tab)){
    const controls=el('div',null,body,'journal786-controls');
-   const change=n=>{s.date=offset(s.date,n);s.week=start(s.date);s.gridScroll=s.gridScrollTop=0;paint()};
+   const change=n=>{s.date=offset(s.date,n);s.week=start(s.date);s.gridScroll=undefined;s.gridScrollTop=0;paint()};
    const period=el('div',null,controls,'journal-period-controls');
    iconButton(period,'previous',s.tab==='grid'?'Предыдущая неделя':'Предыдущий день',()=>change(s.tab==='grid'?-7:-1));
    el('strong',s.tab==='grid'?pretty(days[0])+'–'+pretty(days.at(-1)):pretty(date),period);
    iconButton(period,'next',s.tab==='grid'?'Следующая неделя':'Следующий день',()=>change(s.tab==='grid'?7:1));
-   button(controls,'Сегодня',()=>{s.date=today();s.week=start(s.date);s.gridScroll=s.gridScrollTop=0;paint()});
+   button(controls,'Сегодня',()=>{s.date=today();s.week=start(s.date);s.gridScroll=undefined;s.gridScrollTop=0;paint()});
    const newSession=iconButton(controls,'plus','Разовое занятие',()=>{s.form={type:'schedule'};paint()},'btn journal-add');
    newSession.title='Добавить занятие';el('span','Добавить',newSession);
    if(s.tab==='grid'){
@@ -831,6 +841,7 @@ function render({root,cloud,doc}){
     for(const time of [...new Set([...rows,...ghosts].map(x=>x.time))].sort()){const group=el('article',null,body,'journal787-group'),members=bySlot.get(date+'|'+time)||[];const h=button(group,time,()=>openSlot(date,time),'journal787-slot-heading');h.setAttribute('aria-label','Управление слотом '+time);if(members.length>1)el('small',members.length===2?'Сплит':'Группа',h);members.forEach(r=>visitDay(r,group));(ghostBySlot.get(date+'|'+time)||[]).forEach(r=>visitGhost(r,group))}
    }else if(!week.length&&!weekGhosts.length)info('Записей на этой неделе нет.',body);
    else{
+    el('p','Листай сетку влево и вправо',body,'journal-grid-hint muted');
     const wrap=el('div',null,body,'journal786-scroll');wrap.tabIndex=0;wrap.setAttribute('role','region');wrap.setAttribute('aria-label','Недельная сетка');
     const table=el('table',null,wrap,'journal-grid'),tr=el('tr',null,el('thead',null,table));
     table.style.setProperty('--journal-columns',days.length);
@@ -1050,7 +1061,14 @@ function render({root,cloud,doc}){
   }
   root.replaceChildren(section);
   const grid=section.querySelector('.journal786-scroll');
-  if(grid){grid.scrollLeft=s.gridScroll??0;grid.scrollTop=s.gridScrollTop??0}
+  if(grid){
+   if(s.gridScroll==null){
+    const selected=grid.querySelector('.journal-selected-date');
+    if(selected&&grid.scrollWidth>grid.clientWidth)grid.scrollLeft=Math.max(0,selected.getBoundingClientRect().right-grid.getBoundingClientRect().right);
+   }else grid.scrollLeft=s.gridScroll;
+   grid.scrollTop=s.gridScrollTop??0;
+   grid.addEventListener('scroll',()=>{s.gridScroll=grid.scrollLeft;s.gridScrollTop=grid.scrollTop},{passive:true});
+  }
   restoreViewport(root,viewport);
  }
  paint(mounted);
@@ -1061,3 +1079,4 @@ if(J&&W.addEventListener){
 }
 W.UnvrslOfflineJournalV786={load,render,hasView,icon,renewalForecast,financeDays,financeTotal,lessonPriceCents,slotState,movedOrigin,pausedAt};
 })();
+
