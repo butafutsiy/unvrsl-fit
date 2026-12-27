@@ -37,3 +37,39 @@ A position-specific capacity-retention estimate requires six distinct comparable
 A compact versioned snapshot is written only on auto-application or explicit acceptance at the exact predicted weight. It is not created retroactively, modified after completion, or counted after manual load changes, dismissal, invalid technique, inconsistent effort, or context mismatch. The ordinary workout payload persists the snapshot; no schema migration or external telemetry. The recommendation detail shows recent matched predictions (up to 100), conditional absolute errors, target attainment, and directional miss counts. These metrics are per context, not a population-wide accuracy claim.
 
 The pilot is not yet a prospectively validated physiological model. Actual rest measurement, special-method prediction, personal progression/volume changes, and automatic predictive weight adjustments remain outside this release.
+
+## Adaptive start capacity / candidate selection
+
+The programme strength estimate and TM are unchanged. The new start-load guard
+uses a separate capacity estimate only for ordinary standard external,
+per-dumbbell and stack work with a non-peak 70–<90% weekly prescription. It requires
+an established strength estimate from at least two independent days and two
+consistent work sets from the latest matching session within 28 days; mismatched
+rest, tempo, equipment and method are excluded. It blends the latest estimate
+(65%) and the stable estimate (35%), never increasing the latter. These
+coefficients are bounded engineering heuristics, not physiological constants.
+
+Candidate loads are evaluated against the current repetition/effort target.
+Only legal equipment increments at or below the calculated effort ceiling are
+eligible, with the midpoint effort and percent corridor used for ranking. For
+AUTO/adaptive starts, the guard can only lower the existing recommendation if
+the predicted minimum reps require more than the upper target RPE + 0.25.
+No legal available load triggers review. It does not adjust an accepted/manual
+load, an immediate live decision, test, recovery or a special method. The
+existing final bounds check remains authoritative. The history panel explains
+the session capacity, evidence date, compatible load range and applied weight.
+
+Set `session.adaptiveStartMode = 'shadow'` internally to retain the original
+output while exposing the alternative candidate in `recommendation.adaptiveStart`.
+This is a non-persisted experiment switch, not a settings UI. The usual prediction
+snapshot is still created only at the actual applied weight. For light days
+the additional diagnostic is presented as an estimate and is excluded from
+the existing predictive accuracy metrics; there is no retroactive or
+counterfactual accuracy claim.
+
+The regression suite reconstructs the reported overhead-press case: original
+recommendation 70 kg, candidate 65 kg, target 10–12 at RPE 7–8, unchanged stable
+e1RM and TM. It also checks manual/accepted weight protection, future data,
+missing effort, context changes, coarse equipment, live decisions and test
+weeks. The actual production athlete history has not been backtested; the
+full repository CI and the live iOS/Safari UI still require verification.
