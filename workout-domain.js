@@ -1775,14 +1775,69 @@
     if(retention<.8||retention>.99||median(train.map(v=>Math.abs(v-retention)))>.04||personal>.05||personal>baseline*.8||baseline-personal<.005)return out;
     out.retention=retention;out.applied=true;return out;
   }
-  function performancePrediction(e,s,session,reg,weight,strength,model,currentRows){
+  // Session-specific capacity is intentionally separate from programme e1RM.
+  // Only an independently established baseline and two consistent, recent
+  // comparable work sets can lower a start forecast. No upward correction.
+  function sessionCapacity(e,s,session,rows,reg,strength){
+    const baseline=number(strength.estimate),context=predictionContext(e,s,session,reg);
+    if(!(baseline>0)||strength.provisional||strength.currentSessionCount<2)return null;
+    const valid=rows.filter(x=>!isLightEvidence(x.session,x.exercise,x.set)&&
+      loadComparable(e,x.exercise,reg,s,x.set)&&predictionContext(x.exercise,x.set,x.session,reg)===context&&
+      predictiveCapacity(x.exercise,x.set,x.session,reg)>0)
+      .sort((a,b)=>sessionTime(b.session)-sessionTime(a.session));
+    // Do not skip a newer compatible exposure with absent or conflicting
+    // effort in order to manufacture a more recent-looking forecast.
+    const exposure=rows.filter(x=>!isLightEvidence(x.session,x.exercise,x.set)&&
+      loadComparable(e,x.exercise,reg,s,x.set)&&predictionContext(x.exercise,x.set,x.session,reg)===context)
+      .sort((a,b)=>sessionTime(b.session)-sessionTime(a.session))[0];
+    const latest=valid[0];
+    if(!latest||!exposure||latest.session!==exposure.session)return null;
+    const age=(sessionTime(session)-sessionTime(latest.session))/86400000;
+    if(!Number.isFinite(age)||age<0||age>28)return null;
+    const seenSets=new Set();
+    const points=valid.filter(x=>x.session===latest.session&&!seenSets.has(x.set)&&seenSets.add(x.set))
+      .sort((a,b)=>(a.exercise.set||[]).indexOf(a.set)-(b.exercise.set||[]).indexOf(b.set))
+      .slice(0,2).map(x=>predictiveCapacity(x.exercise,x.set,x.session,reg));
+    if(points.length<2||Math.abs(points[0]-points[1])/Math.max(...points)>.07)return null;
+    const recent=Math.max(...points); // avoid treating late-set fatigue as strength loss
+    if(recent<baseline*.8||recent>baseline*1.2)return null;
+    const capacity=Math.min(baseline,baseline*.35+recent*.65);
+    return {baseline,recent,capacity,date:sessionDate(latest.session),sets:points.length,
+      adjusted:capacity<baseline*.97};
+  }
+  // Score legal equipment loads rather than rounding an incompatible midpoint.
+  // RPE at the minimum repetitions is the hard ceiling; the midpoint is a
+  // ranking target. No legal load means review, never a fabricated increment.
+  function optimizeStartLoad(capacity,range,effort,p,preferred,weekly){
+    if(!(capacity>0)||!(preferred>0)||range.lo<3||range.hi>12||effort.lo<6||effort.hi>10)return null;
+    const low=capacity/(1+(range.hi+10-effort.lo)/30);
+    const high=capacity/(1+(range.lo+10-effort.hi)/30);
+    const middle=capacity/(1+((range.lo+range.hi)/2+10-(effort.lo+effort.hi)/2)/30);
+    const available=(p.available||[]).map(number).filter(v=>v!=null);
+    const targets=[low,high,middle,Math.min(preferred,high),weekly?.min,weekly?.max].filter(v=>v!=null);
+    const candidates=available.length?available:targets.flatMap(v=>['down','up'].map(d=>roundWeight(v,p,d)));
+    const distinct=[...new Set(candidates)].filter(v=>v>0&&v<=high+1e-6&&v<=preferred+1e-6&&
+      v>=(number(p.min)??0)&&v<=(number(p.max)??Infinity)&&(()=>{const check=validateFinalLoad(v,p,{ceiling:high});return check.valid&&Math.abs(check.weight-v)<1e-6;})());
+    const score=v=>{
+      const n=30*(capacity/v-1),midReps=(range.lo+range.hi)/2,midRpe=(effort.lo+effort.hi)/2;
+      const rpe=10+midReps-n,repAtTarget=n-10+midRpe;
+      const outside=Math.max(0,range.lo-repAtTarget,repAtTarget-range.hi);
+      const weeklyDistance=weekly?Math.max(0,Math.min(weekly.min,weekly.max)-v,v-Math.max(weekly.min,weekly.max)):0;
+      return {weight:v,score:outside*3+Math.abs(rpe-midRpe)+weeklyDistance/capacity*.5,
+        estimatedRpe:rpe,estimatedReps:repAtTarget};
+    };
+    const selected=distinct.map(score).sort((a,b)=>a.score-b.score||a.weight-b.weight)[0]??null;
+    return {selected,low,high,preferred,capacity,candidates:distinct.length,
+      overload:10+range.lo-30*(capacity/preferred-1)>effort.hi+.25};
+  }
+  function performancePrediction(e,s,session,reg,weight,strength,model,currentRows,sessionForecast=null){
     const target=repRange(e,s),effort=effortTarget(e,s,session),w=number(weight);
     if(method(e,s)!=='STANDARD'||setRole(e,s)!=='standard'||e.superGroup||!['external_total','per_dumbbell','machine_stack'].includes(loadType(e,reg))||
        isLightEvidence(session,e,s)||!(w>0)||target.lo<3||target.hi>12||effort.lo<6||effort.hi>10||
        strength.currentSessionCount<2||strength.provisional)return null;
     const first=currentRows.find(x=>(e.set||[]).includes(x.set)&&setRole(x.exercise,x.set)==='standard'&&predictionContext(x.exercise,x.set,session,reg)===predictionContext(e,s,session,reg));
     const actual=first?predictiveCapacity(first.exercise,first.set,session,reg):null;
-    const base=actual??strength.estimate,capacity=base*(model.applied?model.retention:1);
+    const base=actual??sessionForecast?.capacity??strength.estimate,capacity=base*(model.applied?model.retention:1);
     const n=30*(capacity/w-1),targetRpe=(effort.lo+effort.hi)/2,targetReps=(target.lo+target.hi)/2;
     if(!Number.isFinite(n)||n<1||n>18)return null;
     const reps=n-10+targetRpe,rpe=10+targetReps-n;
@@ -1790,7 +1845,7 @@
     return {version:753,weight:w,context:predictionContext(e,s,session,reg),capacity:Number(capacity.toFixed(3)),
       predictedReps:Number(reps.toFixed(2)),predictedRpe:Number(rpe.toFixed(2)),targetReps,targetRpe,
       repMin:target.lo,repMax:target.hi,rpeMin:effort.lo,rpeMax:effort.hi,
-      personal:!!model.applied,retention:model.retention,source:actual!=null?'first_set':'historical_strength'};
+      personal:!!model.applied,retention:model.retention,source:actual!=null?'first_set':sessionForecast?'session_capacity':'historical_strength'};
   }
   function predictionAccuracy(e,s,current,rows,reg){
     const out={count:0,days:0,repMAE:null,rpeMAE:null,repBias:null,rpeBias:null,repsHit:null,effortHit:null,jointHit:null,tooHeavy:0,tooLight:0,modelVersion:753};
@@ -2477,12 +2532,43 @@
     if(!lastToday&&latestCompatible&&safetyHistory.some(x=>x.session===latestCompatible&&effortConflict(x.set))){action='stop';reason='В последней тренировке RPE и RIR противоречат друг другу: уточни запись';reasonCodes.push('EFFORT_CONFLICT');}
     if(suspectRows.size){reasonCodes.push('SUSPECT_HISTORY_EXCLUDED');reason+='; из расчёта исключена аномальная запись, проверь её в журнале';}
     // Check the actual value consumed by accept/auto, including live stages.
+    // The candidate optimizer only intervenes on ordinary initial AUTO work
+    // with an explicit, non-peak weekly band and robust comparable history.
+    // Live individual policies, recovery, protected weights and special methods
+    // retain their existing behavior. Readiness/return adjustments are never
+    // undone; the optimizer may only reduce an overloaded start.
+    const forecastEligible=ordinary&&!lastToday&&!anomalous&&!deload&&!peakRebase&&!lightPrescription&&
+      !testWeekSuggestion&&!backoffPending&&action!=='stop'&&!requiresEffort&&!e.superGroup&&
+      !!band&&band.lo>=.70&&band.hi<.90&&
+      ['external_total','per_dumbbell','machine_stack'].includes(p.loadType)&&
+      !p.correctionPolicy?.blocked&&!unsafeRecent.length&&!set.manualOverride&&
+      !['manual','recommendation'].includes(set.weightSource)&&set.recommendationDecision?.status!=='applied'&&
+      !set.dismissedRecommendation&&!set.ok&&!set.skipped;
+    const todayCapacity=forecastEligible?sessionCapacity(e,set,session,workingHistory,reg,strength):null;
+    const optimized=todayCapacity?optimizeStartLoad(todayCapacity.capacity,range,effortBand,p,weight,weeklyCorridor):null;
+    const autoMode=session.adaptiveStartMode!=='shadow'&&(set.weightMode==='auto'||(!set.weightMode&&e.programWeightMode==='adaptive'));
+    const adaptiveStart=optimized?{...optimized,...todayCapacity,applied:false,mode:autoMode?'auto':'shadow'}:null;
+    if(autoMode&&set.weightMode!=='manual'&&optimized?.overload){
+      if(!optimized.selected){
+        action='stop';reason+='; нет доступного веса в пределах прогнозируемого усилия, проверь оборудование';
+        reasonCodes.push('ADAPTIVE_START_REVIEW');
+      }else if(optimized.selected.weight<weight-1e-6){
+        raw=weight=optimized.selected.weight;adaptiveStart.applied=true;
+        repetitionGoal=null;action='range_adjust';
+        reason='Автовес скорректирован по свежим сопоставимым подходам и доступному шагу: целевые повторы и RIR важнее среднего процента недели';
+        reasonCodes.push('ADAPTIVE_START_CAPACITY');
+        if(weeklyCorridor&&weight<Math.min(weeklyCorridor.min,weeklyCorridor.max)-1e-6){
+          conflict='Процент недели выше прогнозируемой рабочей нагрузки: выбран вес по повторам и RIR';
+          reasonCodes.push('ADAPTIVE_PERCENT_CONFLICT');
+        }
+      }
+    }
     // The broad ceiling detects gross mismatches, not ordinary progression.
     const finalValue=nextSetSuggestion?.policyVersion===541?nextSetSuggestion.weight:peakRebase||weeklyCalculated?weight:nextSetSuggestion?.weight??weight;
     const independentlyEstablished=strength.currentSessionCount>=2&&!strength.provisional;
     const maxEffective=independentlyEstablished&&stableOneRepMax>0?stableOneRepMax*1.2:null;
     const maxLoad=maxEffective!=null?fromEstimateLoad(maxEffective,e,session,reg):null;
-    const finalBounds={inverse:p.loadType==='bodyweight_assisted',ceiling:maxLoad};
+    const finalBounds={inverse:p.loadType==='bodyweight_assisted',ceiling:adaptiveStart?.applied?Math.min(maxLoad??Infinity,optimized.high):maxLoad};
     const finalCheck=validateFinalLoad(finalValue,p,finalBounds);
     if(!anomalous&&!backoffPending&&action!=='stop'&&!['bodyweight_only','time','distance','repetitions_only'].includes(p.loadType)){
       if(!finalCheck.valid){action='stop';reason+='; допустимый вес не найден, проверь оборудование';reasonCodes.push(finalCheck.code);}
@@ -2494,10 +2580,10 @@
     }
     const enduranceModel=setEnduranceModel(e,set,session,workingHistory,reg);
     const forecastWeight=nextSetSuggestion?.policyVersion===541?nextSetSuggestion.weight:peakRebase||weeklyCalculated?weight:nextSetSuggestion?.weight??weight;
-    const prediction=action==='stop'||anomalous?null:performancePrediction(e,set,session,reg,forecastWeight,strength,enduranceModel,currentRows);
+    const prediction=action==='stop'||anomalous?null:performancePrediction(e,set,session,reg,forecastWeight,strength,enduranceModel,currentRows,adaptiveStart?.applied?todayCapacity:null);
     const predictionStats=predictionAccuracy(e,set,session,workingHistory,reg);
     return {
-      weight,prediction,enduranceModel,predictionStats,
+      weight,prediction,enduranceModel,predictionStats,adaptiveStart,
       strengthBasis:baselineFromStandard?'standard':activeMethod==='STANDARD'?'standard':'method',
       currentOneRepMax:strength.estimate??null,
       trainingMax:strength.trainingMax??null,
@@ -2523,13 +2609,13 @@
       correctionPolicy:p.correctionPolicy,
       reliable,
       canApply:action!=='stop'&&!(returnPlan.active&&!hasActual&&(testAttempt||isolationTest||peakRebase))&&nextSetSuggestion?.action!=='stop'&&!lightEquipmentConflict&&!backoffPending&&!(ordinary&&p.correctionPolicy?.blocked)&&!(nextSetSuggestion?.policyVersion===541&&['MANUAL_REVIEW','POLICY_REVIEW'].includes(nextSetSuggestion.reasonCode))&&(!set.weightMode||reliable)&&(!weeklyCalculated||weight!=null)&&!requiresEffort&&!['AMRAP','EMOM','AFAP','HIIT'].includes(method(e,set)),
-      allowedWeightRange:corridor?{min:Math.min(...corridor),max:Math.max(...corridor)}:null,
+      allowedWeightRange:adaptiveStart?.applied?{min:optimized.low,max:optimized.high}:corridor?{min:Math.min(...corridor),max:Math.max(...corridor)}:null,
       calculatedWeight:weeklyCalculated?weight:projected,
       weeklyCalculated:!!weeklyCalculated,
       peakRebase:!!peakRebase,
       profileWarnings:prescription.warnings,
       scope:nextSetSuggestion?'next_set':'next_session',
-      proposalKey:proposalFingerprint([p.correctionPolicy?541:469,session.id,setRole(e,set),range,effortBand,band,set.programW,p,session.wellbeing,session.readiness,session.readinessAdjusted,returnPlan,series,calibration,curve,systemStrength?.bodyWeight,systemStrength?.estimate,finalCheck,action,prediction,suspectRows.size,unsafeRecent.map(x=>[x.session.id,x.set.w,unsafeLoadEvidence(x.set)]),currentRows.map(x=>[x.set.w,x.set.actualReps??x.set.r,effortRpe(x.set),unsafeLoadEvidence(x.set)]),strength.points.map(x=>[x.session.id,x.value]),set.attemptNumber]),
+      proposalKey:proposalFingerprint([p.correctionPolicy?541:469,session.id,setRole(e,set),range,effortBand,band,set.programW,p,session.wellbeing,session.readiness,session.readinessAdjusted,returnPlan,series,calibration,curve,systemStrength?.bodyWeight,systemStrength?.estimate,finalCheck,action,prediction,adaptiveStart,suspectRows.size,unsafeRecent.map(x=>[x.session.id,x.set.w,unsafeLoadEvidence(x.set)]),currentRows.map(x=>[x.set.w,x.set.actualReps??x.set.r,effortRpe(x.set),unsafeLoadEvidence(x.set)]),strength.points.map(x=>[x.session.id,x.value]),set.attemptNumber]),
       raw,
       previous: prior,
       basis:ids.length?{date:sessionDate(latest[0]?.session??strength.source?.session),weight:prior??number(strength.source?.set.w),planned:seed||null,estimatedOneRepMax:baselineFromStandard?Number(strength.estimate.toFixed(1)):latestOneRepMax!=null?Number(latestOneRepMax.toFixed(1)):safeTaskRebase?Number(taskOnlyMax.toFixed(1)):null,descriptiveOnly:safeTaskRebase,sets:latest.map(x=>({weight:number(x.set.w),reps:performedReps(x.exercise,x.set),rpe:effort(x)}))}:null,
@@ -2564,7 +2650,7 @@
         min:Number((band.lo*100).toFixed(1)),max:Number((band.hi*100).toFixed(1)),
         estimatedMin:weeklyCorridor?Number(weeklyCorridor.min.toFixed(1)):null,
         estimatedMax:weeklyCorridor?Number(weeklyCorridor.max.toFixed(1)):null,
-        applied:weeklyApplied
+        applied:weeklyApplied&&!reasonCodes.includes('ADAPTIVE_PERCENT_CONFLICT')
       }:null,
       strength: {stableMean:strength.stableMean,best:strength.best,lastPerformed:strength.lastPerformed,lastWorkingSets:strength.lastWorkingSets,protocols:strength.protocols,sessionCount:strength.sessionCount||ids.length,currentSessionCount:strength.currentSessionCount||0,trainingMax:strength.trainingMax,historicalEstimate:strength.historicalEstimate,
         confirmedFloor:strength.confirmedFloor,confirmedFloorDate:strength.confirmedFloorDate,
