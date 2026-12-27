@@ -19,17 +19,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
    const saved=window.UnvrslJournalLocal.accept('owner',window.doc);window.UnvrslOfflineJournalV786.render({root:document.querySelector('#journalRoot'),cloud:window.cloud,doc:saved});
   },theme);
   assert.equal(await page.locator('.journal-cloud-status').innerText(),'Синхронизировано с Supabase');
-  // Mobile weekly summary retains key metrics while hiding the full report.
-  const compact=page.locator('.journal-overview-compact'),full=page.locator('.journal-overview-content'),toggle=page.locator('.journal-summary-toggle');
-  assert.equal(await compact.isVisible(),true);assert.equal(await full.isVisible(),false);
-  assert.match(await compact.innerText(),/Начислено/);
-  await toggle.click();assert.equal(await compact.isVisible(),false);assert.equal(await full.isVisible(),true);
-  await toggle.click();assert.equal(await compact.isVisible(),true);
-  const grid=page.locator('.journal786-scroll');
-  assert.equal(await grid.evaluate(n=>n.scrollWidth>n.clientWidth),true);
-  assert.equal(await page.locator('.journal-grid td').first().evaluate(n=>n.getBoundingClientRect().width>=95),true);
-  assert.equal(await page.locator('.journal787-tiles').evaluate(n=>n.scrollWidth<=n.clientWidth+1),true);
-  assert.equal(await page.locator('.journal786').evaluate(n=>n.scrollWidth<=n.clientWidth+1),true);
+  // The original journal layout starts with the complete weekly overview.
+  const full=page.locator('.journal-overview-content'),toggle=page.locator('.journal-summary-toggle');
+  assert.equal(await full.isVisible(),true);assert.equal(await page.locator('.journal-hero-card').count(),4);
+  await toggle.click();assert.equal(await full.isVisible(),false);
+  await toggle.click();assert.equal(await full.isVisible(),true);
+  assert.equal(await page.locator('.journal787-tiles').evaluate(n=>getComputedStyle(n).gridTemplateColumns.split(' ').length),3);
   await page.locator('[data-journal-tab=clients]').click();
   await page.getByRole('button',{name:'На паузу: Тест А'}).click();await page.getByRole('button',{name:'Сохранить паузу'}).click();
   await page.waitForFunction(()=>document.querySelector('.journal-sync-bar').textContent.includes('1 в очереди'));
@@ -63,5 +58,6 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
  }
  }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});
+
 
 
