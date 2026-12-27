@@ -605,3 +605,115 @@ html[data-theme] body #clients #offlineClientsPane .journal786 .journal787-visit
 #clients #offlineClientsPane .journal786 .journal-day-row-actions .btn{font-size:11px!important;white-space:normal;padding:5px!important}
 #clients #offlineClientsPane .journal786 .journal-history-mark-form .btn.primary{background:color-mix(in srgb,var(--cal-done) 18%,var(--j-surface))!important;border-color:var(--cal-done)!important;color:var(--text)!important}
 #clients #offlineClientsPane .journal786 .journal-history-mark-actions .btn:not(.primary){background:color-mix(in srgb,var(--cal-skip) 15%,var(--j-surface))!important;border-color:var(--cal-skip)!important;color:var(--text)!important}
+
+/* v873: one focused day workspace, semantic actions and aligned mobile fields. */
+.journal-client-history{
+ --day-visit:#087b4b;--day-pay:#7541cf;--day-amber:#f4b334;
+ --day-skip-text:#aa2441;--day-move-text:#1e59a8;--day-danger-text:#a92b40;
+}
+html[data-theme=dark] .journal-client-history{
+ --day-skip-text:#ff9daf;--day-move-text:#a4ccff;--day-danger-text:#ffa1b0;
+}
+.journal-client-history-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.journal-client-history-head h3{flex:1;min-width:0;text-align:right;font-size:16px;overflow-wrap:anywhere}
+#clients #offlineClientsPane .journal786 .journal-history-back{min-height:40px!important;padding:5px 9px!important;flex:none;font-size:12px!important}
+#clients #offlineClientsPane .journal786 .journal-client-history .journal-history-week{grid-template-columns:44px minmax(0,1fr) 44px;gap:7px}
+#clients #offlineClientsPane .journal786 .journal-client-history .journal-history-week>.btn{display:grid;place-items:center;min-height:44px!important;padding:0!important}
+#clients #offlineClientsPane .journal786 .journal-client-history .journal-calendar-tools>*{min-height:40px!important;white-space:normal}
+#clients #offlineClientsPane .journal786 .journal-month-calendar .journal-calendar-day{min-height:47px!important}
+#clients #offlineClientsPane .journal786 .journal-client-history .journal-calendar-day[aria-current=date]:not([aria-pressed=true]){outline:1px dashed var(--muted);outline-offset:-3px}
+#clients #offlineClientsPane .journal786 .journal-client-history .journal-calendar-day[aria-pressed=true]{outline:2px solid var(--text);outline-offset:-2px}
+.journal-calendar-day-panel{
+ padding:12px;gap:12px;border-radius:16px;
+ background:var(--j-surface);border:1px solid var(--line);box-shadow:var(--j-card-shadow,0 2px 8px #0000000c);
+}
+.journal-calendar-day-head{align-items:flex-start;scroll-margin-top:96px;gap:8px}
+.journal-day-heading{display:grid;gap:4px;min-width:0}
+.journal-calendar-day-head h4{font-size:17px;font-weight:780;line-height:1.2}
+.journal-day-balance{display:flex;align-items:baseline;gap:6px;color:var(--muted);font-size:12px}
+.journal-day-balance strong{color:var(--text);font-size:13px;font-weight:750}
+#clients #offlineClientsPane .journal786 .journal-day-close{display:grid;place-items:center;width:44px;min-width:44px;min-height:44px!important;padding:0!important;border-radius:50%;color:var(--muted)!important}
+.journal-day-close .journal-icon{width:17px;height:17px}
+#clients #offlineClientsPane .journal786 .journal-day-actions{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;border-radius:13px;
+ background:var(--j-raised);border:1px solid var(--line);
+}
+#clients #offlineClientsPane .journal786 .journal-day-actions .btn{
+ min-height:44px!important;font-weight:700;font-size:13px!important;border-radius:10px;
+ line-height:1.15;display:flex;justify-content:center;align-items:center;gap:5px;
+}
+#clients #offlineClientsPane .journal786 .journal-day-actions .btn[aria-pressed=false]{
+ color:var(--muted)!important;-webkit-text-fill-color:var(--muted)!important;background:transparent!important;border-color:transparent!important;
+}
+#clients #offlineClientsPane .journal786 .journal-day-actions .btn[aria-pressed=true][data-action=visit]{
+ background:var(--action)!important;color:var(--action-text)!important;-webkit-text-fill-color:var(--action-text)!important;border-color:var(--action)!important;
+}
+#clients #offlineClientsPane .journal786 .journal-day-actions .btn[aria-pressed=true][data-action=payment]{
+ background:var(--day-pay)!important;color:white!important;-webkit-text-fill-color:white!important;border-color:var(--day-pay)!important;
+}
+#clients #offlineClientsPane .journal786 .journal-calendar-day-panel :is(.journal-history-mark-form,.journal-day-payment-form){
+ border:0;border-radius:0;background:transparent;padding:0!important;margin:0;gap:10px;display:grid;min-width:0;
+}
+.journal-day-fields{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:7px;min-width:0}
+.journal-day-block-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.journal-day-amount-row{display:grid;gap:7px;min-width:0}
+.journal-day-amount-row:has(>.btn){grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:end}
+#clients #offlineClientsPane .journal786 .journal-calendar-day-panel :is(input,select){
+ min-height:44px!important;border-radius:10px;padding:7px 8px!important;max-width:100%;
+}
+.journal-calendar-day-panel form label{gap:4px;font-size:12px;font-weight:600}
+.journal-calendar-day-panel .journal-day-payment-form label[hidden]{display:none!important}
+.journal-calendar-day-panel .journal-history-mark-actions{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:6px}
+#clients #offlineClientsPane .journal786 .journal-calendar-day-panel :is(.journal-history-mark-actions .btn,.journal-day-row-actions .btn,.journal-day-amount-row>.btn){
+ display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px!important;white-space:normal;line-height:1.2;padding:6px!important;
+}
+.journal-calendar-day-panel :is(.journal-history-mark-actions,.journal-day-row-actions) .journal-icon{width:15px;height:15px}
+#clients #offlineClientsPane .journal786 .journal-calendar-day-panel .journal-day-done{
+ background:var(--day-visit)!important;border-color:var(--day-visit)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
+}
+#clients #offlineClientsPane .journal786 .journal-calendar-day-panel .journal-day-skip{
+ background:color-mix(in srgb,var(--cal-skip) 13%,var(--j-surface))!important;border-color:color-mix(in srgb,var(--cal-skip) 45%,var(--line))!important;color:var(--day-skip-text)!important;-webkit-text-fill-color:var(--day-skip-text)!important;
+}
+#clients #offlineClientsPane .journal786 .journal-calendar-day-panel .journal-day-schedule>.btn.primary{
+ background:var(--day-amber)!important;border-color:var(--day-amber)!important;color:#251a04!important;-webkit-text-fill-color:#251a04!important;
+}
+.journal-day-payment-title{margin:0!important;font-size:14px!important}
+.journal-day-payment-balances{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.journal-day-payment-balances>div{display:grid;gap:3px;min-width:0;padding:7px 9px;border-radius:10px;background:var(--j-raised);border:1px solid var(--line)}
+.journal-day-payment-balances small{color:var(--muted);font-size:11px}
+.journal-day-payment-balances strong{font-size:16px;overflow-wrap:anywhere}
+.journal-day-payment-balances .debt strong{color:var(--day-danger-text)}
+.journal-day-payment-balances .advance strong{color:var(--j-good)}
+#clients #offlineClientsPane .journal786 .journal-calendar-day-panel .journal-day-payment-form .journal787-segments .btn{min-height:42px!important;white-space:normal;padding:5px 2px!important}
+html[data-theme] body #clients #offlineClientsPane .journal786 .journal-calendar-day-panel .journal-day-payment-form .journal787-segments .btn[aria-pressed=true]{
+ background:var(--day-pay)!important;border-color:var(--day-pay)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
+}
+#clients #offlineClientsPane .journal786 .journal-calendar-day-panel .journal-day-payment-form>.btn.primary{
+ background:var(--day-pay)!important;border-color:var(--day-pay)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;min-height:46px!important;
+}
+.journal-day-section-title{border-top:1px solid var(--line);padding-top:10px;font-size:13px!important}
+.journal-calendar-day-panel .journal-ledger{padding:0!important;border-radius:12px}
+#clients #offlineClientsPane .journal786 .journal-calendar-day-panel .journal-ledger>li{padding:10px!important}
+.journal-day-visit-head{display:flex;justify-content:space-between;align-items:center;gap:6px;min-width:0;margin-bottom:3px}
+.journal-day-visit-head strong{font-size:16px;font-weight:750}
+.journal-day-status{border-radius:7px;max-width:70%;padding:4px 7px;font-size:11px;line-height:1.15;white-space:normal;text-align:right;background:var(--j-raised);color:var(--muted);font-weight:700}
+.journal-day-status.done{background:color-mix(in srgb,var(--cal-done) 15%,var(--j-surface));color:var(--j-good)}
+.journal-day-status.skip{background:color-mix(in srgb,var(--cal-skip) 14%,var(--j-surface));color:var(--day-skip-text)}
+.journal-day-status.planned{background:color-mix(in srgb,var(--cal-planned) 18%,var(--j-surface));color:var(--text)}
+.journal-day-status.moved-away{background:color-mix(in srgb,var(--cal-moved) 14%,var(--j-surface));color:var(--day-move-text)}
+#clients #offlineClientsPane .journal786 .journal-calendar-day-panel .journal-day-move{
+ background:color-mix(in srgb,var(--cal-moved) 12%,var(--j-surface))!important;border-color:color-mix(in srgb,var(--cal-moved) 38%,var(--line))!important;color:var(--day-move-text)!important;-webkit-text-fill-color:var(--day-move-text)!important;
+}
+#clients #offlineClientsPane .journal786 .journal-calendar-day-panel :is(.journal-day-remove,.journal-undo-visit){
+ background:transparent!important;border-color:var(--line)!important;color:var(--day-danger-text)!important;-webkit-text-fill-color:var(--day-danger-text)!important;
+}
+#clients #offlineClientsPane .journal786 .journal-calendar-day-panel .journal-undo-visit{min-height:42px!important;margin-top:3px!important;padding:6px 9px!important}
+.journal-calendar-day-panel .journal-client-calendar-payments{padding:10px;gap:6px;background:var(--j-raised)}
+.journal-day-operations{min-width:0;border-top:1px solid var(--line);padding-top:3px}
+.journal-day-operations>summary{display:list-item;cursor:pointer;padding:9px 0;font-size:12px;font-weight:650;color:var(--muted)}
+@media(max-width:350px){
+ .journal-calendar-day-panel{padding:9px;gap:10px}
+ .journal-day-fields{grid-template-columns:minmax(0,1fr) minmax(0,.84fr)}
+ #clients #offlineClientsPane .journal786 .journal-calendar-day-panel .journal-history-mark-actions .btn{font-size:12px!important}
+ .journal-day-block-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

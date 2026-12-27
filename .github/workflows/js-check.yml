@@ -192,6 +192,7 @@ jobs:
           done
           export UNVRSL_PLAYWRIGHT="$RUNNER_TEMP/unvrsl-browser/node_modules/playwright"
           export UNVRSL_AUDIT_OUTPUT="$RUNNER_TEMP/unvrsl-layout-proof"
+          node tests/browser-journal-calendar-v872.cjs
           node tests/browser-workout-scroll.cjs
           node tests/browser-equipment-performance.cjs
           node tests/browser-program-audit.cjs

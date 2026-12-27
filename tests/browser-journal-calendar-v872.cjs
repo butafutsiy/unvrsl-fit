@@ -27,11 +27,15 @@ const {chromium}=require(process.env.UNVRSL_PLAYWRIGHT||'playwright'),assert=req
   const actions=panel.locator('.journal-calendar-day-panel');
   assert.ok(await actions.isVisible());
   assert.equal(await actions.evaluate(n=>n.scrollWidth<=n.clientWidth+1),true);
+  const mark=actions.getByRole('button',{name:'Списать занятие'}),skip=actions.getByRole('button',{name:'Пропуск',exact:true});
+  const markBox=await mark.boundingBox(),skipBox=await skip.boundingBox();assert.ok(markBox.height>=44&&skipBox.height>=44);assert.ok(Math.abs(markBox.y-skipBox.y)<=1);
+  assert.notEqual(await mark.evaluate(n=>getComputedStyle(n).backgroundColor),await skip.evaluate(n=>getComputedStyle(n).backgroundColor));
   await actions.getByRole('button',{name:'Списать занятие'}).click();
   await page.waitForFunction(()=>window.UnvrslJournalLocal.read('owner').queue.length===0);
   assert.equal(await page.evaluate(()=>window.doc.payload.clients[0].balance),3);
   assert.ok(await actions.isVisible());
   await actions.getByRole('button',{name:'Внести оплату'}).click();
+  assert.equal(await actions.evaluate(n=>n.scrollWidth<=n.clientWidth+1),true);
   await actions.getByRole('button',{name:'Аванс',exact:true}).click();
   await actions.getByLabel('Получено, ₽').fill('500');
   const selectedDate=await day.getAttribute('data-calendar-date');
@@ -47,6 +51,7 @@ const {chromium}=require(process.env.UNVRSL_PLAYWRIGHT||'playwright'),assert=req
   await page.waitForFunction(()=>window.UnvrslJournalLocal.read('owner').queue.length===0);
   assert.equal(await page.evaluate(()=>window.doc.payload.clients[0].balance),4);
   assert.equal(await page.evaluate(()=>window.doc.payload.payments.length),1);
+  if(process.env.UNVRSL_AUDIT_OUTPUT){const fs=require('node:fs');fs.mkdirSync(process.env.UNVRSL_AUDIT_OUTPUT,{recursive:true});await page.screenshot({path:path.join(process.env.UNVRSL_AUDIT_OUTPUT,'journal-day-'+width+'-'+theme+'.png'),fullPage:true})}
   assert.deepEqual(errors,[]);
   await page.close();
   console.log('PASS',width,theme,'calendar attendance, payment and undo');
