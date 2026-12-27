@@ -13,7 +13,8 @@ const fullDate=d=>pretty(d)+'.'+d.slice(0,4);
 const actionable=row=>row?.status==='planned'&&!row.locked&&row.date<=today();
 const editable=row=>row?.status==='planned'&&!row.locked&&row.date>=today();
 const id=()=>crypto.randomUUID();
-const status={done:'Проведено',skip:'Пропуск',planned:'Запланировано',unmarked:'Без отметки'};
+const J=W.UnvrslJournalLocal;
+const status={paused:'На паузе',cancelled:'Отменено',done:'Проведено',skip:'Пропуск',planned:'Запланировано',unmarked:'Без отметки'};
 const tabs=[['day','Дни'],['grid','Сетка'],['clients','Клиенты'],['payments','Оплаты'],['finance','Финансы'],['history','История'],['evening','Вечерняя сводка']];
 const paths={
  day:'m3 6 1.5 1.5L7 5m3 1h11M3 12l1.5 1.5L7 11m3 1h11m-18 6 1.5 1.5L7 17m3 1h11',
@@ -114,11 +115,18 @@ function financeTotal(rows){
 
 const views=new WeakMap();
 // Derive the journal index once per received payload, not once per tab or slot.
+function slotState(r,c,H,now){
+ if(r.status!=='planned'||r.locked)return r.status;
+ if(r.date>=now)return c?.paused?'paused':r.status;
+ const changes=H.filter(x=>x.clientId===r.clientId&&String(x.id||'').startsWith('pause:')&&x.date<=r.date)
+  .sort((a,b)=>a.date.localeCompare(b.date));
+ return changes.length&&String(changes.at(-1).change)==='true'?'paused':r.status;
+}
 function journalModel(s,now){
  const p=s.doc.payload;
  if(s.model?.payload===p&&s.model.now===now)return s.model;
- const C=arr(p.clients),sessions=arr(p.sessions).filter(a=>a.status!=='cancelled');
- const clients=new Map(C.map(c=>[c.id,c])),byDay=new Map(),bySlot=new Map();
+ const C=arr(p.clients),clients=new Map(C.map(c=>[c.id,c])),H=arr(p.history),sessions=arr(p.sessions).filter(a=>a.status!=='cancelled').map(r=>{const state=slotState(r,clients.get(r.clientId),H,now);return state===r.status?r:{...r,status:state}});
+ const byDay=new Map(),bySlot=new Map();
  for(const row of sessions){
   if(!byDay.has(row.date))byDay.set(row.date,[]);
   byDay.get(row.date).push(row);
@@ -168,23 +176,37 @@ function iconButton(parent,key,label,fn,css='btn'){
  return b;
 }
 function field(form,title,type,opts={}){const l=el('label',title,form),n=el(type==='select'?'select':'input',null,l);if(type!=='select')n.type=type;Object.assign(n,opts);return n}
-async function load(cloud){
+async function loadRemote(cloud){
  if(!cloud?.user?.id||!cloud?.client)return null;
  const {data,error}=await cloud.client.from(T).select('trainer_id,revision,payload,updated_at').eq('trainer_id',cloud.user.id).maybeSingle();
  if(error&&['42P01','PGRST205','PGRST116'].includes(error.code))return null;if(error)throw error;
  return data?.trainer_id===cloud.user.id&&data.payload?data:null
 }
+async function load(cloud){
+ const owner=cloud?.user?.id,cached=J?.read(owner);
+ if(cached){J.sync(cloud,loadRemote);return J.view(cached)}
+ const doc=await loadRemote(cloud);
+ if(!doc||!J)return doc;
+ try{return J.accept(owner,doc)}catch(_){return doc}
+}
 function render({root,cloud,doc}){
  const owner=cloud.user.id;
  let s=views.get(root);
- if(!s||s.owner!==owner){const date=today();s={owner,tab:'grid',week:start(date),date,historyLegacy:false,filter:'all',payMode:'block'};views.set(root,s)}
+ if(!s||s.owner!==owner){s?.unsubscribe?.();const date=today();s={owner,tab:'grid',week:start(date),date,historyLegacy:false,filter:'all',payMode:'block'};views.set(root,s);
+  s.unsubscribe=J?.subscribe(owner,next=>{if(views.get(root)===s&&W.cloud?.user?.id===owner&&root.isConnected&&!s.pending&&(!s.form||s.form.type==='clientHistory'))render({root,cloud,doc:next})});
+ }
  if(s.pending)return;
  const mounted=hasView(root,owner);
- if(mounted&&s.doc&&Number(doc.revision)<=Number(s.doc.revision))return;
+ if(mounted&&s.doc&&Number(doc.revision)<Number(s.doc.revision))return;
+ if(mounted&&s.doc&&Number(doc.revision)===Number(s.doc.revision)&&doc.localVersion===s.doc.localVersion)return;
  s.doc=doc;
  function paint(preserveViewport=false){
   if(views.get(root)!==s||W.cloud?.user?.id!==owner||!root.isConnected)return;
   const viewport=preserveViewport?captureViewport(root):null;
+  if(J&&(!s.form||s.form.type==='clientHistory'||s.form.type==='slot')){
+   const cached=J.read(owner);
+   if(cached&&cached.version>(s.doc.localVersion||0)&&cached.base.revision>=s.doc.revision)s.doc=J.view(cached);
+  }
   const p=s.doc.payload,{C,sessions,pay,H,clients,byDay,bySlot,moneyDays,renewals}=journalModel(s,today());
   const name=c=>clients.get(c)?.name||'Клиент';
   const date=s.date,days=Array.from({length:byDay.has(offset(s.week,6))||date===offset(s.week,6)?7:6},(_,i)=>offset(s.week,i));
@@ -194,6 +216,7 @@ function render({root,cloud,doc}){
   el('h2','Журнал офлайн-клиентов',head);
   el('p',pretty(days[0])+'–'+fullDate(days.at(-1)),head,'journal-period');
   function setTab(k){s.tab=k;s.form=null;paint();root.querySelector('[data-journal-tab="'+k+'"]')?.focus({preventScroll:true})}
+  const activeWeek=week.filter(x=>x.status!=='paused');
   const weekDone=week.filter(x=>x.status==='done').length,weekSkip=week.filter(x=>x.status==='skip').length;
   const weekLast=offset(s.week,6),monthBegin=date.slice(0,7)+'-01',monthNext=new Date(monthBegin+'T12:00:00Z');
   monthNext.setUTCMonth(monthNext.getUTCMonth()+1);
@@ -245,12 +268,12 @@ function render({root,cloud,doc}){
    const numbers=el('div',null,line,'journal-overview-amount');el('strong',shortMoney(amounts.accrued),numbers).setAttribute('aria-label','Начислено '+shortMoney(amounts.accrued));el('small',amounts.average==null?'Начислено':shortMoney(amounts.average)+' / занятие',numbers);
   }
   const stat=el('div',null,summaryBody,'journal-overview-progress'),caption=el('div',null,stat,'journal787-plan-head');
-  el('strong','Выполнение плана недели',caption);el('b',weekDone+' / '+week.length,caption);
+  el('strong','Выполнение плана недели',caption);el('b',weekDone+' / '+activeWeek.length,caption);
   const bar=el('div',null,stat,'journal787-plan-bar');bar.setAttribute('aria-hidden','true');
-  el('span',null,bar,'done').style.width=(week.length?100*weekDone/week.length:0)+'%';
-  el('span',null,bar,'skip').style.width=(week.length?100*weekSkip/week.length:0)+'%';
+  el('span',null,bar,'done').style.width=(activeWeek.length?100*weekDone/activeWeek.length:0)+'%';
+  el('span',null,bar,'skip').style.width=(activeWeek.length?100*weekSkip/activeWeek.length:0)+'%';
   const legend=el('div',null,stat,'journal787-legend');
-  el('span','Были '+weekDone,legend,'done');el('span','Пропустили '+weekSkip,legend,'skip');el('span','Без отметки '+(week.length-weekDone-weekSkip),legend,'planned');
+  el('span','Были '+weekDone,legend,'done');el('span','Пропустили '+weekSkip,legend,'skip');el('span','Без отметки '+(activeWeek.length-weekDone-weekSkip),legend,'planned');
   const expanded=el('details',null,summaryBody,'journal-overview-details');
   expanded.open=!!s.overviewExpanded;
   el('summary','Прогноз и долги',expanded);
@@ -273,6 +296,21 @@ function render({root,cloud,doc}){
   for(const [k,l] of tabs){const b=button(nav,l,()=>setTab(k));b.prepend(icon(k));b.dataset.journalTab=k;b.setAttribute('aria-pressed',String(k===s.tab))}
   const errs=el('div',s.error||'',section,'journal-error');errs.setAttribute('role','status');
   const body=el('div',null,section,'journal786-body');
+  if(J){
+   const syncBar=el('div',null,section,'journal-sync-bar');section.insertBefore(syncBar,body);
+   const count=s.doc.pendingCount||0;
+   el('span',s.doc.localError?'Нужна сверка':count?'На устройстве · '+count+' в очереди':s.doc.localCached?'Журнал сохранён на устройстве':'Журнал в облаке',syncBar).setAttribute('role','status');
+   button(syncBar,'Синхр.',()=>J.sync(cloud,loadRemote,true));
+   if(s.doc.localError){
+    el('p',s.doc.localError,syncBar,'journal-error');
+    const pending=J.read(owner)?.queue[0], e=pending?.event;
+    const c=e&&clients.get(e.clientId||arr(p.sessions).find(r=>r.id===e.sessionId)?.clientId);
+    if(e)el('p',(c?.name||'Клиент')+' · '+({attendance:'Посещение',pause:'Пауза',balance:'Остаток',reconcile:'Сверка',payment:'Оплата',advance:'Аванс',schedule:'Запись',move:'Перенос',remove:'Отмена'}[e.type]||e.type)+(e.amount!=null?' · '+fmt(e.amount):''),syncBar);
+    if(e&&c){try{const expected=JSON.parse(pending.expected||'{}');el('p','До операции: '+(expected.balance??'—')+' зан. · Сейчас в облаке: '+(c.balance??'—')+' зан.'+(expected.row?' · '+(expected.row.date||'')+' '+(expected.row.time||''):''),syncBar)}catch(_){}}
+    button(syncBar,'Применить после сверки',()=>{if(W.confirm('Подтверждаешь применение этой операции к текущим данным сервера?'))try{J.review(owner,'reapply');J.sync(cloud,loadRemote)}catch(e){W.alert?.(e.message)}});
+    button(syncBar,'Отменить ожидающую',()=>{if(W.confirm('Удалить только эту неотправленную операцию?')){J.review(owner,'discard');J.sync(cloud,loadRemote)}});
+   }
+  }
   function formStart(title){const f=el('form',null,body);el('h3',title,f);button(f,'Отмена',()=>{s.form=null;paint()});return f}
   function choose(f,selected='',inactive=false,excluded=[]){const select=field(f,'Клиент','select',{required:true});el('option','Выбери клиента',select).value='';for(const c of C){const o=el('option',c.name,select);o.value=c.id;o.disabled=(!inactive&&!!c.paused)||excluded.includes(c.id)}select.value=selected;return select}
   function submit(f,txt,action){const b=el('button',txt,f,'btn primary');b.type='submit';f.addEventListener('submit',e=>{e.preventDefault();action()})}
@@ -285,11 +323,22 @@ function render({root,cloud,doc}){
   function profileActions(parent,c,share=false){if(!c)return;button(parent,c.profileId?'Профиль':'Создать профиль',()=>openProfile(c));if(c.profileId&&share)button(parent,'Поделиться',()=>{if(typeof W.offlineProgressShareV321==='function')W.offlineProgressShareV321(c.profileId);else W.toast?.('Профили ещё загружаются')})}
   async function commit(event,question){
    if(s.pending||!W.confirm(question)||W.cloud?.user?.id!==owner)return;
-   s.pending=true;s.error='';let openProfileId=null;const rev=s.doc.revision;for(const b of section.querySelectorAll('button,input,select'))b.disabled=true;
+   s.error='';
+   if(J?.supported.has(event.type)){
+    try{
+     s.pending=true;try{s.doc=J.enqueue(owner,s.doc,event)}finally{s.pending=false};s.form=['schedule','move','remove'].includes(event.type)&&s.form?.type==='slot'?s.form:null;
+     if(['payment','advance'].includes(event.type))s.paymentNotice='Записано на устройстве · '+fmt(event.amount)+' · '+name(event.clientId);
+     paint(true);W.toast?.('Сохранено на устройстве');J.sync(cloud,loadRemote);
+    }catch(e){s.error=e.message||'Не удалось сохранить на устройстве';paint(true)}
+    return;
+   }
+   if(W.cloud?.offlineIdentity||W.navigator?.onLine===false){s.error='Для этой операции нужно подключение к облаку.';paint(true);return}
+   if(s.doc.pendingCount){s.error='Сначала синхронизируй ожидающие операции.';paint(true);return}
+   s.pending=true;let openProfileId=null;const rev=s.doc.revision;for(const b of section.querySelectorAll('button,input,select'))b.disabled=true;
    try{
     const {data,error}=await cloud.client.rpc('offline_journal_action_v786',{p_revision:rev,p_event:event});
     if(error)throw error;
-    const row=(Array.isArray(data)?data[0]:data)||await load(cloud);
+    const row=(Array.isArray(data)?data[0]:data)||await loadRemote(cloud);
     if(!row||row.trainer_id!==owner)throw Error('Не удалось проверить результат');
     if(['payment','advance'].includes(event.type)){
      if(!arr(row.payload?.payments).some(x=>x.id===event.id))throw Error('Оплата не найдена в журнале');
@@ -306,8 +355,8 @@ function render({root,cloud,doc}){
     if(event.type==='stop_repeat_week'&&row.payload?.repeatWeek?.enabled!==false)throw Error('Не удалось выключить повтор');
     if(event.type==='pause'&&arr(row.payload?.clients).find(x=>x.id===event.clientId)?.paused!==event.paused)throw Error('Статус паузы не сохранён');
     if(event.type==='profile'){openProfileId=arr(row.payload?.clients).find(x=>x.id===event.clientId)?.profileId;if(!openProfileId)throw Error('Профиль не найден после сохранения')}
-    s.doc=row;s.form=['schedule','move','remove'].includes(event.type)&&s.form?.type==='slot'?s.form:null;
-   }catch(e){try{const fresh=await load(cloud);if(fresh)s.doc=fresh}catch(_){}
+    s.doc=row;if(J)try{s.doc=J.accept(owner,row)}catch(_){};s.form=['schedule','move','remove'].includes(event.type)&&s.form?.type==='slot'?s.form:null;
+   }catch(e){try{const fresh=await loadRemote(cloud);if(fresh)s.doc=J?J.accept(owner,fresh):fresh}catch(_){}
     s.error=event.type==='profile'&&/Профиль|Журнал изменился/.test(String(e?.message||''))?String(e.message):'Не удалось подтвердить операцию. Проверь журнал перед повтором.';s.form=null;
    }finally{s.pending=false;paint(event.type!=='repeat_week');if(openProfileId){W.toast?.('Профиль связан с журналом');W.offlineClientDetail?.(openProfileId)}}
   }
@@ -329,7 +378,7 @@ function render({root,cloud,doc}){
    el('strong',fullName,b,'journal-slot-full');
    el('strong',shortName,b,'journal-slot-compact');
    const tariff=rate(clients.get(row.clientId),row);
-   const p=el('small',tariff,b,'journal-slot-rate');p.title=tariff==='—'?'Тариф не задан':tariff+' за занятие';
+   const p=el('small',row.status==='paused'?'Пауза':tariff,b,'journal-slot-rate');p.title=row.status==='paused'?'На паузе · без списания':tariff==='—'?'Тариф не задан':tariff+' за занятие';
    b.title=fullName+' · '+p.title;
   }
   function visitDay(row,parent){
@@ -345,7 +394,7 @@ function render({root,cloud,doc}){
    const balance=c?.balance,balanceKnown=balance!=null&&balance!==''&&Number.isFinite(Number(balance));
    el('strong',balanceKnown?String(balance):'—',side,balanceKnown?(Number(balance)<0?'negative':Number(balance)<=2?'low':''):'');
    el('small','Остаток сейчас',side);
-   const detail=row.status==='done'?'Занятие списано':row.status==='skip'?'Пропуск · не списано':row.date>today()?'Запланировано':'Без отметки';
+   const detail=row.status==='paused'?'На паузе · не списано':row.status==='done'?(row.pending?'Списано локально · ожидает отправки':row.recordedAt?'Занятие списано':'Проведено · время списания неизвестно'):row.status==='skip'?'Пропуск · не списано':row.date>today()?'Запланировано':'Без отметки';
    el('small',detail,meta,'journal-visit-status');
    const actions=el('div',null,box,'journal787-visit-actions');profileActions(actions,c);
    if(can){
@@ -469,6 +518,37 @@ function render({root,cloud,doc}){
     if(s.form.error)info(s.form.error,f);
     submit(f,'Сохранить профиль',()=>commit({type:'profile',clientId:c.id,displayName:n.value.trim(),profileId:pick.value||null},pick.value?'Связать выбранный профиль с '+c.name+'?':'Создать личный профиль для '+c.name+'?'));
    }
+  }else if(s.form?.type==='clientHistory'){
+   const c=clients.get(s.form.clientId), first=s.form.week,last=offset(first,6);
+   const panel=el('article',null,body,'journal-client-history');
+   button(panel,'‹ Все клиенты',()=>{s.form=null;paint()});
+   el('h3',c?.name||'Клиент',panel);
+   const controls=el('div',null,panel,'journal-history-week');
+   const change=n=>{s.form.week=offset(first,n);paint()};
+   iconButton(controls,'previous','Предыдущая неделя клиента',()=>change(-7));
+   el('strong',pretty(first)+'–'+fullDate(last),controls);
+   iconButton(controls,'next','Следующая неделя клиента',()=>change(7));
+   button(panel,'Текущая неделя',()=>{s.form.week=start(today());paint()});
+   const rows=arr(p.sessions).filter(r=>r.clientId===c?.id&&r.date>=first&&r.date<=last).sort((a,b)=>a.date.localeCompare(b.date)||String(a.time).localeCompare(String(b.time)));
+   const done=rows.filter(r=>r.status==='done').length,skip=rows.filter(r=>r.status==='skip').length;
+   info('Проведено '+done+' · Пропущено '+skip+' · Остаток сейчас '+(c?.balance??'—'),panel);
+   if(!rows.length)info('На этой неделе занятий нет.',panel);
+   const l=el('ul',null,panel,'journal-ledger');
+   for(const r of rows){
+    const row=el('li',null,l),who=el('div',null,row,'journal-ledger-content');
+    const state=slotState(r,c,H,today());
+    el('strong',fullDate(r.date)+' · '+r.time,who);
+    el('small',status[state]||'Без отметки',who,state);
+    let note=state==='done'?(r.recordedAt&&Number.isFinite(Date.parse(r.recordedAt))?'Списание '+new Intl.DateTimeFormat('ru-RU',{timeZone:'Asia/Irkutsk',dateStyle:'short',timeStyle:'short'}).format(new Date(r.recordedAt)):'Проведено · точное время списания не записано'):state==='skip'||state==='cancelled'||state==='paused'?'Без списания':'Не списано';
+    if(state==='skip'&&r.recordedAt&&Number.isFinite(Date.parse(r.recordedAt)))note+=' · отметка '+new Intl.DateTimeFormat('ru-RU',{timeZone:'Asia/Irkutsk',dateStyle:'short',timeStyle:'short'}).format(new Date(r.recordedAt));
+    if(r.pending)note+=' · ожидает отправки';
+    el('small',note,who);
+   }
+   el('h4','Операции с абонементом',panel);
+   const ops=H.filter(x=>x.clientId===c?.id&&x.date>=first&&x.date<=last&&/^(balance|reconcile|pause):/.test(x.id||''));
+   for(const x of ops){el('p',fullDate(x.date)+' · '+x.title+' · '+(x.details||''),panel)}
+   for(const x of pay.filter(x=>x.clientId===c?.id&&x.date>=first&&x.date<=last))el('p',fullDate(x.date)+' · '+(x.kind==='advance'?'Аванс':'Оплата')+' '+fmt(x.amount),panel);
+   if(!ops.length&&!pay.some(x=>x.clientId===c?.id&&x.date>=first&&x.date<=last))info('Нет отдельных операций с абонементом.',panel);
   }else if(s.form?.type==='attendance'){
    const r=s.form.row;
    if(!actionable(sessions.find(x=>x.id===r.id))){s.form=null;paint();return}
@@ -617,7 +697,7 @@ function render({root,cloud,doc}){
    const now=today(),rows=[...(byDay.get(now)||[])].sort((a,b)=>a.time.localeCompare(b.time));
    el('h3','Вечерняя сводка · '+pretty(now),body);
    const done=rows.filter(r=>r.status==='done').length,skip=rows.filter(r=>r.status==='skip').length;
-   info('Были '+done+' · Пропустили '+skip+' · Без отметки '+(rows.length-done-skip),body);
+   info('Были '+done+' · Пропустили '+skip+' · Без отметки '+(rows.filter(r=>r.status==='planned'||r.status==='unmarked').length),body);
    if(!rows.length)info('На сегодня записей нет.',body);
    const list=el('ul',null,body,'journal-evening-list');
    for(const r of rows){
@@ -633,12 +713,12 @@ function render({root,cloud,doc}){
     }
    }
    renderBilling(body);
-   const next=sessions.filter(r=>r.date>now).map(r=>r.date).sort()[0];
+   const next=sessions.filter(r=>r.date>now&&r.status!=='paused').map(r=>r.date).sort()[0];
    el('h3',next?'Следующий тренировочный день · '+pretty(next):'Следующий тренировочный день',body);
    if(!next)info('Будущих записей пока нет.',body);
    else{
     const upcoming=el('ul',null,body,'journal-evening-list');
-    for(const r of sessions.filter(r=>r.date===next).sort((a,b)=>a.time.localeCompare(b.time)))el('li',r.time+' · '+(r.displayName||name(r.clientId)),upcoming);
+    for(const r of sessions.filter(r=>r.date===next&&r.status!=='paused').sort((a,b)=>a.time.localeCompare(b.time)))el('li',r.time+' · '+(r.displayName||name(r.clientId)),upcoming);
    }
   }else if(s.tab==='clients'){
    const searchBox=el('div',null,body,'journal-client-search');
@@ -658,7 +738,7 @@ function render({root,cloud,doc}){
    for(const c of shown){
     const row=el('article',null,body,'journal787-client'),main=el('div',null,row);
     directory.push({row,name:String(c.name||'').toLocaleLowerCase('ru')});
-    el('h3',c.name,main);
+    const title=el('h3',null,main);const open=button(title,c.name,()=>{s.form={type:'clientHistory',clientId:c.id,week:s.week};paint()},'journal-client-title');open.setAttribute('aria-label','История клиента: '+c.name);
     const facts=el('div',null,main,'journal-client-facts');
     el('strong',(rate(c)==='—'?'Тариф не задан':rate(c)+' / занятие'),facts,'journal-client-rate');
     if(Number(c.block)>0)el('small','Абонемент: '+fmt(c.price)+' / '+c.block+' зан.',facts);
@@ -667,7 +747,7 @@ function render({root,cloud,doc}){
     if(Number(c.advanceBalance)>0)el('span','Аванс '+fmt(c.advanceBalance),financial,'advance');
     if(Number(c.debt)>0)el('span','Долг '+fmt(c.debt),financial,'debt');
     if(!financial.childElementCount)financial.remove();
-    const profileButtons=el('div',null,row,'journal787-visit-actions');profileActions(profileButtons,c,true);
+    const profileButtons=el('div',null,row,'journal787-visit-actions');profileActions(profileButtons,c,true);button(profileButtons,'История',()=>{s.form={type:'clientHistory',clientId:c.id,week:s.week};paint()});
     const pauseLabel=c.paused?'Возобновить':'На паузу';
     const pause=button(profileButtons,pauseLabel,()=>commit({type:'pause',id:id(),clientId:c.id,paused:!c.paused},
       (c.paused?'Возобновить занятия: ':'Поставить на паузу: ')+c.name+'? Остаток занятий, долг и записи сохранятся.'));
@@ -803,5 +883,9 @@ function render({root,cloud,doc}){
  }
  paint(mounted);
 }
-W.UnvrslOfflineJournalV786={load,render,hasView,icon,renewalForecast,financeDays,financeTotal,lessonPriceCents};
+if(J&&W.addEventListener){
+ const retry=(refresh=false)=>{const c=W.cloud;if(c?.user?.id){const state=J.read(c.user.id);if(state&&(state.queue.length||refresh))J.sync(c,loadRemote,refresh)}};
+ W.addEventListener('online',()=>retry(true));W.addEventListener('unvrsl:auth-changed',()=>retry(true));W.addEventListener('focus',()=>retry());W.setInterval(()=>retry(false),45000);
+}
+W.UnvrslOfflineJournalV786={load,render,hasView,icon,renewalForecast,financeDays,financeTotal,lessonPriceCents,slotState};
 })();

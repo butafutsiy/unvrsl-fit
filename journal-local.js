@@ -1,0 +1,166 @@
+'use strict';
+// Durable, trainer-scoped snapshot plus operation outbox. The server RPC remains authoritative.
+(()=>{
+ const W=window, prefix='unvrsl:offline-journal:v1:', inflight=new Map(), listeners=new Map(), refreshed=new Map();
+ const list=x=>Array.isArray(x)?x:[], copy=x=>JSON.parse(JSON.stringify(x));
+ const supported=new Set(['attendance','pause','balance','reconcile','payment','advance','schedule','move','remove']);
+ const localDay=x=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Irkutsk'}).format(new Date(x));
+ function read(owner){
+  if(!owner)return null;
+  try{const x=JSON.parse(W.localStorage.getItem(prefix+owner)||'null');return x?.base?.trainer_id===owner&&x.base.payload&&Array.isArray(x.queue)?x:null}catch(_){return null}
+ }
+ function write(owner,state){
+  if(!owner||state.base.trainer_id!==owner)throw Error('Неверный владелец журнала');
+  state.version=(state.version||0)+1;
+  const raw=JSON.stringify(state);W.localStorage.setItem(prefix+owner,raw);
+  if(W.localStorage.getItem(prefix+owner)!==raw)throw Error('Не удалось сохранить журнал на устройстве');
+  return state;
+ }
+ function notify(owner){const s=read(owner);if(s)for(const cb of listeners.get(owner)||[])try{cb(view(s))}catch(_){}}
+ function subscribe(owner,cb){if(!listeners.has(owner))listeners.set(owner,new Set());listeners.get(owner).add(cb);return()=>listeners.get(owner)?.delete(cb)}
+ function subject(p,e){
+  const row=list(p.sessions).find(r=>r.id===e.sessionId);
+  const c=list(p.clients).find(c=>c.id===(row?.clientId||e.clientId));
+  return {c,row};
+ }
+ // Compare exactly the fields touched by the operation, not global revision or timestamps.
+ function fingerprint(p,e){
+  const {c,row}=subject(p,e);
+  if(!c)return null;
+  const a={id:c.id,paused:!!c.paused};
+  if(['attendance','balance','reconcile','payment','advance'].includes(e.type))Object.assign(a,{balance:c.balance,price:c.price,block:c.block,debt:c.debt,advanceBalance:c.advanceBalance||0,reconciled:!!c.reconciled});
+  if(row) a.row={id:row.id,date:row.date,time:row.time,status:row.status,locked:!!row.locked};
+  if(e.type==='schedule'||e.type==='move') a.occupied=list(p.sessions).some(r=>r.id!==e.sessionId&&r.clientId===c.id&&r.date===e.date&&r.time===e.time&&r.status!=='cancelled');
+  return JSON.stringify(a);
+ }
+ function applied(p,e){
+  if(e.type==='pause'&&list(p.clients).some(x=>x.id===e.clientId&&!!x.paused===e.paused))return true;
+  if(e.type==='attendance')return list(p.sessions).some(x=>x.id===e.sessionId&&x.status===e.status);
+  if(e.type==='payment'||e.type==='advance')return list(p.payments).some(x=>x.id===e.id&&x.clientId===e.clientId);
+  if(e.type==='schedule')return list(p.sessions).some(x=>x.id===e.id&&x.clientId===e.clientId&&x.date===e.date&&x.time===e.time);
+  return list(p.history).some(x=>x.id===e.type+':'+e.id);
+ }
+ function reduce(payload,e,recorded){
+  if(applied(payload,e))return payload;
+  const p=copy(payload),{c,row}=subject(p,e),date=localDay(recorded),day=e.date||date;
+  if(!c)throw Error('Клиент не найден');
+  const reject=msg=>{throw Error(msg)};
+  const int=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
+  const history={id:(e.type==='attendance'?'attendance:'+e.sessionId:e.type+':'+e.id),date:day,clientId:c.id,recordedAt:recorded,pending:true};
+  let earned=0,received=0;
+  if(e.type==='attendance'){
+   if(!row||row.status!=='planned'||row.locked||row.date>date||c.paused||!['done','skip'].includes(e.status))reject('Отметка занятия недоступна');
+   if(e.status==='done'){if(!Number.isInteger(c.balance)||!Number.isFinite(Number(c.price))||!Number(c.block))reject('Сначала проверь остаток и тариф');c.balance--;earned=Math.round(Number(c.price)*100/Number(c.block))}
+   Object.assign(row,{status:e.status,recordedAt:recorded,accruedCents:earned,pending:true});
+   history.date=row.date;history.title=e.status==='done'?'Занятие проведено':'Пропуск';history.details=c.name+' · '+row.time+(e.status==='done'?' · остаток '+c.balance:' · без списания');
+  }else if(e.type==='pause'){
+   if(typeof e.paused!=='boolean')reject('Неверный статус');c.paused=e.paused;history.change=String(e.paused);history.title=c.paused?'Клиент поставлен на паузу':'Клиент возобновил занятия';history.details=c.name+' · остаток без изменений';
+  }else if(e.type==='balance'||e.type==='reconcile'){
+   if(c.paused)reject('Клиент на паузе');
+   if(e.type==='balance'&&(![-1,1].includes(e.delta)||!Number.isInteger(c.balance)))reject('Проверь остаток');
+   if(e.type==='reconcile'&&!int(e.balance,-99999,99999))reject('Проверь остаток');
+   const old=c.balance;c.balance=e.type==='balance'?old+e.delta:e.balance;c.reconciled=e.type==='reconcile';
+   history.title=e.type==='balance'?'Ручная корректировка остатка':'Остаток сверён';history.details=c.name+' · '+old+' → '+c.balance+' · без оплаты';
+  }else if(e.type==='payment'||e.type==='advance'){
+   const a=e.amount,n=e.addedSessions||0,b=e.blockPrice||0,u=e.advanceUsed||0,adv=Number(c.advanceBalance)||0,debt=Number(c.debt)||0;
+   if(!int(a,0,9999999)||!int(n,0,999)||!int(b,0,9999999)||!int(u,0,9999999)||day<p.weekStart||day>date)reject('Проверь дату и сумму');
+   if(e.type==='advance'){if(a<1||n||b||u)reject('Проверь аванс');c.advanceBalance=adv+a}
+   else{if(a+u<1||u>adv||a+u>debt+b||(n===0&&b!==0)||(n>0&&(!b||!Number.isInteger(c.balance))))reject('Проверь оплату и остаток аванса');
+    if(n){c.balance+=n;c.price=b;c.block=n}c.debt=debt+b-a-u;if(u)c.advanceBalance=adv-u}
+   p.payments=list(p.payments);p.payments.push({id:e.id,date:day,clientId:c.id,amount:a,addedSessions:n,blockPrice:b,advanceUsed:u,kind:e.type,imported:false,pending:true});
+   received=a*100;history.title=e.type==='advance'?'Аванс получен':'Оплата получена';history.details=c.name+' · '+a+' ₽';
+  }else if(['schedule','move','remove'].includes(e.type)){
+   if(c.paused)reject('Клиент на паузе');
+   if(e.type!=='schedule'&&(!row||row.status!=='planned'||row.locked||row.date<date))reject('Нельзя изменить занятие');
+   if(e.type!=='remove'){
+    if(day<date||!/^20\d\d-\d\d-\d\d$/.test(day)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(e.time))reject('Проверь дату и время');
+    if(list(p.sessions).some(r=>r.id!==e.sessionId&&r.clientId===c.id&&r.date===day&&r.time===e.time&&r.status!=='cancelled'))reject('Клиент уже записан');
+   }
+   if(e.type==='schedule'){p.sessions=list(p.sessions);p.sessions.push({id:e.id,clientId:c.id,date:day,time:e.time,status:'planned',pending:true});history.title='Добавлено занятие'}
+   else if(e.type==='move'){Object.assign(row,{date:day,time:e.time,pending:true});history.title='Перенос занятия'}
+   else{row.status='cancelled';row.pending=true;history.title='Убран из записи'}
+   history.details=c.name+' · '+(e.time||row?.time||'')+' · без списания';
+  }else reject('Операция требует подключения');
+  p.history=list(p.history);p.history.push(history);
+  return p;
+ }
+ function view(s){
+  let p=s.base.payload;
+  if(!s.error)for(const q of s.queue){try{p=reduce(p,q.event,q.recorded)}catch(_){break}}
+  return {...s.base,payload:p,localVersion:s.version,pendingCount:s.queue.length,localError:s.error||'',localCached:true};
+ }
+ function accept(owner,doc){
+  if(doc?.trainer_id!==owner||!doc.payload)return null;
+  const s=read(owner)||{base:doc,queue:[],version:0};
+  if(!s.version||Number(doc.revision)>Number(s.base.revision)){s.base=doc;write(owner,s);}
+  return view(s);
+ }
+ function enqueue(owner,doc,event){
+  if(!supported.has(event.type)||!(event.type==='attendance'?event.sessionId:event.id))throw Error('Операция требует подключения');
+  let s=read(owner);
+  if(!s){if(doc?.trainer_id!==owner||!doc.payload)throw Error('Нет сохранённого журнала');s={base:doc,queue:[],version:0}}
+  if(s.error)throw Error('Сначала проверь ожидающую операцию');
+  const p=view(s).payload,recorded=new Date().toISOString();
+  reduce(p,event,recorded);
+  if(applied(p,event))return view(s);
+  s.queue.push({event:copy(event),expected:fingerprint(p,event),recorded,revision:s.base.revision});
+  write(owner,s);notify(owner);return view(s);
+ }
+ const withTimeout=async promise=>{let timer;try{return await Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Сеть недоступна')),8000)})])}finally{clearTimeout(timer)}};
+ function sync(cloud,loadRemote,force=false){
+  const owner=cloud?.user?.id;if(!owner||!cloud.client||cloud.offlineIdentity)return Promise.resolve(null);
+  if(inflight.has(owner))return inflight.get(owner);
+  const run=(async()=>{
+   let fresh;
+   const cached=read(owner);
+   // Mutations start from the confirmed local revision; only fetch on conflict.
+   // Ordinary tab visits refresh at most once per minute.
+   if(!cached?.queue.length||(force&&cached.error)){
+    if(!force&&cached&&Date.now()-(refreshed.get(owner)||0)<60000)return view(cached);
+    try{fresh=await withTimeout(loadRemote(cloud));if(!fresh)return null;accept(owner,fresh);refreshed.set(owner,Date.now())}catch(_){return read(owner)?view(read(owner)):null}
+   }
+   if(W.cloud?.user?.id!==owner||W.cloud?.offlineIdentity)return null;
+   let s=read(owner);if(!s)return null;
+   let revisionRetries=0;
+   while(s.queue.length&&W.cloud?.user?.id===owner&&!W.cloud?.offlineIdentity){
+    const q=s.queue[0],p=s.base.payload;
+    if(s.error&&!applied(p,q.event))break;
+    if(!applied(p,q.event)&&fingerprint(p,q.event)!==q.expected){
+     s.error='Журнал изменился на другом устройстве. Операция сохранена локально; проверь данные перед повтором.';write(owner,s);notify(owner);break;
+    }
+    try{
+     if(!applied(p,q.event)){
+      const {data,error}=await withTimeout(cloud.client.rpc('offline_journal_action_v786',{p_revision:s.base.revision,p_event:q.event}));
+      if(error)throw error;
+      fresh=Array.isArray(data)?data[0]:data;
+      if(fresh?.trainer_id!==owner||!fresh.payload||!applied(fresh.payload,q.event))throw Error('Не удалось подтвердить операцию');
+     }else fresh=s.base;
+     const latest=read(owner);
+     if(!latest||JSON.stringify(latest.queue[0]?.event)!==JSON.stringify(q.event))break;
+     latest.base=Number(fresh.revision)>=Number(latest.base.revision)?fresh:latest.base;latest.queue.shift();latest.error='';write(owner,latest);refreshed.set(owner,Date.now());s=latest;revisionRetries=0;notify(owner);
+    }catch(e){
+     // An RPC timeout can mean the server applied the event. Never resend under a new ID.
+     if(e?.code==='40001'&&revisionRetries++<2) {try{const newest=await withTimeout(loadRemote(cloud));if(newest){accept(owner,newest);s=read(owner);continue}}catch(_){}}
+     if(e?.code&&e.code!=='40001'&&!/^5\d\d$/.test(String(e.code))&&!['PGRST000','PGRST001','PGRST002','PGRST003'].includes(e.code)){
+      s=read(owner);if(s){s.error='Сервер не подтвердил операцию: '+String(e.message||'проверь журнал');write(owner,s);notify(owner)}
+     }
+     break;
+    }
+   }
+   notify(owner);return read(owner)?view(read(owner)):null;
+  })().catch(()=>{const s=read(owner);return s?view(s):null}).finally(()=>inflight.delete(owner));
+  inflight.set(owner,run);return run;
+ }
+ function review(owner,decision){
+  const s=read(owner);if(!s?.queue.length||!s.error||inflight.has(owner))return null;
+  if(decision==='discard'){s.queue.shift()}
+  else if(decision==='reapply'){
+   const q=s.queue[0];
+   reduce(s.base.payload,q.event,q.recorded);
+   q.expected=fingerprint(s.base.payload,q.event);
+  }else return null;
+  s.error='';write(owner,s);notify(owner);return view(s);
+ }
+ if(W.addEventListener)W.addEventListener('storage',e=>{if(e.key?.startsWith(prefix))notify(e.key.slice(prefix.length))});
+ W.UnvrslJournalLocal={read,view,accept,enqueue,sync,subscribe,review,supported,reduce,fingerprint,applied};
+})();
