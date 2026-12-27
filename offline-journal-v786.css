@@ -721,3 +721,18 @@ html[data-theme] body #clients #offlineClientsPane .journal786 .journal-calendar
 /* Keep both attendance actions on the same row, including narrow dark-mode layouts. */
 #clients #offlineClientsPane .journal786 .journal-calendar-day-panel .journal-history-mark-actions{display:grid!important;grid-auto-flow:column;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);grid-template-rows:1fr;align-items:stretch;gap:6px}
 #clients #offlineClientsPane .journal786 .journal-calendar-day-panel .journal-history-mark-actions>.btn{align-self:stretch;width:100%!important;height:100%;margin:0!important;min-width:0}
+
+/* Semantic fills override the older generic mark form and theme button rules. */
+html[data-theme] body #clients #offlineClientsPane .journal786 .journal-calendar-day-panel .journal-day-actions .btn[aria-pressed=true][data-action=visit]{
+ background:var(--j-select-bg,#171922)!important;color:var(--j-select-fg,#fff)!important;-webkit-text-fill-color:var(--j-select-fg,#fff)!important;border-color:var(--j-select-bg,#171922)!important;
+}
+html[data-theme] body #clients #offlineClientsPane .journal786 .journal-calendar-day-panel .journal-history-mark-form .journal-history-mark-actions>.btn.primary.journal-day-done{
+ background:#087b4b!important;border-color:#087b4b!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
+}
+html[data-theme] body #clients #offlineClientsPane .journal786 .journal-calendar-day-panel .journal-history-mark-form .journal-history-mark-actions>.btn.journal-day-skip{
+ background:color-mix(in srgb,var(--cal-skip) 13%,var(--j-surface))!important;border-color:color-mix(in srgb,var(--cal-skip) 45%,var(--line))!important;color:var(--day-skip-text)!important;-webkit-text-fill-color:var(--day-skip-text)!important;
+}
+html[data-theme] body #clients #offlineClientsPane .journal786 .journal-calendar-day-panel .journal-history-mark-form.journal-day-schedule>.btn.primary{
+ background:#f4b334!important;border-color:#f4b334!important;color:#251a04!important;-webkit-text-fill-color:#251a04!important;
+}
+@media(max-width:350px){.journal-calendar-day-panel .journal-day-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}

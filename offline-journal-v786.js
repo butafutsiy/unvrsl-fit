@@ -697,7 +697,7 @@ function render({root,cloud,doc}){
    }
    const dayPanel=s.form.day?el('section',null,panel,'journal-calendar-day-panel'):null;
    if(dayPanel){dayPanel.tabIndex=-1;dayPanel.setAttribute('aria-label','Действия за выбранный день');const head=el('div',null,dayPanel,'journal-calendar-day-head'),copy=el('div',null,head,'journal-day-heading');el('h4',new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}).format(new Date(s.form.day+'T12:00Z')),copy);const balance=el('small',null,copy,'journal-day-balance');el('span','Остаток',balance);el('strong',(c?.balance??'—')+' зан.',balance);const close=iconButton(head,'skip',isMonth?'Показать весь месяц':'Показать всю неделю',()=>{const d=s.form.day;clearDay();paint(true);root.querySelector('[data-calendar-date="'+d+'"]')?.focus({preventScroll:true})},'btn journal-day-close');close.title='Закрыть день';}
-   const legend=el('div',null,panel,'journal-calendar-legend');
+   const legend=el('div',null,panel,'journal-calendar-legend');if(dayPanel)panel.insertBefore(legend,dayPanel);
    for(const k of ['done','skip','planned','cancelled','paused','moved-away']){const item=el('span',null,legend);el('i',null,item,k);el('small',status[k],item)}
    const payLegend=el('span',null,legend);el('span','₽',payLegend,'journal-calendar-payment');el('small','Оплата',payLegend);
    const periodCash=clientPayments.filter(x=>x.date>=first&&x.date<=last);
@@ -725,7 +725,7 @@ function render({root,cloud,doc}){
     else if(target>=p.weekStart&&!closed){
      const f=el('form',null,detailHost,'journal-history-mark-form');el('h4','Отметить посещение',f);const fields=el('div',null,f,'journal-day-fields');
      const possible=rows.filter(r=>r.date===target&&(actionable(r)&&slotState(r,c,H,today())==='planned'||r.status==='cancelled'&&r.lastReversal&&r.manualVisit&&!r.locked));
-     const pickVisit=field(fields,'Запись','select');for(const r of possible)el('option',(r.status==='cancelled'?'Восстановить · ':'Запланировано · ')+r.time,pickVisit).value=r.id;
+     const pickVisit=field(fields,'Запись','select');for(const r of possible)el('option',r.time+(r.status==='cancelled'?' · Возврат':' · План'),pickVisit).value=r.id;
      el('option',possible.length?'Дополнительное занятие':'Новое занятие',pickVisit).value='';
      const selected=possible.find(r=>r.id===s.form.visitSelection)||(s.form.visitSelection===''?null:possible[0]);
      pickVisit.value=selected?.id||'';

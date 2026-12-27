@@ -29,7 +29,7 @@ const {chromium}=require(process.env.UNVRSL_PLAYWRIGHT||'playwright'),assert=req
   assert.equal(await actions.evaluate(n=>n.scrollWidth<=n.clientWidth+1),true);
   const mark=actions.getByRole('button',{name:'Списать занятие'}),skip=actions.getByRole('button',{name:'Пропуск',exact:true});
   const pair=await actions.locator('.journal-history-mark-actions').evaluate(n=>[...n.querySelectorAll('button')].map(b=>{const r=b.getBoundingClientRect();return {top:r.top,height:r.height,left:r.left,right:r.right}}));assert.ok(pair.every(b=>b.height>=44),JSON.stringify(pair));assert.ok(Math.abs(pair[0].top-pair[1].top)<=1,JSON.stringify(pair));assert.ok(pair[0].right<=pair[1].left,JSON.stringify(pair));
-  assert.notEqual(await mark.evaluate(n=>getComputedStyle(n).backgroundColor),await skip.evaluate(n=>getComputedStyle(n).backgroundColor));
+  assert.equal(await mark.evaluate(n=>getComputedStyle(n).backgroundColor),'rgb(8, 123, 75)');assert.notEqual(await mark.evaluate(n=>getComputedStyle(n).backgroundColor),await skip.evaluate(n=>getComputedStyle(n).backgroundColor));
   await actions.getByRole('button',{name:'Списать занятие'}).click();
   await page.waitForFunction(()=>window.UnvrslJournalLocal.read('owner').queue.length===0);
   assert.equal(await page.evaluate(()=>window.doc.payload.clients[0].balance),3);
