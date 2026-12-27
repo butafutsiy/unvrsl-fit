@@ -349,13 +349,13 @@
   const overlaps=(a,b)=>a[0]<b[0]+b[2]+2&&a[0]+a[2]+2>b[0]&&a[1]<b[1]+b[3]+2&&a[1]+a[3]+2>b[1];
   function reserve(key,desired){
    const sorted=[desired,...candidates.slice().sort((a,b)=>Math.hypot(a[0]-desired[0],(a[1]-desired[1])*1.9)-Math.hypot(b[0]-desired[0],(b[1]-desired[1])*1.9))];
-   const tall={rack:[-38,42],weights:[-24,29],water:[0,24]};
-   const clearTall=p=>!tall[key]||Object.entries(anchors).every(([k,a])=>!tall[k]||p[0]+tall[key][1]+4<a[0]+tall[k][0]||p[0]+tall[key][0]>a[0]+tall[k][1]+4);
+   const tall={rack:[-38,42],weights:[-24,29],water:[0,24],bench:[-39,24]};
+   const clearTall=p=>!tall[key]||Object.entries(anchors).every(([k,a])=>!tall[k]||(key==='bench'&&k!=='water')||p[0]+tall[key][1]+4<a[0]+tall[k][0]||p[0]+tall[key][0]>a[0]+tall[k][1]+4);
    const free=p=>rects(key,p).every(q=>fit(q)&&!occupied.some(o=>overlaps(q,o)));
    const pick=sorted.find(p=>clearTall(p)&&free(p))||sorted.find(free)||desired;
    occupied.push(...rects(key,pick));return pick;
   }
-  for(const key of ['rack','weights','bench','mat','recovery','water'])if(key==='water'||spec.equipment.includes(key))anchors[key]=reserve(key,at(...pos[key]));
+  for(const key of ['rack','water','weights','bench','mat','recovery'])if(key==='water'||spec.equipment.includes(key))anchors[key]=reserve(key,at(...pos[key]));
   const wall={wall:{side:'left',fraction:.80,height:25},mirror:{side:'right',fraction:.78,height:32},awards:{side:'right',fraction:.28,height:53},sign:{side:'left',fraction:.38,height:50}};
   const wallCenter=({side,fraction,height})=>side==='left'?point(0,d*fraction,height):point(w*fraction,0,height);
   const wallNear=({side,fraction})=>side==='left'?at(.15,fraction):at(fraction,.15);
