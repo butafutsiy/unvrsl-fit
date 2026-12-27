@@ -205,6 +205,8 @@
    const ids={'pullup-bar':'rack','recovery-pad':'recovery','water-station':'water-station'};
    for(const part of parts){
     const type=part.includes('data-gym-mat')?'mat':part.match(/data-hq-equipment="([^"]+)"/)?.[1],id=ids[type]||type,st=stations.find(s=>s.id===id);if(!st)continue;
+    if(id==='water-station'){art.push(v.hydrationArt(plan));continue;}
+    if(id==='mat'){art.push(v.exerciseMat(plan));continue;}
     if(plan.wall[id]){
      const icon={mirror:'<rect x="0" y="0" width="32" height="22" rx="1" fill="#62716e"/><rect x="2" y="2" width="28" height="18" fill="#c6d6d3"/><path d="M5 17L15 3M17 19L27 5" stroke="#f4f6ef" stroke-width="1.5"/>',awards:'<rect width="34" height="23" rx="1" fill="#d9d4c7" stroke="#817760"/><path d="M12 5h10v8q0 5-5 5t-5-5zM12 7H7v4q0 4 5 4M22 7h5v4q0 4-5 4M17 18v3m-5 0h10" stroke="#8c7c53" fill="none" stroke-width="1.2"/>',sign:'<rect width="40" height="12" rx="1" fill="#354541"/><text x="20" y="8" text-anchor="middle" fill="#fff" font-size="5" font-weight="800">UNVRSL</text>'}[id],dims={mirror:[32,22],awards:[34,23],sign:[40,12]}[id];
      if(outdoor){const w=plan.wall[id],p=plan.wallCenter(w),base=w.side==='left'?plan.point(0,w.fraction*plan.d):plan.point(w.fraction*plan.w,0);art.push('<path d="M'+p[0]+' '+p[1]+'L'+base.join(' ')+'" stroke="#65736d" stroke-width="3"/>')}
@@ -213,6 +215,7 @@
     const depth=part.match(/data-hq-depth="([^"]+)"/),attr=depth?' data-hq-depth="'+(Number(depth[1])+st.dy)+'"':'';
     art.push('<g data-hq-equipment="'+type+'"'+attr+' transform="translate('+st.dx+' '+st.dy+')">'+part.replace(/ data-hq-depth="[^"]+"/g,'').replace(/ data-hq-equipment="[^"]+"/g,'')+'</g>');
    }
+   art.sort((a,b)=>{const depth=x=>Number(x.match(/data-hq-depth="([^"]+)"/)?.[1]||0);return depth(a)-depth(b)});
    const furniture=v.spaceFurniture(plan,layout),viewBox='0 0 '+plan.width+' '+plan.height;
    return '<svg class="arcade-gym-scene" data-space="'+plan.roomId+'-'+plan.id+'" viewBox="'+viewBox+'" '+(interactive?'role="group" aria-label="Интерактивный штаб"':'aria-hidden="true" focusable="false"')+' xmlns="http://www.w3.org/2000/svg">'+v.spaceShell(plan,interactive?'live':'preview')+art.join('')+furniture.art+(interactive?G.stationHits([...stations,...furniture.stations]):'')+'</svg>';
 

@@ -283,6 +283,8 @@
   return [...base.filter(s=>s.id==='water-station'||plan.equipment.includes(s.id)).map(s=>{
    const key=stationKey(s.id),[x,y]=plan.anchors[key]||[s.x,s.y],dx=x-s.x,dy=y-s.y;
    let hit=[s.hit[0]+dx,s.hit[1]+dy,s.hit[2],s.hit[3]];
+   if(key==='water'&&plan.hydration)hit=plan.hydration.hit;
+   if(key==='mat'&&plan.corners){const [u,v]=plan.inverse([x,y]);hit=plan.bounds(plan.corners(u,v,48,30));}
    if(plan.wall[key]){const [cx,cy]=plan.wallCenter(plan.wall[key]);hit=[cx-22,cy-16,44,32]}
    return {...s,x,y,dx,dy,hit};
   }),...extra];
@@ -290,7 +292,7 @@
  function sceneObstacles(level,plan,decor=[]){
   if(!plan)return groundObstacles(level,decor);
   const list=sceneStations(level,plan);
-  return [...groundObstacles(level).flatMap(o=>{const s=list.find(x=>x.id===o.id);return s?[{...o,box:[o.box[0]+s.dx,o.box[1]+s.dy,o.box[2],o.box[3]]}]:[]}),...decor];
+  return [...groundObstacles(level).flatMap(o=>{const s=list.find(x=>x.id===o.id);return s?[{...o,box:o.id==='water-station'&&plan.hydration?plan.hydration.box:[o.box[0]+s.dx,o.box[1]+s.dy,o.box[2],o.box[3]]}]:[]}),...decor];
  }
  function stationHits(list){return list.map(({id,hit:[x,y,w,h],name})=>'<rect class="arcade-hq-station-hit" data-hq-station="'+id+'" data-hq-name="'+name+'" role="button" tabindex="0" aria-label="'+name+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="5" fill="transparent" stroke="transparent" pointer-events="all"/>').join('')}
  // Only actual objects are clickable, no visible panels.

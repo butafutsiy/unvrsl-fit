@@ -341,30 +341,42 @@
   // Conservative footprints are measured in the original equipment art units.
   // Reserve every unlocked future station and maximum decor footprint once,
   // so the layout does not jump when credits or furniture change.
-  const footprints={rack:[[-38,.5,22,10],[18,-14.5,23,11]],weights:[[-24,-17,49,21]],bench:[[-39,-18,61,23]],mat:[[-31,-11,63,23]],recovery:[[-21,-7,42,14]],water:[[0,-12,24,10]],corner:[[-14,-5,28,8]],rest:[[-10,-5,20,8]],floor:[[-13,-5,26,8]]};
-  const anchors={},occupied=[],candidates=[];
+  // The hydration fixture is placed before loose equipment: its rear edge
+  // is 5 units from the boundary and its drinking position faces the room.
+  const waterU=w-24,waterV=12,waterCenter=point(waterU,waterV),waterTarget=point(waterU,waterV+25);
+  const corners=(u,v,ww,dd,z=0)=>[point(u-ww/2,v-dd/2,z),point(u+ww/2,v-dd/2,z),point(u+ww/2,v+dd/2,z),point(u-ww/2,v+dd/2,z)];
+  const bounds=pts=>{const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);return [Math.min(...xs),Math.min(...ys),Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys)]};
+  const hydration={u:waterU,v:waterV,center:waterCenter,target:waterTarget,base:corners(waterU,waterV,14,12),hit:bounds([...corners(waterU,waterV,16,14),...corners(waterU,waterV,16,14,49)])};
+  hydration.box=bounds(hydration.base);
+  const footprints={rack:[[-38,.5,22,10],[18,-14.5,23,11]],weights:[[-24,-17,49,21]],bench:[[-39,-18,61,23]],mat:[[-40,-13,80,26]],recovery:[[-21,-7,42,14]],corner:[[-15,-6,30,10]],rest:[[-15,-6,30,10]],floor:[[-15,-6,30,10]]};
+  const anchors={water:waterTarget},occupied=[hydration.box,[waterTarget[0]-12,waterTarget[1]-5,24,10]],candidates=[];
   for(let u=10;u<=w-10;u+=6)for(let v=10;v<=d-10;v+=6)candidates.push(point(u,v));
   const rects=(key,[x,y])=>footprints[key].map(([l,t,ww,hh])=>[x+l,y+t,ww,hh]);
   const fit=q=>[[q[0],q[1]],[q[0]+q[2],q[1]],[q[0],q[1]+q[3]],[q[0]+q[2],q[1]+q[3]]].every(v=>floorValid(v,1));
   const overlaps=(a,b)=>a[0]<b[0]+b[2]+2&&a[0]+a[2]+2>b[0]&&a[1]<b[1]+b[3]+2&&a[1]+a[3]+2>b[1];
-  function reserve(key,desired){
-   const sorted=[desired,...candidates.slice().sort((a,b)=>Math.hypot(a[0]-desired[0],(a[1]-desired[1])*1.9)-Math.hypot(b[0]-desired[0],(b[1]-desired[1])*1.9))];
-   const tall={rack:[-38,42],weights:[-24,29],water:[0,24],bench:[-39,24]};
-   const clearTall=p=>!tall[key]||Object.entries(anchors).every(([k,a])=>!tall[k]||(key==='bench'&&k!=='water')||p[0]+tall[key][1]+4<a[0]+tall[k][0]||p[0]+tall[key][0]>a[0]+tall[k][1]+4);
+  function reserve(key,desired,edge=false){
+   const cost=p=>{const [u,v]=inverse(p);return Math.hypot(p[0]-desired[0],(p[1]-desired[1])*1.9)+(edge?Math.max(0,Math.min(u,v)-29)*8:0)};
+   const sorted=[desired,...candidates.slice().sort((a,b)=>cost(a)-cost(b))];
+   const silhouettes={rack:[-39,-88,82,91],weights:[-26,-44,57,51],bench:[-44,-32,80,42],corner:[-15,-31,30,35],rest:[-15,-23,30,27],floor:[-15,-24,30,28]};
+   const visual=(k,p)=>{const a=silhouettes[k];return a?[p[0]+a[0],p[1]+a[1],a[2],a[3]]:null};
+   const clear=p=>{const a=visual(key,p);return !a||!overlaps(a,hydration.hit)&&Object.entries(anchors).every(([k,q])=>{const b=visual(k,q);return !b||!overlaps(a,b)})};
    const free=p=>rects(key,p).every(q=>fit(q)&&!occupied.some(o=>overlaps(q,o)));
-   const pick=sorted.find(p=>clearTall(p)&&free(p))||sorted.find(free)||desired;
+   const pick=sorted.find(p=>clear(p)&&free(p))||sorted.find(free)||desired;
    occupied.push(...rects(key,pick));return pick;
   }
-  for(const key of ['rack','water','weights','bench','mat','recovery'])if(key==='water'||spec.equipment.includes(key))anchors[key]=reserve(key,at(...pos[key]));
-  const wall={wall:{side:'left',fraction:.80,height:25},mirror:{side:'right',fraction:.78,height:32},awards:{side:'right',fraction:.28,height:53},sign:{side:'left',fraction:.38,height:50}};
+  for(const key of ['rack','weights','bench','mat','recovery'])if(spec.equipment.includes(key))anchors[key]=reserve(key,at(...pos[key]));
+  const wall={wall:{side:'left',fraction:.80,height:25},mirror:{side:'left',fraction:.54,height:33},awards:{side:'right',fraction:.64,height:53},sign:{side:'right',fraction:.25,height:62}};
   const wallCenter=({side,fraction,height})=>side==='left'?point(0,d*fraction,height):point(w*fraction,0,height);
   const wallNear=({side,fraction})=>side==='left'?at(.15,fraction):at(fraction,.15);
   for(const key of ['mirror','awards','sign'])anchors[key]=wallNear(wall[key]);
-  const prefs=spec.style==='right'?[[.12,.08],[.80,.84],[.23,.84]]:spec.style==='center'?[[.08,.12],[.82,.78],[.12,.84]]:[[.09,.12],[.33,.90],[.90,.61]];
-  const niches=Object.fromEntries(['corner','rest','floor'].map((key,i)=>[key,reserve(key,at(...prefs[i]))]));
+  // Storage and lounge accessories belong to the perimeter, never the main
+  // exercise lane. Niches reserve both their physical base and visual height.
+  const prefs=spec.style==='right'?[[.09,.22],[.12,.84],[.53,.10]]:spec.style==='center'?[[.10,.10],[.12,.82],[.50,.10]]:[[.12,.13],[.12,.80],[.61,.12]];
+  const niches={};
+  for(const [i,key] of ['corner','rest','floor'].entries()){niches[key]=reserve(key,at(...prefs[i]),true);anchors[key]=niches[key]}
   const spawn=at(.52,.84),roam=[at(.30,.54),at(.68,.42),at(.52,.84)];
   const grid=[];for(let u=10;u<w;u+=18)for(let v=10;v<d;v+=18)if(floorValid(point(u,v)))grid.push(point(u,v));
-  return {...spec,roomId:id,k,ox,oy,outdoor,point,at,inverse,floorValid,floorPoint,floor,wall,wallCenter,wallNear,anchors,niches,spawn,roam,grid,width:w+d+28,height:Math.ceil(oy+k*(w+d)+14)};
+  return {...spec,roomId:id,k,ox,oy,outdoor,point,at,inverse,floorValid,floorPoint,floor,wall,wallCenter,wallNear,anchors,niches,hydration,corners,bounds,occupied,spawn,roam,grid,width:w+d+28,height:Math.ceil(oy+k*(w+d)+14)};
  }
  const xy=p=>p.join(' '),poly=(pts,fill,stroke='#64706d',sw=.9)=>'<polygon points="'+pts.map(xy).join(' ')+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linejoin="round"/>';
  function wallMount(plan,side,u,z,art,width=40,height=35){
@@ -411,7 +423,7 @@
     olympus:'<rect width="34" height="22" fill="#b9ac8e"/><path d="M10 5H24L21 12 17 15 13 12ZM17 15V19M12 19H22" fill="#efe9d4" stroke="#796e55" stroke-width="1.2"/>',
     arena:'<rect width="34" height="22" fill="#3e5551"/><path d="M4 6H30M4 16H30" stroke="#9bb6a8"/><text x="17" y="13" fill="#edf0e7" text-anchor="middle" font-size="5" font-weight="800">UNVRSL</text>'
    };
-   if(details[theme]&&theme!=='olympus')out+=wallMount(plan,'left',d*.34,36,details[theme],34,22);
+   if(details[theme]&&theme!=='olympus')out+=wallMount(plan,'left',d*.16,53,details[theme],34,22);
    for(let h of [6,H-3]){out+=poly([p(0,0,h),p(0,d,h),p(0,d,h-3),p(0,0,h-3)],'#dce0db','none');out+=poly([p(0,0,h),p(w,0,h),p(w,0,h-3),p(0,0,h-3)],'#dce0db','none')}
    for(let v=35;v<d;v+=35)out+='<path d="M'+xy(p(0,v,H-7))+'L'+xy(p(0,v,7))+'" stroke="#747e79" stroke-width=".7" opacity=".4"/>';
   }
@@ -436,6 +448,23 @@
   }
   return out;
  }
+ function hydrationArt(plan){
+  const {u,v,base,hit}=plan.hydration,p=plan.point,face=(pts,fill)=>poly(pts,fill,'#53615e',.8);
+  const C=(du,dv,z)=>p(u+du,v+dv,z),top=plan.corners(u,v,14,12,28);
+  // A true projected cabinet: visible front parallel to the back wall,
+  // the drinking recess is in the front, and the bottle has a rounded neck.
+  const [a,b,c,d]=base,[A,B,Cc,D]=top;
+  const front=(x,z)=>C(x,6,z);
+  const body=face([d,c,Cc,D],'#808a85')+face([c,b,B,Cc],'#5d6a64')+face(top,'#c4ccc6');
+  const panel=face([front(-5,9),front(5,9),front(5,23),front(-5,23)],'#364843')
+    +face([front(-5,9),front(5,9),front(5,11),front(-5,11)],'#b9c9c2');
+  const [x,y]=p(u,v,30),bottle='<path d="M'+(x-6)+' '+(y+1)+' Q'+(x-8)+' '+(y-3)+' '+(x-7)+' '+(y-8)+' L'+(x-6)+' '+(y-19)+' Q'+x+' '+(y-23)+' '+(x+6)+' '+(y-19)+' L'+(x+7)+' '+(y-8)+' Q'+(x+8)+' '+(y-3)+' '+(x+5)+' '+(y+1)+' Z" fill="#b9d1d0" stroke="#667b78" stroke-width=".8"/><path d="M'+(x-5)+' '+(y-12)+'q5 3 10 0m-10 5q5 3 10 0" fill="none" stroke="#e8f4ef" stroke-width="1.2"/>';
+  return '<g data-hq-equipment="water-station" data-hq-depth="'+c[1]+'"><ellipse cx="'+plan.hydration.center[0]+'" cy="'+(plan.hydration.center[1]+2)+'" rx="11" ry="4" fill="#263832" opacity=".12"/>'+body+panel+'<path d="M'+xy(front(-2,21))+'L'+xy(front(2,21))+'L'+xy(front(2,18))+'" stroke="#edf0eb" stroke-width="1.6" fill="none"/>'+bottle+'</g>';
+ }
+ function exerciseMat(plan){
+  const [u,v]=plan.inverse(plan.anchors.mat),outer=plan.corners(u,v,48,30,.3),inner=plan.corners(u,v,43,25,.5);
+  return '<g data-gym-mat="true">'+poly(outer,'#495651','#394741',1)+poly(inner,'#75837b','#a8b4a9',.7)+'</g>';
+ }
  function spaceFurniture(plan,layout){
   const result={art:'',stations:[],obstacles:[]};
   for(const [slot,id] of Object.entries(layout||{})){
@@ -449,10 +478,20 @@
     result.stations.push({id:'decor-'+id,name:d.name,x:tx,y:ty,hit:[x-15,y-16,30,32],actions:[act]});continue;
    }
    const [x,y]=plan.niches[slot]||plan.spawn,dx=x-zones[slot].x,dy=y-zones[slot].bottom;
-   const hit=[base.hit[0]+dx,base.hit[1]+dy,base.hit[2],base.hit[3]],target=plan.floorPoint(x+(slot==='corner'?16:-13),y+9);
-   result.art+='<g data-world-decor="'+id+'" data-world-slot="'+slot+'" data-hq-depth="'+y+'" transform="translate('+round(base.x+dx)+' '+round(base.y+dy)+') scale('+base.k+')" fill="#eee" stroke="#303735" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="0" cy="'+(base.hit[3]/base.k/2-3)+'" rx="16" ry="4" fill="#444" opacity=".13" stroke="none"/>'+d.art+'</g>';
+   const [u,v]=plan.inverse([x,y]),towardU=u<plan.w*.35?1:u>plan.w*.65?-1:0,towardV=v<plan.d*.35?1:v>plan.d*.65?-1:0;
+   const preferred=plan.floorPoint(...plan.point(u+towardU*24,v+towardV*24)),free=q=>plan.floorValid(q)&&!plan.occupied.some(([l,t,w,h])=>q[0]>l-2&&q[0]<l+w+2&&q[1]>t-2&&q[1]<t+h+2);
+   const target=[preferred,...plan.grid.slice().sort((a,b)=>Math.hypot(a[0]-x,a[1]-y)-Math.hypot(b[0]-x,b[1]-y))].find(free)||preferred;
+   // Each small accessory has an intentional home: a low lounge platform
+   // or a shallow rubber equipment tray; large tools keep their own feet.
+   const onStand=slot==='rest'&&!['cushion','guitar'].includes(id),tray=slot==='floor'&&!['bag','step','minihurdle','board'].includes(id),h=onStand?8:tray?2:0;
+   const bottom=plan.corners(u,v,17,12),top=plan.corners(u,v,17,12,h),pad=(slot==='rest'||slot==='floor')&&id!=='bag';
+   let ground=pad?poly(bottom,'#56645d','none',0):'';
+   if(h)ground+=poly([bottom[3],bottom[2],top[2],top[3]],'#7d8b81')+poly([bottom[2],bottom[1],top[1],top[2]],'#56675e')+poly(top,'#a4afa4','#68776b',.65);
+   if(id==='bag')ground+='<path d="M'+xy(plan.point(u,v))+'L'+xy(plan.point(u,v,34))+'l8 -3" stroke="#525d56" stroke-width="2.3" fill="none"/>';
+   const hit=[base.hit[0]+dx,base.hit[1]+dy-h,base.hit[2],base.hit[3]+h];
+   result.art+='<g data-world-decor="'+id+'" data-world-slot="'+slot+'" data-hq-depth="'+y+'"><ellipse cx="'+x+'" cy="'+(y-1)+'" rx="13" ry="3" fill="#263832" opacity=".14"/>'+ground+'<g transform="translate('+round(base.x+dx)+' '+round(base.y+dy-h)+') scale('+base.k+')" fill="#eee" stroke="#303735" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+d.art+'</g></g>';
    result.stations.push({id:'decor-'+id,name:d.name,x:target[0],y:target[1],hit,actions:[act]});
-   result.obstacles.push({id:'decor-'+id,box:[hit[0]-1,y-4,hit[2]+2,6]});
+   result.obstacles.push({id:'decor-'+id,box:[x-15,y-6,30,10]});
   }
   return result;
  }
@@ -501,5 +540,5 @@
   }
   return '<svg viewBox="0 0 100 76" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><ellipse cx="50" cy="58" rx="43" ry="10" fill="#43594b" opacity=".14"/>'+body+'</svg>';
  }
- return {rooms,roomScenes,spacePlan,spaceShell,wallDecoration,spaceFurniture,openAir,decor,decorGroups,room,unlock,placed,place,pet,care,careActions,careCooldown,frame,roomShell,landmark,icon,furniture,stations,decorationPlacement,zones,obstacles,floorPoint};
+ return {rooms,roomScenes,spacePlan,spaceShell,wallDecoration,spaceFurniture,hydrationArt,exerciseMat,openAir,decor,decorGroups,room,unlock,placed,place,pet,care,careActions,careCooldown,frame,roomShell,landmark,icon,furniture,stations,decorationPlacement,zones,obstacles,floorPoint};
 });
