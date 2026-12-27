@@ -717,3 +717,7 @@ html[data-theme] body #clients #offlineClientsPane .journal786 .journal-calendar
  #clients #offlineClientsPane .journal786 .journal-calendar-day-panel .journal-history-mark-actions .btn{font-size:12px!important}
  .journal-day-block-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* Keep both attendance actions on the same row, including narrow dark-mode layouts. */
+#clients #offlineClientsPane .journal786 .journal-calendar-day-panel .journal-history-mark-actions{display:grid!important;grid-auto-flow:column;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);grid-template-rows:1fr;align-items:stretch;gap:6px}
+#clients #offlineClientsPane .journal786 .journal-calendar-day-panel .journal-history-mark-actions>.btn{align-self:stretch;width:100%!important;height:100%;margin:0!important;min-width:0}
