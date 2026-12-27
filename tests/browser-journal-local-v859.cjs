@@ -25,6 +25,23 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   await toggle.click();assert.equal(await full.isVisible(),false);
   await toggle.click();assert.equal(await full.isVisible(),true);
   assert.equal(await page.locator('.journal787-tiles').evaluate(n=>getComputedStyle(n).gridTemplateColumns.split(' ').length),3);
+  // The repeat settings and all three actions share the same right edge.
+  const repeat=page.locator('.journal-repeat-bar'),repeatToggle=repeat.locator('.journal-repeat-toggle');
+  const collapsed=await repeat.evaluate(el=>{
+   const style=getComputedStyle(el),b=el.querySelector('.journal-repeat-toggle').getBoundingClientRect();
+   return {right:b.right,expected:el.getBoundingClientRect().right-parseFloat(style.paddingRight)-parseFloat(style.borderRightWidth)};
+  });
+  assert.ok(Math.abs(collapsed.right-collapsed.expected)<2);
+  await repeatToggle.click();
+  const alignment=await repeat.evaluate(el=>{
+   const buttons=[...el.querySelectorAll('.journal-repeat-toggle,.journal-repeat-save,.journal-repeat-enable,.journal-repeat-stop')].map(b=>b.getBoundingClientRect());
+   return {buttons:buttons.length,rights:buttons.map(b=>b.right),widths:buttons.map(b=>b.width),overflow:el.scrollWidth-el.clientWidth};
+  });
+  assert.equal(alignment.buttons,3);
+  assert.ok(alignment.rights.every(v=>Math.abs(v-collapsed.right)<2));
+  assert.ok(alignment.widths.every(v=>Math.abs(v-alignment.widths[0])<2));
+  assert.ok(alignment.overflow<=1);
+  await repeatToggle.click();
   await page.locator('[data-journal-tab=clients]').click();
   await page.getByRole('button',{name:'На паузу: Тест А'}).click();await page.getByRole('button',{name:'Сохранить паузу'}).click();
   await page.waitForFunction(()=>document.querySelector('.journal-sync-bar').textContent.includes('1 в очереди'));
@@ -58,6 +75,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
  }
  }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});
+
 
 
 
