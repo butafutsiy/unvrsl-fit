@@ -535,3 +535,43 @@ html[data-theme] body #clients #offlineClientsPane .journal786 .journal787-visit
 .journal786 .journal-payment-notice.pending{color:var(--j-low)}
 
 
+
+/* v871: high-contrast client calendar; payments have their own symbol, not an attendance state. */
+.journal-client-history{--cal-done:#19c667;--cal-skip:#ff4562;--cal-planned:#ffb020;--cal-moved:#368bff;--cal-muted:#9295a3;--cal-paid:#a855f7}
+#clients #offlineClientsPane .journal786 .journal-history-week{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:4px;text-align:center}
+#clients #offlineClientsPane .journal786 .journal-history-week strong{min-width:0;font-size:15px;line-height:1.15;text-transform:capitalize}
+#clients #offlineClientsPane .journal786 .journal-calendar-tools .btn{min-width:0;padding:5px!important;font-size:12px!important}
+#clients #offlineClientsPane .journal786 .journal-calendar-day{--cal-state:transparent;box-sizing:border-box;min-width:0}
+#clients #offlineClientsPane .journal786 .journal-calendar-day[data-state=done]{--cal-state:var(--cal-done)}
+#clients #offlineClientsPane .journal786 .journal-calendar-day[data-state=skip]{--cal-state:var(--cal-skip)}
+#clients #offlineClientsPane .journal786 .journal-calendar-day[data-state=planned]{--cal-state:var(--cal-planned)}
+#clients #offlineClientsPane .journal786 .journal-calendar-day[data-state=moved-away]{--cal-state:var(--cal-moved)}
+#clients #offlineClientsPane .journal786 .journal-calendar-day:is([data-state=cancelled],[data-state=paused]){--cal-state:var(--cal-muted)}
+#clients #offlineClientsPane .journal786 .journal-calendar-day:not([aria-pressed=true]):not([data-state=empty]):not([data-state=mixed]){background:color-mix(in srgb,var(--cal-state) 20%,var(--j-surface))!important;border:1px solid color-mix(in srgb,var(--cal-state) 63%,var(--line))!important}
+#clients #offlineClientsPane .journal786 .journal-calendar-day[aria-pressed=true]{background:var(--j-raised)!important;color:var(--text)!important;outline:2px solid var(--text);outline-offset:-2px}
+#clients #offlineClientsPane .journal786 .journal-month-calendar .journal-calendar-day{min-height:48px!important;align-content:center;gap:2px;padding:4px 1px!important}
+.journal-calendar-dots{align-items:center;gap:3px;min-height:14px;max-width:100%}
+.journal-calendar-dots i,.journal-calendar-legend i{width:8px;height:8px;flex-shrink:0}
+.journal-client-history :is(.journal-calendar-dots,.journal-calendar-legend) i.done{background:var(--cal-done)}
+.journal-client-history :is(.journal-calendar-dots,.journal-calendar-legend) i.skip{background:var(--cal-skip)}
+.journal-client-history :is(.journal-calendar-dots,.journal-calendar-legend) i.planned{background:var(--cal-planned)}
+.journal-client-history :is(.journal-calendar-dots,.journal-calendar-legend) i.moved-away{background:var(--cal-moved)}
+.journal-client-history :is(.journal-calendar-dots,.journal-calendar-legend) i.paused{background:transparent;border:2px solid var(--cal-muted)}
+.journal-calendar-payment{display:inline-flex!important;align-items:center;justify-content:center;flex:none;width:15px;height:15px;border-radius:5px;background:var(--cal-paid);color:#fff;font-size:11px;font-weight:800;line-height:1;box-sizing:border-box}
+.journal-calendar-payment.pending{background:transparent;color:var(--text);border:1px dashed var(--cal-paid)}
+.journal-calendar-payment.has-pending{outline:1px dashed var(--cal-paid);outline-offset:1px}
+.journal-calendar-legend{gap:5px 10px}
+.journal-calendar-legend small{font-size:11px}
+.journal-client-calendar-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.journal-client-calendar-totals>div{display:grid;gap:3px;min-width:0;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--j-raised)}
+.journal-client-calendar-totals small{font-size:10px;color:var(--muted)}
+.journal-client-calendar-totals strong{font-size:14px;overflow-wrap:anywhere}
+.journal-client-calendar-totals .done strong{color:var(--j-good)}
+.journal-client-calendar-totals .skip strong{color:var(--j-bad)}
+.journal-client-calendar-totals .paid strong{color:var(--text)}
+.journal-client-calendar-payments{display:grid;gap:5px;padding:8px;border:1px solid var(--line);border-radius:var(--j-control);background:var(--j-raised)}
+.journal-client-calendar-payment-row{display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:center;gap:5px;font-size:12px;min-width:0;padding-top:5px}
+.journal-client-calendar-payment-row+ .journal-client-calendar-payment-row{border-top:1px solid var(--line)}
+.journal-client-calendar-payment-row>div{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+.journal-client-calendar-payment-row small{color:var(--muted);font-size:10px}
+.journal-client-last-payment{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px}
