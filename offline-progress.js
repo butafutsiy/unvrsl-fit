@@ -373,8 +373,13 @@
       slots.set(row.date+' '+row.time,{date:row.date,time:row.time,status});
     }
     const schedule=[...slots.values()].sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time));
+    const payments=(A(payload.payments))
+     .filter(row=>journal&&row.clientId===journal.id&&/^\d{4}-\d{2}-\d{2}$/.test(row.date)&&row.date<=today
+       &&Number.isFinite(Number(row.amount))&&Number(row.amount)>0)
+     .map(row=>({date:row.date,amount:Number(row.amount),kind:row.kind==='advance'?'advance':'payment'}))
+     .sort((a,b)=>a.date.localeCompare(b.date));
     const next=schedule.find(row=>row.status==='planned'&&(row.date>today||row.time>time))||null;
-    return {...home,scheduleKnown:true,historyKnown:true,paused:pausedAt(today),next,schedule};
+    return {...home,scheduleKnown:true,historyKnown:true,paused:pausedAt(today),next,schedule,payments};
   }
   async function previewContact(cloud,id){
     const session=await cloud.client.auth.getSession();

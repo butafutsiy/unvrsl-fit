@@ -326,3 +326,25 @@ html body #progressRoot .ppc-pass :is(h2,strong){color:var(--text)!important}
 #progressRoot .ppc-day:not([aria-pressed=true]):has(i.skip){background:color-mix(in srgb,#c66561 16%,transparent)}
 #progressRoot .ppc-day:not([aria-pressed=true]):has(i.planned){background:color-mix(in srgb,#658aca 16%,transparent)}
 .ppc-dots i{width:7px;height:7px}
+
+.ppc-pay-mark{display:inline-grid;place-items:center;min-width:16px;height:16px;border-radius:4px;background:#fff0d6;color:#82530d;font-size:11px;font-weight:800;line-height:1}
+html[data-theme=dark] .ppc-pay-mark{background:#60451d;color:#ffe1a1}
+#progressRoot .ppc-day{position:relative}
+.ppc-day>.ppc-pay-mark{position:absolute;inset:1px 1px auto auto;min-width:12px;height:12px;font-size:9px}
+.ppc-last-payment strong,.ppc-payment-row b{font-variant-numeric:tabular-nums}
+.ppc-series-head{display:grid;grid-template-columns:38px minmax(0,1fr) max-content;gap:8px;align-items:center}
+.ppc-series-head h2{margin:0;font-size:12px;font-weight:600;color:var(--muted)}
+.ppc-streak-copy strong{font-size:clamp(14px,4vw,18px);margin-top:3px;line-height:1.2}
+.ppc-flame{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:#f8eedb;color:#936322}
+html[data-theme=dark] .ppc-flame{background:#45341f;color:#f1c783}
+.ppc-flame svg{width:24px;height:24px}
+.ppc-series-caption{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
+.ppc-series-caption strong{font-size:12px;margin:0}
+.ppc-series-caption span,.ppc-series-rule{font-size:11px;color:var(--muted)}
+.ppc-series-week{margin-top:4px}
+.ppc-series-week b svg{width:16px;height:16px}
+.ppc-series-week b.done{background:var(--text);color:var(--bg)}
+.ppc-series-week b.planned{background:#e8eef8;color:#375d99}
+html[data-theme=dark] .ppc-series-week b.planned{background:#263755;color:#bdd2ff}
+.ppc-series-week [aria-current=date] b{outline:1px solid var(--muted);outline-offset:2px}
+.ppc-series-rule{margin:10px 0 0}

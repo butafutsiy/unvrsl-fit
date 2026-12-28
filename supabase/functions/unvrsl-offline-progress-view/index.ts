@@ -88,6 +88,11 @@ async function cabinetHome(admin,trainerId,clientId){
   add(slot.date,slot.time,slot.status,true);
  }
  const schedule=[...sessions.values()].sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'').localeCompare(b.time||''));
+ const payments=(Array.isArray(payload?.payments)?payload.payments:[])
+  .filter(row=>owner&&row.clientId===owner.id&&/^\d{4}-\d{2}-\d{2}$/.test(row.date)&&row.date<=today
+    &&Number.isFinite(Number(row.amount))&&Number(row.amount)>0)
+  .map(row=>({date:row.date,amount:Number(row.amount),kind:row.kind==='advance'?'advance':'payment'}))
+  .sort((a,b)=>a.date.localeCompare(b.date));
  const next=schedule.find(s=>s.status==='planned'&&(s.date>today||s.time>time))||null;
  const remaining=client.data.sessions_remaining;
  const active=block.error||block.data?.length!==1?null:block.data[0];
@@ -98,7 +103,7 @@ async function cabinetHome(admin,trainerId,clientId){
  return {
   today,remaining:Number.isInteger(remaining)&&remaining>=0?remaining:null,total,paused:pausedAt(today),
   scheduleKnown:knownJournal&&(Boolean(owner)||knownSchedule),historyKnown:knownJournal&&historyKnown,
-  scheduleThrough:owner?null:(knownSchedule?horizon:today),next,schedule,
+  scheduleThrough:owner?null:(knownSchedule?horizon:today),next,schedule,payments,
   activity:{week:counts(monday.toISOString().slice(0,10)),month:counts(monthStart),year:counts(today.slice(0,4)+'-01')}
  };
 }
