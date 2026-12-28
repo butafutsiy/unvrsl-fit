@@ -20,7 +20,7 @@
  }
  function mount({root,cloud,week,doc,view,onSync}){
   const owner=cloud.user.id,viewKey=owner+'|'+week;
-  if(view.key!==viewKey)Object.assign(view,{key:viewKey,slots:null,dirty:false,custom:[],loading:false,data:null});
+  if(view.key!==viewKey)Object.assign(view,{key:viewKey,slots:null,dirty:false,custom:[],showAll:false,loading:false,data:null});
   const generation=(view.generation||0)+1;view.generation=generation;view.loading=false;
   const live=()=>view.generation===generation&&root.isConnected&&W.cloud?.user?.id===owner;
   const el=(tag,txt,parent,cls)=>{let e=D.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;parent.append(e);return e};
@@ -32,11 +32,13 @@
   const days=Array.from({length:7},(_,i)=>dayOffset(week,i)),dayNames=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
   days.forEach((d,i)=>{const th=el('th',null,head,d===now()?'journal-selected-date':null);th.scope='col';const tag=el('div',null,th,'journal-day-link');el('small',dayNames[i],tag);el('strong',label(d),tag);if(d===now())th.setAttribute('aria-current','date')});
   const tbody=el('tbody',null,table);
-  const custom=el('details',null,panel,'ufb-week-custom');el('summary','Другое время',custom);
+  const tools=el('div',null,panel,'ufb-week-tools');
+  const hours=button('Все часы',tools,()=>{view.showAll=!view.showAll;draw()},'ufb-hours-toggle');hours.setAttribute('aria-expanded',String(!!view.showAll));
+  const custom=el('details',null,tools,'ufb-week-custom');el('summary','Другое время',custom);
   const customRow=el('div',null,custom,'ufb-week-custom-row'),input=el('input',null,customRow);Object.assign(input,{type:'time',value:'10:30',min:'06:00',max:'23:00'});input.setAttribute('aria-label','Добавить нестандартное время');
   button('Добавить строку',customRow,()=>{if(!valid({date:week,time:input.value})||input.value<'06:00'||input.value>'23:00')return;view.custom=[...new Set([...view.custom,input.value])];draw()});
   const actions=el('div',null,panel,'ufb-week-actions');
-  const summary=el('small',null,actions,'ufb-week-count');
+  const summary=el('small',null,tools,'ufb-week-count');
   const share=button('Поделиться в Telegram',actions,()=>publish(true),'btn primary ufb-booking-primary');
   const other=el('div',null,actions,'ufb-week-secondary');
   const save=button('Обновить публикацию',other,()=>publish(false));
@@ -50,7 +52,8 @@
   function draw(){
    const scroll=range.scrollTop;tbody.replaceChildren();
    const picked=view.slots||[],published=view.data?.slots||[];
-   const times=new Set(Array.from({length:18},(_,i)=>String(i+6).padStart(2,'0')+':00'));
+   const times=new Set(Array.from({length:view.showAll?18:14},(_,i)=>String(i+(view.showAll?6:8)).padStart(2,'0')+':00'));
+   hours.textContent=view.showAll?'Обычные часы':'Все часы';hours.setAttribute('aria-expanded',String(!!view.showAll));
    for(const r of doc.payload?.sessions||[])if(inWeek(r,week))times.add(r.time);
    for(const r of [...picked,...published])if(inWeek(r,week))times.add(r.time);
    for(const t of view.custom||[])times.add(t);

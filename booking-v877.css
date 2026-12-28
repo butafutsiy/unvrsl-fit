@@ -57,3 +57,26 @@ html[data-theme=dark] .ufb-week-actions>.ufb-booking-primary{background:var(--j-
 @media(max-width:360px){.journal-grid.ufb-week-table .ufb-week-cell.busy{font-size:8px}.journal-grid.ufb-week-table .journal-day-link strong{font-size:10px}}
 
 @media(hover:hover){#clients #offlineClientsPane .journal786 .ufb-week-table .ufb-week-cell.selected:hover{color:var(--j-select-fg,#fff);background:var(--j-select-bg,#242428)}#clients #offlineClientsPane .journal786 .ufb-week-table .ufb-week-cell.busy:hover{background:#f9e4e5}html[data-theme=dark] #clients #offlineClientsPane .journal786 .ufb-week-table .ufb-week-cell.busy:hover{background:#41272a}}
+
+/* Compact availability only — keep the regular client schedule unchanged. */
+.ufb-week-panel{gap:4px;padding:0}
+.ufb-week-mode{gap:2px;padding:2px}
+.ufb-mode-button{min-height:36px;padding:3px 4px}
+.ufb-week-table-wrap{max-height:min(50dvh,440px);border-radius:var(--j-control,12px)}
+.journal-grid.ufb-week-table :is(th,td){padding:0 1px}
+.journal-grid.ufb-week-table tr>*:first-child{width:35px;padding:0}
+.journal-grid.ufb-week-table .journal-day-link{min-height:30px;gap:0;padding:1px}
+.journal-grid.ufb-week-table .journal-time-button{min-height:36px;padding:0;font-size:10px}
+.journal-grid.ufb-week-table .ufb-week-cell{min-height:36px;border-radius:5px}
+.ufb-week-tools{display:flex;align-items:center;gap:5px 9px;min-width:0;flex-wrap:wrap;font-size:11px}
+.ufb-hours-toggle{appearance:none;min-height:36px;padding:3px 4px;border:0;background:transparent;color:var(--muted,#666);font:inherit;font-weight:650;cursor:pointer}
+.ufb-week-tools .ufb-week-custom{font-size:11px;min-height:36px;display:grid;align-content:center}
+.ufb-week-tools .ufb-week-custom summary{padding:3px}
+.ufb-week-tools .ufb-week-custom[open]{flex:1 1 100%;order:3}
+.ufb-week-tools .ufb-week-count{margin-left:auto;font-size:11px;line-height:1.2}
+.ufb-week-custom-row button{min-height:36px}
+.ufb-week-actions{gap:4px}
+.ufb-week-actions>.ufb-booking-primary{min-height:44px}
+.ufb-week-secondary{gap:4px}
+.ufb-week-secondary button{min-height:36px;padding:3px 5px;font-size:11px}
+@media(max-width:360px){.journal-grid.ufb-week-table tr>*:first-child{width:32px}.ufb-week-tools{gap:3px 4px}.ufb-week-tools .ufb-week-count{flex:1 1 auto;text-align:right}.ufb-week-tools .ufb-week-custom summary{padding:3px 1px}}
