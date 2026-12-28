@@ -30,7 +30,7 @@ const base='<meta name="viewport" content="width=device-width, initial-scale=1">
   await page.evaluate(rows=>{window.fetch=async (url,opt)=>{const p=JSON.parse(opt.body);if(p.action!=='web_read')throw Error('unexpected network request');return {ok:true,json:async()=>({data:{client:{id:'fixture',name:'Тестовый профиль',sex:'female'},measurements:rows,strength:[],home:{}},updated_at:'2026-12-01'})}}},rows);
   await page.addStyleTag({path:f('measurement-contours-v881.css')});await page.addScriptTag({path:f('measurement-contours-v881.js')});await page.addScriptTag({path:f('public-progress.js')});
   await page.locator('[data-home-section="measure"]>summary').click();await page.locator('.mb-body-svg').waitFor();
-  const widget=page.locator('.mb-widget');assert.equal(await widget.locator('svg.mb-body-svg').count(),1);
+  const widget=page.locator('.mb-widget');assert.equal(await widget.locator('svg.mb-body-svg').count(),1);assert.equal(await widget.locator('.mb-zone-mark').count(),await widget.locator('.mb-zone-number').count());
   assert.equal(await widget.locator('[data-mb-date][aria-pressed=true]').count(),2);
   await widget.locator('[data-mb-date="2026-10-01"]').tap();assert.equal(await widget.locator('[data-mb-date][aria-pressed=true]').count(),3);
   assert.equal(await widget.locator('[data-mb-path="1-calf"]').count(),0);
@@ -52,7 +52,7 @@ const base='<meta name="viewport" content="width=device-width, initial-scale=1">
  await p.addStyleTag({path:f('measurement-contours-v881.css')});await p.addScriptTag({path:f('measurement-contours-v881.js')});await p.addScriptTag({path:f('trainer-client-progress.js')});
  await p.evaluate(rows=>{const m=TrainerClientProgress521.build({measurements:rows.map(x=>({measure_date:x.date,measurements:x.measurements})),weights:[],workouts:[],client:{sex:'male'}},{},{},null,'synthetic-online');document.getElementById('coach').innerHTML=TrainerClientProgress521.render(m,'measures',{period:'all'})},rows);
  await p.locator('#coach .mb-body-svg').waitFor();assert.equal(await p.locator('#coach [data-mb-sex]').inputValue(),'male');
- await p.evaluate(rows=>{window.cloud={user:{id:'fixture-online'},profile:{sex:'female'},client:{from(table){const x={select:()=>x,eq:()=>x,order:()=>x,limit:()=>Promise.resolve({data:table==='checkins'?rows.map(r=>({checkin_date:r.date,measurements:r.measurements})):[]})};return x}}}},rows);
+ await p.evaluate(rows=>{window.st={accountOwnerId:'fixture-online',sessions:[]};window.cloud={user:{id:'fixture-online'},profile:{sex:'female'},client:{from(table){const x={select:()=>x,eq:()=>x,order:()=>x,limit:()=>Promise.resolve({data:table==='checkins'?rows.map(r=>({checkin_date:r.date,measurements:r.measurements})):[]})};return x}}}},rows);
  await p.addScriptTag({path:f('stats-dashboard.js')});await p.evaluate(()=>statsProgressRefresh());
  await p.locator('#stats .mb-body-svg').waitFor();assert.equal(await p.locator('#stats [data-mb-sex]').inputValue(),'female');await p.locator('#stats [data-mb-tab="graphs"]').click();assert.ok(await p.locator('#stats .mb-stat-chart').count());await p.close();
  }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});
