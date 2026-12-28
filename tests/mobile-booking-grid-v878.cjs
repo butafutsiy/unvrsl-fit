@@ -30,7 +30,7 @@ const next=new Date(day+'T12:00:00Z');next.setUTCDate(next.getUTCDate()+7-((next
   const cell=t=>page.locator('.ufb-week-cell[data-date="'+week+'"][data-time="'+t+'"]');
   await cell('08:00').waitFor();
   await page.waitForFunction(()=>document.querySelector('.ufb-week-cell[data-time="08:00"].selected')?.disabled===false);
-  assert.equal(await cell('09:00').getAttribute('data-state'),'busy');assert.equal(await cell('09:00').isDisabled(),true);
+  assert.ok(await page.locator('.journal-grid.ufb-week-table').count());assert.equal(await cell('09:00').getAttribute('data-state'),'busy');assert.equal(await cell('09:00').isDisabled(),true);
   assert.equal(await cell('10:00').getAttribute('data-state'),'busy');
   assert.equal(await cell('11:00').getAttribute('data-state'),'busy');
   assert.equal(await cell('13:00').getAttribute('data-state'),'open');assert.equal(await cell('16:00').getAttribute('data-state'),'open');
@@ -38,7 +38,7 @@ const next=new Date(day+'T12:00:00Z');next.setUTCDate(next.getUTCDate()+7-((next
   assert.equal(await cell('08:00').getAttribute('aria-pressed'),'true');
   await cell('08:00').tap();await cell('13:00').tap();await cell('18:00').tap();
   const dimensions=await page.evaluate(()=>{const w=document.querySelector('.ufb-week-table-wrap'),cell=document.querySelector('.ufb-week-cell.busy'),c=cell.getBoundingClientRect(),cta=document.querySelector('.ufb-week-actions>.ufb-booking-primary');return {window:innerWidth,document:document.documentElement.scrollWidth,grid:w.clientWidth,gridScroll:w.scrollWidth,cellWidth:c.width,cellHeight:c.height,color:getComputedStyle(cell).color,bg:getComputedStyle(cell).backgroundColor,cta:cta.getBoundingClientRect().width}});
-  assert.ok(dimensions.document<=width+1,JSON.stringify(dimensions));assert.ok(dimensions.gridScroll<=dimensions.grid+1,JSON.stringify(dimensions));assert.ok(dimensions.cellHeight>=42);assert.ok(dimensions.cta>=220);assert.notEqual(dimensions.color,dimensions.bg);
+  assert.ok(dimensions.document<=width+1,JSON.stringify(dimensions));assert.ok(dimensions.gridScroll<=dimensions.grid+1,JSON.stringify(dimensions));assert.ok(dimensions.cellHeight>=36);assert.ok(dimensions.cta>=220);assert.notEqual(dimensions.color,dimensions.bg);assert.equal(await page.locator('.ufb-week-title').count(),0);assert.equal(await page.locator('.ufb-week-legend').count(),0);
   await page.getByRole('button',{name:'Поделиться в Telegram',exact:true}).tap();
   await page.waitForFunction(()=>sent.length===1);
   const sent=await page.evaluate(()=>({calls,sent}));

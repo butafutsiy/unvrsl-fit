@@ -28,41 +28,32 @@
 @media(prefers-color-scheme:dark){.ufb-booking-page{background:#0d0d0f;color:#f5f5f7}.ufb-booking-muted,#bookingWeek{color:#a7a7ad}#bookingStatus,.ufb-booking-secondary{background:#1d1d1f;color:#f5f5f7;border-color:#39393e}.ufb-booking-slot,.ufb-booking-primary{background:#f5f5f7;color:#121214;border-color:#f5f5f7}}
 html[data-theme=dark] .ufb-booking-dialog button{background:#252529;color:#f5f5f7;border-color:#45454a}
 html[data-theme=dark] .ufb-booking-dialog .ufb-booking-primary{background:#f5f5f7;color:#171719;border-color:#f5f5f7}
-/* Weekly availability is an alternate journal grid, not a modal form. */
-.ufb-week-mode{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px solid var(--line,#ddd);border-radius:16px;background:var(--panel2,#f3f3f5);margin:8px 0;box-sizing:border-box}
-.ufb-mode-button{appearance:none;min-width:0;min-height:40px;padding:6px;border:0;border-radius:12px;background:transparent;color:var(--muted,#666);font:inherit;font-weight:700;font-size:13px}
-.ufb-mode-button[aria-pressed=true]{background:var(--panel,#fff);color:var(--text,#171719);box-shadow:0 1px 5px #0001}
-.ufb-week-panel{box-sizing:border-box;width:100%;min-width:0;padding:10px 0;border-radius:16px;color:var(--text,#171719)}
-.ufb-week-title{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:0 2px}
-.ufb-week-title h3{margin:0;font-size:18px;line-height:1.2}
-.ufb-week-title small,.ufb-week-count,.ufb-week-status{color:var(--muted,#666);font-size:12px}
-.ufb-week-legend{display:flex;flex-wrap:wrap;gap:5px 10px;margin:10px 0;color:var(--muted,#666);font-size:11px}
-.ufb-week-legend>span{display:inline-flex;align-items:center;gap:4px}
-.ufb-dot{display:inline-block;width:10px;height:10px;border-radius:4px;background:var(--panel2,#eee);border:1px solid var(--line,#ddd)}
-.ufb-dot.busy{background:#fce0e0;border-color:#c63c42}.ufb-dot.selected{background:#29292d;border-color:#29292d}
-.ufb-week-status{min-height:18px;margin:6px 0 8px;line-height:1.3}
-.ufb-week-status a{color:inherit;text-decoration:underline;font-weight:700}
-.ufb-week-table-wrap{box-sizing:border-box;width:100%;max-height:min(52dvh,520px);overflow:auto;border:1px solid var(--line,#ddd);border-radius:14px;background:var(--panel,#fff)}
-.ufb-week-table{border-collapse:separate;border-spacing:0;width:100%;min-width:0;table-layout:fixed;font-size:11px}
-.ufb-week-table th,.ufb-week-table td{box-sizing:border-box;text-align:center;padding:2px;border-right:1px solid var(--line,#ddd);border-bottom:1px solid var(--line,#ddd);vertical-align:middle}
-.ufb-week-table tr:last-child>*{border-bottom:0}.ufb-week-table tr>*:last-child{border-right:0}
-.ufb-week-table thead th{position:sticky;top:0;z-index:2;background:var(--panel2,#f3f3f5);color:var(--text,#171719);height:44px}
-.ufb-week-table thead th:first-child,.ufb-week-table tbody th{width:37px;font-size:10px;letter-spacing:-.02em;color:var(--muted,#666);background:var(--panel2,#f3f3f5)}
-.ufb-week-table th span,.ufb-week-table th strong{display:block;font-size:10px;line-height:1.45}
-.ufb-week-table th[aria-current=date]{box-shadow:inset 0 -2px var(--text,#171719)}
-.ufb-week-cell{appearance:none;box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-height:42px;width:100%;min-width:0;padding:1px;border:1px solid transparent;border-radius:8px;background:var(--panel2,#f3f3f5);color:var(--muted,#666);font:inherit;font-weight:650;font-size:16px;line-height:1}
-.ufb-week-cell.busy{color:#a6232b;background:#fce4e4;border-color:#f5c5c5;font-size:9px;letter-spacing:-.04em}
-.ufb-week-cell.selected{color:white;background:#242428;border-color:#242428;font-size:18px}
-.ufb-week-cell.past,.ufb-week-cell.overlap{color:var(--muted,#777);opacity:.58;background:transparent}
-.ufb-week-cell:disabled{cursor:default}.ufb-week-cell.busy:disabled,.ufb-week-cell.selected:disabled{opacity:1}
-.ufb-week-custom{font-size:12px;margin:10px 0;color:var(--muted,#666)}.ufb-week-custom summary{cursor:pointer}
+/* Availability uses the same table, header and cells as the regular journal. */
+.ufb-week-mode{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:4px;border:1px solid var(--line,#ddd);border-radius:var(--j-control,12px);background:var(--j-surface,var(--panel,#fff))}
+.ufb-mode-button{appearance:none;min-width:0;min-height:40px;padding:5px;border:1px solid var(--line,#ddd);border-radius:var(--j-control,12px);background:var(--j-raised,var(--panel2,#f3f3f5));color:var(--muted,#666);font:inherit;font-weight:650;font-size:12px}
+.ufb-mode-button[aria-pressed=true]{background:var(--j-select-bg,#242428);color:var(--j-select-fg,#fff);border-color:var(--j-select-bg,#242428);font-weight:780}
+.ufb-week-panel{display:grid;gap:8px;box-sizing:border-box;width:100%;min-width:0;color:var(--text,#171719)}
+.ufb-week-count,.ufb-week-status{color:var(--muted,#666);font-size:12px;line-height:1.35}
+.ufb-week-status:empty{display:none}.ufb-week-status a{color:inherit;text-decoration:underline;font-weight:700}
+.ufb-week-table-wrap{box-sizing:border-box;width:100%;max-height:min(65dvh,620px);border:1px solid var(--line,#ddd);border-radius:var(--j-radius,18px);background:var(--j-surface,var(--panel,#fff))}
+.journal-grid.ufb-week-table{min-width:0;--journal-columns:7;font-size:inherit}
+.journal-grid.ufb-week-table .journal-day-link{cursor:default}
+.journal-grid.ufb-week-table .journal-time-button{cursor:default}
+.journal-grid.ufb-week-table .ufb-week-cell{appearance:none;box-sizing:border-box;display:grid;place-items:center;min-height:36px;width:100%;min-width:0;padding:1px;border:0;border-radius:6px;background:transparent;color:var(--muted,#666);font-weight:650;font-size:16px;line-height:1;cursor:pointer}
+.journal-grid.ufb-week-table .ufb-week-cell.busy{color:#a6232b;background:#f9e4e5;box-shadow:inset 2px 0 #d9959a;font-size:9px;letter-spacing:-.035em}
+.journal-grid.ufb-week-table .ufb-week-cell.selected{color:var(--j-select-fg,#fff);background:var(--j-select-bg,#242428);font-size:15px}
+.journal-grid.ufb-week-table .ufb-week-cell.past,.journal-grid.ufb-week-table .ufb-week-cell.overlap{color:var(--muted,#777);opacity:.55;font-size:12px}
+.journal-grid.ufb-week-table .ufb-week-cell:disabled{cursor:default}
+.journal-grid.ufb-week-table .ufb-week-cell.busy:disabled,.journal-grid.ufb-week-table .ufb-week-cell.selected:disabled{opacity:1}
+.ufb-week-custom{font-size:12px;color:var(--muted,#666)}.ufb-week-custom summary{cursor:pointer}
 .ufb-week-custom-row{display:flex;gap:6px;align-items:center;margin-top:8px}.ufb-week-custom-row input{min-width:0;flex:1}
-.ufb-week-custom-row input,.ufb-week-custom-row button,.ufb-week-secondary button{box-sizing:border-box;min-height:40px;border:1px solid var(--line,#ddd);background:var(--panel,#fff);color:var(--text,#171719);border-radius:11px;padding:6px 9px;font:inherit;font-size:12px}
-.ufb-week-actions{display:grid;gap:7px;margin-top:12px}
-.ufb-week-actions>.ufb-booking-primary{width:100%;min-height:48px;font-size:14px;background:#242428;color:#fff;border:1px solid #242428;border-radius:14px}
-.ufb-week-actions button:disabled{opacity:.42}.ufb-week-secondary{display:flex;gap:6px;flex-wrap:wrap}.ufb-week-secondary button{flex:1;min-width:0}
-.ufb-week-secondary button[hidden]{display:none}
-html[data-theme=dark] .ufb-week-cell.busy{background:#51282d;border-color:#773b40;color:#ffc6c6}
-html[data-theme=dark] .ufb-week-cell.selected,html[data-theme=dark] .ufb-week-actions>.ufb-booking-primary{background:#f0f0f2;color:#151518;border-color:#f0f0f2}
-html[data-theme=dark] .ufb-dot.busy{background:#51282d;border-color:#a34a53}html[data-theme=dark] .ufb-dot.selected{background:#f0f0f2;border-color:#f0f0f2}
-@media(max-width:360px){.ufb-week-table th,.ufb-week-table td{padding:1px}.ufb-week-table thead th:first-child,.ufb-week-table tbody th{width:34px}.ufb-week-cell.busy{font-size:8.5px}.ufb-week-cell{border-radius:6px}}
+.ufb-week-custom-row input,.ufb-week-custom-row button,.ufb-week-secondary button{box-sizing:border-box;min-height:40px;border:1px solid var(--line,#ddd);background:var(--j-raised,var(--panel,#fff));color:var(--text,#171719);border-radius:var(--j-control,12px);padding:6px 9px;font:inherit;font-size:12px}
+.ufb-week-actions{display:grid;gap:6px}
+.ufb-week-actions>.ufb-booking-primary{width:100%;min-height:44px;font-size:14px;background:var(--j-select-bg,#242428);color:var(--j-select-fg,#fff);border:1px solid var(--j-select-bg,#242428);border-radius:var(--j-control,12px)}
+.ufb-week-actions button:disabled{opacity:.42}.ufb-week-secondary{display:flex;gap:6px;flex-wrap:wrap}.ufb-week-secondary button{flex:1;min-width:0}.ufb-week-secondary button[hidden]{display:none}
+.ufb-week-secondary:not(:has(button:not([hidden]))){display:none}
+html[data-theme=dark] .journal-grid.ufb-week-table .ufb-week-cell.busy{background:#41272a;box-shadow:inset 2px 0 #8e5257;color:#efb9b9}
+html[data-theme=dark] .ufb-week-actions>.ufb-booking-primary{background:var(--j-select-bg,#f0f0f2);color:var(--j-select-fg,#151518);border-color:var(--j-select-bg,#f0f0f2)}
+@media(max-width:360px){.journal-grid.ufb-week-table .ufb-week-cell.busy{font-size:8px}.journal-grid.ufb-week-table .journal-day-link strong{font-size:10px}}
+
+@media(hover:hover){#clients #offlineClientsPane .journal786 .ufb-week-table .ufb-week-cell.selected:hover{color:var(--j-select-fg,#fff);background:var(--j-select-bg,#242428)}#clients #offlineClientsPane .journal786 .ufb-week-table .ufb-week-cell.busy:hover{background:#f9e4e5}html[data-theme=dark] #clients #offlineClientsPane .journal786 .ufb-week-table .ufb-week-cell.busy:hover{background:#41272a}}

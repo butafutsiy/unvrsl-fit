@@ -26,20 +26,18 @@
   const el=(tag,txt,parent,cls)=>{let e=D.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;parent.append(e);return e};
   const button=(txt,parent,fn,cls)=>{const b=el('button',txt,parent,cls);b.type='button';b.addEventListener('click',fn);return b};
   const panel=el('section',null,root,'ufb-week-panel');panel.setAttribute('aria-label','Выбор свободных окон недели');
-  const title=el('div',null,panel,'ufb-week-title');el('h3','Свободные окна',title);el('small','60 мин · Иркутск',title);
-  const legend=el('div',null,panel,'ufb-week-legend');for(const [state,t] of [['busy','Занято'],['open','Не выбрано'],['selected','Открыто для записи']]){const item=el('span',null,legend);el('i',null,item,'ufb-dot '+state);el('span',t,item)}
-  const status=el('p','Загружаем опубликованные окна…',panel,'ufb-week-status');status.setAttribute('role','status');
-  const range=el('div',null,panel,'ufb-week-table-wrap');range.tabIndex=0;range.setAttribute('role','region');range.setAttribute('aria-label','Сетка свободных окон недели');
-  const table=el('table',null,range,'ufb-week-table'),thead=el('thead',null,table),head=el('tr',null,thead);el('th','Время',head).scope='col';
+  const status=el('p','Загружаем окна…',panel,'ufb-week-status');status.setAttribute('role','status');
+  const range=el('div',null,panel,'journal786-scroll ufb-week-table-wrap');range.tabIndex=0;range.setAttribute('role','region');range.setAttribute('aria-label','Сетка свободных окон недели');
+  const table=el('table',null,range,'journal-grid ufb-week-table'),thead=el('thead',null,table),head=el('tr',null,thead);el('th','Время',head).scope='col';
   const days=Array.from({length:7},(_,i)=>dayOffset(week,i)),dayNames=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
-  days.forEach((d,i)=>{const th=el('th',null,head);th.scope='col';el('span',dayNames[i],th);el('strong',label(d),th);if(d===now())th.setAttribute('aria-current','date')});
+  days.forEach((d,i)=>{const th=el('th',null,head,d===now()?'journal-selected-date':null);th.scope='col';const tag=el('div',null,th,'journal-day-link');el('small',dayNames[i],tag);el('strong',label(d),tag);if(d===now())th.setAttribute('aria-current','date')});
   const tbody=el('tbody',null,table);
   const custom=el('details',null,panel,'ufb-week-custom');el('summary','Другое время',custom);
   const customRow=el('div',null,custom,'ufb-week-custom-row'),input=el('input',null,customRow);Object.assign(input,{type:'time',value:'10:30',min:'06:00',max:'23:00'});input.setAttribute('aria-label','Добавить нестандартное время');
   button('Добавить строку',customRow,()=>{if(!valid({date:week,time:input.value})||input.value<'06:00'||input.value>'23:00')return;view.custom=[...new Set([...view.custom,input.value])];draw()});
   const actions=el('div',null,panel,'ufb-week-actions');
   const summary=el('small',null,actions,'ufb-week-count');
-  const share=button('Поделиться в Telegram',actions,()=>publish(true),'ufb-booking-primary');
+  const share=button('Поделиться в Telegram',actions,()=>publish(true),'btn primary ufb-booking-primary');
   const other=el('div',null,actions,'ufb-week-secondary');
   const save=button('Обновить публикацию',other,()=>publish(false));
   const clear=button('Закрыть запись',other,()=>{if(W.confirm('Закрыть все опубликованные окна этой недели? Существующие занятия останутся.'))publish(false,[])});
@@ -57,9 +55,9 @@
    for(const r of [...picked,...published])if(inWeek(r,week))times.add(r.time);
    for(const t of view.custom||[])times.add(t);
    for(const time of [...times].sort()){
-    const row=el('tr',null,tbody);el('th',time,row).scope='row';
+    const row=el('tr',null,tbody);const th=el('th',null,row);th.scope='row';el('span',time,th,'journal-time-button');
     for(const date of days){
-     const slot={date,time},td=el('td',null,row),avail=availability(doc.payload,slot);
+     const slot={date,time},td=el('td',null,row,date===now()?'journal-today':null),avail=availability(doc.payload,slot);
      const selected=picked.some(x=>key(x)===key(slot)),conflict=picked.some(x=>key(x)!==key(slot)&&overlap(x,slot));
      const state=avail==='busy'?'busy':avail==='past'?'past':selected?'selected':conflict?'overlap':'open';
      const text=state==='busy'?'Занято':state==='selected'?'✓':state==='open'?'+':'—';
@@ -69,16 +67,16 @@
       else if(state==='open'&&picked.length<70)view.slots=sort([...picked,slot]);
       else return;
       view.dirty=true;draw();
-     },'ufb-week-cell '+state);
+     },'journal787-cell ufb-week-cell '+state);
      b.dataset.date=date;b.dataset.time=time;b.dataset.state=state;
      b.setAttribute('aria-label',label(date)+' '+time+' · '+({busy:'Занято',selected:'Выбрано для записи',open:'Добавить свободное окно',overlap:'Пересекается с выбранным окном',past:'Время прошло'}[state]));
      b.setAttribute('aria-pressed',String(selected));b.disabled=view.loading||!fresh()||!['open','selected'].includes(state)||(state==='open'&&picked.length>=70);
     }
    }
    range.scrollTop=scroll;
-   const n=picked.length;summary.textContent=n?'Выбрано: '+n+(view.dirty?' · ещё не опубликовано':' · сохранено'):'Выбери свободные для записи клетки';
+   const n=picked.length;summary.textContent=n?'Выбрано: '+n+(view.dirty?' · не опубликовано':' · опубликовано'):'Нажми «+», чтобы выбрать окно';
    share.disabled=view.loading||!fresh()||!n;save.disabled=view.loading||!fresh()||!view.dirty;
-   clear.hidden=!url();clear.disabled=view.loading||!fresh()||!published.length;
+   save.hidden=!view.dirty;clear.hidden=!url();clear.disabled=view.loading||!fresh()||!published.length;
    sync.hidden=!!fresh();sync.disabled=view.loading||!online();
   }
   async function rpc(items,revision=null){const r=await cloud.client.rpc('unvrsl_booking_coach_v877',{p_week:week,p_slots:items,p_revision:revision});if(r.error)throw r.error;if(!r.data||r.data.week!==week||!Number.isInteger(r.data.revision))throw Error('response_invalid');return r.data}
@@ -95,7 +93,7 @@
    if(items.some(s=>!eligible(s))){status.textContent='Одно из окон уже недоступно. Проверь сетку.';return}
    if(toShare&&!view.dirty&&url()){await shareLink();return}
    view.loading=true;draw();status.textContent='Проверяем расписание в Supabase…';
-   try{const r=await rpc(items,view.data.revision);if(!live())return;view.data=r;view.slots=sort((r.slots||[]).filter(valid));view.dirty=false;status.textContent=view.slots.length?'Окна опубликованы.':'Запись закрыта.';if(toShare&&view.slots.length)await shareLink()}
+   try{const r=await rpc(items,view.data.revision);if(!live())return;view.data=r;view.slots=sort((r.slots||[]).filter(valid));view.dirty=false;status.textContent=view.slots.length?'':'Запись закрыта.';if(toShare&&view.slots.length)await shareLink()}
    catch(e){if(!live())return;status.textContent=String(e?.code)==='40001'?'Расписание изменилось. Синхронизируй журнал.':String(e?.message).includes('slot_unavailable')?'Одно из окон занято или уже прошло. Проверь расписание.':'Не удалось сохранить. Проверь интернет.';if(String(e?.code)==='40001'||String(e?.message).includes('slot_unavailable')){view.data=null;sync.hidden=false}}
    finally{if(live()){view.loading=false;draw()}}
   }
@@ -107,7 +105,7 @@
     const remote=sort((r.slots||[]).filter(valid));
     if(!view.dirty)view.slots=remote;
     else{const before=(view.slots||[]).length;view.slots=sort((view.slots||[]).filter(eligible));if(before!==view.slots.length)status.textContent='Недоступные окна удалены из выбора.'}
-    if(!status.textContent.includes('удалены'))status.textContent=view.slots.length?(view.dirty?'Отметь нужные окна и поделись.':'Опубликованные окна уже отмечены.'):'Нажми на свободную клетку, чтобы открыть запись.';
+    if(!status.textContent.includes('удалены'))status.textContent='';
    }catch(_){if(live()){view.data=null;status.textContent='Не удалось загрузить окна. Проверь интернет.'}}
    finally{if(live()){view.loading=false;draw()}}
   }

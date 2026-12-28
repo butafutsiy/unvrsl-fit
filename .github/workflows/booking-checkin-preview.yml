@@ -1,7 +1,7 @@
 name: Weekly booking and check-in preview tests
 on:
   push:
-    branches: [feature/weekly-booking-checkin, feature/booking-grid-v878]
+    branches: [feature/weekly-booking-checkin, feature/booking-grid-v878, feature/booking-grid-v879]
 permissions:
   contents: read
 jobs:
