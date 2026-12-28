@@ -15,7 +15,7 @@ const response={data:{data:snapshot,updated_at:'2026-11-04',viewer_source:'clien
 
 async function runScenario(primary,anonymous,{fastTimeout=false}={}){
   const calls=[];
-  const root={innerHTML:'<div class="pp-loader">Загружаю прогресс</div>',querySelectorAll:()=>[]};
+  const root={innerHTML:'<div class="pp-loader">Загружаю прогресс</div>',querySelectorAll:()=>[],addEventListener(){}};
   let finished=0,timeoutCount=0,sessionChecks=0,resolveFinished;
   const completed=new Promise(resolve=>{resolveFinished=resolve});
   const window={
