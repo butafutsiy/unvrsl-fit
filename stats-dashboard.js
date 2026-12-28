@@ -93,7 +93,10 @@
   function measuresHtml(){
     if(!window.cloud?.user)return'';
     const cards=MEASURES.map(([k,l])=>{const a=measurementSeries(k);if(!a.length)return'';const last=a.at(-1),first=a[0],d=+(last.v-first.v).toFixed(1),cls=d>0?'sd2-up':d<0?'sd2-down':'';return `<div class="sd2-measure"><span>${l}</span><b>${fmt(last.v)} см</b><small class="${cls}">${a.length>1?`${d>0?'+':''}${fmt(d)} см · ${a.length} зам.`:'1 замер'}</small></div>`}).filter(Boolean).join('');
-    return `<div class="sd2-section">ЗАМЕРЫ</div><div class="sd2-card">${cards?`<div class="sd2-measures">${cards}</div>`:'<div class="sd2-empty">Замеры появятся после чек-ина.</div>'}</div>`;
+    const C=window.UNVRSLMeasureContours,rows=cloudCache.owner===window.cloud?.user?.id?cloudCache.checkins:[],summary=cards?`<div class="sd2-measures">${cards}</div>`:'<div class="sd2-empty">Замеры появятся после чек-ина.</div>';
+    const graphs=summary+(C?C.graphs(C.normalize(rows)):'');
+    const body=C&&cards?C.html(rows,{sex:window.cloud?.profile?.sex,scope:'self:'+window.cloud.user.id,graphs}):summary;
+    return `<div class="sd2-section">ЗАМЕРЫ</div><div class="sd2-card">${body}</div>`;
   }
   function dashboardHtml(){
     const sessions=workoutSessions(),ws=sessions.map(s=>({date:s.date||isoDate(s.ended||s.completedAt||s.finishedAt||s.started)})).filter(x=>x.date),rpes=sessions.flatMap(s=>(s.ex||[]).flatMap(e=>(e.set||[]).filter(x=>x?.ok&&num(x.rpe)!=null).map(x=>num(x.rpe)))),avgRpe=rpes.length?fmt(rpes.reduce((a,b)=>a+b,0)/rpes.length):'—';
