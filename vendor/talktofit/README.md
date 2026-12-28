@@ -1,0 +1,12 @@
+# TalktoFit Web Player
+
+Source revision: https://github.com/cihataykas/talktofit-3d-exercises/tree/61230a8e997d0199d31db7978fc77ba22f13c1dd/web/src/player
+
+The local patch in `index.ts` handles rejected skin promises during disposal. The app loads the compiled player on demand. Animation data uses the same pinned upstream revision.
+
+To rebuild from the repository root:
+
+```sh
+npm install --prefix /tmp/unvrsl-3d-build --no-audit --no-fund esbuild@0.28.2 three@0.188.0
+NODE_PATH=/tmp/unvrsl-3d-build/node_modules /tmp/unvrsl-3d-build/node_modules/.bin/esbuild vendor/talktofit/index.ts --bundle --format=esm --minify --outfile=assets/exercise-3d/player.mjs
+```

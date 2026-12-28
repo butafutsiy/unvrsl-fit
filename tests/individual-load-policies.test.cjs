@@ -10,14 +10,15 @@ function fixture(id,w=100,equipment={weightStep:2.5},actual={r:10,rpe:9}){
  const session={id:'now',started:Date.UTC(2026,9,24),ex:[e],bodyWeight:95};
  return {e,done,pending,session,rec:()=>A.recommend(e,pending,session,[],reg)};
 }
-test('all 250 real IDs have an explicit, independent audited record',()=>{
- assert.equal(Object.keys(P.definitions).length,250);const counts={};
- for(const row of catalog){const p=P.definitions[row.id];assert.ok(p,row.id);assert.equal(p.name,row.n);counts[p.status]=(counts[p.status]||0)+1;
+test('every coached exercise has an explicit, independent audited record',()=>{
+ const coached=catalog.filter(row=>!row.demonstrationOnly);
+ assert.equal(Object.keys(P.definitions).length,coached.length);const counts={};
+ for(const row of coached){const p=P.definitions[row.id];assert.ok(p,row.id);assert.equal(p.name,row.n);counts[p.status]=(counts[p.status]||0)+1;
   if(p.response){assert.ok(P.validate(p),row.id);const a=P.resolve(row,row),b=P.resolve(row,row);a.response.H1=99;assert.notEqual(b.response.H1,99,row.id);}}
- assert.deepEqual(counts,{nonweighted:32,needs_equipment:192,special_handler:16,review_metadata:10});
+ assert.deepEqual(counts,{nonweighted:37,needs_equipment:192,special_handler:19,review_metadata:16});
 });
 test('every weight-bearing canonical ID uses its own valid policy on actual equipment',()=>{
- for(const row of catalog.filter(r=>P.definitions[r.id].response)){
+ for(const row of catalog.filter(r=>P.definitions[r.id]?.response)){
   const step=row.weightProfile.step,w=step*Math.ceil(100/step),f=fixture(row.id,w,{weightStep:step},{r:8,rpe:10});
   const before=JSON.stringify(f.session),rec=f.rec(),n=rec.nextSetSuggestion;
   assert.equal(rec.correctionPolicy.id,row.id);assert.equal(n.policyVersion,541);assert.ok(n.weight>=0);

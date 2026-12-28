@@ -8,7 +8,10 @@ vm.runInNewContext(
   fs.readFileSync(path.join(root, "exercise-catalog.js"), "utf8"),
   context,
 );
+vm.runInNewContext(fs.readFileSync(path.join(root, "exercise-3d-models.js"), "utf8"), context);
 const rows = context.window.UNVRSL_EXERCISES;
+const models = context.window.UNVRSL_3D_MODELS.clips;
+const hasModel = e => Object.hasOwn(models, e.id);
 const hasMedia = (value) => Boolean(value) && (value.startsWith("assets/")
   ? fs.existsSync(path.join(root, value.split(/[?#]/)[0]))
   : true);
@@ -16,11 +19,13 @@ const hasMedia = (value) => Boolean(value) && (value.startsWith("assets/")
 // Keep reporting missing assets and reject broken paths even for this entry.
 const textOnly = e => ["canon:pendulum_squat", "canon:horizontal_leg_press"].includes(e.id) &&
   e.mediaUnavailable === true && !e.image && !e.gif && !!e.instructions?.ru;
+const scriptedDemo = e => e.demonstrationOnly === true && e.id === "ttf:" + e.model3d &&
+  hasModel(e) && models[e.id][0] === e.model3d;
 const fields = {
   id: (e) => e.id,
-  media: (e) => textOnly(e) || [e.gif, e.image].some(hasMedia),
+  media: (e) => hasModel(e) || textOnly(e) || [e.gif, e.image].some(hasMedia),
   description: (e) => e.description,
-  muscles: (e) => e.bp && e.tg && e.secondary?.length,
+  muscles: (e) => e.bp && e.tg && (scriptedDemo(e) ? Array.isArray(e.secondary) : e.secondary?.length),
   equipment: (e) => e.eq,
   loadType: (e) => e.loadType,
   cues: (e) => e.coaching?.cues?.length >= 3,
@@ -32,12 +37,16 @@ const fields = {
   breathing: (e) => e.coaching?.breathing,
   safety: (e) => e.coaching?.safety?.length,
 };
+const writtenCoaching = new Set(["description", "cues", "mistakes", "start", "movement", "breathing", "safety"]);
 const incomplete = rows
   .map((e) => ({
     id: e.id,
     name: e.n,
     missing: Object.entries(fields)
-      .filter(([, fn]) => !fn(e))
+      .filter(([name, fn]) => {
+        if (scriptedDemo(e) && writtenCoaching.has(name)) return false;
+        return !fn(e);
+      })
       .map(([key]) => key),
   }))
   .filter((x) => x.missing.length);
@@ -45,10 +54,11 @@ const report = {
   total: rows.length,
   complete: rows.length - incomplete.length,
   incomplete,
-  textOnly: rows.filter(textOnly).map(e => e.id),
+  textOnly: rows.filter(e => textOnly(e) && !hasModel(e)).map(e => e.id),
+  demonstrationsWithoutWrittenCoaching: rows.filter(scriptedDemo).length,
   missingGIF: rows.filter((e) => !e.gif).map((e) => ({ id: e.id, name: e.n })),
   missingImage: rows
-    .filter((e) => ![e.gif, e.image].some(hasMedia))
+    .filter((e) => !hasModel(e) && ![e.gif, e.image].some(hasMedia))
     .map((e) => ({ id: e.id, name: e.n })),
   missingStep: rows
     .filter((e) => !fields.step(e))
