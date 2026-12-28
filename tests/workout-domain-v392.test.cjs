@@ -325,14 +325,16 @@ test("replacement session cannot silently overwrite a draft", () => {
   assert.equal(db.journal().owners.local.id, "current");
 });
 test("all stable catalog IDs are unique and weight profiles are explicit", () => {
-  assert.equal(catalog.length, 264);
+  assert.equal(catalog.length, 765);
   assert.equal(new Set(catalog.map((x) => x.id)).size, catalog.length);
   for (const e of catalog) {
     assert.ok(e.loadType, e.n);
     assert.ok(["bodyweight_only","time","distance","repetitions_only"].includes(e.loadType)?e.weightProfile.step===0:e.weightProfile.step>0, e.n);
     assert.ok(e.resultRule, e.n);
-    assert.ok(e.coaching?.cues?.length >= 3, e.n);
-    assert.ok(e.coaching?.mistakes?.length >= 3, e.n);
+    if (!e.demonstrationOnly) {
+      assert.ok(e.coaching?.cues?.length >= 3, e.n);
+      assert.ok(e.coaching?.mistakes?.length >= 3, e.n);
+    }
   }
 });
 

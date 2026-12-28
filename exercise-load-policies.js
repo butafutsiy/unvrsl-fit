@@ -286,7 +286,14 @@
   Object.freeze(definitions);
   function record(e,row){
     // A resolved custom ID is not silently converted to another canonical ID.
-    if(row?.id)return definitions[row.id]?{id:row.id,...definitions[row.id]}:null;
+    if(row?.id){
+      const definition=definitions[row.id];
+      if(definition)return {id:row.id,...definition};
+      if(!row.demonstrationOnly||row.id!=="ttf:"+row.model3d)return null;
+      const status=["time","distance"].includes(row.loadType)?"special_handler":
+        row.loadType==="bodyweight_only"?"nonweighted":"review_metadata";
+      return {id:row.id,name:row.n,status,loadType:row.loadType,step:row.weightProfile.step};
+    }
     for(const id of [e?.exerciseId,e?.id,e?.sourceId,e?.rawId]){
       const found=ids.get(String(id||''));if(found)return {id:found,...definitions[found]};
     }

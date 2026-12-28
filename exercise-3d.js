@@ -56,7 +56,7 @@
       dispose();
       canvas.hidden = controls.hidden = credits.hidden = true;
       status.hidden = false;
-      status.textContent = exercise.model3d
+      status.textContent = exercise.instructions?.ru
         ? "3D-модель недоступна. Техника упражнения описана ниже."
         : "3D-модель недоступна.";
       fallback.hidden = !fallback.querySelector("img");
