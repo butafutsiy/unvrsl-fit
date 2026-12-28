@@ -274,7 +274,7 @@ function render({root,cloud,doc}){
   const renewalRows=renewals.filter(x=>x.date>=s.week&&x.date<=weekLast);
   const dayRenewals=renewalRows.filter(x=>x.date===date);
   const metrics=el('section',null,section,'journal-finance-overview');
-  metrics.setAttribute('aria-label','Финансовая сводка офлайн-журнала');if(!['day','grid'].includes(s.tab))metrics.hidden=true;
+  metrics.setAttribute('aria-label','Финансовая сводка офлайн-журнала');if(!['day','grid'].includes(s.tab)||s.tab==='grid'&&s.bookingMode)metrics.hidden=true;
   const shortMoney=v=>v==null?'—':fmt(v/100);
   const active=C.filter(c=>!pausedAt(c,today()));
   const currentPasses=active.filter(c=>Number.isInteger(Number(c.balance))&&Number(c.balance)>0);
@@ -839,13 +839,30 @@ function render({root,cloud,doc}){
    const change=n=>{s.date=offset(s.date,n);s.week=start(s.date);s.gridScroll=s.gridScrollTop=0;paint()};
    const period=el('div',null,controls,'journal-period-controls');
    iconButton(period,'previous',s.tab==='grid'?'Предыдущая неделя':'Предыдущий день',()=>change(s.tab==='grid'?-7:-1));
-   el('strong',s.tab==='grid'?pretty(days[0])+'–'+pretty(days.at(-1)):pretty(date),period);
+   el('strong',s.tab==='grid'?pretty(days[0])+'–'+pretty(s.bookingMode?offset(s.week,6):days.at(-1)):pretty(date),period);
    iconButton(period,'next',s.tab==='grid'?'Следующая неделя':'Следующий день',()=>change(s.tab==='grid'?7:1));
    button(controls,'Сегодня',()=>{s.date=today();s.week=start(s.date);s.gridScroll=s.gridScrollTop=0;paint()});
-   const newSession=iconButton(controls,'plus','Разовое занятие',()=>{s.form={type:'schedule'};paint()},'btn journal-add');
-   newSession.title='Добавить занятие';el('span','Добавить',newSession);
-   if(s.tab==='grid'){
-    if(W.UNVRSLBookingCoach)button(controls,'Свободные окна',()=>W.UNVRSLBookingCoach.open({cloud,week:s.week,doc:s.doc}),'btn');
+   const bookingMode=s.tab==='grid'&&s.bookingMode&&W.UNVRSLBookingCoach?.mount;
+   if(!bookingMode){
+    const newSession=iconButton(controls,'plus','Разовое занятие',()=>{s.form={type:'schedule'};paint()},'btn journal-add');
+    newSession.title='Добавить занятие';el('span','Добавить',newSession);
+   }
+   if(s.tab==='grid'&&W.UNVRSLBookingCoach?.mount){
+    const mode=el('div',null,body,'ufb-week-mode');mode.setAttribute('role','group');mode.setAttribute('aria-label','Вид недельной сетки');
+    for(const [active,title] of [[false,'Расписание'],[true,'Свободные окна']]){
+     const b=button(mode,title,()=>{s.bookingMode=active;s.gridScroll=s.gridScrollTop=0;paint()},'ufb-mode-button');
+     b.setAttribute('aria-pressed',String(!!s.bookingMode===active));
+    }
+   }
+   if(bookingMode){
+    if(!s.bookingViews)s.bookingViews=new Map();
+    if(!s.bookingViews.has(s.week))s.bookingViews.set(s.week,{});
+    if(s.bookingViews.size>8)s.bookingViews.delete(s.bookingViews.keys().next().value);
+    W.UNVRSLBookingCoach.mount({root:body,cloud,week:s.week,doc:s.doc,view:s.bookingViews.get(s.week),onSync:async()=>{
+     try{if(J){await J.sync(cloud,loadRemote,true);const cached=J.read(owner);if(cached)s.doc=J.view(cached)}else{const fresh=await loadRemote(cloud);if(fresh)s.doc=fresh}}catch(_){}paint(true)
+    }});
+   }
+   if(s.tab==='grid'&&!bookingMode){
     const repeat=p.repeatWeek,enabled=repeat?.enabled===true;
     const validTime=value=>/^([01]\d|2[0-3]):[0-5]\d$/.test(value||'');
     const repeatTime=validTime(p.repeatRolloverTime)?p.repeatRolloverTime:'23:59';
@@ -888,7 +905,8 @@ function render({root,cloud,doc}){
      button(repeatActions,'Включить',()=>commit({type:'repeat_week',id:id(),week:s.week},'Повторять расписание '+pretty(days[0])+'–'+pretty(days.at(-1))+' каждую неделю? По воскресеньям в '+repeatTime+' по Иркутску расписание следующей недели будет обновляться по текущей. Ручные правки сохранятся. Отметки, оплаты и уведомления клиентам не копируются.'),'btn journal-repeat-enable');
     }else repeatNote.textContent='Выбери неделю с занятиями, чтобы включить повтор.';
    }
-   if(s.tab==='day'){
+   if(bookingMode){/* The alternate grid is mounted directly above. */}
+   else if(s.tab==='day'){
     const dayTiles=el('div',null,body,'journal787-days');
     for(const d of days){
      const n=byDay.get(d)||[],done=n.filter(x=>x.status==='done').length;

@@ -1,7 +1,7 @@
 name: Weekly booking and check-in preview tests
 on:
   push:
-    branches: [feature/weekly-booking-checkin]
+    branches: [feature/weekly-booking-checkin, feature/booking-grid-v878]
 permissions:
   contents: read
 jobs:
@@ -30,6 +30,11 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/preview-tests" --no-audit --no-fund --save-exact jsdom@26.1.0
           UNVRSL_JSDOM="$RUNNER_TEMP/preview-tests/node_modules/jsdom" node tests/runtime-booking-v877.cjs
           node --test tests/booking-notices-v877.test.cjs
+      - name: Mobile browser test (320/390 px, light/dark)
+        run: |
+          npm install --prefix "$RUNNER_TEMP/preview-tests" --no-audit --no-fund --save-exact playwright@1.58.2
+          "$RUNNER_TEMP/preview-tests/node_modules/.bin/playwright" install --with-deps chromium
+          UNVRSL_PLAYWRIGHT="$RUNNER_TEMP/preview-tests/node_modules/playwright" node tests/mobile-booking-grid-v878.cjs
       - name: Test SQL on isolated disposable synthetic Postgres
         env:
           PGPASSWORD: local_test_only

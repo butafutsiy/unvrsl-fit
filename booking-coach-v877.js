@@ -6,63 +6,112 @@
  const label=d=>d.slice(8)+'.'+d.slice(5,7);
  const key=s=>s.date+' '+s.time,minutes=t=>Number(t.slice(0,2))*60+Number(t.slice(3,5));
  const sort=slots=>slots.slice().sort((a,b)=>key(a).localeCompare(key(b)));
- async function open({cloud,week,doc}){
-  if(!cloud?.user?.id||!cloud.client||W.cloud?.offlineIdentity||W.navigator?.onLine===false)return W.toast?.('Для публикации свободных окон нужен интернет.');
-  if(doc?.pendingCount||W.UnvrslJournalLocal?.read(cloud.user.id)?.queue?.length)return W.toast?.('Сначала синхронизируй журнал.');
-  if(week<dayOffset(now(),-6)||dayOffset(week,6)<now())return W.toast?.('Выбери текущую или будущую неделю.');
-  const owner=cloud.user.id,existing=D.querySelector('.ufb-booking-dialog');if(existing){existing.focus();return}
-  const el=(tag,txt,parent,cls)=>{let e=D.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;parent.append(e);return e};
-  const dialog=el('dialog',null,D.body,'ufb-booking-dialog');dialog.setAttribute('aria-label','Свободные окна недели');
-  let alive=true,loading=false,data=null,slots=[];
-  const close=()=>{alive=false;try{dialog.close()}catch(_){}dialog.remove()};
-  dialog.addEventListener('cancel',e=>{e.preventDefault();close()});
-  const header=el('header',null,dialog,'ufb-booking-head');el('h2','Свободные окна',header);const button=(txt,parent,fn,cls)=>{const b=el('button',txt,parent,cls);b.type='button';b.addEventListener('click',fn);return b};
-  button('Закрыть',header,close);
-  el('p',label(week)+'–'+label(dayOffset(week,6))+' · Иркутск',dialog,'ufb-booking-status');
-  el('p','Добавь только время, которое действительно хочешь предложить для записи. Длительность окна — 60 мин.',dialog,'ufb-booking-status');
-  const status=el('p','Загружаем опубликованные окна…',dialog,'ufb-booking-status');status.setAttribute('role','status');
-  const fields=el('div',null,dialog,'ufb-booking-fields'),field=(title,type,value,min,max)=>{const l=el('label',title,fields),i=el('input',null,l);Object.assign(i,{type,value,min:min||'',max:max||''});return i};
-  const d=field('Дата','date',week<now()?now():week,week<now()?now():week,dayOffset(week,6)),t=field('Время','time','10:00','06:00','23:00');
-  const add=button('Добавить',fields,()=>{
-   const candidate={date:d.value,time:t.value};if(!valid(candidate)||candidate.date<week||candidate.date>dayOffset(week,6)||candidate.date<now()||candidate.time<'06:00'||candidate.time>'23:00'){status.textContent='Выбери дату недели и время с 06:00 до 23:00.';return}
-   if(slots.some(s=>s.date===candidate.date&&Math.abs(minutes(s.time)-minutes(candidate.time))<60)){status.textContent='Окна не должны пересекаться.';return}
-   slots=sort([...slots,candidate]);dirty=true;draw();
-  });
-  const list=el('ul',null,dialog,'ufb-booking-list'),actions=el('div',null,dialog,'ufb-booking-actions');
-  let dirty=false;
-  const save=button('Сохранить окна',actions,()=>publish(slots),'ufb-booking-primary');
-  const copy=button('Скопировать ссылку',actions,()=>share(false));
-  const send=button('Поделиться',actions,()=>share(true));
-  const revoke=button('Закрыть запись',actions,()=>{if(W.confirm('Закрыть все свободные окна этой недели? Существующие занятия останутся.'))publish([])});
-  const url=()=>data?.id?'https://t.me/unvrsl_fit_bot?startapp=ufb_'+data.id.replace(/-/g,''):'';
-  function draw(){
-   list.replaceChildren();if(!slots.length)el('li','Нет выбранных окон',list);
-   for(const s of slots){const row=el('li',null,list);el('span',label(s.date)+' · '+s.time,row);const b=button('Убрать',row,()=>{slots=slots.filter(x=>key(x)!==key(s));dirty=true;draw()});b.disabled=loading}
-   add.disabled=loading||!data;save.disabled=loading||!data||!dirty;copy.disabled=send.disabled=loading||dirty||!slots.length||!url();revoke.disabled=loading||!url()||!slots.length;
-  }
-  async function rpc(p_slots,revision=null){const r=await cloud.client.rpc('unvrsl_booking_coach_v877',{p_week:week,p_slots,p_revision:revision});if(r.error)throw r.error;if(!r.data||r.data.week!==week||!Number.isInteger(r.data.revision))throw Error('response_invalid');return r.data}
-  async function publish(items){
-   if(loading||!data||W.cloud?.user?.id!==owner)return;
-   if(W.UnvrslJournalLocal?.read(owner)?.queue?.length){status.textContent='Сначала синхронизируй журнал.';return}
-   loading=true;draw();status.textContent='Проверяем расписание в Supabase…';
-   try{const r=await rpc(items,data.revision);if(!alive)return;data=r;slots=sort((data.slots||[]).filter(valid));dirty=false;status.textContent=slots.length?'Готово. Можно отправить ссылку.':'Запись закрыта.'}
-   catch(e){if(!alive)return;status.textContent=String(e?.code)==='40001'?'Расписание изменилось. Нажми «Закрыть» и открой заново.':String(e?.message).includes('slot_unavailable')?'Одно из окон занято или уже прошло. Убери его и повтори.':'Не удалось сохранить. Проверь интернет.'}
-   finally{loading=false;if(alive)draw()}
-  }
-  async function share(native){
-   if(!url()||dirty||!slots.length)return;
-   const content='Свободные окна на неделю '+label(week)+'–'+label(dayOffset(week,6))+' (Иркутск)\n'+sort(slots).map(s=>label(s.date)+' · '+s.time).join('\n')+'\nЗапись:';
-   const link=url();try{
-    if(native&&W.Telegram?.WebApp?.initData){W.Telegram.WebApp.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(content));return}
-    if(native&&W.navigator.share){await W.navigator.share({title:'UNVRSL FIT · Свободные окна',text:content,url:link});return}
-    await W.navigator.clipboard.writeText(link);status.textContent='Ссылка скопирована.';
-   }catch(e){if(e?.name==='AbortError')return;status.replaceChildren(D.createTextNode('Скопируй ссылку: '));const a=el('a',link,status);a.href=link;a.target='_blank';a.rel='noopener'}
-  }
-  try{dialog.showModal()}catch(_){dialog.setAttribute('open','')}
-  loading=true;draw();
-  try{data=await rpc(null);if(!alive||W.cloud?.user?.id!==owner){close();return}slots=sort((data.slots||[]).filter(valid));status.textContent=slots.length?'Сохранённые свободные окна':'Добавь время, чтобы опубликовать расписание.'}
-  catch(_){if(alive)status.textContent='Не удалось загрузить окна. Проверь интернет или доступ к обновлению.'}
-  finally{loading=false;if(alive)draw()}
+ const inWeek=(s,w)=>valid(s)&&s.date>=w&&s.date<=dayOffset(w,6)&&s.time>='06:00'&&s.time<='23:00';
+ const future=(s,at=Date.now())=>Date.parse(s.date+'T'+s.time+':00+08:00')>at;
+ const paused=(c,d)=>!!(c?.pauseFrom?c.pauseFrom<=d:c?.paused);
+ const overlap=(a,b)=>a.date===b.date&&Math.abs(minutes(a.time)-minutes(b.time))<60;
+ // Match the server's actual journal guard, not a calendar ghost or visual status.
+ function availability(payload,slot,at=Date.now()){
+  const clients=new Map((payload?.clients||[]).map(c=>[c.id,c]));
+  const busy=(payload?.sessions||[]).some(r=>r.date===slot.date&&r.status!=='cancelled'&&
+   (r.status!=='planned'||!paused(clients.get(r.clientId),r.date))&&(!valid(r)||overlap(r,slot)));
+  if(busy)return 'busy';
+  return future(slot,at)?'open':'past';
  }
- W.UNVRSLBookingCoach={open};
+ function mount({root,cloud,week,doc,view,onSync}){
+  const owner=cloud.user.id,viewKey=owner+'|'+week;
+  if(view.key!==viewKey)Object.assign(view,{key:viewKey,slots:null,dirty:false,custom:[],loading:false,data:null});
+  const generation=(view.generation||0)+1;view.generation=generation;view.loading=false;
+  const live=()=>view.generation===generation&&root.isConnected&&W.cloud?.user?.id===owner;
+  const el=(tag,txt,parent,cls)=>{let e=D.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;parent.append(e);return e};
+  const button=(txt,parent,fn,cls)=>{const b=el('button',txt,parent,cls);b.type='button';b.addEventListener('click',fn);return b};
+  const panel=el('section',null,root,'ufb-week-panel');panel.setAttribute('aria-label','Выбор свободных окон недели');
+  const title=el('div',null,panel,'ufb-week-title');el('h3','Свободные окна',title);el('small','60 мин · Иркутск',title);
+  const legend=el('div',null,panel,'ufb-week-legend');for(const [state,t] of [['busy','Занято'],['open','Не выбрано'],['selected','Открыто для записи']]){const item=el('span',null,legend);el('i',null,item,'ufb-dot '+state);el('span',t,item)}
+  const status=el('p','Загружаем опубликованные окна…',panel,'ufb-week-status');status.setAttribute('role','status');
+  const range=el('div',null,panel,'ufb-week-table-wrap');range.tabIndex=0;range.setAttribute('role','region');range.setAttribute('aria-label','Сетка свободных окон недели');
+  const table=el('table',null,range,'ufb-week-table'),thead=el('thead',null,table),head=el('tr',null,thead);el('th','Время',head).scope='col';
+  const days=Array.from({length:7},(_,i)=>dayOffset(week,i)),dayNames=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+  days.forEach((d,i)=>{const th=el('th',null,head);th.scope='col';el('span',dayNames[i],th);el('strong',label(d),th);if(d===now())th.setAttribute('aria-current','date')});
+  const tbody=el('tbody',null,table);
+  const custom=el('details',null,panel,'ufb-week-custom');el('summary','Другое время',custom);
+  const customRow=el('div',null,custom,'ufb-week-custom-row'),input=el('input',null,customRow);Object.assign(input,{type:'time',value:'10:30',min:'06:00',max:'23:00'});input.setAttribute('aria-label','Добавить нестандартное время');
+  button('Добавить строку',customRow,()=>{if(!valid({date:week,time:input.value})||input.value<'06:00'||input.value>'23:00')return;view.custom=[...new Set([...view.custom,input.value])];draw()});
+  const actions=el('div',null,panel,'ufb-week-actions');
+  const summary=el('small',null,actions,'ufb-week-count');
+  const share=button('Поделиться в Telegram',actions,()=>publish(true),'ufb-booking-primary');
+  const other=el('div',null,actions,'ufb-week-secondary');
+  const save=button('Обновить публикацию',other,()=>publish(false));
+  const clear=button('Закрыть запись',other,()=>{if(W.confirm('Закрыть все опубликованные окна этой недели? Существующие занятия останутся.'))publish(false,[])});
+  const sync=button('Синхронизировать',other,()=>onSync?.());
+  const pending=()=>Boolean(doc?.pendingCount||doc?.localError||W.UnvrslJournalLocal?.read(owner)?.queue?.length);
+  const online=()=>!W.cloud?.offlineIdentity&&W.navigator?.onLine!==false;
+  const fresh=()=>view.data&&view.data.revision===Number(doc.revision)&&!pending()&&online();
+  const url=()=>view.data?.id?'https://t.me/unvrsl_fit_bot?startapp=ufb_'+view.data.id.replace(/-/g,''):'';
+  const eligible=s=>inWeek(s,week)&&availability(doc.payload,s)==='open';
+  function draw(){
+   const scroll=range.scrollTop;tbody.replaceChildren();
+   const picked=view.slots||[],published=view.data?.slots||[];
+   const times=new Set(Array.from({length:18},(_,i)=>String(i+6).padStart(2,'0')+':00'));
+   for(const r of doc.payload?.sessions||[])if(inWeek(r,week))times.add(r.time);
+   for(const r of [...picked,...published])if(inWeek(r,week))times.add(r.time);
+   for(const t of view.custom||[])times.add(t);
+   for(const time of [...times].sort()){
+    const row=el('tr',null,tbody);el('th',time,row).scope='row';
+    for(const date of days){
+     const slot={date,time},td=el('td',null,row),avail=availability(doc.payload,slot);
+     const selected=picked.some(x=>key(x)===key(slot)),conflict=picked.some(x=>key(x)!==key(slot)&&overlap(x,slot));
+     const state=avail==='busy'?'busy':avail==='past'?'past':selected?'selected':conflict?'overlap':'open';
+     const text=state==='busy'?'Занято':state==='selected'?'✓':state==='open'?'+':'—';
+     const b=button(text,td,()=>{
+      if(!fresh()||view.loading)return;
+      if(selected)view.slots=picked.filter(x=>key(x)!==key(slot));
+      else if(state==='open'&&picked.length<70)view.slots=sort([...picked,slot]);
+      else return;
+      view.dirty=true;draw();
+     },'ufb-week-cell '+state);
+     b.dataset.date=date;b.dataset.time=time;b.dataset.state=state;
+     b.setAttribute('aria-label',label(date)+' '+time+' · '+({busy:'Занято',selected:'Выбрано для записи',open:'Добавить свободное окно',overlap:'Пересекается с выбранным окном',past:'Время прошло'}[state]));
+     b.setAttribute('aria-pressed',String(selected));b.disabled=view.loading||!fresh()||!['open','selected'].includes(state)||(state==='open'&&picked.length>=70);
+    }
+   }
+   range.scrollTop=scroll;
+   const n=picked.length;summary.textContent=n?'Выбрано: '+n+(view.dirty?' · ещё не опубликовано':' · сохранено'):'Выбери свободные для записи клетки';
+   share.disabled=view.loading||!fresh()||!n;save.disabled=view.loading||!fresh()||!view.dirty;
+   clear.hidden=!url();clear.disabled=view.loading||!fresh()||!published.length;
+   sync.hidden=!!fresh();sync.disabled=view.loading||!online();
+  }
+  async function rpc(items,revision=null){const r=await cloud.client.rpc('unvrsl_booking_coach_v877',{p_week:week,p_slots:items,p_revision:revision});if(r.error)throw r.error;if(!r.data||r.data.week!==week||!Number.isInteger(r.data.revision))throw Error('response_invalid');return r.data}
+  async function shareLink(){
+   const link=url();if(!link)return;
+   const text='Свободные окна на неделю '+label(week)+'–'+label(dayOffset(week,6))+' (Иркутск)\n'+sort(view.slots).map(s=>label(s.date)+' · '+s.time).join('\n')+'\nЗапись:';
+   const target='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(text);
+   if(W.Telegram?.WebApp?.initData){W.Telegram.WebApp.openTelegramLink(target);return}
+   // Outside the mini-app offer a real anchor, preserving browser gesture restrictions.
+   status.replaceChildren(D.createTextNode('Опубликовано. '));const a=el('a','Открыть Telegram',status);a.href=target;a.target='_blank';a.rel='noopener';
+  }
+  async function publish(toShare,items=view.slots||[]){
+   if(view.loading||!fresh()||!live())return;
+   if(items.some(s=>!eligible(s))){status.textContent='Одно из окон уже недоступно. Проверь сетку.';return}
+   if(toShare&&!view.dirty&&url()){await shareLink();return}
+   view.loading=true;draw();status.textContent='Проверяем расписание в Supabase…';
+   try{const r=await rpc(items,view.data.revision);if(!live())return;view.data=r;view.slots=sort((r.slots||[]).filter(valid));view.dirty=false;status.textContent=view.slots.length?'Окна опубликованы.':'Запись закрыта.';if(toShare&&view.slots.length)await shareLink()}
+   catch(e){if(!live())return;status.textContent=String(e?.code)==='40001'?'Расписание изменилось. Синхронизируй журнал.':String(e?.message).includes('slot_unavailable')?'Одно из окон занято или уже прошло. Проверь расписание.':'Не удалось сохранить. Проверь интернет.';if(String(e?.code)==='40001'||String(e?.message).includes('slot_unavailable')){view.data=null;sync.hidden=false}}
+   finally{if(live()){view.loading=false;draw()}}
+  }
+  async function refresh(){
+   if(!online()||pending()||week<dayOffset(now(),-6)||dayOffset(week,6)<now()||week>dayOffset(now(),35)){status.textContent=!online()?'Для публикации нужен интернет.':pending()?'Сначала синхронизируй журнал.':'Выбери текущую или будущую неделю (до 5 недель).';view.data=null;draw();return}
+   view.loading=true;draw();
+   try{const r=await rpc(null);if(!live())return;view.data=r;
+    if(r.revision!==Number(doc.revision)){status.textContent='Расписание обновилось. Синхронизируй журнал.';return}
+    const remote=sort((r.slots||[]).filter(valid));
+    if(!view.dirty)view.slots=remote;
+    else{const before=(view.slots||[]).length;view.slots=sort((view.slots||[]).filter(eligible));if(before!==view.slots.length)status.textContent='Недоступные окна удалены из выбора.'}
+    if(!status.textContent.includes('удалены'))status.textContent=view.slots.length?(view.dirty?'Отметь нужные окна и поделись.':'Опубликованные окна уже отмечены.'):'Нажми на свободную клетку, чтобы открыть запись.';
+   }catch(_){if(live()){view.data=null;status.textContent='Не удалось загрузить окна. Проверь интернет.'}}
+   finally{if(live()){view.loading=false;draw()}}
+  }
+  draw();queueMicrotask(refresh);
+ }
+ W.UNVRSLBookingCoach={mount,availability};
 })(window,document);
