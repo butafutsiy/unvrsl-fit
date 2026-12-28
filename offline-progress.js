@@ -354,11 +354,70 @@
     try{const r=await c.client.rpc('save_offline_notification_rules_v705',{p_client_id:id,p_schedule:changed?schedule:null,p_settings:settings});if(r.error)throw r.error;if(notificationEditor!==ed||W.cloud?.user?.id!==ed.owner||!button.isConnected)return;ed.schedule=schedule;ed.styleSignature=styles.join(',');ed.legacyTone=settings.tone;W.toast?.('Настройки уведомлений сохранены');const hint=D.getElementById('ofnHint');if(hint)hint.textContent='Сохранено. Сервер применяет настройки автоматически.'}catch(error){W.alert?.(error?.message||'Не удалось сохранить настройки')}finally{button.disabled=false}
   };
 
+  function previewJournalHome(payload,client,now=new Date()){
+    const journal=A(payload?.clients).find(row=>row.profileId===client.id);
+    const clock=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Irkutsk',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+    const parts=Object.fromEntries(clock.formatToParts(now).map(({type,value})=>[type,value]));
+    const today=parts.year+'-'+parts.month+'-'+parts.day,time=parts.hour+':'+parts.minute;
+    const balance=N(journal?.balance??client.sessions_remaining);
+    const remaining=Number.isInteger(balance)?Math.max(0,balance):null;
+    const home={today,remaining,scheduleKnown:false,historyKnown:false,next:null};
+    if(!journal||!Array.isArray(payload.sessions))return home;
+    const pausedAt=date=>journal.pauseFrom?journal.pauseFrom<=date:journal.paused===true;
+    const slots=new Map();
+    for(const row of payload.sessions){
+      if(row.clientId!==journal.id||!['done','skip','planned','unmarked'].includes(row.status))continue;
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(row.date)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(row.time))continue;
+      if(row.status==='planned'?pausedAt(row.date):row.date>today)continue;
+      const status=row.status==='planned'&&row.date<today?'unmarked':row.status;
+      slots.set(row.date+' '+row.time,{date:row.date,time:row.time,status});
+    }
+    const schedule=[...slots.values()].sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time));
+    const next=schedule.find(row=>row.status==='planned'&&(row.date>today||row.time>time))||null;
+    return {...home,scheduleKnown:true,historyKnown:true,paused:pausedAt(today),next,schedule};
+  }
+  async function previewContact(cloud,id){
+    const session=await cloud.client.auth.getSession();
+    const token=session.data?.session?.access_token,config=W.UNVRSL_CLOUD;
+    if(!token||!config?.url||!config?.anonKey)return null;
+    const response=await fetch(config.url+'/functions/v1/unvrsl-offline-progress-view',{
+      method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token,'apikey':config.anonKey},
+      body:JSON.stringify({action:'trainer_contact',clientId:id}),signal:AbortSignal.timeout(6000)
+    });
+    return response.ok?response.json():null;
+  }
   W.offlineClientPreviewV700=async function(id){
-    const owner=W.cloud?.user?.id;if(!owner||!id)return;let current=state.id===id?state.data:null;
+    const cloud=W.cloud,owner=cloud?.user?.id;if(!owner||!id)return;
+    let current=state.id===id?state.data:null;
     if(!current?.client)current=await loadDetail(id);
     if(W.cloud?.user?.id!==owner||!current?.client||String(current.client.trainer_id)!==String(owner))return W.toast?.('Клиент недоступен');
-    const payload=snapshot(current),url=new URL('progress.html',W.location.href);try{const session=await W.cloud.client.auth.getSession();const token=session.data?.session?.access_token;if(token){const response=await fetch('https://fibvmnkxvhthqopwknfv.supabase.co/functions/v1/unvrsl-offline-progress-view',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({action:'trainer_contact',clientId:id}),signal:AbortSignal.timeout(5000)});if(response.ok){const contact=await response.json();payload.trainerTelegram=contact.username||null;payload.home=contact.home||null}}}catch(_){}let notifyEnabled=false;payload.previewNotifyKnown=false;try{const q=await W.cloud.client.from('offline_progress_view_links').select('notify_enabled,telegram_id,revoked_at,expires_at,notification_preferences').eq('trainer_id',owner).eq('offline_client_id',id).maybeSingle();const l=q.data;if(!q.error&&l?.telegram_id&&!l.revoked_at&&(l.expires_at==='infinity'||Date.parse(l.expires_at)>Date.now())){notifyEnabled=l.notify_enabled===true;payload.notificationPreferences=l.notification_preferences||{};payload.previewNotifyKnown=true}}catch(_){}payload.previewWeeklyKnown=false;try{const weekly=await W.cloud.client.from('unvrsl_client_feedback').select('kind,entry_date,motivation,mood,energy,recovery,training_satisfaction,note,trainer_reply').eq('trainer_id',owner).eq('offline_client_id',id).eq('kind','weekly').order('entry_date',{ascending:false}).limit(2);if(!weekly.error){payload.previewWeeklyFeedback=A(weekly.data);payload.previewWeeklyKnown=true}}catch(_){}if(W.cloud?.user?.id!==owner)return;const release=String(W.__unvrslRelease||'v716');url.searchParams.set('view','preview');url.searchParams.set('v',release.replace(/^v/,''));url.searchParams.set('_fresh',String(Date.now()));url.hash='';
+    const payload=snapshot(current),url=new URL('progress.html',W.location.href);
+    const [contact,link,weekly]=await Promise.allSettled([
+      previewContact(cloud,id),
+      cloud.client.from('offline_progress_view_links').select('notify_enabled,telegram_id,revoked_at,expires_at,notification_preferences').eq('trainer_id',owner).eq('offline_client_id',id).maybeSingle(),
+      cloud.client.from('unvrsl_client_feedback').select('kind,entry_date,motivation,mood,energy,recovery,training_satisfaction,note,trainer_reply').eq('trainer_id',owner).eq('offline_client_id',id).eq('kind','weekly').order('entry_date',{ascending:false}).limit(2)
+    ]);
+    if(W.cloud?.user?.id!==owner)return;
+    const contactData=contact.status==='fulfilled'?contact.value:null;
+    payload.trainerTelegram=contactData?.username||null;
+    payload.home=contactData?.home||null;
+    if(!payload.home?.scheduleKnown||!payload.home?.historyKnown){
+      let journal;
+      try{
+        const result=await cloud.client.from('offline_journal_state_v786').select('payload').eq('trainer_id',owner).maybeSingle();
+        if(!result.error)journal=result.data?.payload;
+      }catch(_){}
+      const fallback=previewJournalHome(journal,current.client);
+      if(fallback.scheduleKnown||!payload.home)payload.home=fallback;
+    }
+    const linkData=link.status==='fulfilled'&&!link.value?.error?link.value?.data:null;
+    payload.previewNotifyKnown=!!(linkData?.telegram_id&&!linkData.revoked_at&&(linkData.expires_at==='infinity'||Date.parse(linkData.expires_at)>Date.now()));
+    const notifyEnabled=payload.previewNotifyKnown&&linkData.notify_enabled===true;
+    if(payload.previewNotifyKnown)payload.notificationPreferences=linkData.notification_preferences||{};
+    payload.previewWeeklyKnown=weekly.status==='fulfilled'&&!weekly.value?.error;
+    if(payload.previewWeeklyKnown)payload.previewWeeklyFeedback=A(weekly.value?.data);
+    if(W.cloud?.user?.id!==owner)return;
+    const release=String(W.__unvrslRelease||'v716');url.searchParams.set('view','preview');url.searchParams.set('v',release.replace(/^v/,''));url.searchParams.set('_fresh',String(Date.now()));url.hash='';
     W.modal?.(`<div class="ofp-preview-wrap"><div class="sheet-grabber"></div><h2>Как видит клиент</h2><p class="muted small" id="ofpPreviewStatus" role="status">Загрузка актуальной страницы · ${E(release)}</p><button type="button" class="btn full ofp-preview-back" onclick="offlineClientDetail('${E(id)}')">‹ Назад к карточке</button><iframe id="ofpClientPreview" title="Предпросмотр страницы клиента" referrerpolicy="no-referrer" class="ofp-preview-frame"></iframe></div>`);
     const frame=D.getElementById('ofpClientPreview');if(!frame)return;const status=D.getElementById('ofpPreviewStatus');let finished=false,retried=false,timeout;
     const valid=()=>frame.isConnected&&W.cloud?.user?.id===owner;

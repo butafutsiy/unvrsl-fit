@@ -45,3 +45,28 @@ test('cabinet calendar includes the linked journal history and dates outside the
  assert.equal(JSON.stringify(actual.schedule.map(s=>[s.date,s.status])),
   JSON.stringify([['2026-12-21','done'],['2026-12-23','skip'],['2026-12-30','planned'],['2027-06-02','planned']]));
 });
+
+test('trainer preview can display marked journal sessions when the contact endpoint fails',()=>{
+ const source=read('offline-progress.js');
+ const start=source.indexOf('  function previewJournalHome(');
+ const end=source.indexOf('  async function previewContact(',start);
+ const preview=vm.runInNewContext('('+source.slice(start,end)+')',{A:x=>Array.isArray(x)?x:[],N:x=>x==null?null:Number(x),Intl,Date});
+ const client={id:'profile',sessions_remaining:8};
+ const payload={clients:[{id:'owner-row',profileId:'profile',balance:8},{id:'other-row',profileId:'another',balance:5}],
+  sessions:[
+   {clientId:'owner-row',date:'2026-12-10',time:'19:00',status:'done'},
+   {clientId:'owner-row',date:'2026-12-12',time:'11:00',status:'skip'},
+   {clientId:'owner-row',date:'2026-12-28',time:'19:00',status:'planned'},
+   {clientId:'owner-row',date:'2026-12-31',time:'20:00',status:'cancelled'},
+   {clientId:'other-row',date:'2026-12-13',time:'11:00',status:'done'}
+  ]};
+ const home=preview(payload,client,new Date('2026-12-28T07:43:00Z'));
+ assert.equal(home.remaining,8);
+ assert.equal(home.historyKnown,true);
+ assert.equal(home.next.date,'2026-12-28');
+ assert.equal(JSON.stringify(home.schedule.map(s=>[s.date,s.status])),JSON.stringify([
+  ['2026-12-10','done'],['2026-12-12','skip'],['2026-12-28','planned']
+ ]));
+ assert.equal(preview(null,client).remaining,8);
+ assert.equal(preview(null,client).scheduleKnown,false);
+});

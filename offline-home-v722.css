@@ -264,15 +264,16 @@ html[data-theme=dark] .cw{--cw-gold:#f5ca45}
 
 /* Client cabinet calendar and activity */
 #progressRoot .ppc-pass,#progressRoot .ppc-schedule,#progressRoot .ppc-series{margin:10px 0}
-html body #progressRoot .ppc-pass.pp-panel{background:#242427!important;color:#fafafa;border-color:#39393d!important}
+#progressRoot .ppc-pass{color:var(--text)}
+html body #progressRoot .ppc-pass :is(h2,strong){color:var(--text)!important}
 .ppc-head,.ppc-next,.ppc-selected>div,.ppc-attendance{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .ppc-head h2,#progressRoot .ppc-progress-title{font-size:17px;font-weight:750;margin:0;line-height:1.25}
-.ppc-head small,.ppc-pass .ppc-count span,.ppc-pass .ppc-next span,.ppc-pass .ppc-empty{color:#c6c6cc;font-size:12px}
+.ppc-head small,.ppc-pass .ppc-count span,.ppc-pass .ppc-next span,.ppc-pass .ppc-empty{color:var(--muted);font-size:12px}
 .ppc-count{display:flex;align-items:baseline;gap:7px;margin-top:8px}
 .ppc-count strong{font-size:36px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
-.ppc-pass .pp725-track{height:5px;background:#49494c}
-.ppc-pass .pp725-track i{background:#f2f2f3}
-.ppc-next{margin-top:13px;border-top:1px solid #49494c;padding-top:12px;align-items:baseline;flex-wrap:wrap}
+.ppc-pass .pp725-track{height:5px;background:var(--panel)}
+.ppc-pass .pp725-track i{background:var(--text)}
+.ppc-next{margin-top:13px;border-top:1px solid var(--line);padding-top:12px;align-items:baseline;flex-wrap:wrap}
 .ppc-next strong{font-size:14px}
 .ppc-empty{font-size:13px;color:var(--muted)}
 .ppc-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;padding:3px;border-radius:12px;background:var(--panel)}
@@ -319,3 +320,9 @@ html body #progressRoot .ppc-pass.pp-panel{background:#242427!important;color:#f
 .ppc-series-week b:is(.done,.planned,.skip,.unmarked){background:var(--ppc-status);color:#fff}
 #progressRoot .ppc-progress-title{margin:18px 0 8px}
 #progressRoot :is(.ppc-day,.ppc-month button,.ppc-tabs button):focus-visible{outline:2px solid #658aca;outline-offset:1px}
+
+/* Completed and missed days stay visible while scanning the month. */
+#progressRoot .ppc-day:not([aria-pressed=true]):has(i.done){background:color-mix(in srgb,#389a71 17%,transparent)}
+#progressRoot .ppc-day:not([aria-pressed=true]):has(i.skip){background:color-mix(in srgb,#c66561 16%,transparent)}
+#progressRoot .ppc-day:not([aria-pressed=true]):has(i.planned){background:color-mix(in srgb,#658aca 16%,transparent)}
+.ppc-dots i{width:7px;height:7px}
