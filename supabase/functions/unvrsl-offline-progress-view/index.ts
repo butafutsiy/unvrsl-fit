@@ -134,8 +134,12 @@ async function handler(req,admin,bot){
   const auth=await admin.auth.getUser(header.slice(7));if(auth.error||!auth.data?.user?.id)return json({error:'unauthorized'},401);
   const id=auth.data.user.id,profile=await admin.from('profiles').select('role').eq('id',id).maybeSingle();
   if(profile.error||profile.data?.role!=='trainer')return json({error:'forbidden'},403);
-  let home=null;if(typeof b.clientId==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(b.clientId))home=await cabinetHome(admin,id,b.clientId).catch(()=>null);
-  return json({username:await trainerUsername(admin,id,bot),home});
+  const validClient=typeof b.clientId==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(b.clientId);
+  const [username,home]=await Promise.all([
+   trainerUsername(admin,id,bot),
+   validClient?cabinetHome(admin,id,b.clientId).catch(()=>null):null
+  ]);
+  return json({username,home});
  }
  if(b?.action==="web_read"){
   if(typeof b.token!=="string"||! /^[A-Za-z0-9_-]{43}$/.test(b.token))return json({error:"link_invalid"},404);
