@@ -37,6 +37,7 @@ const base='<meta name="viewport" content="width=device-width, initial-scale=1">
   assert.match(await widget.locator('.mb-value').first().textContent(),/98.*101.*103/);
   const geom=await widget.evaluate(w=>{const fig=w.querySelector('.mb-body-svg').getBoundingClientRect(),box=w.getBoundingClientRect(),r=w.querySelector('.mb-comparison').getBoundingClientRect();return {window:innerWidth,document:document.documentElement.scrollWidth,figure:fig.width,box:box.width,grid:r.width,boxRight:box.right}});
   assert.ok(geom.document<=width+1,JSON.stringify(geom));assert.ok(geom.boxRight<=width+1);assert.ok(geom.figure>=85);
+  if(process.env.MB_SCREEN_DIR){await widget.screenshot({path:path.join(process.env.MB_SCREEN_DIR,'contours-female-'+width+'-'+theme+'.png'),animations:'disabled'})}
   await widget.locator('[data-mb-sex]').selectOption('male');assert.equal(await widget.locator('[data-mb-sex]').inputValue(),'male');
   await widget.locator('[data-mb-tab="graphs"]').tap();await widget.locator('.pp-tabs').waitFor();await widget.locator('.pp-tabs button').last().tap();
   assert.equal(await widget.locator('[data-mb-tab="graphs"]').getAttribute('aria-pressed'),'true');
