@@ -1,0 +1,30 @@
+name: Measurement contours preview tests
+on:
+  push:
+    branches: [feature/measurement-contours-v881]
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Static build and release handshake
+        run: node scripts/build-static.cjs
+      - name: Synthetic mobile profile and trainer entry points
+        run: |
+          npm install --prefix "$RUNNER_TEMP/preview-tests" --no-audit --no-fund --save-exact playwright@1.58.2
+          "$RUNNER_TEMP/preview-tests/node_modules/.bin/playwright" install --with-deps chromium
+          mkdir -p "$RUNNER_TEMP/mb-screens"
+          MB_SCREEN_DIR="$RUNNER_TEMP/mb-screens" UNVRSL_PLAYWRIGHT="$RUNNER_TEMP/preview-tests/node_modules/playwright" node tests/measurement-contours-v881.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: measurement-contours-synthetic-preview
+          path: ${{ runner.temp }}/mb-screens
+          if-no-files-found: ignore

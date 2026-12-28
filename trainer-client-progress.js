@@ -44,7 +44,7 @@
     const weightPoints=array(data.weights).filter(x=>num(x.weight_kg)>0).map(x=>({date:String(x.measure_date).slice(0,10),value:num(x.weight_kg)})).sort((a,b)=>a.date.localeCompare(b.date));
     const strength=S?S.build(sessions.map(x=>x.session),reg,bw,D):[];
     const monitor=data.monitor||null;
-    return {sessions,strength,monitor,weightPoints,measurePoints:Object.fromEntries(measures.map(([key])=>[key,array(data.measurements).filter(x=>num(x.measurements?.[key])>0).map(x=>({date:String(x.measure_date).slice(0,10),value:num(x.measurements[key])})).sort((a,b)=>a.date.localeCompare(b.date))])),
+    return {sessions,strength,monitor,weightPoints,clientId,bodySex:data.client?.sex||data.profile?.sex||data.sex,measurePoints:Object.fromEntries(measures.map(([key])=>[key,array(data.measurements).filter(x=>num(x.measurements?.[key])>0).map(x=>({date:String(x.measure_date).slice(0,10),value:num(x.measurements[key])})).sort((a,b)=>a.date.localeCompare(b.date))])),
       totals:{workouts:sessions.length,sets:sessions.reduce((s,x)=>s+x.done,0),planned:sessions.reduce((s,x)=>s+(x.planned||0),0),volume:volumes.length?volumes.reduce((s,x)=>s+x,0):null,unknownVolume:sessions.reduce((s,x)=>s+x.unknownVolume,0),rpe:mean(effort)??mean(sessions.map(x=>x.rpe).filter(x=>x!=null)),duration:mean(durations)}};
   }
   let chartSerial=0;
@@ -85,7 +85,9 @@
   function measurements(model,ui){
     const available=measures.filter(([key])=>model.measurePoints[key]?.length),key=available.some(([k])=>k===ui.measure)?ui.measure:available[0]?.[0],points=key?model.measurePoints[key]:[];
     const section=(title,points,unit)=>{const delta=points.length>1?points.at(-1).value-points[0].value:null;return panel(title,`${delta!=null?`<p class="muted">Изменение: ${delta>0?'+':''}${fmt(delta)} ${unit}</p>`:''}${chart(points,{label:title,unit})}<details class="tcp-journal"><summary>Все записи · ${points.length}</summary>${points.slice().reverse().map(p=>`<div class="tcp-record"><span>${esc(date(p.date))}</span><b>${fmt(p.value)} ${unit}</b></div>`).join('')}</details>`)};
-    return periods(ui)+section('Вес тела',model.weightPoints,'кг')+`<div class="tcp-controls">${available.map(([k,name])=>`<button class="btn tiny ${key===k?'primary':''}" onclick="trainerClientProgressSelect521('measure','${k}')">${name}</button>`).join('')}</div>`+(key?section(measures.find(([k])=>k===key)[1],points,'см'):'<div class="card muted">Клиент ещё не добавил замеры тела.</div>');
+    const graphs=section('Вес тела',model.weightPoints,'кг')+`<div class="tcp-controls">${available.map(([k,name])=>`<button class="btn tiny ${key===k?'primary':''}" onclick="trainerClientProgressSelect521('measure','${k}')">${name}</button>`).join('')}</div>`+(key?section(measures.find(([k])=>k===key)[1],points,'см'):'<div class="card muted">Клиент ещё не добавил замеры тела.</div>');
+    const C=typeof window!=='undefined'&&window.UNVRSLMeasureContours;
+    return periods(ui)+(C&&available.length?C.html(C.fromSeries(model.measurePoints),{sex:model.bodySex,scope:'trainer:'+String(model.clientId||'current'),graphs}):graphs);
   }
   function render(model,tab,ui={}){if(!model)return '<div class="card muted">Не удалось рассчитать статистику.</div>';return tab==='strength'?strengths(model,ui):tab==='measures'?measurements(periodModel(model,ui.period),ui):overview(model,ui)}
   return {build,render,duration,time,chart,periodModel};
