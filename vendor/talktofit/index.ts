@@ -210,6 +210,18 @@ export class ExercisePlayer {
     this.wake()
   }
 
+  rotate(angle: number) {
+    if (!this.loaded) return
+    this.move = null
+    this.controls.autoRotate = false
+    const target = this.controls.target
+    const offset = this.camera.position.clone().sub(target)
+    offset.applyAxisAngle(this.camera.up, angle)
+    this.camera.position.copy(target).add(offset)
+    this.controls.update()
+    this.wake()
+  }
+
   seek(frame: number) {
     if (!this.frames) return
     this.clock = ((Math.round(frame) % this.frames) + this.frames) % this.frames

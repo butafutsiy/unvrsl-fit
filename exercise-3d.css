@@ -11,6 +11,7 @@
 }
 
 .exercise-3d canvas {
+  touch-action: pan-y !important;
   width: 100%;
   height: clamp(200px, 36vh, 360px);
   display: block;

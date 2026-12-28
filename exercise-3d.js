@@ -16,7 +16,9 @@
       <canvas aria-label="3D-модель упражнения"></canvas>
       <p class="exercise-3d-status muted small" role="status">Загружаем 3D-модель…</p>
       <div class="exercise-3d-controls" hidden>
-        <button class="btn" type="button" aria-pressed="false">Пауза</button>
+        <button class="btn" type="button" aria-label="Повернуть влево" data-rotate="left">↶</button>
+        <button class="btn" type="button" aria-label="Повернуть вправо" data-rotate="right">↷</button>
+        <button class="btn" type="button" aria-pressed="false" data-playback>Пауза</button>
         <select aria-label="Модель">
           <option value="male">Мужская</option>
           <option value="female">Женская</option>
@@ -50,7 +52,9 @@
     const choice = comparison.querySelector("select");
     choice.append(...mistakes.map((mistake, i) => new Option(mistake.label, String(i))));
     let wrong = false;
+    let compared = false;
     function compare() {
+      compared = true;
       player?.compare(mistakes[Number(choice.value)] || null, wrong);
       correctButton.setAttribute("aria-pressed", String(!wrong));
       mistakeButton.setAttribute("aria-pressed", String(wrong));
@@ -59,7 +63,9 @@
     mistakeButton.onclick = () => { wrong = true; compare(); };
     choice.onchange = () => { wrong = true; compare(); };
     const credits = viewer.querySelector("details");
-    const button = controls.querySelector("button");
+    const button = controls.querySelector("[data-playback]");
+    controls.querySelector('[data-rotate="left"]').onclick = () => player?.rotate(Math.PI / 6);
+    controls.querySelector('[data-rotate="right"]').onclick = () => player?.rotate(-Math.PI / 6);
     const [sex, speed] = controls.querySelectorAll("select");
     const [clip, muscleWeights] = model;
     let player;
@@ -100,13 +106,13 @@
       status.hidden = true;
       controls.hidden = credits.hidden = false;
       comparison.hidden = !mistakes.length;
-      if (wrong) compare();
+      if (compared) compare();
       syncPlayback();
     }
     observer.observe(modal || root.parentNode, {childList: true, subtree: true, attributes: true, attributeFilter: ["class"]});
     canvas.addEventListener("webglcontextlost", showFallback, {once: true});
     try {
-      const {ExercisePlayer} = await import("./assets/exercise-3d/player.mjs?v=885");
+      const {ExercisePlayer} = await import("./assets/exercise-3d/player.mjs?v=887");
       if (!viewer.isConnected || (modal && !modal.classList.contains("show"))) return;
       player = new ExercisePlayer(canvas, {data});
       syncPlayback();
