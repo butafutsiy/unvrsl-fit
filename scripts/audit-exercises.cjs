@@ -8,7 +8,10 @@ vm.runInNewContext(
   fs.readFileSync(path.join(root, "exercise-catalog.js"), "utf8"),
   context,
 );
+vm.runInNewContext(fs.readFileSync(path.join(root, "exercise-3d-models.js"), "utf8"), context);
 const rows = context.window.UNVRSL_EXERCISES;
+const models = context.window.UNVRSL_3D_MODELS.clips;
+const hasModel = e => Object.hasOwn(models, e.id);
 const hasMedia = (value) => Boolean(value) && (value.startsWith("assets/")
   ? fs.existsSync(path.join(root, value.split(/[?#]/)[0]))
   : true);
@@ -18,7 +21,7 @@ const textOnly = e => ["canon:pendulum_squat", "canon:horizontal_leg_press"].inc
   e.mediaUnavailable === true && !e.image && !e.gif && !!e.instructions?.ru;
 const fields = {
   id: (e) => e.id,
-  media: (e) => textOnly(e) || [e.gif, e.image].some(hasMedia),
+  media: (e) => hasModel(e) || textOnly(e) || [e.gif, e.image].some(hasMedia),
   description: (e) => e.description,
   muscles: (e) => e.bp && e.tg && e.secondary?.length,
   equipment: (e) => e.eq,
@@ -45,10 +48,10 @@ const report = {
   total: rows.length,
   complete: rows.length - incomplete.length,
   incomplete,
-  textOnly: rows.filter(textOnly).map(e => e.id),
+  textOnly: rows.filter(e => textOnly(e) && !hasModel(e)).map(e => e.id),
   missingGIF: rows.filter((e) => !e.gif).map((e) => ({ id: e.id, name: e.n })),
   missingImage: rows
-    .filter((e) => ![e.gif, e.image].some(hasMedia))
+    .filter((e) => !hasModel(e) && ![e.gif, e.image].some(hasMedia))
     .map((e) => ({ id: e.id, name: e.n })),
   missingStep: rows
     .filter((e) => !fields.step(e))

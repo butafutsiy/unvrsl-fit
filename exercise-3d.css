@@ -1,0 +1,36 @@
+#modal .ex764-media[hidden],
+.exercise-3d [hidden] {
+  display: none !important;
+}
+
+.exercise-3d {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  color: var(--text);
+}
+
+.exercise-3d canvas {
+  width: 100%;
+  height: clamp(200px, 36vh, 360px);
+  display: block;
+  background: var(--panel2, var(--panel));
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-sizing: border-box;
+}
+
+.exercise-3d-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.exercise-3d-controls > * {
+  flex: 1 1 auto;
+  min-height: 44px;
+}
+
+.exercise-3d-credits a {
+  margin-inline-end: 10px;
+}

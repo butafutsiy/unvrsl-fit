@@ -8,6 +8,20 @@
 })(typeof window==='undefined'?globalThis:window,()=>{
   const VERSION=541;
   const definitions={
+    "ttf:pause-squat":{"name":"Присед со штангой с паузой внизу","status":"review_metadata","loadType":"external_total","step":2.5,"aliases":["Присед со штангой с паузой внизу","Pause Squat"]},
+    "ttf:pistol-squat":{"name":"Присед на одной ноге («пистолетик»)","status":"nonweighted","loadType":"bodyweight_only","step":0,"aliases":["Присед на одной ноге («пистолетик»)","Pistol Squat"]},
+    "ttf:nordic-hamstring-curl":{"name":"Нордическое сгибание ног","status":"nonweighted","loadType":"bodyweight_only","step":0,"aliases":["Нордическое сгибание ног","Nordic Hamstring Curl"]},
+    "ttf:trap-bar-deadlift":{"name":"Становая тяга с трэп-грифом","status":"review_metadata","loadType":"external_total","step":2.5,"aliases":["Становая тяга с трэп-грифом","Trap Bar Deadlift"]},
+    "ttf:single-leg-dumbbell-romanian-deadlift":{"name":"Румынская тяга на одной ноге с гантелями","status":"review_metadata","loadType":"per_dumbbell","step":2,"aliases":["Румынская тяга на одной ноге с гантелями","Single-Leg Dumbbell Romanian Deadlift"]},
+    "ttf:cossack-squat":{"name":"Казачий присед","status":"nonweighted","loadType":"bodyweight_only","step":0,"aliases":["Казачий присед","Cossack Squat"]},
+    "ttf:barbell-floor-press":{"name":"Жим штанги лёжа на полу","status":"review_metadata","loadType":"external_total","step":2.5,"aliases":["Жим штанги лёжа на полу","Barbell Floor Press"]},
+    "ttf:z-press":{"name":"Жим штанги сидя на полу (Z-жим)","status":"review_metadata","loadType":"external_total","step":2.5,"aliases":["Жим штанги сидя на полу (Z-жим)","Z Press"]},
+    "ttf:cable-pallof-press":{"name":"Жим Палофа на блоке","status":"review_metadata","loadType":"machine_stack","step":5,"aliases":["Жим Палофа на блоке","Cable Pallof Press"]},
+    "ttf:scapular-pull-up":{"name":"Лопаточные подтягивания","status":"nonweighted","loadType":"bodyweight_only","step":0,"aliases":["Лопаточные подтягивания","Scapular Pull-Up"]},
+    "ttf:bird-dog":{"name":"Вытяжение руки и противоположной ноги на четвереньках","status":"nonweighted","loadType":"bodyweight_only","step":0,"aliases":["Вытяжение руки и противоположной ноги на четвереньках","Bird Dog"]},
+    "ttf:hollow-body-hold":{"name":"Удержание «лодочки» на спине","status":"special_handler","loadType":"time","step":0,"aliases":["Удержание «лодочки» на спине","Hollow Body Hold"]},
+    "ttf:copenhagen-plank":{"name":"Копенгагенская планка","status":"special_handler","loadType":"time","step":0,"aliases":["Копенгагенская планка","Copenhagen Plank"]},
+    "ttf:dumbbell-suitcase-carry":{"name":"Ходьба с гантелью в одной руке","status":"special_handler","loadType":"distance","step":0,"aliases":["Ходьба с гантелью в одной руке","Dumbbell Suitcase Carry"]},
     "og:2466":{"name":"Альпинист","status":"nonweighted","loadType":"bodyweight_only","step":0,"aliases":["2466","bridge - mountain climber (cross body)","Альпинист"]},
     "og:0086":{"name":"Жим штанги из-за головы сидя","status":"needs_equipment","loadType":"external_total","step":2.5,"aliases":["0086","barbell seated behind head military press","Армейский жим сидя"],"response":{"L1":2,"L2":3,"H1":4,"H2":6,"H3":8},"hardCapUpPct":6,"hardCapDownPct":12,"maxStepsUp":2,"maxStepsDown":4,"minDeltaRatio":0.5,"family":"BB","tolerance":0.5,"percentageBasis":"stored_load"},
     "canon:military_press":{"name":"Армейский жим стоя","status":"needs_equipment","loadType":"external_total","step":2.5,"aliases":["1457","barbell standing wide military press","Армейский жим стоя","Армейский жим"],"response":{"L1":2,"L2":3,"H1":4,"H2":6,"H3":8},"hardCapUpPct":6,"hardCapDownPct":12,"maxStepsUp":2,"maxStepsDown":4,"minDeltaRatio":0.5,"family":"BB","tolerance":0.5,"percentageBasis":"stored_load"},

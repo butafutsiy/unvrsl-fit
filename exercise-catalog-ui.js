@@ -368,7 +368,7 @@
     const target=ruTarget(e.tg),eq=EQ_RU[e.eq]||e.eq||"",kind=e.type==="isolation"?"Изолирующее":e.type==="compound"?"Многосуставное":e.type||"";
     const typeLabel={external_total:"Общий внешний вес",per_dumbbell:"Вес одной гантели",per_side:"Вес на сторону",bodyweight_only:"Собственный вес",bodyweight_added:"Собственный вес и дополнительное отягощение",bodyweight_assisted:"Величина помощи",machine_stack:"Вес тренажёра",time:"Время",distance:"Дистанция",repetitions_only:"Повторения"}[A.loadType(e,workoutRegistry)]||e.loadType||"";
     const techSection=(title,body,open=false)=>'<details class="ex763-tech"'+(open?' open':'')+'><summary>'+esc(title)+'</summary><div>'+body+'</div></details>';
-    const mediaBlock=e.mediaUnavailable&&!gif?"":'<div class="exercise-media catalog392-media">'+(gif?'<img data-exercise-media data-animated="'+(/\.gif(?:\?|$)/i.test(gif)?1:0)+'" data-still="'+esc(still)+'" data-src="'+esc(gif)+'" alt="'+esc(e.n)+'" width="400" height="400" decoding="async">':'<span>Для этого упражнения ещё нет проверенного изображения</span>')+'</div>';
+    const mediaBlock=e.mediaUnavailable&&!gif&&!W.UNVRSL_3D_MODELS?.clips[e.id]?"":'<div class="exercise-media catalog392-media">'+(gif?'<img data-exercise-media data-animated="'+(/\.gif(?:\?|$)/i.test(gif)?1:0)+'" data-still="'+esc(still)+'" data-src="'+esc(gif)+'" alt="'+esc(e.n)+'" width="400" height="400" decoding="async">':W.UNVRSL_3D_MODELS?.clips[e.id]?'':'<span>Для этого упражнения ещё нет проверенного изображения</span>')+'</div>';
     const mediaCredit=e.mediaUnavailable||e.mediaProvenance?.kind?.startsWith('generated')?'':e.id==='canon:machine_shoulder_press'?'<p class="muted small">Анимация © FitnessProgramer. Использование требует разрешения правообладателя.</p>':'<p class="muted small">© Gym visual &mdash; https://gymvisual.com/</p>';
     const tabs=[["stats","Расчёт"],["tech","Техника"],["history","История"]];
     modal(
@@ -388,6 +388,7 @@
     );
     const root=D.querySelector("#modal .ex763-root");
     if(!root)return;
+    W.mountExercise3D?.(root, e);
     const tabButtons=[...root.querySelectorAll("[data-detail-tab]")];
     const selectTab=(id,focus=false)=>{
       for(const button of tabButtons){

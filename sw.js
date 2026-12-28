@@ -1,6 +1,6 @@
 "use strict";
 // Keep the on-demand food catalog available offline.
-const SW_RELEASE = "v884",
+const SW_RELEASE = "v885",
   CACHE_PREFIX = "unvrsl-",
   SHELL = `${CACHE_PREFIX}shell-${SW_RELEASE}`,
   MEDIA = `${CACHE_PREFIX}media-stable-v1`;
@@ -86,17 +86,21 @@ self.addEventListener("fetch", (event) => {
     u.origin === "https://raw.githubusercontent.com" &&
     u.pathname.startsWith("/hasaneyldrm/exercises-dataset/") &&
     /\.(gif|png|jpg)$/.test(u.pathname);
-  if (u.origin !== self.location.origin && !trustedMedia) return;
+  const modelData =
+    u.origin === "https://raw.githubusercontent.com" &&
+    u.pathname.startsWith("/cihataykas/talktofit-3d-exercises/61230a8e997d0199d31db7978fc77ba22f13c1dd/data/") &&
+    /\.(?:bin|json|jpg)$/.test(u.pathname);
+  if (u.origin !== self.location.origin && !trustedMedia && !modelData) return;
   if (
     !(
-      /\.(?:js|css|json|png|svg|gif|jpg|webmanifest)$/.test(u.pathname) ||
+      /\.(?:m?js|css|json|png|svg|gif|jpg|bin|webmanifest)$/.test(u.pathname) ||
       req.mode === "navigate"
     )
   )
     return;
   event.respondWith(
     (async () => {
-      const isMedia = /\.(gif|png|jpg|svg)$/.test(u.pathname)&&!(u.origin===self.location.origin&&u.pathname.startsWith(localURL("assets/arcade/").pathname)),
+      const isMedia = modelData || /\.(gif|png|jpg|svg)$/.test(u.pathname)&&!(u.origin===self.location.origin&&u.pathname.startsWith(localURL("assets/arcade/").pathname)),
         cache = await caches.open(isMedia ? MEDIA : SHELL);
       if (req.mode === "navigate") {
         try {
