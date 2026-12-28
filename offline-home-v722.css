@@ -171,9 +171,12 @@ html body #sheet .ofp-profile-v735 .ofp-weight-home .ofp-chart-focus b{font-size
 html body #sheet .ofp-profile-v735 .ofp-weight-home .ofp-point-chip{flex:0 0 90px;min-width:90px;padding:6px 7px}
 html body #sheet .ofp-profile-v735 .ofp-weight-home .ofp-point-chip b{font-size:13px!important}
 html body #sheet .ofp-profile-v735 .ofp-journal .ofp-history-link{min-height:44px;padding:8px 0;color:var(--muted);border-top:1px solid var(--line);margin:4px 0 0}
-html body #sheet .ofp-profile-v735 .ofp-measure-empty{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0;border:0;background:transparent}
-html body #sheet .ofp-profile-v735 .ofp-measure-empty span{display:block;font-size:11px;margin-top:4px}
-html body #sheet .ofp-profile-v735 #ofpMeasurePanel .ofp-measure-empty .btn{flex:0 0 44px;width:44px;min-height:44px;margin:0;padding:0;border-radius:11px;font-size:21px;background:var(--action)!important;color:var(--action-text)!important}
+/* No measurements: one native action row, instead of an empty accordion. */
+html body #sheet .ofp-profile-v735 button.ofp-measure-add{appearance:none;display:grid;grid-template-columns:36px minmax(0,1fr) 28px;align-items:center;gap:10px;width:100%;min-height:60px;padding:10px 12px;box-sizing:border-box;text-align:left;font:inherit;color:var(--text);background:var(--panel)!important;border:1px solid var(--line)!important;border-radius:16px;cursor:pointer;box-shadow:none}
+html body #sheet .ofp-profile-v735 .ofp-measure-add .ofp-measure-plus{display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:var(--panel2);color:var(--text)}
+html body #sheet .ofp-profile-v735 .ofp-measure-add .ofp-measure-plus svg{width:18px;height:18px}
+html body #sheet .ofp-profile-v735 button.ofp-measure-add:focus-visible{outline:2px solid var(--text);outline-offset:-3px}
+html body #sheet .ofp-profile-v735 button.ofp-measure-add:active{background:var(--panel2)!important}
 html body #sheet .ofp-profile-v735 .ofp-fold-content>.ofp-section{margin:0}
 html body #sheet .ofp-profile-v735 .ofp-section-head{padding:0 0 8px;align-items:center}
 html body #sheet .ofp-profile-v735 .ofp-section-head h3{font-size:13px;margin:0;line-height:1.3}

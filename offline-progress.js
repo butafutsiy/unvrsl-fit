@@ -244,7 +244,7 @@
 
   function measurePanel(data){
     const available=availableMeasures(data);
-    if(!available.length)return'<section id="ofpMeasurePanel" class="ofp-panel"><div class="ofp-empty ofp-measure-empty"><div><b>Замеров пока нет</b><span>Добавь первую запись.</span></div><button type="button" class="btn" aria-label="Добавить замеры" onclick="offlineMeasurementSheet(offlineProgressCurrentIdV321())">＋</button></div></section>';
+    if(!available.length)return'';
     if(!available.some(x=>x.key===state.measureKey))state.measureKey=available[0].key;
     const current=available.find(x=>x.key===state.measureKey)||available[0],last=current.points[current.points.length-1],delta=change(current.points);
     return `<section id="ofpMeasurePanel" class="ofp-panel"><div class="ofp-panel-head"><div><div class="ofp-kicker">ЗАМЕРЫ</div><div class="ofp-panel-value">${fmt(last?.value)} <small>см</small></div></div>${delta==null?'':`<div class="ofp-change neutral">${E(signed(delta,'см'))}<small>за период</small></div>`}</div><div class="ofp-measure-tabs">${available.map(x=>`<button class="${x.key===current.key?'on':''}" onclick="offlineProgressSelectMetricV321('${E(x.key)}')">${E(x.name)}</button>`).join('')}</div>${lineChart(current.points,{color:'var(--text)',unit:'см',label:`Динамика: ${current.name}`})}${measurementJournal(data,current.key)}</section>`
@@ -272,14 +272,16 @@
 
   function progressFold(key,title,subtitle,content){
     const icons={nutrition:'<path d="M4 3v7a3 3 0 0 0 6 0V3M7 3v18M20 3c-3 0-5 4-5 8h5m0-8v18"/>',weight:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 9a5 5 0 0 1 8 0m-4 0 2-3"/>',measure:'<rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 7v4m4-4v3m4-3v4m4-4v3"/>',strength:'<rect x="3" y="6" width="4" height="12" rx="1"/><rect x="17" y="6" width="4" height="12" rx="1"/><path d="M7 12h10M1 12h2m18 0h2"/>'};
-    return '<details class="ofp-progress-fold" data-ofp-fold="'+key+'"><summary><span class="ofp-fold-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[key]+'</svg></span><span class="ofp-fold-copy"><b>'+E(title)+'</b><small>'+E(subtitle)+'</small></span><svg class="ofp-fold-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="ofp-fold-content">'+content+'</div></details>';
+    const heading='<span class="ofp-fold-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[key]+'</svg></span><span class="ofp-fold-copy"><b>'+E(title)+'</b><small>'+E(subtitle)+'</small></span>';
+    if(key==='measure'&&!content)return '<button type="button" class="ofp-progress-fold ofp-measure-add" aria-label="Замеры тела: добавить первый замер" onclick="offlineMeasurementSheet(offlineProgressCurrentIdV321())">'+heading+'<span class="ofp-measure-plus" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></button>';
+    return '<details class="ofp-progress-fold" data-ofp-fold="'+key+'"><summary>'+heading+'<svg class="ofp-fold-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="ofp-fold-content">'+content+'</div></details>';
   }
   function progressOverview(data){
     const plan=nutritionPlan(data),key=savedNutritionGoal(plan),goal=key?plan.result.goals[key]:null,target=goal?nutritionTarget(goal):null;
     const w=latestWeight(data),tw=N(data.client.target_weight_kg),measures=availableMeasures(data).length,groups=strengthGroups(data).length;
     return progressFold('nutrition','Питание и КБЖУ',target?kcal(target.k)+' ккал · '+NUT_GOALS[key]+(nutritionIsStale(data)?' · обновить':''):'Цель не назначена',nutritionCard(data))+
       progressFold('weight','Вес тела',w!=null?fmt(w)+' кг'+(tw!=null?' · цель '+fmt(tw)+' кг':''):'Нет записей',weightCard(data))+
-      progressFold('measure','Замеры тела',measures?'Показателей: '+measures:'Нет записей',measurePanel(data))+
+      progressFold('measure','Замеры тела',measures?'Показателей: '+measures:'Добавить первый замер',measurePanel(data))+
       progressFold('strength','Силовые показатели',groups?'Упражнений: '+groups:'Нет записей',strengthsSection(data)+'<button type="button" class="btn full ofp-load-link" onclick="offlineProgressWeeklyLoad(offlineProgressCurrentIdV321())">Нагрузка по неделям <span aria-hidden="true">›</span></button>');
   }
   function renderDetail(){
