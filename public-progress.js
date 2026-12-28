@@ -1,6 +1,6 @@
 'use strict';
 (()=>{
-  const W=window,D=document,root=D.getElementById('progressRoot'),PUBLIC_RELEASE='v881';
+  const W=window,D=document,root=D.getElementById('progressRoot'),PUBLIC_RELEASE='v882';
   W.__unvrslPublicRelease=PUBLIC_RELEASE;
   const MEASURES=[['chest','Грудь'],['waist','Талия'],['abdomen','Живот'],['hips','Ягодицы'],['thigh','Бедро'],['arm','Рука'],['calf','Икра']];
   const telegramView=new URLSearchParams(W.location.search).get('view')==='telegram',websiteView=new URLSearchParams(W.location.search).get('view')==='website',previewView=new URLSearchParams(W.location.search).get('view')==='preview',readOnly=telegramView||websiteView||previewView;
@@ -172,15 +172,97 @@
     return `<a class="pp723-trainer-telegram" href="https://t.me/${E(username)}" target="_blank" rel="noopener noreferrer" onclick="return publicTrainerTelegramV723(event,this.href)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 3 2 11l7 3 3 7 10-18ZM9 14l7-6"/></svg><span><b>Telegram тренера</b><small>@${E(username)}</small></span><span aria-hidden="true">↗</span></a>`;
   }
   W.publicTrainerTelegramV723=(event,url)=>{if(previewView){event.preventDefault();return false}if(W.Telegram?.WebApp?.initData&&typeof W.Telegram.WebApp.openTelegramLink==='function'){try{W.Telegram.WebApp.openTelegramLink(url);event.preventDefault();return false}catch(_){}}return true};
+  const cabinetStatuses={done:'Проведено',skip:'Пропуск',planned:'Запланировано',unmarked:'Без отметки'};
+  const cabinetWeekdays=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+  const cabinetDate=v=>new Date(v+'T12:00:00Z');
+  const cabinetKey=date=>date.toISOString().slice(0,10);
+  const cabinetShift=(date,days)=>new Date(date.getTime()+days*86400000);
+  const cabinetMonday=date=>cabinetShift(date,-((date.getUTCDay()+6)%7));
+  const cabinetLabel=(date,options)=>date.toLocaleDateString('ru-RU',{...options,timeZone:'UTC'});
+  const cabinetToday=()=>data?.home?.today||new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Irkutsk',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  let cabinetDay='',cabinetTab='schedule';
+
   function homeSummary(){
-    const h=data?.home||{},next=h.next,remaining=N(h.remaining),total=N(h.total),validNext=next&&/^\d{4}-\d{2}-\d{2}$/.test(next.date)&&/^\d{2}:\d{2}$/.test(next.time),dateText=validNext?new Date(next.date+'T12:00:00Z').toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}):'';
-    const balance=remaining!=null?`<div class="pp725-balance"><div><span>Осталось занятий</span><b>${fmt(remaining,0)}${total>0?' из '+fmt(total,0):''}</b></div>${total>0&&remaining<=total?`<div class="pp725-track" role="progressbar" aria-label="Остаток занятий" aria-valuenow="${remaining}" aria-valuemin="0" aria-valuemax="${total}"><i style="width:${Math.round(remaining/total*100)}%"></i></div>`:''}</div>`:'';
-    return `<section class="pp-panel pp725-next"><div class="pp725-section-label">Ближайшая тренировка</div><div class="pp725-next-value">${validNext?E(dateText)+' · '+E(next.time):h.scheduleKnown===true?'Пока не запланирована':'Расписание пока недоступно'}</div>${balance}</section>`
+    const h=data?.home||{},next=h.next,remaining=N(h.remaining),total=N(h.total);
+    const dateText=next?cabinetLabel(cabinetDate(next.date),{weekday:'long',day:'numeric',month:'long'}):'';
+    const balance=remaining!=null?`<div class="ppc-count"><strong>${fmt(remaining,0)}</strong><span>${total>0?'из '+fmt(total,0)+' занятий':'занятий'}</span></div>`:'<div class="ppc-empty">Остаток пока недоступен</div>';
+    const track=total>0&&remaining!=null&&remaining<=total?`<div class="pp725-track" role="progressbar" aria-label="Остаток занятий" aria-valuenow="${remaining}" aria-valuemin="0" aria-valuemax="${total}"><i style="width:${Math.round(remaining/total*100)}%"></i></div>`:'';
+    const status=h.paused?'На паузе':remaining>0?'Активен':remaining===0?'Занятий нет':'';
+    return `<section class="pp-panel ppc-pass"><div class="ppc-head"><h2>Осталось занятий</h2>${status?`<small>${status}</small>`:''}</div>${balance}${track}<div class="ppc-next"><span>Ближайшая тренировка</span><strong>${next?E(dateText)+' · '+E(next.time):h.scheduleKnown?'Пока не запланирована':'Расписание пока недоступно'}</strong></div></section>`;
   }
+
   function homeActivity(){
-    const a=data?.home?.activity||{};
-    return `<section class="pp-panel pp725-activity"><h2>Активность</h2><div class="pp725-stats">${[['week','Неделя'],['month','Месяц'],['year','Год']].map(([key,title])=>`<div><span>${title}</span><b>${Number.isInteger(a[key])&&a[key]>=0?fmt(a[key],0):'–'}</b><small>занятий</small></div>`).join('')}</div><p>Подтверждённые тренером посещения</p></section>`
+    const h=data?.home||{},now=cabinetToday();
+    if(!cabinetDay)cabinetDay=now;
+    const selected=cabinetDate(cabinetDay),monthStart=cabinetDay.slice(0,7)+'-01';
+    const first=cabinetDate(monthStart),offset=(first.getUTCDay()+6)%7;
+    const last=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0,12));
+    const monthEnd=cabinetKey(last);
+    const sessions=A(h.schedule),known=Array.isArray(h.schedule)&&h.scheduleKnown===true;
+    const month=sessions.filter(s=>s.date>=monthStart&&s.date<=monthEnd);
+    const plannedKnown=known&&(!h.scheduleThrough||monthEnd<=h.scheduleThrough);
+    const historyKnown=h.historyKnown===true;
+    const count=status=>month.filter(s=>s.status===status).length;
+    const done=count('done'),missed=count('skip'),planned=count('planned');
+    const chosen=month.filter(s=>s.date===cabinetDay);
+    const todayWeek=cabinetMonday(cabinetDate(now));
+    const completedWeeks=new Set(sessions.filter(s=>s.status==='done').map(s=>cabinetKey(cabinetMonday(cabinetDate(s.date)))));
+    let cursor=completedWeeks.has(cabinetKey(todayWeek))?todayWeek:cabinetShift(todayWeek,-7);
+    let streak=0;
+    while(completedWeeks.has(cabinetKey(cursor))){streak++;cursor=cabinetShift(cursor,-7)}
+    const summary=[['Проведено',historyKnown?done:'–'],['Пропущено',historyKnown?missed:'–'],['Предстоит',plannedKnown?planned:'–']];
+    const cells=Array.from({length:Math.ceil((offset+last.getUTCDate())/7)*7},(_,i)=>{
+      const day=i-offset+1;
+      if(day<1||day>last.getUTCDate())return '<span aria-hidden="true"></span>';
+      const date=cabinetKey(cabinetShift(first,day-1));
+      const statuses=[...new Set(month.filter(s=>s.date===date).map(s=>s.status))];
+      return `<button type="button" class="ppc-day" data-cabinet-day="${date}" aria-pressed="${date===cabinetDay}" ${date===now?'aria-current="date"':''} aria-label="${E(cabinetLabel(cabinetDate(date),{day:'numeric',month:'long'})+(statuses.length?', '+statuses.map(s=>cabinetStatuses[s]).join(', '):''))}"><span>${day}</span><span class="ppc-dots" aria-hidden="true">${statuses.map(s=>`<i class="${E(s)}"></i>`).join('')}</span></button>`;
+    }).join('');
+    const calendar=`<div class="ppc-grid">${cabinetWeekdays.map(d=>`<small>${d}</small>`).join('')}${cells}</div>
+      <div class="ppc-legend">${Object.entries(cabinetStatuses).filter(([key])=>key!=='unmarked'||count(key)).map(([key,title])=>`<span><i class="${key}"></i>${title}</span>`).join('')}</div>
+      <div class="ppc-selected" aria-live="polite"><div class="ppc-selected-head"><strong>${E(cabinetLabel(selected,{weekday:'long',day:'numeric',month:'long'}))}</strong>${chosen.some(s=>s.time)?'<small>Время Иркутска</small>':''}</div>
+      ${chosen.length?chosen.map(s=>`<div><span class="ppc-status"><i class="${E(s.status)}"></i>${E(cabinetStatuses[s.status])}</span><b>${E(s.time||'')}</b></div>`).join(''):`<div class="ppc-empty">${known&&(!h.scheduleThrough||cabinetDay<=h.scheduleThrough)&&(cabinetDay>=now||historyKnown)?'Нет занятий':'Данные за этот день пока недоступны'}</div>`}</div>`;
+    const weeks=Array.from({length:Math.ceil((offset+last.getUTCDate())/7)},(_,i)=>{
+      const from=Math.max(1,i*7-offset+1),to=Math.min(last.getUTCDate(),i*7-offset+7);
+      const n=month.filter(s=>s.status==='done'&&Number(s.date.slice(-2))>=from&&Number(s.date.slice(-2))<=to).length;
+      return {from,to,n};
+    });
+    const maximum=Math.max(1,...weeks.map(w=>w.n));
+    const activity=historyKnown?`<div class="ppc-attendance"><span>Посещаемость</span><strong>${done+missed?Math.round(done/(done+missed)*100)+'%':'–'}</strong></div><div class="ppc-bars" aria-label="Проведённые тренировки по неделям">
+       ${weeks.map(w=>`<div><b>${w.n}</b><span><i style="height:${w.n/maximum*100}%"></i></span><small>${w.from}–${w.to}</small></div>`).join('')}</div>`:'<p class="ppc-empty">История занятий пока недоступна</p>';
+    return `<section class="pp-panel ppc-schedule" id="ppCabinetCalendar">
+      <div class="ppc-tabs" role="group" aria-label="Режим просмотра">${[['schedule','Расписание'],['activity','Активность']].map(([key,title])=>`<button type="button" data-cabinet-tab="${key}" aria-pressed="${cabinetTab===key}">${title}</button>`).join('')}</div>
+      <div class="ppc-head ppc-month"><h2 aria-live="polite">${E(cabinetLabel(first,{month:'long',year:'numeric'}).replace(/ г\.$/,''))}</h2><div>
+      <button type="button" data-cabinet-shift="-1" aria-label="Предыдущий месяц">‹</button><button type="button" data-cabinet-shift="1" aria-label="Следующий месяц">›</button></div></div>
+      ${cabinetTab==='schedule'?calendar:activity}
+      <div class="ppc-stats">${summary.map(([label,value])=>`<div><b>${value}</b><span>${label}</span></div>`).join('')}</div>
+    </section>
+    ${historyKnown?`<section class="pp-panel ppc-series"><div class="ppc-head"><div><h2>Серия тренировок</h2><strong>${streak} ${new Intl.PluralRules('ru').select(streak)==='one'?'неделя':new Intl.PluralRules('ru').select(streak)==='few'?'недели':'недель'} подряд</strong></div><div class="ppc-total"><b>${sessions.filter(s=>s.status==='done').length}</b><span>Всего занятий</span></div></div>
+    <div class="ppc-series-week">${cabinetWeekdays.map((label,i)=>{
+      const date=cabinetKey(cabinetShift(todayWeek,i));
+      const rows=sessions.filter(s=>s.date===date);
+      const status=['done','planned','skip','unmarked'].find(s=>rows.some(row=>row.status===s));
+      return `<div aria-label="${label}, ${status?cabinetStatuses[status]:'нет занятия'}"><small>${label}</small><b class="${status||''}">${status==='done'?'✓':status==='planned'?'·':status==='skip'?'×':'–'}</b></div>`;
+    }).join('')}</div></section>`:''}`;
   }
+  root.addEventListener('click',event=>{
+    const button=event.target.closest('button[data-cabinet-day],button[data-cabinet-tab],button[data-cabinet-shift]');
+    if(!button)return;
+    const values=button.dataset;
+    if(values.cabinetDay)cabinetDay=values.cabinetDay;
+    if(values.cabinetTab)cabinetTab=values.cabinetTab;
+    if(values.cabinetShift){
+      const selected=cabinetDate(cabinetDay);
+      const month=new Date(Date.UTC(selected.getUTCFullYear(),selected.getUTCMonth()+Number(values.cabinetShift),1,12));
+      const first=cabinetKey(month),now=cabinetToday();
+      cabinetDay=first.slice(0,7)===now.slice(0,7)?now:first;
+    }
+    const calendar=D.getElementById('ppCabinetCalendar');
+    calendar.outerHTML=homeActivity().split('</section>')[0]+'</section>';
+    const [key,value]=Object.entries(values)[0];
+    const attr=key.replace(/[A-Z]/g,ch=>'-'+ch.toLowerCase());
+    D.querySelector('#ppCabinetCalendar [data-'+attr+'="'+value+'"]')?.focus({preventScroll:true});
+  });
   const homeOpen=new Set();
   function homeSection(key,title,sub,content){return `<details class="pp725-section" data-home-section="${key}"${homeOpen.has(key)?' open':''}><summary><span><b>${E(title)}</b><small>${E(sub)}</small></span><i aria-hidden="true">⌄</i></summary><div class="pp725-section-content">${content}</div></details>`}
   function render(updatedAt){
@@ -188,7 +270,7 @@
     const client=data?.client||{},name=client.name||'Клиент',weights=weightPoints(),lastWeight=weights[weights.length-1]?.value,clientAge=client.age??age(client.birthDate),initial=String(name).trim().charAt(0).toUpperCase()||'К';
     mealContext();
     D.title=`Прогресс ${name} · UNVRSL FIT`;
-    root.innerHTML=`<header class="pp-client-hero"><div class="pp-avatar">${W.UNVRSLClientAvatars?.glyph(client.avatarKey,name)||E(initial)}</div><div class="pp-client-name"><div class="pp-eyebrow">ЛИЧНЫЙ КАБИНЕТ</div><h1>${E(name)}</h1><p>Обновлено ${E(day(updatedAt||data?.generatedAt))}</p></div>${readOnly?'':'<button type="button" class="pp-edit" onclick="publicProgressProfileV333(true)">Изменить</button>'}</header><div class="pp-facts"><div class="pp-fact"><span>Рост</span><b>${N(client.height)>0?`${fmt(client.height)} см`:'—'}</b></div><div class="pp-fact"><span>Вес</span><b>${lastWeight?`${fmt(lastWeight)} кг`:'—'}</b></div><div class="pp-fact"><span>Возраст</span><b>${clientAge==null?'—':`${clientAge} лет`}</b></div></div>${homeSummary()}${telegramView||previewView?weeklyCard():''}${websiteView?'':(readOnly?'':profilePanel())+(entryOpen?entryPanel():'')}${homeActivity()}${weightPanel()}${homeSection("measure","Замеры тела","Обхваты и динамика",measurePanel())}${homeSection("nutrition","Питание и КБЖУ","Цель и дневник питания",nutritionPanel())}${homeSection("strength","Силовые показатели",groups().length?groups().length+" упр.":"Нет записей",`${websiteView?'':'<button class="pp725-add" type="button" onclick="publicProgressOpenEntryV333(\'strength\')">＋ Добавить силовой показатель</button>'}${strengthCards()}`)}${trainerTelegramFooter()}<footer class="pp-footer">Личный кабинет · у каждой записи указан автор. <small class="pp-release-label">${PUBLIC_RELEASE}</small></footer>`;
+    root.innerHTML=`<header class="pp-client-hero"><div class="pp-avatar">${W.UNVRSLClientAvatars?.glyph(client.avatarKey,name)||E(initial)}</div><div class="pp-client-name"><div class="pp-eyebrow">ЛИЧНЫЙ КАБИНЕТ</div><h1>${E(name)}</h1><p>Обновлено ${E(day(updatedAt||data?.generatedAt))}</p></div>${readOnly?'':'<button type="button" class="pp-edit" onclick="publicProgressProfileV333(true)">Изменить</button>'}</header><div class="pp-facts"><div class="pp-fact"><span>Рост</span><b>${N(client.height)>0?`${fmt(client.height)} см`:'—'}</b></div><div class="pp-fact"><span>Вес</span><b>${lastWeight?`${fmt(lastWeight)} кг`:'—'}</b></div><div class="pp-fact"><span>Возраст</span><b>${clientAge==null?'—':`${clientAge} лет`}</b></div></div>${homeSummary()}${homeActivity()}${telegramView||previewView?weeklyCard():''}${websiteView?'':(readOnly?'':profilePanel())+(entryOpen?entryPanel():'')}<h2 class="ppc-progress-title">Мой прогресс</h2>${weightPanel()}${homeSection("measure","Замеры тела","Обхваты и динамика",measurePanel())}${homeSection("nutrition","Питание и КБЖУ","Цель и дневник питания",nutritionPanel())}${homeSection("strength","Силовые показатели",groups().length?groups().length+" упр.":"Нет записей",`${websiteView?'':'<button class="pp725-add" type="button" onclick="publicProgressOpenEntryV333(\'strength\')">＋ Добавить силовой показатель</button>'}${strengthCards()}`)}${trainerTelegramFooter()}<footer class="pp-footer">Личный кабинет · у каждой записи указан автор. <small class="pp-release-label">${PUBLIC_RELEASE}</small></footer>`;
     refreshSiteHeader();
     if((telegramView||previewView)&&feedbackStatus==='idle')loadWeeklyStatus();
     requestAnimationFrame(()=>root.querySelectorAll('[data-pp-scroll-end]').forEach(x=>{x.scrollLeft=x.scrollWidth}));root.querySelectorAll('[data-home-section]').forEach(section=>section.addEventListener('toggle',()=>{if(section.open)requestAnimationFrame(()=>section.querySelectorAll('[data-pp-scroll-end]').forEach(x=>{x.scrollLeft=x.scrollWidth}))}))

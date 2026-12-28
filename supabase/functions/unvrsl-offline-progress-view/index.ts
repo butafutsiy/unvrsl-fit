@@ -43,24 +43,64 @@ async function cabinetHome(admin,trainerId,clientId){
  const parts=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Irkutsk',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());
  const val=t=>parts.find(p=>p.type===t)?.value;
  const today=val('year')+'-'+val('month')+'-'+val('day'),time=val('hour')+':'+val('minute');
- const date=new Date(today+'T12:00:00Z'),weekday=(date.getUTCDay()+6)%7;
- const shift=(n)=>{const d=new Date(date);d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
- const scope=t=>admin.from(t);
- const count=async from=>{const r=await scope('offline_session_events').select('id',{count:'exact',head:true}).eq('trainer_id',trainerId).eq('offline_client_id',clientId).eq('event_type','completed').gte('session_date',from).lte('session_date',today);return r.error?null:r.count};
- const [block,calendar,week,month,year]=await Promise.all([
- scope('offline_membership_blocks').select('total_sessions,sessions_remaining').eq('trainer_id',trainerId).eq('offline_client_id',clientId).eq('status','active').order('started_on',{ascending:false}).limit(2),
- admin.rpc('offline_effective_schedule_v787',{p_trainer_id:trainerId,p_offline_client_id:clientId,p_from:today,p_to:shift(28)}),
- count(shift(-weekday)),count(today.slice(0,7)+'-01'),count(today.slice(0,4)+'-01')
+ const date=new Date(today+'T12:00:00Z');
+ const horizon=new Date(Math.min(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+2,0,12),date.getTime()+60*86400000)).toISOString().slice(0,10);
+ const monthStart=today.slice(0,7)+'-01';
+ const [block,journal,calendar]=await Promise.all([
+  admin.from('offline_membership_blocks').select('total_sessions,sessions_remaining').eq('trainer_id',trainerId).eq('offline_client_id',clientId).eq('status','active').order('started_on',{ascending:false}).limit(2),
+  admin.from('offline_journal_state_v786').select('payload').eq('trainer_id',trainerId).maybeSingle(),
+  admin.rpc('offline_effective_schedule_v787',{p_trainer_id:trainerId,p_offline_client_id:clientId,p_from:today,p_to:horizon})
  ]);
+ const payload=journal.data?.payload;
+ const owner=payload?.clients?.find(c=>c.profileId===clientId);
+ const pausedAt=day=>owner?.pauseFrom?owner.pauseFrom<=day:owner?.paused===true;
+ const sessions=new Map();
+ const knownSchedule=!calendar.error&&Array.isArray(calendar.data)&&calendar.data.length<1000;
+ const knownJournal=!journal.error;
+ const priority={planned:0,unmarked:1,skip:2,done:3};
+ function add(date,time,status,authoritative=false){
+  if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date))return;
+  time=String(time||'').slice(0,5);
+  if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)){
+   if(status!=='done')return;
+   time=null;
+  }
+  if(status==='planned'&&pausedAt(date))return;
+  if(status==='planned'&&date<today)status='unmarked';
+  const key=date+' '+(time||'');
+  const current=sessions.get(key);
+  if(authoritative||!current||priority[status]>=priority[current.status])sessions.set(key,{date,time,status});
+ }
+ if(knownSchedule)for(const slot of calendar.data){
+  if(slot.session_status==='planned'||slot.session_status==='done')add(slot.session_date,slot.scheduled_time,slot.session_status);
+ }
+ let historyKnown=true;
+ for(let offset=0;;offset+=500){
+  const events=await admin.from('offline_session_events').select('id,session_date,scheduled_time').eq('trainer_id',trainerId)
+   .eq('offline_client_id',clientId).eq('event_type','completed').lte('session_date',today).order('id').range(offset,offset+499);
+  if(events.error||!Array.isArray(events.data)){historyKnown=false;break}
+  for(const entry of events.data)add(entry.session_date,entry.scheduled_time,'done');
+  if(events.data.length<500)break;
+ }
+ if(owner)for(const slot of payload.sessions||[]){
+  if(slot.clientId!==owner.id||!Object.hasOwn(priority,slot.status))continue;
+  if(slot.status!=='planned'&&slot.date>today)continue;
+  add(slot.date,slot.time,slot.status,true);
+ }
+ const schedule=[...sessions.values()].sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'').localeCompare(b.time||''));
+ const next=schedule.find(s=>s.status==='planned'&&(s.date>today||s.time>time))||null;
  const remaining=client.data.sessions_remaining;
  const active=block.error||block.data?.length!==1?null:block.data[0];
  const total=active&&active.sessions_remaining===remaining&&active.total_sessions>=remaining?active.total_sessions:null;
- let next=null,scheduleKnown=!calendar.error&&Array.isArray(calendar.data)&&calendar.data.length<1000;
- if(scheduleKnown){
-  const upcoming=calendar.data.filter(s=>s.session_status==='planned').map(s=>({date:s.session_date,time:String(s.scheduled_time||'').slice(0,5)})).filter(s=>s.date>=today&&/^([01]\d|2[0-3]):[0-5]\d$/.test(s.time)&&(s.date!==today||s.time>time)).sort((a,b)=>(a.date+' '+a.time).localeCompare(b.date+' '+b.time));
-  next=upcoming[0]||null;
- }
- return {today,remaining:Number.isInteger(remaining)&&remaining>=0?remaining:null,total,scheduleKnown,next,activity:{week,month,year}};
+ const monday=new Date(date);monday.setUTCDate(date.getUTCDate()-(date.getUTCDay()+6)%7);
+ const done=schedule.filter(s=>s.status==='done');
+ const counts=since=>done.filter(s=>s.date>=since).length;
+ return {
+  today,remaining:Number.isInteger(remaining)&&remaining>=0?remaining:null,total,paused:pausedAt(today),
+  scheduleKnown:knownJournal&&(Boolean(owner)||knownSchedule),historyKnown:knownJournal&&historyKnown,
+  scheduleThrough:owner?null:(knownSchedule?horizon:today),next,schedule,
+  activity:{week:counts(monday.toISOString().slice(0,10)),month:counts(monthStart),year:counts(today.slice(0,4)+'-01')}
+ };
 }
 
 // Existing access RPC must have authorized this exact cabinet before enriching its response.
