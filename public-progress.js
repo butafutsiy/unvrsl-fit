@@ -1,6 +1,6 @@
 'use strict';
 (()=>{
-  const W=window,D=document,root=D.getElementById('progressRoot'),PUBLIC_RELEASE='v883';
+  const W=window,D=document,root=D.getElementById('progressRoot'),PUBLIC_RELEASE='v884';
   W.__unvrslPublicRelease=PUBLIC_RELEASE;
   const MEASURES=[['chest','Грудь'],['waist','Талия'],['abdomen','Живот'],['hips','Ягодицы'],['thigh','Бедро'],['arm','Рука'],['calf','Икра']];
   const telegramView=new URLSearchParams(W.location.search).get('view')==='telegram',websiteView=new URLSearchParams(W.location.search).get('view')==='website',previewView=new URLSearchParams(W.location.search).get('view')==='preview',readOnly=telegramView||websiteView||previewView;
@@ -180,6 +180,16 @@
   const cabinetMonday=date=>cabinetShift(date,-((date.getUTCDay()+6)%7));
   const cabinetLabel=(date,options)=>date.toLocaleDateString('ru-RU',{...options,timeZone:'UTC'});
   const cabinetToday=()=>data?.home?.today||new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Irkutsk',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  const cabinetMoney=new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',maximumFractionDigits:2,minimumFractionDigits:0});
+  const cabinetPaymentMark='<span class="ppc-pay-mark" aria-hidden="true">₽</span>';
+  const cabinetIcon=(path)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+  const cabinetFlame=cabinetIcon('<path d="M12 22c4.4 0 7-3.1 7-7 0-3.5-2.2-6.1-4-7.5.2 2.2-.8 4.5-2 5.2C16 9 12 4 10 2c1 4-1 6.7-2.5 8.7C6.1 12.5 5 14.2 5 16.3c0 3.2 2.8 5.7 7 5.7Z"/>');
+  const cabinetWeekIcons={
+    done:cabinetIcon('<path d="m5 12 4 4L19 6"/>'),
+    planned:cabinetIcon('<circle cx="12" cy="12" r="8"/><path d="M12 8v4l-2 2"/>'),
+    skip:cabinetIcon('<path d="m8 8 8 8m0-8-8 8"/>'),
+    unmarked:'?',rest:'–'
+  };
   let cabinetDay='',cabinetTab='schedule';
 
   function homeSummary(){
@@ -188,7 +198,9 @@
     const balance=remaining!=null?`<div class="ppc-count"><strong>${fmt(remaining,0)}</strong><span>${total>0?'из '+fmt(total,0)+' занятий':'занятий'}</span></div>`:'<div class="ppc-empty">Остаток пока недоступен</div>';
     const track=total>0&&remaining!=null&&remaining<=total?`<div class="pp725-track" role="progressbar" aria-label="Остаток занятий" aria-valuenow="${remaining}" aria-valuemin="0" aria-valuemax="${total}"><i style="width:${Math.round(remaining/total*100)}%"></i></div>`:'';
     const status=h.paused?'На паузе':remaining>0?'Активен':remaining===0?'Занятий нет':'';
-    return `<section class="pp-panel ppc-pass"><div class="ppc-head"><h2>Осталось занятий</h2>${status?`<small>${status}</small>`:''}</div>${balance}${track}<div class="ppc-next"><span>Ближайшая тренировка</span><strong>${next?E(dateText)+' · '+E(next.time):h.scheduleKnown?'Пока не запланирована':'Расписание пока недоступно'}</strong></div></section>`;
+    const payments=A(h.payments),lastDate=payments.at(-1)?.date;
+    const paid=lastDate?`<div class="ppc-next ppc-last-payment"><span>Последняя оплата</span><strong>${E(cabinetLabel(cabinetDate(lastDate),{day:'numeric',month:'long',year:'numeric'}))} · ${E(cabinetMoney.format(payments.filter(p=>p.date===lastDate).reduce((sum,p)=>sum+p.amount,0)))}</strong></div>`:'';
+    return `<section class="pp-panel ppc-pass"><div class="ppc-head"><h2>Осталось занятий</h2>${status?`<small>${status}</small>`:''}</div>${balance}${track}<div class="ppc-next"><span>Ближайшая тренировка</span><strong>${next?E(dateText)+' · '+E(next.time):h.scheduleKnown?'Пока не запланирована':'Расписание пока недоступно'}</strong></div>${paid}</section>`;
   }
 
   function homeActivity(){
@@ -205,6 +217,13 @@
     const count=status=>month.filter(s=>s.status===status).length;
     const done=count('done'),missed=count('skip'),planned=count('planned');
     const chosen=month.filter(s=>s.date===cabinetDay);
+    const paymentsByDay=new Map();
+    for(const payment of A(h.payments)){
+      if(payment.date<monthStart||payment.date>monthEnd)continue;
+      if(!paymentsByDay.has(payment.date))paymentsByDay.set(payment.date,[]);
+      paymentsByDay.get(payment.date).push(payment);
+    }
+    const dayPayments=paymentsByDay.get(cabinetDay)||[];
     const todayWeek=cabinetMonday(cabinetDate(now));
     const completedWeeks=new Set(sessions.filter(s=>s.status==='done').map(s=>cabinetKey(cabinetMonday(cabinetDate(s.date)))));
     let cursor=completedWeeks.has(cabinetKey(todayWeek))?todayWeek:cabinetShift(todayWeek,-7);
@@ -216,12 +235,14 @@
       if(day<1||day>last.getUTCDate())return '<span aria-hidden="true"></span>';
       const date=cabinetKey(cabinetShift(first,day-1));
       const statuses=[...new Set(month.filter(s=>s.date===date).map(s=>s.status))];
-      return `<button type="button" class="ppc-day" data-cabinet-day="${date}" aria-pressed="${date===cabinetDay}" ${date===now?'aria-current="date"':''} aria-label="${E(cabinetLabel(cabinetDate(date),{day:'numeric',month:'long'})+(statuses.length?', '+statuses.map(s=>cabinetStatuses[s]).join(', '):''))}"><span>${day}</span><span class="ppc-dots" aria-hidden="true">${statuses.map(s=>`<i class="${E(s)}"></i>`).join('')}</span></button>`;
+      const paid=paymentsByDay.has(date);
+      return `<button type="button" class="ppc-day" data-cabinet-day="${date}" aria-pressed="${date===cabinetDay}" ${date===now?'aria-current="date"':''} aria-label="${E(cabinetLabel(cabinetDate(date),{day:'numeric',month:'long'})+(statuses.length?', '+statuses.map(s=>cabinetStatuses[s]).join(', '):'')+(paid?', есть оплата':''))}"><span>${day}</span><span class="ppc-dots" aria-hidden="true">${statuses.map(s=>`<i class="${E(s)}"></i>`).join('')}</span>${paid?cabinetPaymentMark:''}</button>`;
     }).join('');
     const calendar=`<div class="ppc-grid">${cabinetWeekdays.map(d=>`<small>${d}</small>`).join('')}${cells}</div>
-      <div class="ppc-legend">${Object.entries(cabinetStatuses).filter(([key])=>key!=='unmarked'||count(key)).map(([key,title])=>`<span><i class="${key}"></i>${title}</span>`).join('')}</div>
+      <div class="ppc-legend">${Object.entries(cabinetStatuses).filter(([key])=>key!=='unmarked'||count(key)).map(([key,title])=>`<span><i class="${key}"></i>${title}</span>`).join('')}${paymentsByDay.size?`<span>${cabinetPaymentMark}Оплата</span>`:''}</div>
       <div class="ppc-selected" aria-live="polite"><div class="ppc-selected-head"><strong>${E(cabinetLabel(selected,{weekday:'long',day:'numeric',month:'long'}))}</strong>${chosen.some(s=>s.time)?'<small>Время Иркутска</small>':''}</div>
-      ${chosen.length?chosen.map(s=>`<div><span class="ppc-status"><i class="${E(s.status)}"></i>${E(cabinetStatuses[s.status])}</span><b>${E(s.time||'')}</b></div>`).join(''):`<div class="ppc-empty">${known&&(!h.scheduleThrough||cabinetDay<=h.scheduleThrough)&&(cabinetDay>=now||historyKnown)?'Нет занятий':'Данные за этот день пока недоступны'}</div>`}</div>`;
+      ${chosen.length?chosen.map(s=>`<div><span class="ppc-status"><i class="${E(s.status)}"></i>${E(cabinetStatuses[s.status])}</span><b>${E(s.time||'')}</b></div>`).join(''):`<div class="ppc-empty">${known&&(!h.scheduleThrough||cabinetDay<=h.scheduleThrough)&&(cabinetDay>=now||historyKnown)?'Нет занятий':'Данные за этот день пока недоступны'}</div>`}
+      ${dayPayments.map(p=>`<div class="ppc-payment-row"><span class="ppc-status">${cabinetPaymentMark}${p.kind==='advance'?'Внесён аванс':'Оплата получена'}</span><b>${E(cabinetMoney.format(p.amount))}</b></div>`).join('')}</div>`;
     const weeks=Array.from({length:Math.ceil((offset+last.getUTCDate())/7)},(_,i)=>{
       const from=Math.max(1,i*7-offset+1),to=Math.min(last.getUTCDate(),i*7-offset+7);
       const n=month.filter(s=>s.status==='done'&&Number(s.date.slice(-2))>=from&&Number(s.date.slice(-2))<=to).length;
@@ -237,13 +258,18 @@
       ${cabinetTab==='schedule'?calendar:activity}
       <div class="ppc-stats">${summary.map(([label,value])=>`<div><b>${value}</b><span>${label}</span></div>`).join('')}</div>
     </section>
-    ${historyKnown?`<section class="pp-panel ppc-series"><div class="ppc-head"><div><h2>Серия тренировок</h2><strong>${streak} ${new Intl.PluralRules('ru').select(streak)==='one'?'неделя':new Intl.PluralRules('ru').select(streak)==='few'?'недели':'недель'} подряд</strong></div><div class="ppc-total"><b>${sessions.filter(s=>s.status==='done').length}</b><span>Всего занятий</span></div></div>
+    ${historyKnown?`<section class="pp-panel ppc-series"><div class="ppc-series-head">
+      <span class="ppc-flame">${cabinetFlame}</span>
+      <div class="ppc-streak-copy"><h2>Серия тренировок</h2><strong>${streak?`${streak} ${({one:'неделя',few:'недели',many:'недель'})[new Intl.PluralRules('ru').select(streak)]} подряд`:'Серия ещё не началась'}</strong></div>
+      <div class="ppc-total"><b>${sessions.filter(s=>s.status==='done').length}</b><span>Всего занятий</span></div>
+    </div>
+    <div class="ppc-series-caption"><strong>${E(cabinetLabel(todayWeek,{day:'numeric',month:'short'}))} – ${E(cabinetLabel(cabinetShift(todayWeek,6),{day:'numeric',month:'short'}))}</strong><span>${completedWeeks.has(cabinetKey(todayWeek))?'Неделя в серии':'Ещё не засчитана'}</span></div>
     <div class="ppc-series-week">${cabinetWeekdays.map((label,i)=>{
       const date=cabinetKey(cabinetShift(todayWeek,i));
       const rows=sessions.filter(s=>s.date===date);
-      const status=['done','planned','skip','unmarked'].find(s=>rows.some(row=>row.status===s));
-      return `<div aria-label="${label}, ${status?cabinetStatuses[status]:'нет занятия'}"><small>${label}</small><b class="${status||''}">${status==='done'?'✓':status==='planned'?'·':status==='skip'?'×':'–'}</b></div>`;
-    }).join('')}</div></section>`:''}`;
+      const status=['done','planned','skip','unmarked'].find(s=>rows.some(row=>row.status===s))||'rest';
+      return `<div aria-label="${label}, ${cabinetStatuses[status]||'нет занятия'}"${date===now?' aria-current="date"':''}><small>${label}</small><b class="${status}">${cabinetWeekIcons[status]}</b></div>`;
+    }).join('')}</div><p class="ppc-series-rule">Неделя засчитывается после первой проведённой тренировки.</p></section>`:''}`;
   }
   root.addEventListener('click',event=>{
     const button=event.target.closest('button[data-cabinet-day],button[data-cabinet-tab],button[data-cabinet-shift]');

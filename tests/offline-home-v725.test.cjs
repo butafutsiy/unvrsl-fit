@@ -12,12 +12,18 @@ test('cabinet calendar includes the linked journal history and dates outside the
  };
  const home=vm.runInNewContext('('+source.slice(start,end)+')',{Date:DateFixture,Intl});
  const slot=(date,status,clientId='local')=>({date,time:'19:00',status,clientId});
+ const payments=[
+  {clientId:'local',date:'2026-12-18',amount:7000},
+  {clientId:'local',date:'2026-12-18',amount:1500,kind:'advance'},
+  {clientId:'local',date:'2026-12-19',amount:0,advanceUsed:1000},
+  {clientId:'other',date:'2026-12-19',amount:3000}
+ ];
  const data={
   offline_clients:{sessions_remaining:5},
   offline_membership_blocks:[{total_sessions:8,sessions_remaining:5}],
   offline_session_events:[{session_date:'2026-12-21',scheduled_time:'19:00:00'}],
   offline_journal_state_v786:{payload:{clients:[{id:'local',profileId:'client',pauseFrom:'2027-07-01'},{id:'other',profileId:'other'}],
-   sessions:[slot('2026-12-21','done'),slot('2026-12-23','skip'),slot('2026-12-30','planned'),
+   payments,sessions:[slot('2026-12-21','done'),slot('2026-12-23','skip'),slot('2026-12-30','planned'),
     slot('2027-06-02','planned'),slot('2027-08-03','planned'),slot('2026-12-29','planned','other')]}},
  };
  const admin={
@@ -42,6 +48,9 @@ test('cabinet calendar includes the linked journal history and dates outside the
  assert.equal(actual.next.date,'2026-12-30');
  assert.equal(actual.remaining,5);
  assert.equal(actual.total,8);
+ assert.equal(JSON.stringify(actual.payments),JSON.stringify([
+  {date:'2026-12-18',amount:7000,kind:'payment'},{date:'2026-12-18',amount:1500,kind:'advance'}
+ ]));
  assert.equal(JSON.stringify(actual.schedule.map(s=>[s.date,s.status])),
   JSON.stringify([['2026-12-21','done'],['2026-12-23','skip'],['2026-12-30','planned'],['2027-06-02','planned']]));
 });
@@ -53,6 +62,7 @@ test('trainer preview can display marked journal sessions when the contact endpo
  const preview=vm.runInNewContext('('+source.slice(start,end)+')',{A:x=>Array.isArray(x)?x:[],N:x=>x==null?null:Number(x),Intl,Date});
  const client={id:'profile',sessions_remaining:8};
  const payload={clients:[{id:'owner-row',profileId:'profile',balance:8},{id:'other-row',profileId:'another',balance:5}],
+  payments:[{clientId:'owner-row',date:'2026-12-10',amount:1200},{clientId:'other-row',date:'2026-12-10',amount:4000}],
   sessions:[
    {clientId:'owner-row',date:'2026-12-10',time:'19:00',status:'done'},
    {clientId:'owner-row',date:'2026-12-12',time:'11:00',status:'skip'},
@@ -63,6 +73,8 @@ test('trainer preview can display marked journal sessions when the contact endpo
  const home=preview(payload,client,new Date('2026-12-28T07:43:00Z'));
  assert.equal(home.remaining,8);
  assert.equal(home.historyKnown,true);
+ assert.equal(home.payments.length,1);
+ assert.equal(home.payments[0].amount,1200);
  assert.equal(home.next.date,'2026-12-28');
  assert.equal(JSON.stringify(home.schedule.map(s=>[s.date,s.status])),JSON.stringify([
   ['2026-12-10','done'],['2026-12-12','skip'],['2026-12-28','planned']
