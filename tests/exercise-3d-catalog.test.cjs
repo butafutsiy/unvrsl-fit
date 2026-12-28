@@ -41,3 +41,15 @@ test("imported demonstrations resolve by Russian name and use conservative load 
   assert.equal(registry.resolve("ttf:suspension-squat").eq, "suspension");
   assert.equal(registry.resolve("ttf:dumbbell-thruster").implementCount, 2);
 });
+
+test("every connected clip exposes labeled technique variants", () => {
+  vm.runInNewContext(fs.readFileSync(require.resolve("../exercise-3d-mistakes.js"), "utf8"), context);
+  const variants = context.window.UNVRSL_3D_MISTAKES;
+  for (const [clip] of Object.values(clips)) {
+    const mistakes = variants[clip];
+    assert.ok(mistakes.length >= 2, clip);
+    assert.equal(new Set(mistakes.map(m => m.id)).size, mistakes.length, clip);
+    assert.ok(mistakes.every(m => m.region && m.label && m.id !== "good"), clip);
+  }
+  assert.equal(variants["barbell-bench-press"].find(m => m.id === "flare").label, "Локти расходятся в стороны");
+});
