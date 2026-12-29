@@ -16,7 +16,7 @@
       <canvas aria-label="3D-модель упражнения"></canvas>
       <p class="exercise-3d-status muted small" role="status">Загружаем 3D-модель…</p>
       <div class="exercise-3d-controls" hidden>
-        <button class="btn" type="button" data-playback>Пауза</button>
+        <button type="button" data-playback>Пауза</button>
         <span class="exercise-3d-select"><select aria-label="Ракурс" data-camera>
           <option value="default">Общий вид</option>
           <option value="front">Спереди</option>
@@ -39,11 +39,11 @@
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-6 2v4"/></svg>
           </summary>
           <div class="exercise-3d-options">
-            <label>Модель <select data-model>
+            <label>Модель <span class="exercise-3d-select"><select data-model>
               <option value="auto" selected>По профилю</option>
               <option value="male">Мужская</option>
               <option value="female">Женская</option>
-            </select></label>
+            </select></span></label>
             <details class="exercise-3d-credits small muted">
               <summary>Лицензии 3D-модели</summary>
               <a href="assets/exercise-3d/TalktoFit-LICENSE.txt">TalktoFit</a>
