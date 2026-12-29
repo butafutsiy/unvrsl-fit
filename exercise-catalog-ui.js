@@ -244,9 +244,9 @@
           <div class="ex763-effort-values" role="group" aria-label="Значение интенсивности">${[4,3,2,1,0].map(v=>`<button type="button" data-effort-value="${v}" aria-pressed="${v===0}">${v}</button>`).join("")}</div>
           <small data-effort-hint>До отказа</small>
         </div>
-        <div class="catalog394-result catalog762-result" aria-live="polite">
+        <div class="ex763-result" aria-live="polite">
           <small id="manualMaxLabel">Расчётный максимум</small>
-          <div class="catalog762-result-row"><b id="manualMaxResult" data-empty data-history="${esc(String(baseline))}">Введи вес и повторения</b><span id="manualMaxDelta" hidden></span></div>
+          <div class="ex763-result-row"><b id="manualMaxResult" data-empty data-history="${esc(String(baseline))}">Введи вес и повторения</b><span id="manualMaxDelta" hidden></span></div>
           <div id="manualMaxTotal" class="ex763-summary-line" hidden><span>Полная нагрузка</span><strong></strong></div>
           <small id="manualMaxMeta" hidden></small>
           <small class="ex763-formula">Формула Эпли · оценка с учётом RIR</small>
@@ -612,7 +612,6 @@
     #modal .ex763-calculator{margin:0;background:var(--panel)!important}
     #modal .ex763-calculator .manual745{border-top:0}
     #modal .ex763-calculator .manual745>summary{padding-top:0}
-    #modal .ex763-calculator .catalog762-result{background:var(--panel2)}
     #modal .ex763-heading{display:flex;justify-content:space-between;align-items:center;gap:8px}
     #modal .ex763-heading h3,#modal .ex763-pane>h3{margin:0;font-size:16px;line-height:1.3}
     #modal .ex763-heading button{border:0;background:none;color:var(--muted);font:inherit;font-size:12px;padding:8px 0;min-height:36px}
@@ -666,10 +665,17 @@
     #modal .ex763-effort-mode button{background:none;color:var(--muted);font-size:13px}
     #modal .ex763-effort-mode button[aria-pressed=true],#modal .ex763-effort-values button{background:var(--panel2);color:var(--text)}
     #modal .ex763-effort-values button[aria-pressed=true]{background:#202124;color:#fff;box-shadow:inset 0 0 0 1px #fff3}
-    #modal .ex763-calculator .catalog762-result{background:#202124;color:#fff;padding:15px;border-radius:17px;gap:7px;margin:0}
-    #modal .ex763-calculator .catalog762-result :is(small,#manualMaxDelta,#manualMaxTotal span){color:#c5c6c8}
-    #modal .ex763-calculator #manualMaxResult:not([data-empty]){font-size:clamp(25px,7vw,37px)}
+    #modal .ex763-result{display:grid;gap:8px;margin:0;padding:16px;border-radius:17px;background:#202124;color:#f8f8fa}
+    #modal .ex763-result small,#modal .ex763-result #manualMaxDelta,#modal .ex763-result #manualMaxTotal span{color:#c6c8ce;font-weight:450}
+    #modal .ex763-result small{font-size:12px;line-height:1.4}
+    #modal .ex763-result #manualMaxLabel{font-weight:550;font-size:13px}
+    #modal .ex763-result-row{display:flex;align-items:baseline;gap:6px 12px;flex-wrap:wrap}
+    #modal .ex763-result #manualMaxResult{color:inherit;font-family:inherit;font-size:clamp(25px,6.6vw,36px);font-weight:700;line-height:1.16;letter-spacing:-.025em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+    #modal .ex763-result #manualMaxResult[data-empty]{font-size:15px;font-weight:550;line-height:1.4;letter-spacing:normal}
+    #modal .ex763-result #manualMaxTotal{font-size:14px;font-variant-numeric:tabular-nums}
     #modal .ex763-formula{border-top:1px solid #fff3;padding-top:8px;margin-top:3px}
+    #modal .ex763-calculator input:not([type=hidden]){font-family:inherit;font-size:16px;font-weight:550;text-align:start;font-variant-numeric:tabular-nums}
+    #modal .ex763-calculator input::placeholder{font-weight:400}
     #modal .ex763-training-weights dl{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-block:4px 8px;font-size:13px}
     #modal .ex763-training-weights dd{margin:0;text-align:right;font-weight:650}
     #modal .ex763-root :is(button,input,select,summary):focus-visible{outline:2px solid var(--text);outline-offset:2px}
