@@ -3,6 +3,7 @@
 window.UNVRSL_3D_MODELS = {
   revision: "61230a8e997d0199d31db7978fc77ba22f13c1dd",
   clips: {
+    "og:0216": ["unvrsl-seated-cable-shoulder-internal-rotation",[0.8,0.55,0.35]],
     "og:0086": ["behind-the-neck-press",[1,0.7,0.7,0.3]],
     "canon:military_press": ["barbell-overhead-press",[1,0.7,0.7,0.3]],
     "og:2368": ["bulgarian-split-squat",[1,0.9,0.45,0.4,0.3]],

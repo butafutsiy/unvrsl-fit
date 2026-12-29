@@ -19,6 +19,8 @@ export interface Mistake {
 export interface PlayerOptions {
   /** Address of the data folder. */
   data: string
+  /** Optional local root for assets with the unvrsl- prefix. */
+  localData?: string
   /** Colour of the working muscles. */
   accent?: THREE.ColorRepresentation
   background?: THREE.ColorRepresentation | null
@@ -92,7 +94,7 @@ export class ExercisePlayer {
     readonly canvas: HTMLCanvasElement,
     private readonly options: PlayerOptions,
   ) {
-    this.library = new Library(options.data.replace(/\/$/, ''))
+    this.library = new Library(options.data.replace(/\/$/, ''), options.localData?.replace(/\/$/, ''))
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
     this.renderer.setPixelRatio(Math.min(2, devicePixelRatio))
     this.setColors(options.accent ?? 0xff5a4e, options.background ?? null)

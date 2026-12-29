@@ -3,7 +3,7 @@
   const {revision, clips} = window.UNVRSL_3D_MODELS;
   const data = `https://raw.githubusercontent.com/cihataykas/talktofit-3d-exercises/${revision}/data`;
 
-  window.mountExercise3D = async function (root, exercise) {
+  window.mountExercise3D = async function (root, exercise, onFallback) {
     const model = clips[exercise.id];
     const fallback = root.querySelector(".ex764-media");
     if (!model || !fallback) return;
@@ -103,6 +103,7 @@
         ? "3D-модель недоступна. Техника упражнения описана ниже."
         : "3D-модель недоступна.";
       fallback.hidden = !fallback.querySelector("img");
+      onFallback?.();
     }
     function syncPlayback() {
       if (paused) player.pause();
@@ -129,9 +130,9 @@
     observer.observe(modal || root.parentNode, {childList: true, subtree: true, attributes: true, attributeFilter: ["class"]});
     canvas.addEventListener("webglcontextlost", showFallback, {once: true});
     try {
-      const {ExercisePlayer} = await import("./assets/exercise-3d/player.mjs?v=888");
+      const {ExercisePlayer} = await import("./assets/exercise-3d/player.mjs?v=890");
       if (!viewer.isConnected || (modal && !modal.classList.contains("show"))) return;
-      player = new ExercisePlayer(canvas, {data, onCameraGesture: () => selectAngle(undefined)});
+      player = new ExercisePlayer(canvas, {data, localData: "./assets/exercise-3d/custom", onCameraGesture: () => selectAngle(undefined)});
       syncPlayback();
       button.onclick = () => {
         paused = !paused;
