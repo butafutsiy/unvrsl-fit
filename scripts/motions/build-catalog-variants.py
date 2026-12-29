@@ -3,6 +3,7 @@ import argparse
 from concurrent.futures import ProcessPoolExecutor
 import importlib.util
 import json
+from multiprocessing import get_context
 import os
 from pathlib import Path
 import shutil
@@ -19,6 +20,9 @@ BUILD = None
 
 
 def load(upstream):
+    global SOURCES, BUILD
+    if BUILD is not None:
+        return
     actual = subprocess.check_output(
         ["git", "-C", str(upstream), "rev-parse", "HEAD"], text=True
     ).strip()
@@ -31,7 +35,6 @@ def load(upstream):
     spec = importlib.util.spec_from_file_location("catalog_variants", HERE / "catalog-variants.py")
     variations = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(variations)
-    global SOURCES, BUILD
     SOURCES, BUILD = variations.CLIPS, build
 
 
@@ -70,7 +73,8 @@ def main():
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--manifest-only", action="store_true")
     args = parser.parse_args()
-    load(args.upstream.resolve())
+    upstream = args.upstream.resolve()
+    load(upstream)
     if args.manifest_only:
         for id, row in SOURCES.items():
             print(json.dumps([id, row["id"], [share for _, share in row["muscles"]]]))
@@ -79,7 +83,8 @@ def main():
     for folder in ("clips", "equipment"):
         (destination / folder).mkdir(parents=True, exist_ok=True)
     jobs = [(id, sex, destination) for id in (args.ids or SOURCES) for sex in ("male", "female")]
-    with ProcessPoolExecutor(max_workers=args.workers) as pool:
+    with ProcessPoolExecutor(max_workers=args.workers, mp_context=get_context("spawn"),
+                            initializer=load, initargs=(upstream,)) as pool:
         for report in pool.map(generate, jobs):
             print(report, flush=True)
 
