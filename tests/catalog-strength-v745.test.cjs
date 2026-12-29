@@ -93,6 +93,9 @@ test("manual estimates use load units without overriding the rules for history",
   assert.equal(manual("og:0015",{weight:25,bodyWeight:90}),78);
   assert.equal(manual("og:0015",{weight:25,bodyWeight:20}),null);
   assert.equal(manual("canon:weighted_dip",{weight:20,bodyWeight:80}),120);
+  assert.equal(manual("canon:weighted_pullup",{weight:40,bodyWeight:95,reps:3,reserve:2}),157.5);
+  assert.equal(manual("canon:weighted_pullup",{weight:40,bodyWeight:95,reps:3,reserve:4}),166.5);
+  assert.equal(manual("canon:weighted_pullup",{weight:40,bodyWeight:95,reps:9,reserve:4}),null);
   assert.equal(manual("cardio:stepper",{weight:25}),null);
   assert.equal(manual("og:0464",{weight:25}),null);
   const plate={loadType:"per_side"};

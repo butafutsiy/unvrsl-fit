@@ -789,7 +789,7 @@
     const {weight, reps, reserve, bodyWeight, loadedSides, implementWeight} = input;
     const w=number(weight), r=number(reps), rir=number(reserve), bw=number(bodyWeight);
     const type=loadType(e,reg);
-    if(w==null||w<0||!Number.isInteger(r)||r<1||!Number.isInteger(rir)||rir<0||rir>3||r+rir>12)return null;
+    if(w==null||w<0||!Number.isInteger(r)||r<1||!Number.isInteger(rir)||rir<0||rir>4||r+rir>12)return null;
     if(["time","distance","repetitions_only","bodyweight_only"].includes(type))return null;
     let load=w;
     if(type==="bodyweight_assisted") {

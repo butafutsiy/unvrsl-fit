@@ -183,7 +183,7 @@
   };
   const list = (items) =>
     `<ul>${(items || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
-  function maximumCard(e, strength, profile, estimateExercise=e, records=[]) {
+  function maximumCard(e, strength, profile, estimateExercise=e, records=[], latest=null) {
     const type = A.loadType(e, workoutRegistry);
     const metric = {time:"время",distance:"дистанция",repetitions_only:"повторения",bodyweight_only:"повторения со своим весом"}[type];
     if (metric) {
@@ -202,9 +202,61 @@
     const icon = (path)=>`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
     const sessions=Number(strength.currentSessionCount)||0;
     const countLabel=sessions%10===1&&sessions%100!==11?"тренировка":sessions%10>=2&&sessions%10<=4&&!(sessions%100>=12&&sessions%100<=14)?"тренировки":"тренировок";
-    const confidenceLevel={"низкая":1,"средняя":2,"высокая":3}[String(strength.confidence).toLowerCase()]||0;
-    return `<div class="ex763-kpis"><section class="ex763-kpi"><small>Расчётный 1ПМ</small><b>${strength.estimate!=null?`${kg(strength.estimate)} <span>кг</span>`:"–"}</b><small>${sessions?esc(sessions+" "+countLabel):e.resultRule?.e1rm===false?"Доступен ручной расчёт":"Пока нет данных"}${suffix?esc(suffix):""}</small></section>${records.length?detailRecord763(records[0]):'<section class="ex763-kpi"><small>Лучший результат</small><b>–</b><small>Пока нет данных</small></section>'}</div>${records.length>1?`<div class="ex763-records">${records.slice(1).map(detailRecord763).join("")}</div>`:""}${strength.estimate!=null?`<div class="ex763-confidence"><div><small>Уверенность оценки 1ПМ</small><small>${esc(confidence||"Не определена")}</small></div><div class="ex763-meter" aria-hidden="true">${[1,2,3].map(n=>`<i class="${n<=confidenceLevel?"filled":""}"></i>`).join("")}</div>${strength.confirmed?`<small>Выполнено на один повтор: ${kg(strength.confirmed)} кг${suffix}</small>`:""}</div>`:""}<section class="catalog394-estimate ex763-calculator"><details class="manual745" open><summary>${icon('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h1m3 0h1m3 0h1M8 16h1m3 0h1m3 0h1"/>')}<span>Калькулятор 1ПМ</span></summary><div class="catalog394-fields"><label>Вес, кг ${units==="рабочий вес"?"":`<small>${esc(units)}</small>`}<input id="manualMaxWeight" inputmode="decimal" type="text" placeholder="60" value="${body ? "0" : ""}" oninput="calculateExerciseMaximum('${encodeURIComponent(e.id)}')"></label><label>Повторения ${A.legReps(e)?`<small>На ногу</small>`:""}<input id="manualMaxReps" inputmode="numeric" type="text" placeholder="8" oninput="calculateExerciseMaximum('${encodeURIComponent(e.id)}')"></label></div>${body ? `<label class="catalog394-body">Масса тела, кг <small>${assisted?"для расчёта нагрузки с помощью":"необязательно · для оценки общей нагрузки"}</small><input id="manualMaxBody" inputmode="decimal" type="text" placeholder="Укажи фактическую массу" oninput="calculateExerciseMaximum('${encodeURIComponent(e.id)}')"></label>` : ""}${sideFields}<div class="catalog394-fields catalog761-effort"><label><span>RPE <span class="catalog762-field-hint">· усилие</span></span><select id="manualRpe" onchange="syncManualMaximumEffort('${encodeURIComponent(e.id)}','rpe')"><option value="10">10 · отказ</option><option value="9">9</option><option value="8">8</option><option value="7">7</option></select></label><label><span>RIR <span class="catalog762-field-hint">· запас</span></span><select id="manualReserve" onchange="syncManualMaximumEffort('${encodeURIComponent(e.id)}','rir')"><option value="0">0 · отказ</option><option value="1">1 повтор</option><option value="2">2 повтора</option><option value="3">3 повтора</option></select></label></div><div class="catalog394-result catalog762-result" aria-live="polite"><small class="muted">Расчётный максимум</small><div class="catalog762-result-row"><b id="manualMaxResult" data-empty data-history="${esc(String(baseline))}">Введи вес и повторения</b><span id="manualMaxDelta" class="muted" hidden></span></div><small id="manualMaxMeta" class="muted" hidden></small></div><details class="catalog762-info"><summary><span>Формула Эпли · ${profile.available?.length?"доступные веса":`шаг ${esc(kg(profile.step))} кг`}</span>${icon('<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>')}</summary><p class="muted small">${profile.available?.length?`Доступные веса: ${esc(profile.available.join(" / "))} кг. `:""}Расчёт учитывает запас повторений. Повторы + RIR – до 12; свыше 10 точность снижается. Ручной расчёт не влияет на историю и автовес.</p></details></details></section>`;
+    const token = encodeURIComponent(e.id);
+    const totalBody = A.wholeBodyAdded(e, workoutRegistry);
+    const bodyMass = body ? A.number(W.latestW?.() ?? (typeof latestW === "function" ? latestW() : null)) : null;
+    const latestSet = latest && detailParts763(A.setLabel(latest.exercise, latest.set, workoutRegistry));
+    const lastLoad = type === "bodyweight_added" && latestSet && A.number(latest.set.w) > 0
+      ? "+" + kg(latest.set.w) + " кг"
+      : latestSet?.load;
+    const historyNote = type === "bodyweight_added" ? "Оценка по дополнительному весу" : suffix.trim();
+    const recordedWeight = latest && A.number(latest.set.w);
+    const recordedReps = latest && A.performedReps(latest.exercise, latest.set);
+    const comparableLast = latest && A.loadComparable(estimateExercise, latest.exercise, workoutRegistry, {}, latest.set);
+    const showLast = comparableLast && recordedWeight != null && Number.isInteger(recordedReps);
+    const inconsistent = type === "bodyweight_added" && strength.estimate != null && recordedWeight > strength.estimate &&
+      comparableLast;
+    return `
+      <section class="ex763-kpi ex763-overview">
+        <div class="ex763-summary-line"><small>Последний подход</small>${latestSet && latestSet.effort !== "–" ? `<span class="ex763-pill">${esc(latestSet.effort)}</span>` : ""}</div>
+        <b>${lastLoad ? esc(lastLoad + (latestSet.reps ? " × " + latestSet.reps : "")) : "—"}</b>
+        <div class="ex763-estimate-history">
+          <div class="ex763-summary-line"><small>Историческая оценка 1ПМ</small>${strength.estimate != null && confidence ? `<span class="ex763-pill${confidence === "Низкая" ? " ex763-pill-warn" : ""}">${esc(confidence)} уверенность</span>` : ""}</div>
+          <b>${strength.estimate != null ? `${kg(strength.estimate)} кг` : "—"}</b>
+          <small>${esc([sessions ? sessions+" "+countLabel : "Нет данных для оценки", historyNote, inconsistent ? "Ниже веса последнего подхода" : ""].filter(Boolean).join(" · "))}</small>
+          ${strength.confirmed ? `<small>Выполнено на один повтор: ${kg(strength.confirmed)} кг</small>` : ""}
+        </div>
+      </section>
+      <section class="ex763-calculator manual745">
+        <div class="ex763-heading"><h3>Калькулятор 1ПМ</h3>${showLast ? '<button type="button" data-manual-last>Подставить подход</button>' : ""}</div>
+        <div class="catalog394-fields">
+          <label>${type === "bodyweight_added" ? "Отягощение, кг" : "Вес, кг"} ${["рабочий вес","дополнительный вес"].includes(units) ? "" : `<small>${esc(units)}</small>`}<input id="manualMaxWeight" inputmode="decimal" type="text" placeholder="60" value="${body ? "0" : ""}" oninput="calculateExerciseMaximum('${token}')"></label>
+          <label>Повторения ${A.legReps(e) ? "<small>На ногу</small>" : ""}<input id="manualMaxReps" inputmode="numeric" type="text" placeholder="8" oninput="calculateExerciseMaximum('${token}')"></label>
+        </div>
+        ${body ? `<label class="catalog394-body"><span>Масса тела, кг<small>${assisted ? "Для расчёта нагрузки с помощью" : "Для расчёта полной нагрузки"}</small></span><input id="manualMaxBody" inputmode="decimal" type="text" value="${bodyMass > 0 ? esc(kg(bodyMass).replace(/\s/g,"")) : ""}" placeholder="Вес" oninput="calculateExerciseMaximum('${token}')"></label>` : ""}
+        ${sideFields}
+        <div class="ex763-effort">
+          <div class="ex763-summary-line"><b>Интенсивность</b><div class="ex763-effort-mode" role="group" aria-label="Шкала интенсивности">
+            <button type="button" data-effort-mode="rpe" aria-pressed="false">RPE</button>
+            <button type="button" data-effort-mode="rir" aria-pressed="true">RIR</button>
+          </div></div>
+          <input type="hidden" id="manualRpe" value="10"><input type="hidden" id="manualReserve" value="0">
+          <div class="ex763-effort-values" role="group" aria-label="Значение интенсивности">${[4,3,2,1,0].map(v=>`<button type="button" data-effort-value="${v}" aria-pressed="${v===0}">${v}</button>`).join("")}</div>
+          <small data-effort-hint>До отказа</small>
+        </div>
+        <div class="catalog394-result catalog762-result" aria-live="polite">
+          <small id="manualMaxLabel">Расчётный максимум</small>
+          <div class="catalog762-result-row"><b id="manualMaxResult" data-empty data-history="${esc(String(baseline))}">Введи вес и повторения</b><span id="manualMaxDelta" hidden></span></div>
+          <div id="manualMaxTotal" class="ex763-summary-line" hidden><span>Полная нагрузка</span><strong></strong></div>
+          <small id="manualMaxMeta" hidden></small>
+          <small class="ex763-formula">Формула Эпли · оценка с учётом RIR</small>
+        </div>
+        ${totalBody ? `<details class="catalog762-info ex763-training-weights" id="manualMaxWeights" data-profile="${esc(JSON.stringify({step:profile.step,min:profile.min,available:profile.available}))}" hidden><summary>Тренировочные веса</summary><dl></dl><p>Процент от полной нагрузки с учётом массы тела.</p></details>` : ""}
+        <details class="catalog762-info"><summary><span>Как считается 1ПМ</span>${icon('<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>')}</summary><p class="muted small">Расчёт учитывает запас повторений. Повторы и RIR в сумме — до 12. При сумме свыше 10 точность снижается. Ручной расчёт не меняет историю и автовес.</p></details>
+      </section>
+      ${records.length ? `<details class="catalog762-info"><summary>Лучшие результаты</summary><div class="ex763-records">${records.map(detailRecord763).join("")}</div></details>` : ""}`;
   }
+
   W.syncManualMaximumEffort = (token, source) => {
     const rpe = D.getElementById("manualRpe"), rir = D.getElementById("manualReserve");
     if (!rpe || !rir) return;
@@ -218,6 +270,11 @@
     if (!e || !output) return;
     output.setAttribute?.("data-empty","");
     const delta = D.getElementById("manualMaxDelta"), meta = D.getElementById("manualMaxMeta");
+    const total = D.getElementById("manualMaxTotal"), label = D.getElementById("manualMaxLabel");
+    const weights = D.getElementById("manualMaxWeights");
+    if (total) total.hidden = true;
+    if (weights) weights.hidden = true;
+    if (label) label.textContent = "Расчётный максимум";
     if(delta){delta.hidden=true;delta.textContent="";}
     if(meta){meta.hidden=true;meta.textContent="";}
     const kg = v=>Number(v).toLocaleString("ru-RU",{maximumFractionDigits:1});
@@ -240,7 +297,9 @@
       output.textContent = "Проверь массу тела";
       return;
     }
-    const reserve=Number(D.getElementById("manualReserve")?.value||0);
+    const selectedReserve = D.getElementById("manualReserve")?.value;
+    if (selectedReserve === "") { output.textContent = "Выбери интенсивность"; return; }
+    const reserve = Number(selectedReserve ?? 0);
     if(!/^\d+(?:\.\d+)?$/.test(weight)||!/^\d+$/.test(reps)||Number(reps)+reserve>12){
       output.textContent="Проверь вес и повторы. Вместе с запасом – до 12.";return;
     }
@@ -258,7 +317,22 @@
       const difference=result-Number(body);
       output.textContent=`${kg(result)} кг эффективной нагрузки · ${difference<0?`помощь ≈ ${kg(-difference)} кг`:difference>0?`эквивалент +${kg(difference)} кг к массе тела`:"на уровне массы тела"}`;
     } else if (A.wholeBodyAdded(e,workoutRegistry)&&Number(body)>0) {
-      output.textContent=`${kg(result)} кг всего · +${kg(result-Number(body))} кг к массе тела`;
+      const mass = Number(body);
+      output.textContent = `+${kg(result-mass)} кг`;
+      if (label) label.textContent = "Расчётный 1ПМ · отягощение";
+      if (total) {
+        total.querySelector("strong").textContent = `${kg(result)} кг`;
+        total.hidden = false;
+      }
+      if (weights) {
+        const profile = JSON.parse(weights.dataset.profile);
+        weights.querySelector("dl").innerHTML = [90,85,80,75,70].map(percent=>{
+          const external = result * percent / 100 - mass;
+          const weight = external < 0 ? "Нужен противовес" : `+${kg(A.roundWeight(external, profile))} кг`;
+          return `<dt>${percent}%</dt><dd>${weight}</dd>`;
+        }).join("");
+        weights.hidden = false;
+      }
     } else {
       output.textContent=`${kg(result)} кг${({per_dumbbell:" на гантель",per_side:" общей нагрузки",bodyweight_added:" дополнительного веса"})[type]||""}`;
     }
@@ -308,7 +382,8 @@
       strength=A.strengthEstimate(estimateExercise,hist,workoutRegistry,st.bw||[]),
       records = A.bestResults(e,hist,workoutRegistry),
       groups = groupDetailHistory763(hist),
-      maxCard = maximumCard(e, strength, p, estimateExercise, records);
+      latest = groups[0]?.rows.at(-1),
+      maxCard = maximumCard(e, strength, p, estimateExercise, records, latest);
     const target=ruTarget(e.tg),eq=EQ_RU[e.eq]||e.eq||"",kind=e.type==="isolation"?"Изолирующее":e.type==="compound"?"Многосуставное":e.type||"";
     const typeLabel={external_total:"Общий внешний вес",per_dumbbell:"Вес одной гантели",per_side:"Вес на сторону",bodyweight_only:"Собственный вес",bodyweight_added:"Собственный вес и дополнительное отягощение",bodyweight_assisted:"Величина помощи",machine_stack:"Вес тренажёра",time:"Время",distance:"Дистанция",repetitions_only:"Повторения"}[A.loadType(e,workoutRegistry)]||e.loadType||"";
     const techSection=(title,body,open=false)=>'<details class="ex763-tech"'+(open?' open':'')+'><summary>'+esc(title)+'</summary><div>'+body+'</div></details>';
@@ -336,7 +411,7 @@
       techSection("Безопасность",c.safety?.length?list(c.safety):paragraph("Начни с комфортной амплитуды. Если появляется резкая боль или теряется контроль, остановись."));
     const tabs=[["stats","Расчёт"],["tech","Техника"],["history","История"]];
     modal(
-      '<div class="row between"><h2>'+esc(e.n)+'</h2><button class="btn" onclick="closeModal()" aria-label="Закрыть">✕</button></div>'+
+      '<h2 class="ex763-title">'+esc(e.n)+'</h2>'+
       '<div class="ex763-root"><div class="ex763-tags">'+[target,eq,kind].filter(Boolean).map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>'+
       (mediaBlock?'<div class="ex764-media">'+mediaBlock+'</div>':'')+
       '<div class="ex763-tabs" role="tablist" aria-label="Карточка упражнения">'+tabs.map(([id,label],i)=>'<button type="button" id="ex763-tab-'+id+'" role="tab" data-detail-tab="'+id+'" aria-controls="ex763-panel-'+id+'" aria-selected="'+(i===0)+'" tabindex="'+(i===0?0:-1)+'">'+label+'</button>').join('')+'</div>'+
@@ -353,6 +428,47 @@
     const root=D.querySelector("#modal .ex763-root");
     if(!root)return;
     if (clip) W.mountExercise3D?.(root, e);
+    const maxToken = encodeURIComponent(e.id);
+    const reserveField = root.querySelector("#manualReserve");
+    const effortModes = [...root.querySelectorAll("[data-effort-mode]")];
+    const effortValues = [...root.querySelectorAll("[data-effort-value]")];
+    const effortHint = root.querySelector("[data-effort-hint]");
+    let mode = "rir";
+    function paintEffort() {
+      const current = reserveField.value === "" ? null : Number(reserveField.value);
+      for (const button of effortModes) {
+        button.setAttribute("aria-pressed", String(button.dataset.effortMode === mode));
+      }
+      for (const button of effortValues) {
+        const reserve = Number(button.dataset.effortValue);
+        button.textContent = mode === "rir" ? reserve : 10 - reserve;
+        button.setAttribute("aria-pressed", String(current === reserve));
+      }
+      effortHint.textContent = current == null ? "Уточни интенсивность вручную"
+        : current ? `Запас повторений: ${current}` : "До отказа";
+    }
+    function applyReserve(value) {
+      reserveField.value = String(value);
+      W.syncManualMaximumEffort(maxToken, "rir");
+      paintEffort();
+    }
+    for (const button of effortModes) button.onclick = () => { mode = button.dataset.effortMode; paintEffort(); };
+    for (const button of effortValues) button.onclick = () => applyReserve(button.dataset.effortValue);
+    const useLast = root.querySelector("[data-manual-last]");
+    if (useLast) useLast.onclick = () => {
+      root.querySelector("#manualMaxWeight").value = A.number(latest.set.w);
+      root.querySelector("#manualMaxReps").value = A.performedReps(latest.exercise, latest.set);
+      const rpe = A.effortRpe(latest.set);
+      const reserve = rpe == null ? null : 10-rpe;
+      if (Number.isInteger(reserve) && reserve >= 0 && reserve <= 4) applyReserve(reserve);
+      else {
+        reserveField.value = "";
+        root.querySelector("#manualRpe").value = "";
+        W.calculateExerciseMaximum(maxToken);
+        paintEffort();
+      }
+    };
+
     for (const id of ["manualMaxSides","manualMaxBase"]) {
       root.querySelector("#"+id)?.addEventListener("input", () => W.calculateExerciseMaximum(encodeURIComponent(e.id)));
     }
@@ -524,6 +640,39 @@
     #modal .ex763-tech[open] summary::after{transform:rotate(225deg)}
     #modal .ex763-tech p,#modal .ex763-tech ul{margin:0 0 11px;font-size:14px;line-height:1.45}
     #modal .ex763-tech ul{padding-left:19px}
+    #modal .ex763-title{font-size:clamp(20px,5vw,25px);line-height:1.16;letter-spacing:-.025em;margin:0}
+    #modal .ex763-root .ex763-tags span{background:none;color:var(--muted);padding:0}
+    #modal .ex763-root .ex763-tags span+span::before{content:"·";margin-right:5px}
+    #modal .ex763-overview{padding:15px;gap:6px;border:0;border-radius:17px}
+    #modal .ex763-overview>b{font-size:clamp(22px,6vw,32px)}
+    #modal .ex763-summary-line{display:flex;align-items:center;justify-content:space-between;gap:5px 10px;flex-wrap:wrap}
+    #modal .ex763-pill{background:var(--panel);border-radius:100px;padding:4px 8px;font-size:12px;line-height:1.25}
+    #modal .ex763-pill-warn{background:#ffdfcd;color:#78340e}
+    #modal .ex763-estimate-history{display:grid;gap:6px;margin-top:5px;padding-top:10px;border-top:1px solid var(--border)}
+    #modal .ex763-estimate-history b{color:var(--muted);font-size:22px}
+    #modal .ex763-calculator.manual745{display:grid;gap:11px;padding:0;border:0}
+    #modal .ex763-calculator .ex763-heading{flex-wrap:wrap;gap:0 10px}
+    #modal .ex763-calculator .ex763-heading h3{font-size:19px}
+    #modal .ex763-calculator .ex763-heading button{font-weight:650;color:var(--text);min-height:44px}
+    #modal .ex763-calculator .catalog394-fields{margin:0}
+    #modal .ex763-calculator input:not([type=hidden]),#modal .ex763-calculator select{border-radius:22px;padding-inline:13px}
+    #modal .ex763-calculator .catalog394-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(72px,27%);align-items:center;gap:8px;margin:0}
+    #modal .ex763-calculator .catalog394-body small{display:block;margin-top:4px}
+    #modal .ex763-effort{display:grid;gap:6px;border-top:1px solid var(--border);padding-top:6px}
+    #modal .ex763-effort small{color:var(--muted);font-size:12px}
+    #modal .ex763-effort-mode{display:flex;gap:3px}
+    #modal .ex763-effort-values{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+    #modal .ex763-effort button{min-height:44px;border:0;border-radius:12px;color:var(--text);font:inherit;font-weight:650;padding:4px 6px}
+    #modal .ex763-effort-mode button{background:none;color:var(--muted);font-size:13px}
+    #modal .ex763-effort-mode button[aria-pressed=true],#modal .ex763-effort-values button{background:var(--panel2);color:var(--text)}
+    #modal .ex763-effort-values button[aria-pressed=true]{background:#202124;color:#fff;box-shadow:inset 0 0 0 1px #fff3}
+    #modal .ex763-calculator .catalog762-result{background:#202124;color:#fff;padding:15px;border-radius:17px;gap:7px;margin:0}
+    #modal .ex763-calculator .catalog762-result :is(small,#manualMaxDelta,#manualMaxTotal span){color:#c5c6c8}
+    #modal .ex763-calculator #manualMaxResult:not([data-empty]){font-size:clamp(25px,7vw,37px)}
+    #modal .ex763-formula{border-top:1px solid #fff3;padding-top:8px;margin-top:3px}
+    #modal .ex763-training-weights dl{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-block:4px 8px;font-size:13px}
+    #modal .ex763-training-weights dd{margin:0;text-align:right;font-weight:650}
+    #modal .ex763-root :is(button,input,select,summary):focus-visible{outline:2px solid var(--text);outline-offset:2px}
     #modal .ex763-add{margin:0}
     @media(max-width:350px){#modal .ex763-tabs button{font-size:12px}#modal .ex763-session{padding:8px}#modal .ex763-kpi{padding:9px}}
     @media(prefers-reduced-motion:no-preference){

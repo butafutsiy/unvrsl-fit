@@ -15,24 +15,43 @@
     viewer.innerHTML = `
       <canvas aria-label="3D-модель упражнения"></canvas>
       <p class="exercise-3d-status muted small" role="status">Загружаем 3D-модель…</p>
-      <div class="exercise-3d-angles" role="group" aria-label="Ракурс 3D-модели" hidden>
-        <button type="button" aria-pressed="true" data-view="default" aria-label="Стандартный ракурс">Стандарт</button>
-        <button type="button" aria-pressed="false" data-view="left">Слева</button>
-        <button type="button" aria-pressed="false" data-view="top">Сверху</button>
-        <button type="button" aria-pressed="false" data-view="bottom">Снизу</button>
-        <button type="button" aria-pressed="false" data-view="right">Справа</button>
-      </div>
       <div class="exercise-3d-controls" hidden>
         <button class="btn" type="button" data-playback>Пауза</button>
-        <span class="exercise-3d-select"><select aria-label="Модель">
-          <option value="male">Мужская</option>
-          <option value="female">Женская</option>
+        <span class="exercise-3d-select"><select aria-label="Ракурс" data-camera>
+          <option value="default">Общий вид</option>
+          <option value="front">Спереди</option>
+          <option value="back">Сзади</option>
+          <option value="left">Слева</option>
+          <option value="right">Справа</option>
+          <option value="top">Сверху</option>
+          <option value="bottom">Снизу</option>
+          <option value="custom" disabled>Свободный</option>
         </select></span>
-        <span class="exercise-3d-select"><select aria-label="Скорость движения">
+        <span class="exercise-3d-select"><select aria-label="Скорость движения" data-speed>
+          <option value="0.25">0,25×</option>
           <option value="0.5">0,5×</option>
           <option value="1" selected>1×</option>
           <option value="1.5">1,5×</option>
+          <option value="2">2×</option>
         </select></span>
+        <details class="exercise-3d-settings">
+          <summary aria-label="Настройки 3D" title="Настройки 3D">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-6 2v4"/></svg>
+          </summary>
+          <div class="exercise-3d-options">
+            <label>Модель <select data-model>
+              <option value="auto" selected>По профилю</option>
+              <option value="male">Мужская</option>
+              <option value="female">Женская</option>
+            </select></label>
+            <details class="exercise-3d-credits small muted">
+              <summary>Лицензии 3D-модели</summary>
+              <a href="assets/exercise-3d/TalktoFit-LICENSE.txt">TalktoFit</a>
+              <a href="assets/exercise-3d/gym3d-LICENSE.txt">gym3d</a>
+              <a href="assets/exercise-3d/Three-LICENSE.txt">Three.js</a>
+            </details>
+          </div>
+        </details>
       </div>
       <div class="exercise-3d-comparison" hidden>
         <div class="exercise-3d-modes" role="group" aria-label="Сравнение техники">
@@ -40,31 +59,26 @@
           <button type="button" aria-pressed="false">С ошибкой</button>
         </div>
         <span class="exercise-3d-select" hidden><select aria-label="Типичная ошибка"></select></span>
-      </div>
-      <details class="exercise-3d-credits small muted" hidden>
-        <summary>Лицензии 3D-модели</summary>
-        <a href="assets/exercise-3d/TalktoFit-LICENSE.txt">TalktoFit</a>
-        <a href="assets/exercise-3d/gym3d-LICENSE.txt">gym3d</a>
-        <a href="assets/exercise-3d/Three-LICENSE.txt">Three.js</a>
-      </details>`;
+      </div>`;
     fallback.before(viewer);
     fallback.hidden = true;
     const canvas = viewer.querySelector("canvas");
     const status = viewer.querySelector("[role=status]");
     const controls = viewer.querySelector(".exercise-3d-controls");
-    const angles = viewer.querySelector(".exercise-3d-angles");
-    const angleButtons = [...angles.querySelectorAll("button")];
-    let angle = "default";
-    function selectAngle(next, apply = true) {
-      angle = next;
-      for (const control of angleButtons) {
-        control.setAttribute("aria-pressed", String(control.dataset.view === angle));
+    const camera = controls.querySelector("[data-camera]");
+    function selectAngle() {
+      if (camera.value === "front" || camera.value === "back") {
+        player.setView("default");
+        const target = player.controls.target;
+        const radius = player.camera.position.distanceTo(target);
+        player.camera.position.copy(target);
+        player.camera.position.z += camera.value === "front" ? radius : -radius;
+        player.controls.update();
+      } else {
+        player.setView(camera.value === "custom" ? "default" : camera.value);
       }
-      if (apply && angle) player?.setView(angle);
     }
-    for (const control of angleButtons) {
-      control.onclick = () => selectAngle(control.dataset.view);
-    }
+    camera.onchange = selectAngle;
     const comparison = viewer.querySelector(".exercise-3d-comparison");
     const [correctButton, mistakeButton] = comparison.querySelectorAll("button");
     const choice = comparison.querySelector("select");
@@ -81,9 +95,14 @@
     correctButton.onclick = () => { wrong = false; compare(); };
     mistakeButton.onclick = () => { wrong = true; compare(); };
     choice.onchange = () => { wrong = true; compare(); };
-    const credits = viewer.querySelector("details");
     const button = controls.querySelector("[data-playback]");
-    const [sex, speed] = controls.querySelectorAll("select");
+    const sex = controls.querySelector("[data-model]");
+    const speed = controls.querySelector("[data-speed]");
+    function selectedSex() {
+      if (sex.value !== "auto") return sex.value;
+      const profileSex = window.st?.profileBio?.sex || window.cloud?.profile?.sex;
+      return profileSex === "female" ? "female" : "male";
+    }
     const [clip, muscleWeights, localData = "./assets/exercise-3d/custom"] = model;
     let player;
     let paused = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -98,7 +117,7 @@
     }
     function showFallback() {
       dispose();
-      canvas.hidden = angles.hidden = controls.hidden = comparison.hidden = credits.hidden = true;
+      canvas.hidden = controls.hidden = comparison.hidden = true;
       status.hidden = false;
       status.textContent = exercise.instructions?.ru
         ? "3D-модель недоступна. Техника упражнения описана ниже."
@@ -116,13 +135,14 @@
       status.textContent = "Загружаем 3D-модель…";
       sex.disabled = true;
       comparison.hidden = true;
-      const loaded = await player.load(clip, sex.value, muscleWeights);
+      const loaded = await player.load(clip, selectedSex(), muscleWeights);
       if (!loaded || !player || !viewer.isConnected) return;
       sex.disabled = false;
       fallback.hidden = true;
       status.hidden = true;
-      angles.hidden = controls.hidden = credits.hidden = false;
-      selectAngle(angle || "default");
+      controls.hidden = false;
+      if (camera.value === "custom") camera.value = "default";
+      selectAngle();
       comparison.hidden = !mistakes.length;
       if (compared) compare();
       syncPlayback();
@@ -132,7 +152,9 @@
     try {
       const {ExercisePlayer} = await import("./assets/exercise-3d/player.mjs?v=892");
       if (!viewer.isConnected || (modal && !modal.classList.contains("show"))) return;
-      player = new ExercisePlayer(canvas, {data, localData, onCameraGesture: () => selectAngle(undefined, false)});
+      player = new ExercisePlayer(canvas, {data, localData, onCameraGesture: () => { camera.value = "custom"; }});
+      // Three.js TOUCH.ROTATE is 0. Keep native scrolling on the surrounding sheet.
+      player.controls.touches.ONE = 0;
       syncPlayback();
       button.onclick = () => {
         paused = !paused;
