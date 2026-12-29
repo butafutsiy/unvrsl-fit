@@ -11,6 +11,7 @@
 }
 
 .exercise-3d canvas {
+  touch-action: pan-y !important;
   width: 100%;
   height: clamp(200px, 36vh, 360px);
   display: block;
@@ -33,4 +34,20 @@
 
 .exercise-3d-credits a {
   margin-inline-end: 10px;
+}
+
+.exercise-3d-comparison {
+  display: grid;
+  gap: 8px;
+}
+
+.exercise-3d-comparison select {
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+}
+
+.exercise-3d-comparison button[aria-pressed="true"] {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
 }

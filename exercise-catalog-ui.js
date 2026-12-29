@@ -370,9 +370,21 @@
     const techSection=(title,body,open=false)=>'<details class="ex763-tech"'+(open?' open':'')+'><summary>'+esc(title)+'</summary><div>'+body+'</div></details>';
     const mediaBlock=e.mediaUnavailable&&!gif&&!W.UNVRSL_3D_MODELS?.clips[e.id]?"":'<div class="exercise-media catalog392-media">'+(gif?'<img data-exercise-media data-animated="'+(/\.gif(?:\?|$)/i.test(gif)?1:0)+'" data-still="'+esc(still)+'" data-src="'+esc(gif)+'" alt="'+esc(e.n)+'" width="400" height="400" decoding="async">':W.UNVRSL_3D_MODELS?.clips[e.id]?'':'<span>Для этого упражнения ещё нет проверенного изображения</span>')+'</div>';
     const mediaCredit=e.mediaUnavailable||e.mediaProvenance?.kind?.startsWith('generated')?'':e.id==='canon:machine_shoulder_press'?'<p class="muted small">Анимация © FitnessProgramer. Использование требует разрешения правообладателя.</p>':'<p class="muted small">© Gym visual &mdash; https://gymvisual.com/</p>';
-    const coaching = e.demonstrationOnly
-      ? '<p class="muted small">Техника показана в 3D-демонстрации над вкладками.</p>'
-      : '<h3>Техника выполнения</h3>'+techSection("Исходное положение",'<p>'+esc(c.start||"Не заполнено")+'</p>',true)+techSection("Движение",list(c.sequence),true)+techSection("Дыхание",'<p>'+esc(c.breathing||"Не заполнено")+'</p>')+techSection("Технические акценты",list(c.cues))+techSection("Частые ошибки",list(c.mistakes))+techSection("Безопасность",list(c.safety));
+    const clip = W.UNVRSL_3D_MODELS?.clips[e.id]?.[0];
+    const visualMistakes = W.UNVRSL_3D_MISTAKES?.[clip] || [];
+    const breath = c.breathing || (e.bp === "cardio" || typeLabel === "Время"
+      ? "Дыши ритмично и подстрой темп под дыхание." : "При умеренной нагрузке выдыхай на усилии, вдыхай при возврате.");
+    const paragraph = text => '<p>'+esc(text)+'</p>';
+    const coaching = '<h3>Техника выполнения</h3>'+
+      techSection("Исходное положение",paragraph(c.start || "Поставь модель на паузу в начале цикла. Проверь положение корпуса, опоры и хват."),true)+
+      techSection("Движение",c.sequence?.length?list(c.sequence):paragraph("Посмотри один цикл в режиме «Правильно». На скорости 0,5× легче разобрать последовательность движения."),true)+
+      techSection("Дыхание",paragraph(breath))+
+      techSection("Технические акценты",c.cues?.length?list(c.cues):paragraph("Сверь траекторию и амплитуду с демонстрацией с двух ракурсов."))+
+      techSection("Частые ошибки",
+        (c.mistakes?.length ? list(c.mistakes) : "")+
+        (visualMistakes.length ? paragraph("Сравни движение в режимах «Правильно» и «С ошибкой».")+list(visualMistakes.map(m=>m.label)) :
+          c.mistakes?.length ? "" : paragraph("Подсказки по ошибкам пока отсутствуют.")))+
+      techSection("Безопасность",c.safety?.length?list(c.safety):paragraph("Начни с комфортной амплитуды. Если появляется резкая боль или теряется контроль, остановись."));
     const tabs=[["stats","Расчёт"],["tech","Техника"],["history","История"]];
     modal(
       '<div class="row between"><h2>'+esc(e.n)+'</h2><button class="btn" onclick="closeModal()" aria-label="Закрыть">✕</button></div>'+
