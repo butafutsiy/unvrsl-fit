@@ -14,9 +14,9 @@ const rows = context.window.UNVRSL_EXERCISES;
 const {clips} = context.window.UNVRSL_3D_MODELS;
 const registry = domain.registry(rows);
 
-test("all upstream clips are associated with distinct exercises in the catalog", () => {
+test("all 3D clips are associated with distinct exercises in the catalog", () => {
   const entries = Object.entries(clips);
-  assert.equal(entries.length, 682);
+  assert.equal(entries.length, 683);
   assert.equal(new Set(entries.map(([, [clip]]) => clip)).size, entries.length);
   for (const [id, [clip, weights]] of entries) {
     assert.equal(registry.resolve(id)?.id, id);
@@ -68,13 +68,31 @@ test("every exercise gets a static preview and each 3D preview points to a real 
     const html = exercisePreview(row);
     const src = html.match(/src="([^"]+)"/)?.[1];
     assert.match(src ?? "", /\.(webp|jpe?g|png|svg)(?:\?|$)/i, row.id);
-    if (clips[row.id]) {
+    if (clips[row.id] && !clips[row.id][0].startsWith("unvrsl-")) {
       assert.ok(known.has(clips[row.id][0]), row.id);
       assert.match(src, /^assets\/exercise-previews\/sheet-\d+\.webp\?/);
     }
     if (src.startsWith("assets/exercise-previews/")) {
       const file = fs.readFileSync(require.resolve("../" + src.split("?")[0]));
       assert.equal(file.subarray(8, 12).toString(), "WEBP");
+    }
+  }
+});
+
+test("the new seated rotation has local clips, equipment and the original GIF as a fallback", () => {
+  const id = "og:0216";
+  const [clip] = clips[id];
+  assert.equal(clip, "unvrsl-seated-cable-shoulder-internal-rotation");
+  assert.match(registry.resolve(id).gif, /0216-.*\.gif$/);
+  for (const sex of ["male", "female"]) {
+    const dir = "../assets/exercise-3d/custom/";
+    const bytes = fs.readFileSync(require.resolve(dir + "clips/" + clip + "-" + sex + ".bin"));
+    assert.equal(bytes.subarray(0, 4).toString(), "TTF1");
+    const header = JSON.parse(bytes.subarray(8, bytes.readUInt32LE(4)));
+    assert.equal(header.rig, "body-grip-" + sex);
+    assert.deepEqual(Object.keys(header.paths), ["good", "away", "turn", "tempo"]);
+    for (const extension of [".json", ".bin"]) {
+      assert.ok(fs.existsSync(require.resolve(dir + "equipment/" + header.stationary + extension)));
     }
   }
 });

@@ -99,10 +99,10 @@ async function get(url: string, signal?: AbortSignal) {
 export class Library {
   private readonly shared = new Map<string, Promise<Asset>>()
 
-  constructor(readonly base: string) {}
+  constructor(readonly base: string, private readonly local?: string) {}
 
   async clip(id: string, sex: Sex, signal?: AbortSignal) {
-    return readClip(await (await get(`${this.base}/clips/${id}-${sex}.bin`, signal)).arrayBuffer())
+    return readClip(await (await get(`${this.baseFor(id)}/clips/${id}-${sex}.bin`, signal)).arrayBuffer())
   }
 
   rig(name: string) {
@@ -117,8 +117,12 @@ export class Library {
     return `${this.base}/skins/${sex}.jpg`
   }
 
+  private baseFor(name: string) {
+    return this.local && name.startsWith('unvrsl-') ? this.local : this.base
+  }
+
   private pair(folder: string, name: string) {
-    const path = `${this.base}/${folder}/${name}`
+    const path = `${this.baseFor(name)}/${folder}/${name}`
     let asset = this.shared.get(path)
     if (!asset) {
       asset = Promise.all([

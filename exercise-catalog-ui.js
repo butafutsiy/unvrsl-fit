@@ -302,8 +302,12 @@
     const techSection=(title,body,open=false)=>'<details class="ex763-tech"'+(open?' open':'')+'><summary>'+esc(title)+'</summary><div>'+body+'</div></details>';
     const clip = W.UNVRSL_3D_MODELS?.clips[e.id]?.[0];
     const preview = W.exercisePreview(e, false);
-    const mediaBlock = preview ? '<div class="exercise-media catalog392-media">'+preview+'</div>' :
-      clip ? '<div class="exercise-media catalog392-media"><span>Демонстрация недоступна</span></div>' : "";
+    const legacyGif = (!clip || clip.startsWith("unvrsl-")) && [e.gif, e.gif_url].find(src => /\.gif(?:[?#]|$)/i.test(src || ""));
+    const animation = legacyGif ? '<img data-detail-motion alt="" hidden>' : "";
+    const mediaBlock = preview || animation || clip
+      ? '<div class="exercise-media catalog392-media">'+(preview || (!animation ? '<span>Демонстрация недоступна</span>' : ''))+animation+'</div>'
+      : "";
+    const playback = legacyGif ? '<button type="button" class="btn full" data-detail-motion-toggle>Показать движение</button>' : "";
     const mediaCredit = clip || !mediaBlock || e.mediaProvenance?.kind?.startsWith("generated") ? "" :
       e.id === "canon:machine_shoulder_press" ? '<p class="muted small">© FitnessProgramer</p>' :
       '<p class="muted small">© Gym visual &mdash; https://gymvisual.com/</p>';
@@ -325,7 +329,7 @@
     modal(
       '<div class="row between"><h2>'+esc(e.n)+'</h2><button class="btn" onclick="closeModal()" aria-label="Закрыть">✕</button></div>'+
       '<div class="ex763-root"><div class="ex763-tags">'+[target,eq,kind].filter(Boolean).map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>'+
-      (mediaBlock?'<div class="ex764-media">'+mediaBlock+'</div>':'')+
+      (mediaBlock?'<div class="ex764-media">'+mediaBlock+playback+'</div>':'')+
       '<div class="ex763-tabs" role="tablist" aria-label="Карточка упражнения">'+tabs.map(([id,label],i)=>'<button type="button" id="ex763-tab-'+id+'" role="tab" data-detail-tab="'+id+'" aria-controls="ex763-panel-'+id+'" aria-selected="'+(i===0)+'" tabindex="'+(i===0?0:-1)+'">'+label+'</button>').join('')+'</div>'+
       '<section class="ex763-pane" role="tabpanel" id="ex763-panel-stats" aria-labelledby="ex763-tab-stats">'+maxCard+
       '<div class="ex763-heading"><h3>Последняя тренировка</h3>'+(groups.length?'<button type="button" data-detail-history>Вся история ›</button>':'')+'</div>'+
@@ -339,7 +343,36 @@
     );
     const root=D.querySelector("#modal .ex763-root");
     if(!root)return;
-    W.mountExercise3D?.(root, e);
+    let showGif;
+    if (legacyGif) {
+      const image = root.querySelector("[data-detail-motion]");
+      const poster = root.querySelector(".ex764-media .exercise-preview");
+      const button = root.querySelector("[data-detail-motion-toggle]");
+      button.hidden = Boolean(clip);
+      const stop = () => {
+        image.hidden = true;
+        image.removeAttribute("src");
+        if (poster) poster.hidden = false;
+        button.textContent = "Показать движение";
+      };
+      const play = () => {
+        image.src = mediaUrl(legacyGif);
+        button.textContent = "Пауза";
+      };
+      image.addEventListener("load", () => {
+        if (!image.hasAttribute("src")) return;
+        image.hidden = false;
+        if (poster) poster.hidden = true;
+      });
+      image.addEventListener("error", stop);
+      button.onclick = () => image.hasAttribute("src") ? stop() : play();
+      showGif = () => {
+        button.hidden = false;
+        if (!W.matchMedia?.("(prefers-reduced-motion: reduce)").matches) play();
+      };
+      if (!clip) showGif();
+    }
+    if (clip) W.mountExercise3D?.(root, e, showGif);
     const tabButtons=[...root.querySelectorAll("[data-detail-tab]")];
     const selectTab=(id,focus=false)=>{
       for(const button of tabButtons){

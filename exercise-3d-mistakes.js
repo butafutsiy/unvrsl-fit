@@ -686,7 +686,13 @@ window.UNVRSL_3D_MISTAKES = (() => {
     ["breaststroke-swim",[["head","neck",141],["sink","hips",142]]],
     ["butterfly-swim",[["head","neck",141],["sink","hips",142]]],
   ];
-  return Object.fromEntries(entries.map(([clip, mistakes]) => [clip, mistakes.map(([id, region, label]) => ({
+  const result = Object.fromEntries(entries.map(([clip, mistakes]) => [clip, mistakes.map(([id, region, label]) => ({
     id, region, label: labels[label],
   }))]));
+  result["unvrsl-seated-cable-shoulder-internal-rotation"] = [
+    {id: "away", region: "elbows", label: "Локоть отходит от корпуса"},
+    {id: "turn", region: "torso", label: "Корпус разворачивается вслед за рукой"},
+    {id: "tempo", region: "torso", label: "Слишком быстрые повторения"},
+  ];
+  return result;
 })();

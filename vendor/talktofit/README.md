@@ -10,3 +10,8 @@ To rebuild from the repository root:
 npm install --prefix /tmp/unvrsl-3d-build --no-audit --no-fund esbuild@0.28.2 three@0.188.0
 NODE_PATH=/tmp/unvrsl-3d-build/node_modules /tmp/unvrsl-3d-build/node_modules/.bin/esbuild vendor/talktofit/index.ts --bundle --format=esm --minify --outfile=assets/exercise-3d/player.mjs
 ```
+
+UNVRSL FIT's seated cable shoulder rotation uses the same pinned body rigs. Its
+motion is defined in `scripts/motions/seated-cable-shoulder-internal-rotation.py`.
+After regenerating the clips with that script, render the local preview with
+`node scripts/render-exercise-previews.cjs /path/to/talktofit --local`.
