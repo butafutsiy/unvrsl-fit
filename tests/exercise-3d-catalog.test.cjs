@@ -16,7 +16,8 @@ const registry = domain.registry(rows);
 
 test("all 3D clips are associated with distinct exercises in the catalog", () => {
   const entries = Object.entries(clips);
-  assert.equal(entries.length, 683);
+  assert.equal(entries.length, rows.length);
+  for (const row of rows) assert.ok(clips[row.id], row.id);
   assert.equal(new Set(entries.map(([, [clip]]) => clip)).size, entries.length);
   for (const [id, [clip, weights]] of entries) {
     assert.equal(registry.resolve(id)?.id, id);
@@ -42,10 +43,11 @@ test("imported demonstrations resolve by Russian name and use conservative load 
   assert.equal(registry.resolve("ttf:dumbbell-thruster").implementCount, 2);
 });
 
-test("every connected clip exposes labeled technique variants", () => {
+test("clips with recorded technique variants expose labeled errors", () => {
   vm.runInNewContext(fs.readFileSync(require.resolve("../exercise-3d-mistakes.js"), "utf8"), context);
   const variants = context.window.UNVRSL_3D_MISTAKES;
-  for (const [clip] of Object.values(clips)) {
+  for (const [clip, , assetPath] of Object.values(clips)) {
+    if (assetPath) continue;
     const mistakes = variants[clip];
     assert.ok(mistakes.length >= 2, clip);
     assert.equal(new Set(mistakes.map(m => m.id)).size, mistakes.length, clip);
@@ -68,8 +70,11 @@ test("every exercise gets a static preview and each 3D preview points to a real 
     const html = exercisePreview(row);
     const src = html.match(/src="([^"]+)"/)?.[1];
     assert.match(src ?? "", /\.(webp|jpe?g|png|svg)(?:\?|$)/i, row.id);
-    if (clips[row.id] && !clips[row.id][0].startsWith("unvrsl-")) {
-      assert.ok(known.has(clips[row.id][0]), row.id);
+    const [clip, , assetPath] = clips[row.id];
+    if (assetPath) {
+      assert.match(src, /^assets\/exercise-previews\/variants-\d+\.webp\?/, row.id);
+    } else if (!clip.startsWith("unvrsl-")) {
+      assert.ok(known.has(clip), row.id);
       assert.match(src, /^assets\/exercise-previews\/sheet-\d+\.webp\?/);
     }
     if (src.startsWith("assets/exercise-previews/")) {
@@ -79,11 +84,10 @@ test("every exercise gets a static preview and each 3D preview points to a real 
   }
 });
 
-test("the new seated rotation has local clips, equipment and the original GIF as a fallback", () => {
+test("seated cable shoulder rotation includes local clips and comparison modes", () => {
   const id = "og:0216";
   const [clip] = clips[id];
   assert.equal(clip, "unvrsl-seated-cable-shoulder-internal-rotation");
-  assert.match(registry.resolve(id).gif, /0216-.*\.gif$/);
   for (const sex of ["male", "female"]) {
     const dir = "../assets/exercise-3d/custom/";
     const bytes = fs.readFileSync(require.resolve(dir + "clips/" + clip + "-" + sex + ".bin"));
@@ -93,6 +97,54 @@ test("the new seated rotation has local clips, equipment and the original GIF as
     assert.deepEqual(Object.keys(header.paths), ["good", "away", "turn", "tempo"]);
     for (const extension of [".json", ".bin"]) {
       assert.ok(fs.existsSync(require.resolve(dir + "equipment/" + header.stationary + extension)));
+    }
+  }
+});
+
+test("exercise details use a still image as a fallback for 3D", () => {
+  const ui = fs.readFileSync(require.resolve("../exercise-catalog-ui.js"), "utf8");
+  assert.doesNotMatch(ui, /data-detail-motion|legacyGif/);
+  assert.match(ui, /exercisePreview\(e, false\)/);
+});
+
+test("locally generated clips have two figures, valid movement, and equipment", {
+  skip: process.env.UNVRSL_VERIFY_3D_ASSETS !== "1",
+}, () => {
+  const locallyGenerated = Object.values(clips).filter(([, , assetPath]) => assetPath);
+  assert.equal(locallyGenerated.length, 82);
+  for (const [clip, weights, assetPath] of locallyGenerated) {
+    for (const sex of ["male", "female"]) {
+      const file = require.resolve("../" + assetPath + "/clips/" + clip + "-" + sex + ".bin");
+      const bytes = fs.readFileSync(file);
+      assert.equal(bytes.subarray(0, 4).toString(), "TTF1", file);
+      const offset = bytes.readUInt32LE(4);
+      const header = JSON.parse(bytes.subarray(8, offset));
+      assert.ok(header.rig.endsWith("-" + sex), file);
+      assert.deepEqual(header.paths, {good: "good"}, file);
+      assert.equal(header.counts.length, weights.length + 1, file);
+      for (const [name, [start, length]] of Object.entries(header.layout)) {
+        const end = offset + start + length;
+        assert.ok(length > 0 && end <= bytes.length, file + " " + name);
+        if (!name.startsWith("good")) continue;
+        for (let at = offset + start; at < end; at += 4) {
+          assert.ok(Number.isFinite(bytes.readFloatLE(at)), file + " " + name);
+        }
+      }
+      const [start, length] = header.layout.good;
+      const frame = offset + start;
+      const end = frame + length;
+      const frames = Math.floor(header.layout.depth[1] / 8) + 1;
+      const stride = length / frames;
+      assert.ok(frames >= 8 && stride % 4 === 0, file);
+      assert.ok(bytes.subarray(frame, frame + stride).equals(bytes.subarray(end - stride, end)), file);
+      const first = bytes.subarray(frame, frame + stride);
+      assert.ok(Array.from({length: frames - 2}, (_, i) => frame + (i + 1) * stride)
+        .some(at => !first.equals(bytes.subarray(at, at + stride))), file);
+      if (header.stationary) {
+        for (const ext of ["bin", "json"]) {
+          assert.ok(fs.existsSync(require.resolve("../" + assetPath + "/equipment/" + header.stationary + "." + ext)));
+        }
+      }
     }
   }
 });
