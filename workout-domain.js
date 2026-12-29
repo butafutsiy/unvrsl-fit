@@ -785,6 +785,27 @@
     if(loadType(e,reg)!=='bodyweight_added'||!(bw>0)||w==null||w<0)return null;
     return manualOneRepMax(e,bw+w,reps,reg,bw,reserve);
   }
+  function manualExerciseMaximum(e, input, reg) {
+    const {weight, reps, reserve, bodyWeight, loadedSides, implementWeight} = input;
+    const w=number(weight), r=number(reps), rir=number(reserve), bw=number(bodyWeight);
+    const type=loadType(e,reg);
+    if(w==null||w<0||!Number.isInteger(r)||r<1||!Number.isInteger(rir)||rir<0||rir>3||r+rir>12)return null;
+    if(["time","distance","repetitions_only","bodyweight_only"].includes(type))return null;
+    let load=w;
+    if(type==="bodyweight_assisted") {
+      if(!(bw>w))return null;
+      load=bw-w;
+    }
+    if(type==="per_side") {
+      const sides=number(loadedSides), base=number(implementWeight);
+      if(![1,2].includes(sides)||base==null||base<0)return null;
+      load=effectiveLoad({...e,loadedSides:sides,implementWeight:base},{w},{},reg);
+    }
+    if(wholeBodyAdded(e,reg)&&bw>0)load=bw+w;
+    const estimated=estimateMaxFromSet({w:load,r,rir,rpe:10-rir,repCounting:"per_leg"},e);
+    return estimated>0?Math.round(estimated*10)/10:null;
+  }
+
   function phase(e, s) {
     if (method(e, s) === "STANDARD") return "";
     return String(
@@ -3215,6 +3236,7 @@
     repRangeText,
     setLabel,
     e1rm,
+    manualExerciseMaximum,
     manualOneRepMax,
     manualTotalMax,
     history,prepareHistorySessions,historyFromPrepared,prepareRecommendationHistory,

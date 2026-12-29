@@ -85,3 +85,17 @@ test('exercise detail groups by session identity and retains identical working s
   assert.equal(api.detailParts763('20 кг / гантель × 8 · RIR 2').effort,'RIR 2');
   assert.equal(api.detailParts763('70 кг × 8').effort,'–');
 });
+
+test("manual estimates use load units without overriding the rules for history",()=>{
+  const manual=(id,input)=>A.manualExerciseMaximum(reg.resolve(id),{reps:6,reserve:0,...input},reg);
+  assert.equal(manual("og:0216",{weight:25}),30);
+  assert.equal(A.e1rm(reg.resolve("og:0216"),{ok:true,w:25,r:6},{},reg),null);
+  assert.equal(manual("og:0015",{weight:25,bodyWeight:90}),78);
+  assert.equal(manual("og:0015",{weight:25,bodyWeight:20}),null);
+  assert.equal(manual("canon:weighted_dip",{weight:20,bodyWeight:80}),120);
+  assert.equal(manual("cardio:stepper",{weight:25}),null);
+  assert.equal(manual("og:0464",{weight:25}),null);
+  const plate={loadType:"per_side"};
+  assert.equal(A.manualExerciseMaximum(plate,{weight:25,reps:6,reserve:0,loadedSides:2,implementWeight:20},reg),84);
+  assert.equal(A.manualExerciseMaximum(plate,{weight:25,reps:6,reserve:0,loadedSides:2},reg),null);
+});
