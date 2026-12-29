@@ -8,7 +8,7 @@ test('trainer sees the right author in feedback and reply without disclosing unr
  let html='',marker=null;
  const calls=[];
  const fixture={
-  unvrsl_client_feedback:[{id:'one',offline_client_id:'offline',user_id:'not-needed',kind:'weekly',entry_date:'2026-12-14'},{id:'two',user_id:'online',kind:'question',entry_date:'2026-12-14'},{id:'three',offline_client_id:'unresolved',kind:'weekly',entry_date:'2026-12-14'}],
+  unvrsl_client_feedback:[{id:'one',offline_client_id:'offline',user_id:'not-needed',kind:'weekly',entry_date:'2026-12-14'},{id:'two',user_id:'online',kind:'question',entry_date:'2026-12-14'},{id:'three',offline_client_id:'unresolved',kind:'weekly',entry_date:'2026-12-14'},{id:'four',offline_client_id:'offline',kind:'weekly',entry_date:'2026-12-07'}],
   offline_clients:[{id:'offline',display_name:'<Имя>'}],
   profiles:[{id:'online',display_name:'Онлайн'}],
  };
@@ -21,8 +21,9 @@ test('trainer sees the right author in feedback and reply without disclosing unr
  const window={cloud:{client,user:{id:'coach'}},modal(txt){html=txt;if(marker)marker.isConnected=false;marker=txt.includes('id="ufbTrainerLoad"')?{isConnected:true}:null}};
  vm.runInNewContext(source,{window,document});
  await window.UNVRSLFeedback.openTrainer('all',null);
- assert.match(html,/От: &lt;Имя&gt;/);
- assert.match(html,/От: Онлайн/);
+ assert.match(html,/<h3>&lt;Имя&gt;<\/h3>/);
+ assert.match(html,/<h3>Онлайн<\/h3>/);
+ assert.equal((html.match(/openTrainer\('offline','offline',true\)/g)||[]).length,1);
  assert.match(html,/Автор не указан/);
  assert.equal(calls.find(c=>c.table==='offline_clients').trainer_id,'coach');
  assert.equal(calls.find(c=>c.table==='profiles').id.join(','),'online');

@@ -214,9 +214,11 @@ export class ExercisePlayer {
     this.wake()
   }
 
-  setView(angle: keyof typeof CAMERA_ANGLES) {
+  setView(angle: keyof typeof CAMERA_ANGLES | 'default') {
     if (!this.loaded) return
-    this.look(this.fullView(this.loaded.skin.clip.header, new THREE.Vector3(...CAMERA_ANGLES[angle])))
+    const header = this.loaded.skin.clip.header
+    const from = angle === 'default' ? header.camera.from : CAMERA_ANGLES[angle]
+    this.look(this.fullView(header, new THREE.Vector3(...from)))
     this.controls.update()
     this.wake()
   }

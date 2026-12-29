@@ -47,9 +47,27 @@
  const date=x=>String(x||'').slice(0,10).split('-').reverse().join('.');
  const weekStart=()=>{const n=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Irkutsk'}),d=new Date(n+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));return d.toISOString().slice(0,10)};
  function open(title,html){W.modal?.('<div class="sheet-grabber"></div><div class="ufb-root"><h2>'+E(title)+'</h2>'+html+'</div>');const h=D.getElementById('mpPublicTitle');if(h){h.textContent=title;D.querySelector('#mpPublicModal header button')?.setAttribute('aria-label','Закрыть окно');D.querySelector('#mpPublicModal #sheet > .ufb-root > h2')?.remove();D.querySelector('#mpPublicModal #sheet > .sheet-grabber')?.remove()}}
+ css.textContent+=`
+ .ufb-inbox{display:grid;gap:12px}
+ .ufb-inbox-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+ .ufb-inbox-meta b{padding:4px 8px;border-radius:8px;background:var(--panel2);color:var(--text);font-size:12px}
+ .ufb-person{min-width:0;display:grid;gap:6px;border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:11px 12px}
+ .ufb-person-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+ .ufb-person-head h3{font-size:15px;overflow-wrap:anywhere}
+ .ufb-inbox .ufb-person .ufb-item{border:0;border-top:1px solid var(--line);background:transparent;border-radius:0;padding:9px 0 2px;gap:4px}
+ .ufb-inbox .ufb-item-head{align-items:flex-start}
+ .ufb-inbox .ufb-item-head>b{min-width:0;line-height:1.25;font-size:14px}
+ .ufb-inbox .ufb-item-head>small{flex-shrink:0;font-variant-numeric:tabular-nums;font-size:11px}
+ .ufb-inbox .ufb-metric{font-size:13px;padding:2px 0;gap:8px}
+ .ufb-inbox .ufb-metric b{font-variant-numeric:tabular-nums}
+ .ufb-inbox .ufb-secondary{width:auto;min-height:44px;font-size:13px;justify-self:start;padding:6px 12px}
+ .ufb-person-head .ufb-secondary{flex-shrink:0}
+ .ufb-unread{color:var(--muted);font-size:11px;font-weight:650}
+ .ufb-inbox button:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+ `;
  function status(message,error=false){const el=D.getElementById('ufbStatus');if(el){el.textContent=message;el.classList.toggle('ufb-error',error)}}
  function describe(r){if(r.kind==='session')return [['Сложность',r.difficulty+'/10'],['Самочувствие',r.feeling+'/5'],['Боль',({no:'Нет',little:'Дискомфорт',yes:'Была боль'})[r.pain]||'–']];if(r.kind==='weekly')return [...fields,...legacyFields].filter(([k])=>r[k]!=null).map(([k,n])=>[n,r[k]+'/5']);return[]}
- function item(r,trainer=false,author=null){return '<article class="ufb-item"><div class="ufb-item-head"><b>'+E(names[r.kind]||'Обратная связь')+'</b><small>'+E(date(r.entry_date))+'</small></div>'+(author!==null?'<div class="ufb-author">'+(author?'От: '+E(author):'Автор не указан')+'</div>':'')+(((r.kind==='session'&&(r.pain==='yes'||r.difficulty>=9||r.feeling<=2))||(r.kind==='weekly'&&weeklyFlags(r)))?'<span class="ufb-alert">Стоит обсудить самочувствие</span>':'')+describe(r).map(([k,v])=>'<div class="ufb-metric"><span>'+E(k)+'</span><b>'+E(v)+'</b></div>').join('')+(r.note?'<p>'+E(r.note)+'</p>':'')+(r.trainer_reply?'<div class="ufb-reply"><b>Ответ тренера</b>'+E(r.trainer_reply)+'</div>':'')+(trainer?'<button class="ufb-secondary" onclick="UNVRSLFeedback.reply(\''+E(r.id)+'\')">'+(r.trainer_reply?'Изменить ответ':'Ответить')+'</button>':'')+'</article>'}
+ function item(r,trainer=false,author=null){return '<article class="ufb-item"><div class="ufb-item-head"><b>'+E(names[r.kind]||'Обратная связь')+'</b><small>'+E(date(r.entry_date))+'</small></div>'+(author!==null?'<div class="ufb-author">'+(author?'От: '+E(author):'Автор не указан')+'</div>':'')+(((r.kind==='session'&&(r.pain==='yes'||r.difficulty>=9||r.feeling<=2))||(r.kind==='weekly'&&weeklyFlags(r)))?'<span class="ufb-alert">Стоит обсудить самочувствие</span>':'')+describe(r).map(([k,v])=>'<div class="ufb-metric"><span>'+E(k)+'</span><b>'+E(v)+'</b></div>').join('')+(r.note?'<p>'+E(r.note)+'</p>':'')+(r.trainer_reply?'<div class="ufb-reply"><b>Ответ тренера</b>'+E(r.trainer_reply)+'</div>':'')+(trainer&&!r.reviewed_at?'<small class="ufb-unread">Новое</small>':'')+(trainer?'<button class="ufb-secondary" onclick="UNVRSLFeedback.reply(\''+E(r.id)+'\')">'+(r.trainer_reply?'Изменить ответ':'Ответить')+'</button>':'')+'</article>'}
  let form=null,trainerView=null,offlineRequest=null;
  function formHtml(kind){return (kind==='session'?scale('ufbDifficulty','Сложность тренировки','Легко','Очень тяжело',null,10)+scale('ufbFeeling','Самочувствие после занятия','Плохое','Отличное')+'<div class="ufb-rating"><b>Была ли боль?</b><input type="hidden" id="ufbPain" value=""><div class="ufb-choice">'+[['no','Нет'],['little','Дискомфорт'],['yes','Была боль']].map(([k,v])=>'<button type="button" aria-pressed="false" onclick="UNVRSLFeedback.pain(this,\''+k+'\')">'+v+'</button>').join('')+'</div></div><p class="ufb-status">Если появилась острая или усиливающаяся боль, не продолжай болезненное движение. Сообщи тренеру; при выраженных симптомах обратись за медицинской помощью.</p>':kind==='weekly'?'<p class="ufb-status">Оцени последние 7 дней. Если занятий не было, укажи это в комментарии.</p>'+weeklyFields().map(([k,n,l,r])=>scale('ufb_'+k,n,l,r)).join(''):'')+'<label>'+(kind==='question'?'Твой вопрос':kind==='reschedule'?'Какое занятие и на какое время перенести?':'Комментарий (необязательно)')+'<textarea id="ufbNote" maxlength="1000" rows="3" placeholder="'+(kind==='question'?'Напиши тренеру':kind==='reschedule'?'Например, четверг 20:00 на пятницу 18:00':'Что получилось, что беспокоит')+'"></textarea></label><button id="ufbSubmit" class="ufb-main" onclick="UNVRSLFeedback.submit()">Отправить тренеру</button><button class="ufb-secondary" onclick="UNVRSLFeedback.clientBack()">Назад</button><div class="ufb-status" id="ufbStatus" role="status"></div>'}
  async function openOfflineWeekly(){
@@ -86,9 +104,50 @@
    const [offlineNames,onlineNames]=await Promise.all([read('offline_clients',offline,true),read('profiles',online,false)]);
    return r=>(r.offline_client_id?offlineNames.get(r.offline_client_id):onlineNames.get(r.user_id))||'';
  }
- async function openTrainer(mode,id){const c=W.cloud,owner=c?.user?.id;if(!owner||!c?.client)return;const context={mode,id,owner,rows:[]};trainerView=context;open('Обратная связь','<div id="ufbTrainerLoad" class="ufb-status">Загружаю ответы…</div>');const marker=D.getElementById('ufbTrainerLoad');try{let q=c.client.from('unvrsl_client_feedback').select('*').eq('trainer_id',owner).order('created_at',{ascending:false}).limit(100);if(id)q=q.eq(mode==='offline'?'offline_client_id':'user_id',id);const r=await q;if(r.error)throw r.error;if(trainerView!==context||!marker?.isConnected||W.cloud?.user?.id!==owner)return;context.rows=A(r.data);context.author=await feedbackAuthors(c.client,owner,context.rows);if(trainerView!==context||!marker?.isConnected||W.cloud?.user?.id!==owner)return;const unread=context.rows.filter(x=>!x.reviewed_at).length;open('Обратная связь','<p class="ufb-status">'+unread+' новых · последние '+context.rows.length+' ответов</p>'+(id?'<button class="ufb-secondary" onclick="UNVRSLFeedback.trainerBack()">‹ К карточке клиента</button>':'')+'<div class="ufb-list">'+(context.rows.map(x=>(!id?'<button class="ufb-secondary" onclick="UNVRSLFeedback.openTrainer(\''+(x.offline_client_id?'offline':'online')+'\',\''+E(x.offline_client_id||x.user_id)+'\')">Открыть обращения клиента</button>':'')+item(x,true,context.author(x))).join('')||'<p class="ufb-status">Новых ответов пока нет.</p>')+'</div>')}catch(e){if(trainerView===context&&marker?.isConnected&&W.cloud?.user?.id===owner)open('Обратная связь','<p class="ufb-status">'+E(e.message||'Ошибка загрузки')+'</p>')}}
- function trainerBack(){const c=trainerView;if(c?.id){if(c.mode==='offline')W.offlineClientDetail?.(c.id);else W.trainerClientDetail?.(c.id)}else W.closeModal?.()}
- function reply(id){const c=trainerView,r=c?.rows.find(x=>x.id===id);if(!r)return;open('Ответ тренера',item(r,false,c.author?.(r)||'')+'<label>Твой ответ<textarea id="ufbReply" maxlength="1000" rows="4">'+E(r.trainer_reply||'')+'</textarea></label><button class="ufb-main" id="ufbReplySave" onclick="UNVRSLFeedback.saveReply(\''+E(id)+'\')">Сохранить ответ</button><button class="ufb-secondary" onclick="UNVRSLFeedback.saveReply(\''+E(id)+'\',true)">Отметить прочитанным</button><button class="ufb-secondary" onclick="UNVRSLFeedback.openTrainer(\''+E(c.mode)+'\', '+(c.id?"'"+E(c.id)+"'":'null')+')">Назад</button><div id="ufbStatus" class="ufb-status"></div>')}
- async function saveReply(id,onlyRead=false){const c=trainerView,btn=D.getElementById('ufbReplySave'),owner=W.cloud?.user?.id;if(!c||!btn||btn.disabled||c.owner!==owner)return;const value=read('ufbReply').trim();if(!onlyRead&&!value)return status('Напиши ответ или отметь прочитанным.',true);btn.disabled=true;try{const r=await W.cloud.client.from('unvrsl_client_feedback').update({reviewed_at:new Date().toISOString(),...(onlyRead?{}:{trainer_reply:value})}).eq('id',id).eq('trainer_id',owner).select('id').single();if(r.error)throw r.error;if(btn.isConnected)await openTrainer(c.mode,c.id)}catch(e){status(e.message||'Не удалось сохранить ответ',true)}finally{btn.disabled=false}}
+ function trainerInbox(context){
+   const {rows,id,author,fromInbox}=context;
+   const groups=new Map();
+   for(const row of rows){
+     const key=row.offline_client_id?'offline:'+row.offline_client_id:row.user_id?'online:'+row.user_id:'unknown';
+     if(!groups.has(key))groups.set(key,[]);
+     groups.get(key).push(row);
+   }
+   const unread=rows.filter(row=>!row.reviewed_at).length;
+   const list=Array.from(groups.values(),items=>{
+     const first=items[0],clientId=first.offline_client_id||first.user_id,mode=first.offline_client_id?'offline':'online';
+     const link=!id&&clientId?'<button type="button" class="ufb-secondary" aria-label="Все ответы · '+E(author(first)||'Клиент')+'" onclick="UNVRSLFeedback.openTrainer(\''+mode+'\',\''+E(clientId)+'\',true)">Все ответы</button>':'';
+     return '<section class="ufb-person"><div class="ufb-person-head"><h3>'+E(author(first)||'Автор не указан')+'</h3>'+link+'</div>'+items.map(x=>item(x,true)).join('')+'</section>';
+   }).join('');
+   return '<div class="ufb-inbox">'+(id?'<button type="button" class="ufb-secondary" onclick="UNVRSLFeedback.trainerBack()">‹ '+(fromInbox?'Все клиенты':'К карточке клиента')+'</button>':'')+
+     '<div class="ufb-inbox-meta"><b>Новые · '+unread+'</b><span>Всего · '+rows.length+'</span></div>'+
+     (list||'<p class="ufb-status">Ответов пока нет.</p>')+'</div>';
+ }
+ async function openTrainer(mode,id,fromInbox=false){
+   const c=W.cloud,owner=c?.user?.id;
+   if(!owner||!c?.client)return;
+   const context={mode,id,owner,fromInbox,rows:[]};
+   trainerView=context;
+   open('Обратная связь','<div id="ufbTrainerLoad" class="ufb-status" role="status">Загружаю ответы…</div>');
+   const marker=D.getElementById('ufbTrainerLoad');
+   const current=()=>trainerView===context&&marker?.isConnected&&W.cloud?.user?.id===owner;
+   try{
+     let q=c.client.from('unvrsl_client_feedback').select('*').eq('trainer_id',owner).order('created_at',{ascending:false}).limit(100);
+     if(id)q=q.eq(mode==='offline'?'offline_client_id':'user_id',id);
+     const r=await q;
+     if(r.error)throw r.error;
+     if(!current())return;
+     context.rows=A(r.data);
+     context.author=await feedbackAuthors(c.client,owner,context.rows);
+     if(current())open('Обратная связь',trainerInbox(context));
+   }catch(e){if(current())open('Обратная связь','<p class="ufb-status">'+E(e.message||'Ошибка загрузки')+'</p>')}
+ }
+ function trainerBack(){
+   const c=trainerView;
+   if(c?.fromInbox)return openTrainer();
+   if(c?.id){if(c.mode==='offline')W.offlineClientDetail?.(c.id);else W.trainerClientDetail?.(c.id)}
+   else W.closeModal?.();
+ }
+ function reply(id){const c=trainerView,r=c?.rows.find(x=>x.id===id);if(!r)return;open('Ответ тренера',item(r,false,c.author?.(r)||'')+'<label>Твой ответ<textarea id="ufbReply" maxlength="1000" rows="4">'+E(r.trainer_reply||'')+'</textarea></label><button class="ufb-main" id="ufbReplySave" onclick="UNVRSLFeedback.saveReply(\''+E(id)+'\')">Сохранить ответ</button><button class="ufb-secondary" onclick="UNVRSLFeedback.saveReply(\''+E(id)+'\',true)">Отметить прочитанным</button><button class="ufb-secondary" onclick="UNVRSLFeedback.openTrainer(\''+E(c.mode)+'\', '+(c.id?"'"+E(c.id)+"'":'null')+','+c.fromInbox+')">Назад</button><div id="ufbStatus" class="ufb-status"></div>')}
+ async function saveReply(id,onlyRead=false){const c=trainerView,btn=D.getElementById('ufbReplySave'),owner=W.cloud?.user?.id;if(!c||!btn||btn.disabled||c.owner!==owner)return;const value=read('ufbReply').trim();if(!onlyRead&&!value)return status('Напиши ответ или отметь прочитанным.',true);btn.disabled=true;try{const r=await W.cloud.client.from('unvrsl_client_feedback').update({reviewed_at:new Date().toISOString(),...(onlyRead?{}:{trainer_reply:value})}).eq('id',id).eq('trainer_id',owner).select('id').single();if(r.error)throw r.error;if(btn.isConnected)await openTrainer(c.mode,c.id,c.fromInbox)}catch(e){status(e.message||'Не удалось сохранить ответ',true)}finally{btn.disabled=false}}
  W.UNVRSLFeedback={fields,weeklyFields,weeklyFlags,scale,rate,pain,openOnline,onlineQuestion,openOffline,openOfflineWeekly,offlineForm:k=>showForm(k,'offline'),setOfflineRequest:fn=>offlineRequest=fn,submit,clientBack,openTrainer,trainerBack,reply,saveReply};
 })();
