@@ -53,3 +53,28 @@ test("every connected clip exposes labeled technique variants", () => {
   }
   assert.equal(variants["barbell-bench-press"].find(m => m.id === "flare").label, "Локти расходятся в стороны");
 });
+
+test("every exercise gets a static preview and each 3D preview points to a real sheet", () => {
+  context.esc = String;
+  context.mediaUrl = String;
+  for (const script of ["exercise-preview-index.js", "exercise-previews.js"]) {
+    vm.runInNewContext(fs.readFileSync(require.resolve("../" + script), "utf8"), context);
+  }
+  const {exercisePreview, UNVRSL_PREVIEW_CLIPS: previews} = context.window;
+  assert.equal(previews.length, 682);
+  assert.equal(new Set(previews).size, previews.length);
+  const known = new Set(previews);
+  for (const row of rows) {
+    const html = exercisePreview(row);
+    const src = html.match(/src="([^"]+)"/)?.[1];
+    assert.match(src ?? "", /\.(webp|jpe?g|png|svg)(?:\?|$)/i, row.id);
+    if (clips[row.id]) {
+      assert.ok(known.has(clips[row.id][0]), row.id);
+      assert.match(src, /^assets\/exercise-previews\/sheet-\d+\.webp\?/);
+    }
+    if (src.startsWith("assets/exercise-previews/")) {
+      const file = fs.readFileSync(require.resolve("../" + src.split("?")[0]));
+      assert.equal(file.subarray(8, 12).toString(), "WEBP");
+    }
+  }
+});

@@ -1,6 +1,6 @@
 "use strict";
 // Keep the on-demand food catalog available offline.
-const SW_RELEASE = "v887",
+const SW_RELEASE = "v889",
   CACHE_PREFIX = "unvrsl-",
   SHELL = `${CACHE_PREFIX}shell-${SW_RELEASE}`,
   MEDIA = `${CACHE_PREFIX}media-stable-v1`;
@@ -93,14 +93,14 @@ self.addEventListener("fetch", (event) => {
   if (u.origin !== self.location.origin && !trustedMedia && !modelData) return;
   if (
     !(
-      /\.(?:m?js|css|json|png|svg|gif|jpg|bin|webmanifest)$/.test(u.pathname) ||
+      /\.(?:m?js|css|json|png|svg|gif|jpg|webp|bin|webmanifest)$/.test(u.pathname) ||
       req.mode === "navigate"
     )
   )
     return;
   event.respondWith(
     (async () => {
-      const isMedia = modelData || /\.(gif|png|jpg|svg)$/.test(u.pathname)&&!(u.origin===self.location.origin&&u.pathname.startsWith(localURL("assets/arcade/").pathname)),
+      const isMedia = modelData || /\.(gif|png|jpg|webp|svg)$/.test(u.pathname)&&!(u.origin===self.location.origin&&u.pathname.startsWith(localURL("assets/arcade/").pathname)),
         cache = await caches.open(isMedia ? MEDIA : SHELL);
       if (req.mode === "navigate") {
         try {

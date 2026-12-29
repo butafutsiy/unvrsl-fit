@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { Library, type Asset, type Framing, type Header, type Sex } from './asset'
+import { Library, type Asset, type ClipHeader, type Header, type Sex, type Vec3 } from './asset'
 import { paintMuscles, paintSpot } from './paint'
 import { Skin, type Weights } from './skin'
 
@@ -23,6 +23,7 @@ export interface PlayerOptions {
   accent?: THREE.ColorRepresentation
   background?: THREE.ColorRepresentation | null
   onFrame?: (frame: number) => void
+  onCameraGesture?: () => void
   /** A click on the body: 1 is the first muscle, 0 is none. */
   onMuscle?: (muscle: number) => void
 }
@@ -40,6 +41,13 @@ interface View {
   from: THREE.Vector3
   distance: number
 }
+
+const CAMERA_ANGLES = {
+  left: [-1, 0, 0],
+  top: [0, 1, 0.015],
+  bottom: [0, -1, 0.015],
+  right: [1, 0, 0],
+} satisfies Record<string, Vec3>
 
 interface Loaded {
   skin: Skin
@@ -74,8 +82,6 @@ export class ExercisePlayer {
   private running = true
   private weights: Weights = { good: 1 }
   private change: { from: Weights; to: string; time: number } | null = null
-  private move: { from: View; to: View; time: number } | null = null
-  private home: View | null = null
   private opacity: number[] = []
   private muscle = 0
   private mistake: Mistake | null = null
@@ -98,11 +104,9 @@ export class ExercisePlayer {
     }
     this.controls = new OrbitControls(this.camera, canvas)
     this.controls.enablePan = false
-    this.controls.autoRotateSpeed = 1
-    this.controls.addEventListener('start', () => {
-      this.move = null
-      this.controls.autoRotate = false
-    })
+    // Leave single-finger swipes to the sheet. Mouse dragging keeps free orbit.
+    this.controls.touches.ONE = THREE.TOUCH.PAN
+    this.controls.addEventListener('start', () => this.options.onCameraGesture?.())
     this.controls.addEventListener('change', () => this.wake())
     this.size = new ResizeObserver(() => this.resize())
     this.size.observe(canvas)
@@ -187,13 +191,11 @@ export class ExercisePlayer {
     this.clock = 0
     this.last = 0
     this.weights = { good: 1 }
-    this.change = this.move = this.mistake = null
+    this.change = this.mistake = null
     this.wrong = false
     this.muscle = 0
     this.opacity = opacity.map((o) => 0.8 * o)
-    this.home = this.view(clip.header.camera)
-    this.controls.autoRotate = !still()
-    this.look(this.home)
+    this.look(this.fullView(clip.header, new THREE.Vector3(...clip.header.camera.from)))
     this.draw()
     this.repaint()
     this.wake()
@@ -210,14 +212,9 @@ export class ExercisePlayer {
     this.wake()
   }
 
-  rotate(angle: number) {
+  setView(angle: keyof typeof CAMERA_ANGLES) {
     if (!this.loaded) return
-    this.move = null
-    this.controls.autoRotate = false
-    const target = this.controls.target
-    const offset = this.camera.position.clone().sub(target)
-    offset.applyAxisAngle(this.camera.up, angle)
-    this.camera.position.copy(target).add(offset)
+    this.look(this.fullView(this.loaded.skin.clip.header, new THREE.Vector3(...CAMERA_ANGLES[angle])))
     this.controls.update()
     this.wake()
   }
@@ -236,10 +233,9 @@ export class ExercisePlayer {
     this.wake()
   }
 
-  /** Move to a mistake and mark its place. `wrong` picks the mistake or the good form. */
+  /** Highlight the selected mistake on either form without changing the camera. */
   compare(mistake: Mistake | null, wrong = true) {
     if (!this.loaded) return
-    const place = mistake?.id !== this.mistake?.id
     this.mistake = mistake
     this.wrong = Boolean(mistake) && wrong
     const to = this.wrong ? mistake!.id : 'good'
@@ -251,11 +247,6 @@ export class ExercisePlayer {
       this.change = { from: { ...this.weights }, to, time: 0 }
     } else {
       this.change = null
-    }
-    if (place) {
-      const guide = mistake && this.loaded.skin.clip.header.guides?.[mistake.id]
-      const view = guide ? this.view(guide) : this.home
-      if (view) this.go(view)
     }
     this.repaint()
     this.wake()
@@ -401,17 +392,6 @@ export class ExercisePlayer {
         }
         stale = true
       }
-      if (this.move) {
-        const move = this.move
-        move.time += dt
-        const t = ease(Math.min(1, move.time / 0.44))
-        this.look({
-          target: move.from.target.clone().lerp(move.to.target, t),
-          from: move.from.from.clone().lerp(move.to.from, t).normalize(),
-          distance: move.from.distance + (move.to.distance - move.from.distance) * t,
-        })
-        if (t === 1) this.move = null
-      }
       if (this.running) {
         const before = this.frame
         const rush = this.loaded.skin.rushes ? (this.weights.tempo ?? 0) : 0
@@ -419,33 +399,44 @@ export class ExercisePlayer {
         stale ||= before !== this.frame
       }
       if (stale) this.draw()
-      if (this.running && !this.mistake && !this.move) this.controls.update(dt)
     }
     this.renderer.render(this.scene, this.camera)
-    if (this.loaded && (this.running || this.change || this.move)) this.wake()
+    if (this.loaded && (this.running || this.change)) this.wake()
     else this.last = 0
   }
 
-  private view({ center, from, height, width }: Framing): View {
-    const tall = Math.max(height, width / this.camera.aspect)
-    return {
-      target: new THREE.Vector3(...center),
-      from: new THREE.Vector3(...from).normalize(),
-      distance: tall / (2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2))),
+  private fullView(header: ClipHeader, from: THREE.Vector3): View {
+    const { bounds, camera } = header
+    from.normalize()
+    const vertical = Math.tan(THREE.MathUtils.degToRad(FOV / 2))
+    const horizontal = vertical * this.camera.aspect
+    const target = new THREE.Vector3(...camera.center)
+    if (!bounds) {
+      return { target, from, distance: Math.max(camera.height / vertical, camera.width / horizontal) / 2 }
     }
+
+    const right = new THREE.Vector3().crossVectors(this.camera.up, from).normalize()
+    const up = new THREE.Vector3().crossVectors(from, right)
+    const [min, max] = bounds
+    target.set(...min).lerp(new THREE.Vector3(...max), 0.5)
+    let distance = 0
+    // Fit the motion bounds in perspective, with a margin for the mistake poses.
+    for (const x of [min[0], max[0]]) {
+      for (const y of [min[1], max[1]]) {
+        for (const z of [min[2], max[2]]) {
+          const corner = new THREE.Vector3(x, y, z).sub(target)
+          const halfSpan = Math.max(Math.abs(corner.dot(right)) / horizontal, Math.abs(corner.dot(up)) / vertical)
+          distance = Math.max(distance, corner.dot(from) + halfSpan * 1.2)
+        }
+      }
+    }
+    return { target, from, distance }
   }
 
   private look({ target, from, distance }: View) {
     this.controls.target.copy(target)
     this.camera.position.copy(target).addScaledVector(from, distance)
     this.camera.lookAt(target)
-  }
-
-  private go(to: View) {
-    if (still()) return this.look(to)
-    const from = this.camera.position.clone().sub(this.controls.target)
-    const distance = from.length()
-    this.move = { from: { target: this.controls.target.clone(), from: from.normalize(), distance }, to, time: 0 }
   }
 
   private resize() {
@@ -456,10 +447,8 @@ export class ExercisePlayer {
     this.camera.updateProjectionMatrix()
     const header = this.loaded?.skin.clip.header
     if (header) {
-      this.home = this.view(header.camera)
-      const guide = this.mistake && header.guides?.[this.mistake.id]
-      this.move = null
-      this.look(guide ? this.view(guide) : this.home)
+      const from = this.camera.position.clone().sub(this.controls.target)
+      this.look(this.fullView(header, from))
     }
     this.wake()
   }

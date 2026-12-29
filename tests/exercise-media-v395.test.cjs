@@ -66,15 +66,10 @@ test("dumbbell step-up retains its verified animated GIF on the stable catalog I
   assert.match(ui, /\.catalog392-media img\{width:100%;height:100%;object-fit:contain/);
 });
 
-test("recent exercise cards animate their seven square local GIFs with visibility-aware loading", () => {
+test("catalog and replacement use the shared still preview renderer", () => {
   const ui = fs.readFileSync(path.join(root, "exercise-catalog-ui.js"), "utf8");
-  assert.match(ui, /"canon:weighted_hyperextension": "assets\/exercises\/weighted-hyperextension-v424\.gif"/);
-  assert.match(ui, /"canon:box_jump": "assets\/exercises\/box-jump-v424\.gif"/);
-  assert.match(ui, /"canon:weighted_dip": "assets\/exercises\/weighted-dip-v424\.gif"/);
-  assert.match(ui, /"canon:weighted_pushup": "assets\/exercises\/weighted-pushup-v424\.gif"/);
-  assert.match(ui, /"unvrsl:hip-thrust-smith": "assets\/exercises\/hip-thrust-smith-v424\.gif"/);
-  assert.match(ui, /"unvrsl:hip-thrust-machine": "assets\/exercises\/hip-thrust-machine-v424\.gif"/);
-  assert.match(ui, /"canon:barbell_hip_thrust": "assets\/exercises\/hip-thrust-barbell-v424\.gif"/);
-  assert.match(ui, /animated \? 'data-animated="1"'/);
-  assert.match(ui, /else if \(target\.dataset\.animated === "1"\)[\s\S]*target\.removeAttribute\("src"\)/);
+  const replacements = fs.readFileSync(path.join(root, "smart-training.js"), "utf8");
+  assert.match(ui, /exercisePreview\(e\)/);
+  assert.match(replacements, /exercisePreview\?\.\(e\)/);
+  assert.doesNotMatch(ui, /data-animated|motion745|LOCAL_GIF_BY_ID/);
 });

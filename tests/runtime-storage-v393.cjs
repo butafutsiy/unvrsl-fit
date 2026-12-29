@@ -17,7 +17,7 @@ const { memoryIndexedDB } = require("./storage-fixture.cjs");
   assert.equal(w.document.querySelector('.page.active').id, 'exercises');
   assert.equal(w.document.querySelectorAll('.catalog392-row').length, 24);
   w.openExerciseDetail('canon:weighted_pushup');
-  assert.ok(w.document.querySelector('#sheet img[data-exercise-media]'));
+  assert.ok(w.document.querySelector('#sheet .exercise-preview img'));
   w.closeModal();
   w.st.current = { id: "ios-draft", started: Date.now(), date: "2026-09-23", name: "iOS",
     ex: [{ n: "Подтягивания", loadType: "bodyweight_added", set: [{ w: 0, r: 8, rpe: "", rir: "", ok: false }] }] };

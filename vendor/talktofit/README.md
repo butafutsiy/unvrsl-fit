@@ -2,7 +2,7 @@
 
 Source revision: https://github.com/cihataykas/talktofit-3d-exercises/tree/61230a8e997d0199d31db7978fc77ba22f13c1dd/web/src/player
 
-The local changes in `index.ts` handle rejected skin promises during disposal and expose button-driven camera rotation. The app loads the compiled player on demand. Animation data uses the same pinned upstream revision.
+The local changes in `index.ts` handle rejected skin promises during disposal and add fixed camera angles and fit the whole movement when comparing technique. The app loads the compiled player on demand. Animation data uses the same pinned upstream revision.
 
 To rebuild from the repository root:
 

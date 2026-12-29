@@ -206,35 +206,20 @@ if (require.main === module) (async () => {
       w.document.querySelectorAll("#exList .catalog392-row").length,
       24,
     );
-    assert.equal(w.document.querySelectorAll("#exList img[src]").length, 0);
-    const img = w.document.querySelector("#exList img"),
-      observer = w.__mediaObservers.find((x) => x.targets.has(img));
-    observer.cb([{ target: img, isIntersecting: true }]);
-    assert.equal(w.document.querySelectorAll("#exList img[src]").length, 1);
-    w.openExerciseDetail(w.catalogRecords().find((x) => x.gif).id);
-    const gif = w.document.querySelector("#sheet img[data-exercise-media]");
-    observer.cb([{ target: gif, isIntersecting: true }]);
-    assert.ok(gif.getAttribute("src"));
-    observer.cb([{ target: gif, isIntersecting: false }]);
-    assert.equal(gif.getAttribute("src"), null);
-    w.closeModal();
+    const previews = [...w.document.querySelectorAll("#exList .exercise-preview img")];
+    assert.equal(previews.length, 24);
+    assert.ok(previews.every(image => image.loading === "lazy" || image.getAttribute("loading") === "lazy"));
+    assert.ok(previews.every(image => !/\.gif(?:[?#]|$)/i.test(image.src)));
     result.lazyMedia = true;
-    const localGifById = {
-      "canon:weighted_pushup": "assets/exercises/weighted-pushup-v424.gif",
-      "canon:weighted_hyperextension": "assets/exercises/weighted-hyperextension-v424.gif",
-      "canon:box_jump": "assets/exercises/box-jump-v424.gif",
-    };
-    for (const id of Object.keys(localGifById)) {
-      const exercise = w.catalogRecords().find((x) => x.id === id);
-      assert.ok(exercise.image.startsWith("assets/exercises/"));
-      assert.equal(new URL(w.mediaUrl(exercise.image), w.location.href).pathname, "/" + exercise.image);
+    for (const id of ["canon:box_jump", "canon:weighted_hyperextension", "canon:weighted_pushup"]) {
       w.openExerciseDetail(id);
-      const media = w.document.querySelector("#sheet img[data-exercise-media]");
-      assert.ok(media);
-      observer.cb([{ target: media, isIntersecting: true }]);
-      assert.equal(new URL(media.src).pathname, "/" + localGifById[id]);
-      assert.ok(fs.existsSync(path.join(root, exercise.image)));
-      assert.ok(fs.existsSync(path.join(root, localGifById[id])));
+      const media = w.document.querySelector("#sheet .exercise-preview img");
+      assert.ok(media, id);
+      assert.match(media.src, /\.(?:webp|jpe?g|png)(?:[?#]|$)/i, id);
+      const url = new URL(media.src);
+      if (url.pathname.startsWith("/assets/")) {
+        assert.ok(fs.existsSync(path.join(root, url.pathname.slice(1))), id);
+      }
       w.closeModal();
     }
     result.localIllustrations = true;
