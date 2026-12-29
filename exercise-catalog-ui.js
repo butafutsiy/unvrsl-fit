@@ -54,70 +54,8 @@
   function favorite(e) {
     return (st.favorites || []).some((id) => id === e.id || id === e.rawId);
   }
-  const LOCAL_GIF_BY_ID = Object.freeze({
-    "canon:weighted_hyperextension": "assets/exercises/weighted-hyperextension-v424.gif",
-    "canon:box_jump": "assets/exercises/box-jump-v424.gif",
-    "canon:weighted_pushup": "assets/exercises/weighted-pushup-v424.gif",
-    "canon:weighted_dip": "assets/exercises/weighted-dip-v424.gif",
-    "unvrsl:hip-thrust-smith": "assets/exercises/hip-thrust-smith-v424.gif",
-    "unvrsl:hip-thrust-machine": "assets/exercises/hip-thrust-machine-v424.gif",
-    "canon:barbell_hip_thrust": "assets/exercises/hip-thrust-barbell-v424.gif",
-  });
-  const exerciseGif = (e) => LOCAL_GIF_BY_ID[e.id] || e.gif || e.gif_url || "";
-  const media = (e) =>
-    e.image || LOCAL_GIF_BY_ID[e.id] || (e.gif && !/\.gif(?:\?|$)/i.test(e.gif) ? e.gif : "");
-  const url = (path) =>
-    !path
-      ? ""
-      : /^(https?:|data:)/.test(path)
-        ? path
-        : path.startsWith("assets/")
-          ? path
-          : mediaUrl(path);
-  const observer = new IntersectionObserver(
-    (entries) =>
-      entries.forEach(({ target, isIntersecting }) => {
-        if (!target.isConnected || target.dataset.failed) {observer.unobserve(target);return}
-        if (isIntersecting) {
-          if (target.dataset.src && !target.getAttribute("src"))
-            target.src = target.dataset.src;
-          if(target.dataset.animated!=="1")observer.unobserve(target);
-        } else if (target.dataset.animated === "1")
-          target.removeAttribute("src");
-      }),
-    { rootMargin: "100px" },
-  );
-  function observe(root=D) {
-    for (const image of root.querySelectorAll("img[data-exercise-media]")) {
-      if (image.dataset.observed) continue;
-      image.dataset.observed = "1";
-      image.addEventListener(
-        "error",
-        () => {
-          if(image.dataset.still && image.src!==image.dataset.still && image.getAttribute("src")!==image.dataset.still){
-            image.dataset.animated="0";
-            image.src=image.dataset.src=image.dataset.still;
-            const toggle=D.getElementById("motion745");
-            if(toggle)toggle.hidden=true;
-            observer.unobserve(image);
-            return;
-          }
-          image.dataset.failed = "1";
-          image.removeAttribute("src");
-          image.style.display = "none";
-          const placeholder=D.createElement("span");
-          placeholder.textContent=image.closest(".catalog392-media")?"Демонстрация недоступна":"◇";
-          image.after(placeholder);
-          observer.unobserve(image);
-        },
-        { once: true },
-      );
-      observer.observe(image);
-    }
-  }
   function card(e) {
-    const src = media(e), gif = exerciseGif(e), animated = src && src === gif && /\.gif(?:\?|$)/i.test(src);
-    return `<article class="card exlib catalog392-row" data-id="${esc(e.id)}"><button class="catalog392-open" onclick="openExerciseDetail('${encodeURIComponent(e.id)}')"><span class="catalog392-thumb">${src ? `<img data-exercise-media ${animated ? 'data-animated="1"' : ''} data-src="${esc(url(src))}" alt="" width="72" height="72" loading="lazy" decoding="async">` : W.UNVRSL_3D_MODELS?.clips[e.id] ? '<span aria-label="Есть 3D-демонстрация">3D</span>' : '<span aria-label="Изображение пока отсутствует">◇</span>'}</span><span><b>${esc(e.n)}</b><small>${e.bp === "cardio" ? "Кардио" : `${esc(BP_RU[e.bp] || e.bp)} · ${esc(EQ_RU[e.eq] || e.eq)}`}</small></span></button><button class="star-btn ${favorite(e) ? "on" : ""}" aria-pressed="${favorite(e)}" aria-label="Избранное: ${esc(e.n)}" onclick="toggleFavorite('${esc(e.id)}')"><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" fill="${favorite(e)?"currentColor":"none"}" aria-hidden="true"><path d="M12 3 15 9 22 10 17 15 18 22 12 18.5 6 22 7 15 2 10 9 9Z"/></svg></button></article>`;
+    return `<article class="card exlib catalog392-row" data-id="${esc(e.id)}"><button class="catalog392-open" onclick="openExerciseDetail('${encodeURIComponent(e.id)}')">${W.exercisePreview(e)}<span><b>${esc(e.n)}</b><small>${e.bp === "cardio" ? "Кардио" : `${esc(BP_RU[e.bp] || e.bp)} · ${esc(EQ_RU[e.eq] || e.eq)}`}</small></span></button><button class="star-btn ${favorite(e) ? "on" : ""}" aria-pressed="${favorite(e)}" aria-label="Избранное: ${esc(e.n)}" onclick="toggleFavorite('${esc(e.id)}')"><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" fill="${favorite(e)?"currentColor":"none"}" aria-hidden="true"><path d="M12 3 15 9 22 10 17 15 18 22 12 18.5 6 22 7 15 2 10 9 9Z"/></svg></button></article>`;
   }
   function filtered(u, byUsage) {
     const q = A.norm(query).split(/\s+/).filter(Boolean);
@@ -155,7 +93,6 @@
       el.querySelector('[data-catalog-more]').remove();
       el.insertAdjacentHTML('beforeend',f.slice(renderedCount,count).map(card).join('')+more);
     }else{
-      el.querySelectorAll("img[data-exercise-media]").forEach(x=>observer.unobserve(x));
       el.innerHTML=f.slice(0,count).map(card).join("")+more+(!f.length?'<p class="muted">Ничего не найдено. Попробуй убрать один из фильтров.</p>':"");
     }
     renderedList=el;renderedFilterSignature=filterSig;renderedCount=count;
@@ -164,7 +101,6 @@
     const reset=D.getElementById("reset745");
     if(reset)reset.hidden=!(query||body!=="all"||equipment!=="all");
     D.querySelectorAll("#exercises .filterchip").forEach(b=>b.setAttribute("aria-pressed",String(b.classList.contains("on"))));
-    observe(el);
   }
   W.catalogRecords = catalogRecords = () => rows;
   W.UNVRSL_FINAL_EXERCISES = () => rows;
@@ -358,19 +294,19 @@
       selectedEquipment=W.equipmentProfileResolve405?.(estimateExercise),
       p=A.profile(selectedEquipment?{...estimateExercise,equipmentProfile:selectedEquipment}:estimateExercise,workoutRegistry,st.exerciseWeightProfiles||{}),
       strength=A.strengthEstimate(estimateExercise,hist,workoutRegistry,st.bw||[]),
-      animation = url(exerciseGif(e) || e.image), still=url(e.image),
-      canToggle=still && still!==animation && /\.gif(?:\?|$)/i.test(animation),
-      paused=canToggle && W.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches,
-      gif=paused?still:animation,
       records = A.bestResults(e,hist,workoutRegistry),
       groups = groupDetailHistory763(hist),
       maxCard = maximumCard(e, strength, p, estimateExercise, records);
     const target=ruTarget(e.tg),eq=EQ_RU[e.eq]||e.eq||"",kind=e.type==="isolation"?"Изолирующее":e.type==="compound"?"Многосуставное":e.type||"";
     const typeLabel={external_total:"Общий внешний вес",per_dumbbell:"Вес одной гантели",per_side:"Вес на сторону",bodyweight_only:"Собственный вес",bodyweight_added:"Собственный вес и дополнительное отягощение",bodyweight_assisted:"Величина помощи",machine_stack:"Вес тренажёра",time:"Время",distance:"Дистанция",repetitions_only:"Повторения"}[A.loadType(e,workoutRegistry)]||e.loadType||"";
     const techSection=(title,body,open=false)=>'<details class="ex763-tech"'+(open?' open':'')+'><summary>'+esc(title)+'</summary><div>'+body+'</div></details>';
-    const mediaBlock=e.mediaUnavailable&&!gif&&!W.UNVRSL_3D_MODELS?.clips[e.id]?"":'<div class="exercise-media catalog392-media">'+(gif?'<img data-exercise-media data-animated="'+(/\.gif(?:\?|$)/i.test(gif)?1:0)+'" data-still="'+esc(still)+'" data-src="'+esc(gif)+'" alt="'+esc(e.n)+'" width="400" height="400" decoding="async">':W.UNVRSL_3D_MODELS?.clips[e.id]?'':'<span>Для этого упражнения ещё нет проверенного изображения</span>')+'</div>';
-    const mediaCredit=e.mediaUnavailable||e.mediaProvenance?.kind?.startsWith('generated')?'':e.id==='canon:machine_shoulder_press'?'<p class="muted small">Анимация © FitnessProgramer. Использование требует разрешения правообладателя.</p>':'<p class="muted small">© Gym visual &mdash; https://gymvisual.com/</p>';
     const clip = W.UNVRSL_3D_MODELS?.clips[e.id]?.[0];
+    const preview = W.exercisePreview(e, false);
+    const mediaBlock = preview ? '<div class="exercise-media catalog392-media">'+preview+'</div>' :
+      clip ? '<div class="exercise-media catalog392-media"><span>Демонстрация недоступна</span></div>' : "";
+    const mediaCredit = clip || !mediaBlock || e.mediaProvenance?.kind?.startsWith("generated") ? "" :
+      e.id === "canon:machine_shoulder_press" ? '<p class="muted small">© FitnessProgramer</p>' :
+      '<p class="muted small">© Gym visual &mdash; https://gymvisual.com/</p>';
     const visualMistakes = W.UNVRSL_3D_MISTAKES?.[clip] || [];
     const breath = c.breathing || (e.bp === "cardio" || typeLabel === "Время"
       ? "Дыши ритмично и подстрой темп под дыхание." : "При умеренной нагрузке выдыхай на усилии, вдыхай при возврате.");
@@ -389,7 +325,7 @@
     modal(
       '<div class="row between"><h2>'+esc(e.n)+'</h2><button class="btn" onclick="closeModal()" aria-label="Закрыть">✕</button></div>'+
       '<div class="ex763-root"><div class="ex763-tags">'+[target,eq,kind].filter(Boolean).map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>'+
-      (mediaBlock?'<div class="ex764-media">'+mediaBlock+(canToggle?'<button id="motion745" type="button" class="btn full">'+(paused?"Показать движение":"Показать стоп-кадр")+'</button>':'')+'</div>':'')+
+      (mediaBlock?'<div class="ex764-media">'+mediaBlock+'</div>':'')+
       '<div class="ex763-tabs" role="tablist" aria-label="Карточка упражнения">'+tabs.map(([id,label],i)=>'<button type="button" id="ex763-tab-'+id+'" role="tab" data-detail-tab="'+id+'" aria-controls="ex763-panel-'+id+'" aria-selected="'+(i===0)+'" tabindex="'+(i===0?0:-1)+'">'+label+'</button>').join('')+'</div>'+
       '<section class="ex763-pane" role="tabpanel" id="ex763-panel-stats" aria-labelledby="ex763-tab-stats">'+maxCard+
       '<div class="ex763-heading"><h3>Последняя тренировка</h3>'+(groups.length?'<button type="button" data-detail-history>Вся история ›</button>':'')+'</div>'+
@@ -426,17 +362,6 @@
     let shown=10;
     const more=D.getElementById("ex763-more");
     if(more)more.onclick=()=>{D.getElementById("ex763-history-list")?.insertAdjacentHTML("beforeend",groups.slice(shown,shown+10).map(detailHistoryCard763).join(""));shown+=10;more.hidden=shown>=groups.length;};
-    const toggle=D.getElementById("motion745");
-    if(toggle)toggle.onclick=()=>{
-      const img=root.querySelector(".catalog392-media img");
-      if(!img)return;
-      const play=img.dataset.src===still;
-      img.dataset.animated=play?"1":"0";
-      img.src=img.dataset.src=play?animation:still;
-      toggle.textContent=play?"Показать стоп-кадр":"Показать движение";
-      observer.observe(img);
-    };
-    observe(root);
   };
   W.historySetsFor = historySetsFor = (n, sourceId) =>
     A.history({ n, sourceId }, st.sessions, workoutRegistry).map((x) => ({
@@ -468,16 +393,15 @@
 
   const style = D.createElement("style");
   style.textContent =
-    "#exercises{padding-bottom:calc(140px + env(safe-area-inset-bottom))}.catalog392-row{display:flex;align-items:center;gap:8px;content-visibility:auto;contain-intrinsic-size:auto 108px}.catalog392-open{display:flex;align-items:center;gap:14px;flex:1;text-align:left;min-width:0}.catalog392-open b{font-size:18px;line-height:1.3}.catalog392-open small{display:block;color:#999;margin-top:6px}.catalog392-thumb{display:grid;place-items:center;width:72px;height:72px;flex:none;background:#fafafa;border-radius:14px;overflow:hidden;color:#b9b9bf}.catalog392-thumb img{width:72px;height:72px;object-fit:contain}.catalog392-media{aspect-ratio:1;background:#fafafa!important;border-radius:22px;display:grid;place-items:center;overflow:hidden;color:#666}.catalog392-media img{width:100%;height:100%;object-fit:contain!important}.catalog392-media span{padding:32px;text-align:center}";
+    "#exercises{padding-bottom:calc(140px + env(safe-area-inset-bottom))}.catalog392-row{display:flex;align-items:center;gap:8px;content-visibility:auto;contain-intrinsic-size:auto 108px}.catalog392-open{display:flex;align-items:center;gap:14px;flex:1;text-align:left;min-width:0}.catalog392-open b{font-size:18px;line-height:1.3}.catalog392-open small{display:block;color:#999;margin-top:6px}.catalog392-media{aspect-ratio:1;background:#fafafa!important;border-radius:22px;display:grid;place-items:center;overflow:hidden;color:#666}.catalog392-media img{width:100%;height:100%;object-fit:contain!important}.catalog392-media span{padding:32px;text-align:center}";
   style.textContent += ".catalog394-estimate{background:#252229;border:1px solid #403846;border-radius:19px;padding:17px;margin:20px 0}.catalog394-estimate h3{margin:0 0 14px}.catalog394-estimate h4{margin:20px 0 12px}.catalog394-max{display:flex;justify-content:space-between;align-items:center;gap:10px}.catalog394-max b{font-size:22px;color:var(--accent)}.catalog394-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.catalog394-fields label,.catalog394-body{display:block;font-size:14px;font-weight:600}.catalog394-fields small,.catalog394-body small{display:block;color:#999;font-weight:400;margin:3px 0}.catalog394-fields input,.catalog394-body input{width:100%;margin-top:8px;min-height:48px;border-radius:11px;text-align:center}.catalog394-body{margin-top:14px}.catalog394-result{background:var(--accent-soft);border-radius:12px;padding:15px;margin:14px 0;color:var(--accent-ink);font-weight:700}";
   style.textContent+=`
     #exercises .library745{display:flex;gap:10px;align-items:center;margin:8px 0 14px;flex-wrap:wrap}
     #exercises .library745 h2{margin:0}
     #catalogCount{font-size:13px;font-variant-numeric:tabular-nums}
     #reset745{margin-left:auto;color:var(--text);font-size:13px;font-weight:600;min-height:36px}
-    #reset745[hidden],#motion745[hidden]{display:none!important}
+    #reset745[hidden]{display:none!important}
     html body #exercises #exList .catalog392-row{padding:9px 10px!important;gap:4px;contain-intrinsic-size:auto 86px}
-    html body #exercises #exList .catalog392-thumb{border-radius:15px!important;background:white!important}
     html body #exercises #exList .catalog392-open{gap:11px;padding:0;align-items:center}
     html body #exercises #exList .catalog392-open b{font-size:15px!important;line-height:1.28;overflow-wrap:anywhere}
     html body #exercises #exList .catalog392-open small{font-size:12px;color:var(--muted);margin-top:4px}
@@ -573,7 +497,6 @@
     #modal .ex764-media{display:grid;gap:8px;min-width:0}
     #modal .ex764-media .catalog392-media{width:100%!important;height:clamp(150px,25vh,220px)!important;aspect-ratio:auto;margin:0!important;border:1px solid var(--border);border-radius:14px;box-sizing:border-box}
     #modal .ex764-media .catalog392-media img{width:100%;height:100%;min-height:0;max-height:100%;object-fit:contain!important}
-    #modal .ex764-media #motion745{margin:0;min-height:42px;padding:8px 12px;font-size:14px}
     #modal .ex763-muscles{border:1px solid var(--border);border-radius:14px;padding:0 12px}
     #modal .ex763-muscles>div{display:grid;gap:4px;padding:9px 0;border-bottom:1px solid var(--border);font-size:14px}
     #modal .ex763-muscles>div:last-child{border-bottom:0}

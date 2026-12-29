@@ -3,16 +3,16 @@ function instructionRu(ex){const i=ex?.instructions||{};return String(i.ru||i.ru
 function detailPlanKey(ex){return ex.planRaw||(ex.custom?(ex.raw||ex.n):ruExerciseName(ex.n))}
 function exerciseHistoryIdentity(name){return window.UNVRSL_EXERCISE_REGISTRY_V331?.identity(name)||baseExerciseName(name).toLowerCase()}
 function renderExerciseDetail(ex){
- const title=ex.custom?ex.n:ruExerciseName(ex.n),body=BP_RU[ex.bp]||ex.bp||'—',eq=ex.custom?(EQ_RU[ex.eq]||'Своё'):(EQ_RU[ex.eq]||ex.eq||'—'),target=ruTarget(ex.tg),sourceId=ex.rawId||ex.sourceId||null,key=detailPlanKey(ex),best=bestEstimateFor(key,sourceId),hist=historySetsFor(key,sourceId),rules=planOccurrences(key),est=estimate1RM(rmState.w,rmState.r),gif=mediaUrl(ex.gif||ex.gif_url||''),img=mediaUrl(ex.image||''),tech=instructionRu(ex),en=ex.sourceName||(!ex.custom?ex.n:'');
+ const title=ex.custom?ex.n:ruExerciseName(ex.n),body=BP_RU[ex.bp]||ex.bp||'—',eq=ex.custom?(EQ_RU[ex.eq]||'Своё'):(EQ_RU[ex.eq]||ex.eq||'—'),target=ruTarget(ex.tg),sourceId=ex.rawId||ex.sourceId||null,key=detailPlanKey(ex),best=bestEstimateFor(key,sourceId),hist=historySetsFor(key,sourceId),rules=planOccurrences(key),est=estimate1RM(rmState.w,rmState.r),preview=window.exercisePreview?.(ex,false)||'',tech=instructionRu(ex),en=ex.sourceName||(!ex.custom?ex.n:'');
  if(best&&rmState.id===ex.id&&rmState.w===20&&rmState.r===5){rmState.w=best.w;rmState.r=best.r}
  const currentEst=estimate1RM(rmState.w,rmState.r);
  const sourceNote=ex.id==='canon:machine_shoulder_press'
   ?'<div class="source-note">Анимация © FitnessProgramer. Использование на сайте требует разрешения правообладателя.</div>'
   :ex.anatome
   ?'<div class="source-note">Метаданные упражнения и анатомия: Anatome. Изображения упражнений не копируются из-за неподтверждённых прав на исходные медиа.</div>'
-  :(!ex.custom||gif||img?`<div class="source-note">Данные и техника: ExerciseDB dataset. Медиа © Gym visual; в публичном/коммерческом использовании нужны условия правообладателя. <a href="${OG_SOURCE_URL}" target="_blank" rel="noopener">Источник</a></div>`:'');
+  :(!ex.custom||preview?`<div class="source-note">Данные и техника: ExerciseDB dataset. Медиа © Gym visual; в публичном/коммерческом использовании нужны условия правообладателя. <a href="${OG_SOURCE_URL}" target="_blank" rel="noopener">Источник</a></div>`:'');
  modal(`<div class="sheet-grabber"></div><div class="detail-title">${esc(title)}</div>${en&&String(en).toLowerCase()!==String(title).toLowerCase()?`<div class="detail-en">${esc(en)}</div>`:''}<div class="detail-tags"><span>${esc(body)}</span><span>${esc(eq)}</span><span>${esc(target)}</span></div>
-  ${gif||img?`<div class="exercise-media"><img src="${gif||img}" alt="${esc(title)}" loading="eager"></div>`:ex.mediaUnavailable?'<div class="tech-card muted">Для этого варианта пока нет проверенной GIF-анимации. Техника описана ниже.</div>':''}
+  ${preview?`<div class="exercise-media">${preview}</div>`:ex.mediaUnavailable?'<div class="tech-card muted">Демонстрация недоступна. Техника описана ниже.</div>':''}
   <button class="add-plan-btn" onclick="addToPlanSheet('${encodeURIComponent(ex.id)}')">＋ Добавить в мой план</button>${ex.custom?`<div class="detail-actions"><button onclick="editExerciseAlias('${encodeURIComponent(ex.raw)}')">✎ Изменить</button><button class="danger-text" onclick="removeAddedExercise('${encodeURIComponent(ex.raw)}')">⌫ Удалить добавленные</button></div>`:''}
   ${tech?`<div class="section">ТЕХНИКА ВЫПОЛНЕНИЯ</div><div class="tech-card">${esc(tech)}</div>`:''}
   ${rules.length?`<div class="section">МОИ СЕТЫ И ПРАВИЛА</div><div class="rule-list">${rules.map(ruleCardHtml).join('')}</div>`:''}

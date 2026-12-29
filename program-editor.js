@@ -50,8 +50,8 @@
     }).slice(0,100)
   };
   function replacementRow(e,pid,wi,dayId,ei){
-    const label=exerciseLabel(e),m=exerciseMeta(e),media=e?.gif||e?.image||'';
-    const thumb=media&&typeof mediaUrl==='function'?`<img class="ex-thumb" src="${mediaUrl(media)}" loading="lazy">`:'<div class="ex-thumb placeholder">🏋︎</div>';
+    const label=exerciseLabel(e),m=exerciseMeta(e);
+    const thumb=window.exercisePreview?.(e)||'';
     const bp=typeof BP_RU==='object'?(BP_RU[m.bp]||'—'):'—',eq=typeof EQ_RU==='object'?(EQ_RU[m.eq]||'—'):'—';
     return `<button class="card exlib exlib-btn" onclick="replaceProgramExercisePickV225('${pid}',${wi},'${dayId}',${ei},'${encodeURIComponent(e.id)}')"><div class="exercise-list-row">${thumb}<div class="grow"><b>${esc(label)}</b><div class="catalog-meta">${esc(bp)} · ${esc(eq)}</div></div><span class="chev">›</span></div></button>`
   }
