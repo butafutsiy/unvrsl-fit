@@ -1,136 +1,89 @@
 #modal .ex764-media[hidden],
-.exercise-3d [hidden] {
-  display: none !important;
-}
+.exercise-3d [hidden] { display: none !important; }
 
 .exercise-3d {
   display: grid;
-  gap: 7px;
+  gap: 6px;
   min-width: 0;
   color: var(--text);
+  border-radius: 18px;
+  background: var(--panel2, var(--panel));
+  padding: 6px;
 }
 
 .exercise-3d canvas {
   display: block;
-  touch-action: pan-y !important;
+  touch-action: none;
   width: 100%;
-  height: clamp(200px, 31dvh, 330px);
-  box-sizing: border-box;
-  background: var(--panel2, var(--panel));
-  border: 1px solid var(--border);
-  border-radius: 14px;
+  height: clamp(180px, 28dvh, 310px);
+  border-radius: 13px;
 }
 
-.exercise-3d-angles,
-.exercise-3d-modes {
-  display: grid;
-  gap: 3px;
-  padding: 3px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--panel2);
-}
-
-.exercise-3d-angles {
-  grid-template-columns: minmax(0, 1.32fr) repeat(4, minmax(0, 1fr));
-}
-
-.exercise-3d-modes {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-#modal .exercise-3d :is(.exercise-3d-angles, .exercise-3d-modes) button {
-  min-width: 0;
-  min-height: 44px;
-  padding: 5px 2px;
-  border: 0;
-  border-radius: 8px;
-  color: var(--muted);
-  background: transparent;
-  touch-action: manipulation;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 650;
-}
-
-#modal .exercise-3d :is(.exercise-3d-angles, .exercise-3d-modes) button[aria-pressed="true"] {
-  color: var(--text);
-  background: var(--panel);
-  box-shadow: 0 1px 3px #0002;
-}
+.exercise-3d-status { margin: 0; padding: 5px 8px; }
 
 .exercise-3d-controls {
   display: grid;
-  grid-template-columns: minmax(0, .9fr) minmax(0, 1.3fr) minmax(64px, .7fr);
-  gap: 6px;
+  grid-template-columns: minmax(60px,.9fr) minmax(0,1.35fr) minmax(60px,.75fr) 44px;
+  gap: 4px;
 }
 
-#modal .exercise-3d :is(.exercise-3d-controls, .exercise-3d-comparison) select,
-#modal .exercise-3d-controls > button {
+.exercise-3d-select { min-width: 0; }
+
+#modal .exercise-3d :is(select, .exercise-3d-controls > button, .exercise-3d-settings > summary) {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
   min-height: 44px;
   margin: 0;
-  padding-inline: 8px;
-}
-
-.exercise-3d-comparison {
-  display: grid;
-  gap: 6px;
-}
-
-.exercise-3d-credits {
-  font-size: 12px;
-}
-
-.exercise-3d-credits summary {
-  width: fit-content;
-  padding-block: 4px;
-}
-
-.exercise-3d-credits a {
-  margin-inline-end: 10px;
-}
-
-#modal .exercise-3d :is(select, .exercise-3d-controls > button) {
-  border-radius: 12px;
-  font-size: 13px;
-}
-
-#modal .exercise-3d select {
-  appearance: none;
-  padding-inline-end: 25px;
+  padding: 5px 7px;
+  border: 0;
+  border-radius: 10px;
   color: var(--text);
-  background: var(--panel2);
-  border: 1px solid var(--border);
+  background: var(--panel);
+  font: inherit;
+  font-size: 13px;
   text-overflow: ellipsis;
 }
 
-.exercise-3d-select {
-  position: relative;
-  min-width: 0;
-  display: block;
+.exercise-3d-settings { position: relative; }
+.exercise-3d-settings > summary {
+  display: grid;
+  place-items: center;
+  list-style: none;
+  cursor: pointer;
 }
-
-.exercise-3d-select::after {
-  content: "";
+.exercise-3d-settings > summary::-webkit-details-marker { display: none; }
+.exercise-3d-options {
   position: absolute;
-  right: 12px;
-  top: calc(50% - 5px);
-  width: 7px;
-  height: 7px;
-  border: solid var(--muted);
-  border-width: 0 1.5px 1.5px 0;
-  transform: rotate(45deg);
-  pointer-events: none;
+  z-index: 2;
+  right: 0;
+  top: calc(100% + 5px);
+  width: min(230px, 72vw);
+  padding: 12px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  border-radius: 13px;
+  box-shadow: 0 6px 20px #0002;
 }
+.exercise-3d-options label { display: grid; gap: 5px; font-size: 13px; }
+#modal .exercise-3d-options select { background: var(--panel2); }
+.exercise-3d-credits summary { padding-block: 9px; cursor: pointer; }
+.exercise-3d-credits a { margin-inline-end: 8px; }
 
+.exercise-3d-comparison { display: grid; gap: 4px; }
+.exercise-3d-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+#modal .exercise-3d-modes button {
+  min-height: 44px;
+  background: transparent;
+  color: var(--muted);
+  border: 0;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+}
+#modal .exercise-3d-modes button[aria-pressed="true"] { color: var(--text); background: var(--panel); }
 #modal .exercise-3d :is(button, select, summary):focus-visible {
   outline: 2px solid var(--text);
   outline-offset: -2px;
-}
-
-@media (max-width: 350px) {
-  #modal .exercise-3d .exercise-3d-angles button { font-size: 11px; }
 }
