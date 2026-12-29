@@ -15,10 +15,14 @@
     viewer.innerHTML = `
       <canvas aria-label="3D-модель упражнения"></canvas>
       <p class="exercise-3d-status muted small" role="status">Загружаем 3D-модель…</p>
+      <div class="exercise-3d-angles" role="group" aria-label="Ракурс 3D-модели" hidden>
+        <button type="button" aria-pressed="false" data-view="left">Слева</button>
+        <button type="button" aria-pressed="false" data-view="top">Сверху</button>
+        <button type="button" aria-pressed="false" data-view="bottom">Снизу</button>
+        <button type="button" aria-pressed="false" data-view="right">Справа</button>
+      </div>
       <div class="exercise-3d-controls" hidden>
-        <button class="btn" type="button" aria-label="Повернуть влево" data-rotate="left">↶</button>
-        <button class="btn" type="button" aria-label="Повернуть вправо" data-rotate="right">↷</button>
-        <button class="btn" type="button" aria-pressed="false" data-playback>Пауза</button>
+        <button class="btn" type="button" data-playback>Пауза</button>
         <select aria-label="Модель">
           <option value="male">Мужская</option>
           <option value="female">Женская</option>
@@ -30,11 +34,11 @@
         </select>
       </div>
       <div class="exercise-3d-comparison" hidden>
-        <div class="exercise-3d-controls" role="group" aria-label="Сравнение техники">
-          <button class="btn" type="button" aria-pressed="true">Правильно</button>
-          <button class="btn" type="button" aria-pressed="false">С ошибкой</button>
+        <div class="exercise-3d-modes" role="group" aria-label="Сравнение техники">
+          <button type="button" aria-pressed="true">Правильно</button>
+          <button type="button" aria-pressed="false">С ошибкой</button>
         </div>
-        <select aria-label="Типичная ошибка"></select>
+        <select aria-label="Типичная ошибка" hidden></select>
       </div>
       <details class="exercise-3d-credits small muted" hidden>
         <summary>Лицензии 3D-модели</summary>
@@ -47,6 +51,19 @@
     const canvas = viewer.querySelector("canvas");
     const status = viewer.querySelector("[role=status]");
     const controls = viewer.querySelector(".exercise-3d-controls");
+    const angles = viewer.querySelector(".exercise-3d-angles");
+    const angleButtons = [...angles.querySelectorAll("button")];
+    let angle;
+    function selectAngle(next) {
+      angle = next;
+      for (const control of angleButtons) {
+        control.setAttribute("aria-pressed", String(control.dataset.view === angle));
+      }
+      if (angle) player?.setView(angle);
+    }
+    for (const control of angleButtons) {
+      control.onclick = () => selectAngle(control.dataset.view);
+    }
     const comparison = viewer.querySelector(".exercise-3d-comparison");
     const [correctButton, mistakeButton] = comparison.querySelectorAll("button");
     const choice = comparison.querySelector("select");
@@ -58,14 +75,13 @@
       player?.compare(mistakes[Number(choice.value)] || null, wrong);
       correctButton.setAttribute("aria-pressed", String(!wrong));
       mistakeButton.setAttribute("aria-pressed", String(wrong));
+      choice.hidden = !wrong;
     }
     correctButton.onclick = () => { wrong = false; compare(); };
     mistakeButton.onclick = () => { wrong = true; compare(); };
     choice.onchange = () => { wrong = true; compare(); };
     const credits = viewer.querySelector("details");
     const button = controls.querySelector("[data-playback]");
-    controls.querySelector('[data-rotate="left"]').onclick = () => player?.rotate(Math.PI / 6);
-    controls.querySelector('[data-rotate="right"]').onclick = () => player?.rotate(-Math.PI / 6);
     const [sex, speed] = controls.querySelectorAll("select");
     const [clip, muscleWeights] = model;
     let player;
@@ -81,7 +97,7 @@
     }
     function showFallback() {
       dispose();
-      canvas.hidden = controls.hidden = comparison.hidden = credits.hidden = true;
+      canvas.hidden = angles.hidden = controls.hidden = comparison.hidden = credits.hidden = true;
       status.hidden = false;
       status.textContent = exercise.instructions?.ru
         ? "3D-модель недоступна. Техника упражнения описана ниже."
@@ -91,8 +107,8 @@
     function syncPlayback() {
       if (paused) player.pause();
       else player.play();
-      button.textContent = paused ? "Воспроизвести" : "Пауза";
-      button.setAttribute("aria-pressed", String(paused));
+      button.textContent = paused ? "Пуск" : "Пауза";
+      button.setAttribute("aria-label", paused ? "Воспроизвести" : "Пауза");
     }
     async function load() {
       status.hidden = false;
@@ -104,7 +120,8 @@
       sex.disabled = false;
       fallback.hidden = true;
       status.hidden = true;
-      controls.hidden = credits.hidden = false;
+      angles.hidden = controls.hidden = credits.hidden = false;
+      if (angle) player.setView(angle);
       comparison.hidden = !mistakes.length;
       if (compared) compare();
       syncPlayback();
@@ -112,9 +129,9 @@
     observer.observe(modal || root.parentNode, {childList: true, subtree: true, attributes: true, attributeFilter: ["class"]});
     canvas.addEventListener("webglcontextlost", showFallback, {once: true});
     try {
-      const {ExercisePlayer} = await import("./assets/exercise-3d/player.mjs?v=887");
+      const {ExercisePlayer} = await import("./assets/exercise-3d/player.mjs?v=888");
       if (!viewer.isConnected || (modal && !modal.classList.contains("show"))) return;
-      player = new ExercisePlayer(canvas, {data});
+      player = new ExercisePlayer(canvas, {data, onCameraGesture: () => selectAngle(undefined)});
       syncPlayback();
       button.onclick = () => {
         paused = !paused;
