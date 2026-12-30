@@ -93,3 +93,36 @@ test('draft edits avoid history serialization and preserve the first sync deadli
  assert.equal(await d.w.accountSyncNow({quiet:true}),true);
  assert.equal(server.row.state.current.ex[0].set[0].w,35);
 });
+test('background refresh compares row versions, including changes with an earlier timestamp',async()=>{
+ const {w,c,intervals}=await device({writes:0});
+ let now=Date.now(),version='2026-10-03',rows=true;
+ c.Date=class extends Date{static now(){return now}};
+ const read=[],from=w.cloud.client.from;
+ w.cloud.client.from=table=>{
+   if(table!=='workouts')return from(table);
+   return {select(columns){read.push(columns);return this},eq(k,v){assert.equal(v,'owner');return this},order(){return this},
+     async range(){return {data:rows?[{id:'x',updated_at:version,payload:{id:'x',ex:[]}}]:[]}}};
+ };
+ const poll=async()=>{now+=181000;intervals[0]();await new Promise(r=>setImmediate(r))};
+ const full='id,payload,updated_at',meta='id,updated_at';
+ await poll();await poll();assert.deepEqual(read.splice(0),[full,meta]);
+ version='2026-09-01';await poll();assert.deepEqual(read.splice(0),[meta,full]);
+ rows=false;await poll();assert.deepEqual(read.splice(0),[meta,full]);
+ await w.accountSyncNow({quiet:true});assert.deepEqual(read,[full]);
+});
+test('switching accounts during a history read rejects the stale account snapshot',async()=>{
+ const server={writes:0},d=await device(server);let release;
+ const from=d.w.cloud.client.from;
+ d.w.cloud.client.from=table=>{
+   const q=from(table);
+   if(table==='workouts')q.range=()=>new Promise(r=>release=()=>r({data:[{payload:{id:'old'}}]}));
+   return q;
+ };
+ const first=d.w.accountSyncNow({quiet:true});
+ while(!release)await new Promise(r=>setImmediate(r));
+ d.w.cloud.user={id:'new-owner'};d.w.cloud.client.from=from;
+ d.c.st={accountOwnerId:'new-owner',programs:[],sessions:[],bw:[]};
+ const second=d.w.accountSyncNow({quiet:true});release();
+ assert.equal(await first,false);assert.equal(await second,true);
+ assert.equal(server.row.user_id,'new-owner');assert.equal(server.row.state.sessions.length,0);
+});
