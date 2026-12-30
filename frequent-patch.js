@@ -159,7 +159,31 @@ async function loadCloudModules(){
  if(cloudModulesLoaded||cloudModulesLoading)return;cloudModulesLoading=true;
  try{
   if(!window.supabase)await loadExternalScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');
-  await loadSequence(['cloud-config.js','cloud.js?v=850','auth-ux.js?v=667','auth-handoff.js?v=667','trainer-style.js','trainer.js?v=561','trainer-nav-patch.js','progression.js','cloud-patch.js','cloud-programs.js?v=676','app-mode.js?v=561','client-link.js?v=678','auth-password.js?v=671','checkin.js?v=775','checkin-singleton-fix.js','online-progress.js?v=710','client-ui-fix.js?v=561','trainer-plan-controls.js','client-avatars.js?v=693','trainer-direct-ui.js?v=716','offline-progress.js?v=884','offline-schedule.js?v=818','trainer-client-archive.js?v=678','trainer-control-model.js?v=718','strength-monitor.js?v=745','trainer-clients-canonical.js?v=718']);
+  await loadSequence(['cloud-config.js','cloud.js?v=850','auth-ux.js?v=667','auth-handoff.js?v=667','trainer-style.js','trainer.js?v=561','trainer-nav-patch.js','progression.js','cloud-patch.js','cloud-programs.js?v=676','app-mode.js?v=561','client-link.js?v=678','auth-password.js?v=671','checkin.js?v=775','checkin-singleton-fix.js','online-progress.js?v=710','client-ui-fix.js?v=561','trainer-plan-controls.js','client-avatars.js?v=693']);
+  const trainerSources=['journal-local.js','booking-coach-v877.js','offline-journal-v786.js','trainer-direct-ui.js?v=716','offline-progress.js?v=884','offline-schedule.js?v=818','trainer-client-archive.js?v=678','trainer-control-model.js?v=718','strength-monitor.js?v=745','trainer-clients-canonical.js?v=718'];
+  let trainerTask;
+  function ensureTrainerTools(){
+    if(!window.cloud?.user||!window.unvrslTrainerMode?.())return;
+    if(trainerTask||window.__trainerToolsUnavailable)return trainerTask;
+    window.__trainerToolsUnavailable=false;
+    const styles=Array.from(/** @type {NodeListOf<HTMLLinkElement>} */ (document.querySelectorAll('link[rel="unvrsl-trainer"]')),link=>new Promise((resolve,reject)=>{
+      link.onload=resolve;
+      link.onerror=()=>{link.rel='unvrsl-trainer';reject(Error(link.href))};
+      link.rel='stylesheet';
+    }));
+    trainerTask=Promise.all([...styles,loadSequence(trainerSources)]).catch(error=>{
+      trainerTask=null;
+      window.__trainerToolsUnavailable=true;
+      console.warn('Trainer modules unavailable',error);
+      window.unvrslTryFinalizeStartupV260?.();
+    });
+    return trainerTask;
+  }
+  window.ensureTrainerTools=ensureTrainerTools;
+  window.addEventListener('online',()=>{window.__trainerToolsUnavailable=false;ensureTrainerTools()});
+  window.addEventListener('focus',()=>{if(window.__trainerToolsUnavailable){window.__trainerToolsUnavailable=false;ensureTrainerTools()}});
+  window.addEventListener('unvrsl:trainer-shell-ready',ensureTrainerTools);
+  await ensureTrainerTools();
   cloudModulesLoaded=true;
  }catch(e){console.warn('UNVRSL cloud modules',e)}finally{cloudModulesLoading=false;window.__unvrslCloudModulesSettledV257=true;window.__unvrslCloudModulesSettledV260=true;window.dispatchEvent(new CustomEvent('unvrsl:cloud-modules-settled',{detail:{loaded:cloudModulesLoaded,release:260}}))}
 }

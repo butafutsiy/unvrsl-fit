@@ -42,7 +42,7 @@
       if(!window.__unvrslTrainerClientsCanonicalV391||typeof window.clientsPage!=='function'){
         if(!page.querySelector('[data-clients-loading]'))page.innerHTML='<header class="clients-header"><h1>Клиенты</h1></header><div class="card muted" data-clients-loading role="status"></div>';
         const status=page.querySelector('[data-clients-loading]');
-        const message=window.__unvrslCloudModulesSettledV260?'Не удалось загрузить раздел. Проверь подключение.':'Загружаем раздел…';
+        const message=window.__trainerToolsUnavailable?'Не удалось загрузить раздел. Проверь подключение.':'Загружаем раздел…';
         if(status&&status.textContent!==message)status.textContent=message;
         return;
       }

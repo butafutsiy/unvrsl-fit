@@ -77,6 +77,7 @@ async function cloudSetRole(role){if(!cloud.user)return;const {data,error}=await
 function cloudRenameSheet(){modal(`<div class="sheet-grabber"></div><h2>Имя</h2><div class="field"><label>Как показывать в приложении</label><input id="cloudName" value="${esc(cloud.profile?.display_name||'')}"></div><button class="btn primary full" onclick="cloudSaveName()">Сохранить</button>`)}
 async function cloudSaveName(){const display_name=$('#cloudName')?.value.trim();if(!display_name)return;const {data,error}=await cloud.client.from('profiles').update({display_name,updated_at:new Date().toISOString()}).eq('id',cloud.user.id).select().single();if(error){cloudMarkDegraded(error);return alert(error.message)}cloud.profile=data;cloudMarkHealthy();closeModal();renderCloudAffordances();render()}
 function renderCloudAffordances(){
+ window.ensureTrainerTools?.();
  const gear=$('#gear');if(gear)gear.title=`Аккаунт: ${cloudStatusLabel()}`;
  if(typeof refreshTrainerNav==='function')refreshTrainerNav();
 }

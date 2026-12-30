@@ -79,7 +79,10 @@
       W.__unvrslStartupCloudBypassedV260=true;
       W.__unvrslStartupCloudBypassMsV260=Math.round(elapsed());
     }
-    if(cloudSettled()&&trainer()&&!W.__unvrslTrainerClientsCanonicalV391)return false;
+    if(cloudSettled()&&trainer()&&!W.__unvrslTrainerClientsCanonicalV391){
+      W.ensureTrainerTools?.();
+      if(!W.__trainerToolsUnavailable&&elapsed()<AUTH_GRACE_MS)return false;
+    }
     // Only wait for client-specific cloud runtime when cloud actually resolved
     // a signed-in client. An unavailable cloud must not block the local shell.
     if(cloudSettled()&&client()&&(!W.__unvrslClientRuntimeSettledV260||!D.body?.classList.contains('client-runtime-ready-v260')))return false;

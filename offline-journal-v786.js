@@ -1159,7 +1159,9 @@ if(J&&W.addEventListener){
  W.addEventListener('online',()=>retry(true));W.addEventListener('offline',()=>retry(true));
  W.addEventListener('unvrsl:auth-changed',()=>retry(true));W.addEventListener('focus',()=>retry(true));
  D.addEventListener?.('visibilitychange',()=>{if(!D.hidden)retry(true)});
- W.setInterval(()=>retry(false),60000);
+ // A late trainer login can precede this module. Replay any queued changes now.
+ if(W.cloud?.user?.id)retry(false);
+ W.setInterval(()=>{if(!D.hidden)retry(false)},60000);
 }
 W.UnvrslOfflineJournalV786={load,render,hasView,icon,renewalForecast,financeDays,financeTotal,lessonPriceCents,slotState,movedOrigin,pausedAt};
 })();
