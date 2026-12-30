@@ -73,7 +73,9 @@
       data.protocol=key;data.target=target;
       data.days[date]={...d,target:{...target},protocol:key,menuStale:changed||d.menuStale||!d.plan};
     });
-    W.UNVRSLMealContext?.onProtocolChange?.(key);mount();return target;
+    W.UNVRSLMealContext?.onProtocolChange?.(key);mount();
+    if(!W.UNVRSLMealContext)W.unvrslNutritionPlannerV311?.renderCard?.();
+    return target;
   }
   function protocolHTML(){const data=db(),d=day(),result=state()?.nutritionPlannerV311?.result,key=d.protocol||data.protocol,target=d.target||d.plan?.target||data.target;
     return `<section class="mp-protocol"><div class="mp-head"><div><small>Текущий протокол</small><strong>${esc(protocolTitles[key]||(target?'Свои КБЖУ':result?.goals?'Выбери протокол ниже':'Выбери после расчёта'))}</strong></div>${target?`<span class="mp-tag">${rangeText(target,'k')} ккал</span>`:''}</div>${result?`<div class="mp-protocol-options">${['cut','maintain','gain'].filter(k=>result.goals?.[k]).map(k=>`<button data-mp="goal" data-value="${k}" aria-pressed="${key===k}">${protocolTitles[k]}</button>`).join('')}</div>`:''}</section>`;

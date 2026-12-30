@@ -11,12 +11,12 @@ const session={id:'screenshot',date:new Date().toISOString().slice(0,10),ended:2
  {n:'Отжимания с дополнительным весом',set:[set(19,8),set(19,5),set(19,4)]}
 ]};
 function fixture(role){
- const dom=new JSDOM('<div id="sheet"></div><div id="plan"></div>',{runScripts:'dangerously',url:'https://fixture.test/'}),W=dom.window;
+ const dom=new JSDOM('<div id="modal" class="modal show"><div id="sheet"></div></div><div id="plan"></div>',{runScripts:'dangerously',url:'https://fixture.test/'}),W=dom.window;
  W.st={sessions:[JSON.parse(JSON.stringify(session))],bw:[]};W.unvrslTrainerMode=()=>role==='trainer';
  W.modal=html=>W.document.getElementById('sheet').innerHTML=html;W.setTimeout=()=>0;W.requestAnimationFrame=()=>0;W.toast=()=>{};W.save=()=>{};W.esc=String;
  const row={external_id:session.id,workout_date:session.date,payload:W.st.sessions[0]};
  W.cloud={user:{id:'fixture-user'},profile:{role},client:{from(table){
-  const result={data:table==='workouts'?[row]:table==='profiles'?{id:'fixture-user',display_name:'Fixture'}:[],error:null};
+  const result={data:table==='workouts'?[row]:table==='trainer_clients'?{avatar_key:null}:table==='profiles'?{id:'fixture-user',display_name:'Fixture'}:[],error:null};
   const q={select(){return q},eq(){return q},order(){return q},limit:async()=>result,maybeSingle:async()=>result,then(resolve,reject){return Promise.resolve(result).then(resolve,reject)}};
   return q;
  }}};

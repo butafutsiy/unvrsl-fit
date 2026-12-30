@@ -68,6 +68,9 @@ const val=(id,v)=>w.document.getElementById(id).value=v;
   id:'n'+i,offline_client_id:'n1',trainer_id:'t1',
   exercise_name:'Присед со штангой',exercise_key:'squat',
   measured_at,created_at:measured_at,weight_kg,reps,rpe,rir:10-rpe,is_deload}));
+ // Keep this recent-strength fixture within the 60-day confidence window.
+ const clock=Date.now;
+ Date.now=()=>Date.parse('2026-10-29T12:00:00Z');
  const before=JSON.stringify(db.offline_client_strengths);
  await w.offlineProgressWeeklyLoad('n1');
  const text=w.document.getElementById('ofpWeeklyExercises').textContent;
@@ -98,5 +101,6 @@ const val=(id,v)=>w.document.getElementById(id).value=v;
  db.offline_client_strengths.push({id:'new-working',offline_client_id:'n1',trainer_id:'t1',exercise_name:'Присед со штангой',exercise_key:'squat',measured_at:'2026-10-28',created_at:'2026-10-28',weight_kg:100,reps:3,rpe:8,rir:2,is_deload:false});
  await w.offlineProgressWeeklyLoad('n1');
  assert.match(w.document.getElementById('ofpWeeklyExercises').textContent,/Актуальный 1ПМ:\s*110,5 кг/,'new working result updates rolling 1RM with the adaptive 5% guard');assert.match(w.document.getElementById('ofpWeeklyExercises').textContent,/Исторический средний:\s*100,2 кг/,'full history is kept separately');
+ Date.now=clock;
  console.log('Offline history: edit, ownership, author preservation, recalculation, delete/cancel, weekly projection and private snapshot passed.');dom.window.close();
 })().catch(e=>{console.error(e);dom.window.close();process.exitCode=1});

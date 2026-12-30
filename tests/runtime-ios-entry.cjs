@@ -68,5 +68,5 @@ const {indexedDB}=require(process.env.UNVRSL_FAKE_IDB||'fake-indexeddb');
   w.st={...w.st,current:{id,ex:[]}};assert.equal(w.st.current,null);
   assert.deepEqual(errors,[]);
   console.log('PASS iOS entry: mounted fields, keyboard Next/blur, RIR, decimal equipment, cancellation lock, durable tombstone and stale snapshot');
- }finally{dom.window.close()}
+ }finally{await wait(0);dom.window.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
