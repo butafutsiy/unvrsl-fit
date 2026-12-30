@@ -372,7 +372,7 @@
   async function mountViewer(root,e,clip){
     const live=()=>root.isConnected&&root.closest('#modal.show');
     try{
-      const style=D.querySelector('link[data-exercise-player]');
+      const style=/** @type {HTMLLinkElement|null} */ (D.querySelector('link[data-exercise-player]'));
       const css=style?.sheet?Promise.resolve():new Promise((resolve,reject)=>{
         const link=style||D.createElement('link');
         link.addEventListener('load',resolve,{once:true});

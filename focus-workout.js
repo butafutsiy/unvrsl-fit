@@ -640,7 +640,7 @@
   function tickTimer(){if(root.hidden)return;const timer=W.workoutTimerSnapshot?.(),sec=timer?.workoutId===String(cur()?.id)?Math.max(0,Math.ceil((timer.end-Date.now())/1000)):0;
     const label=clock(sec);root.querySelectorAll('[data-wf-countdown]').forEach(out=>{if(out.textContent!==label)out.textContent=label});const live=root.querySelector('.wf-live');if(live)live.hidden=sec<=0||root.dataset.rest==='true';const fill=root.querySelector('[data-wf-rest-fill]');if(fill){const total=Number(session()?.focusState?.rest?.seconds)||1,value=Math.max(0,Math.min(100,(1-sec/total)*100))+'%';if(fill.style.width!==value)fill.style.width=value;}
     if(root.dataset.cardio==='true'&&U){const row=activeRow(),s=session();if(row&&s)U.tick({root,session:s,row,save,render});}
-    const note=root.querySelector('[data-wf-cal-rest]'),button=root.querySelector('[data-wf-cal-save]');if(note){const text=sec?`Отдых ${clock(sec)}`:'';if(note.textContent!==text)note.textContent=text}if(button&&button.disabled!==(sec>0))button.disabled=sec>0;
+    const note=root.querySelector('[data-wf-cal-rest]'),button=/** @type {HTMLButtonElement|null} */ (root.querySelector('[data-wf-cal-save]'));if(note){const text=sec?`Отдых ${clock(sec)}`:'';if(note.textContent!==text)note.textContent=text}if(button&&button.disabled!==(sec>0))button.disabled=sec>0;
   }
   function timerEnded(event){const s=session();if(!s||root.hidden||event.detail?.workoutId!==String(s.id))return;if(view==='focus'&&s.focusState?.rest){delete s.focusState.rest;save();render();}else if(view==='calibration')render();}
   W.addEventListener('unvrsl:rest-finished',timerEnded);W.addEventListener('unvrsl:rest-stopped',timerEnded);

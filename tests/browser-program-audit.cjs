@@ -17,7 +17,7 @@ const output=process.env.UNVRSL_AUDIT_OUTPUT||'/workspace/unvrsl-floating-audit'
    await page.evaluate(({theme})=>{
     window.cloud={user:{id:'visual-fixture',email:'fixture@example.test'},profile:{role:'trainer'},ready:false,initSettled:true};
     window.trainerIsTrainer=()=>true;window.unvrslTrainerShellSyncV260?.(false);
-    st.theme=theme;applyTheme();
+    setTheme(theme);
     st.programs=[ensureProgramShape({id:'visual-plan',name:'Мой 8-недельный цикл · проверка длинного названия',weeks:Array.from({length:8},(_,i)=>({n:i+1,intensityMin:70,intensityMax:75,rpeMin:7,rpeMax:8,days:[{id:'day-'+i,name:'Грудь',ex:[{id:'bench',n:'Жим штанги лёжа',method:'STANDARD',weightMode:'manual',reps:{mode:'manual',min:8,max:12},sets:[{w:80,r:10},{w:'',r:10},{w:90,r:8}],rest:90}]}]}))})];
     st.primaryProgramId='visual-plan';nav('programs');trainerProgramsPage();
    },{theme});
@@ -38,7 +38,7 @@ const output=process.env.UNVRSL_AUDIT_OUTPUT||'/workspace/unvrsl-floating-audit'
     const e=st.current.ex[0];st.sessions=[{id:'previous',date:'2026-10-01',ended:1,ex:[{...e,set:[{w:100,r:8,rpe:8,ok:true},{w:100,r:8,rpe:8,ok:true}]}]}];
     await trainingLoadModel292.schedule();nav('start');await trainingEngine200Tick();await trainingLoadModel292.whenIdle();
    });await page.waitForTimeout(100);
-   await page.locator('.te200-rec-main').scrollIntoViewIfNeeded();
+   await page.locator('.te200-rec-main').first().evaluate(n=>n.scrollIntoView({block:'center'}));
    await page.screenshot({path:`${output}/workout-${theme}-${width}.png`});
    const dock=await page.evaluate(async()=>{
     const checks=[];
@@ -52,7 +52,13 @@ const output=process.env.UNVRSL_AUDIT_OUTPUT||'/workspace/unvrsl-floating-audit'
    for(const point of dock){assert.equal(point.position,'fixed');assert.ok(point.top>0&&point.bottom<=point.height,JSON.stringify(point));assert.ok(Math.abs(point.top-dock[0].top)<=1,JSON.stringify(point));}
    assert.ok(dock.at(-1).scrollTop>0);
    // Check actual hit targets while the recommendation passes the old overlap position.
-   for(const selector of ['.te200-rec-main b','.te406-plan-comparison','.te200-rec summary','.te200-rec-apply']){
+   // The current engine only renders a comparison when the weights differ.
+   const targets=['.te200-rec-main b','.te200-rec-metrics summary','.te200-rec-apply'];
+   if(await page.locator('.te406-plan-comparison').count()){
+     await page.locator('.te200-rec-metrics summary').first().click();
+     targets.push('.te406-plan-comparison');
+   }else assert.match(await page.locator('.te200-rec-main b').first().innerText(),/80 кг/);
+   for(const selector of targets){
     // The target may be refreshed during asynchronous recommendations; resolve it live each frame.
     // Measure the live DOM in one evaluation, never a detached locator handle.
     const target=await page.evaluate(async sel=>{
@@ -61,7 +67,7 @@ const output=process.env.UNVRSL_AUDIT_OUTPUT||'/workspace/unvrsl-floating-audit'
       return {top:r.top,bottom:r.bottom,width:r.width,height:r.height,controlTop:dock.top,hit:!!hit&&(hit===el||el.contains(hit)),active:document.querySelector('.page.active')?.id};};
      const deadline=performance.now()+2500;let previous=null,result;
      do{
-      const el=document.querySelector(sel);if(el?.isConnected){const r=el.getBoundingClientRect(),dock=document.querySelector('.nav .start .ico').getBoundingClientRect();if(r.height>0&&(r.top<0||r.bottom>dock.top))el.scrollIntoView({block:'center',behavior:'instant'});}
+      const el=document.querySelector(sel);if(el?.isConnected){const r=el.getBoundingClientRect(),dock=document.querySelector('.nav .start .ico').getBoundingClientRect();if(r.height>0&&(r.top<Math.max(0,document.querySelector('.topbar')?.getBoundingClientRect().bottom||0)||r.bottom>dock.top))el.scrollIntoView({block:'center',behavior:'instant'});}
       await new Promise(requestAnimationFrame);result=inspect();
       if(result.hit&&result.height>0&&result.top>=0&&result.bottom<=result.controlTop&&previous?.hit&&Math.abs(previous.top-result.top)<=1)return {...result,stable:true};
       previous=result;

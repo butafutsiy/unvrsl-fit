@@ -396,7 +396,7 @@
  let scenery,ready=!!(W.UNVRSLArcadeWorld&&W.UNVRSLWardrobe&&W.UNVRSLGymLife);
  function loadStyle(name){
    const href=name+'.css?v=895';
-   if(D.querySelector('link[data-scene="'+name+'"]')?.sheet)return Promise.resolve();
+   if(/** @type {HTMLLinkElement|null} */ (D.querySelector('link[data-scene="'+name+'"]'))?.sheet)return Promise.resolve();
    return new Promise((resolve,reject)=>{
      const link=D.createElement('link');
      link.rel='stylesheet';link.href=href;link.dataset.scene=name;
@@ -408,7 +408,7 @@
    if(!ready){
      if(!root.querySelector('[data-scene-wait]'))root.innerHTML=tabs()+'<div class="card uf-skeleton" data-scene-wait role="status">Загружаю зал…</div>';
      if(!scenery)scenery=Promise.all([
-       import('./arcade-skin-motion.js?v=895'),import(D.querySelector('meta[name=arcade-wardrobe]').content),
+       import('./arcade-skin-motion.js?v=895'),import(D.querySelector('meta[name=arcade-wardrobe]').getAttribute('content')),
        import('./arcade-world.js?v=895'),import('./arcade-gym-life.js?v=895'),
        import('./arcade-boss-damage.js?v=895'),
        ...['arcade-gym-life','arcade-boss-damage','arcade-skin-motion'].map(loadStyle)

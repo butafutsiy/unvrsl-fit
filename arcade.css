@@ -411,9 +411,9 @@ html[data-theme] body #start .arcade-inventory-profile .arcade-level-line b{colo
 #start .arcade-week-hub{display:grid;min-width:0;border:1px solid var(--line);border-radius:16px;background:var(--panel);overflow:hidden}
 #start .arcade-week-hub>.arcade-card{background:transparent!important;border:0!important;border-radius:0!important;padding:0!important;margin:0!important;min-width:0;box-shadow:none!important}
 #start .arcade-week-hub>.arcade-card+.arcade-card{border-top:1px solid var(--line)!important}
-#start .arcade-week-hub .arcade-boss-button,#start .arcade-week-hub .arcade-gym-button,#start .arcade-week-hub .arcade-challenges-button{display:grid;grid-template-columns:48px minmax(0,1fr) 12px;gap:9px;align-items:center;width:100%;min-height:66px;padding:8px 11px;text-align:left;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
-#start .arcade-week-hub .arcade-boss-emblem,#start .arcade-week-hub .arcade-gym-thumb,#start .arcade-week-hub .arcade-challenge-icon{display:grid;place-items:center;width:48px;height:48px;min-width:0;max-width:48px;min-height:48px;border:0;border-radius:10px;overflow:hidden;background:var(--panel2)!important;color:var(--text)!important}
-#start .arcade-week-hub .arcade-boss-emblem .arcade-rival-art{width:48px;height:46px}
+#start .arcade-week-hub .arcade-boss-button,#start .arcade-week-hub .arcade-gym-button,#start .arcade-week-hub .arcade-challenges-button{display:grid;grid-template-columns:44px minmax(0,1fr) 12px;gap:9px;align-items:center;width:100%;min-height:52px;padding:4px 11px;text-align:left;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+#start .arcade-week-hub .arcade-boss-emblem,#start .arcade-week-hub .arcade-gym-thumb,#start .arcade-week-hub .arcade-world-emblem,#start .arcade-week-hub .arcade-challenge-icon{display:grid;place-items:center;width:44px;height:44px;min-width:0;max-width:44px;min-height:44px;border:0;border-radius:10px;overflow:hidden;background:var(--panel2)!important;color:var(--text)!important}
+#start .arcade-week-hub .arcade-boss-emblem .arcade-rival-art{width:44px;height:42px}
 #start .arcade-week-hub .arcade-gym-thumb{position:relative}
 #start .arcade-week-hub .arcade-gym-thumb .arcade-gym-scene{width:100%;height:auto;margin:0;padding:0;background:transparent}
 #start .arcade-week-hub .arcade-hq-mini{width:48%;left:44%;bottom:22%}
@@ -431,7 +431,7 @@ html[data-theme] body #start .arcade-inventory-profile .arcade-level-line b{colo
 #start .arcade-week-dashboard>.arcade-week-header{padding:0 6px;min-height:40px;border:0;background:transparent!important;border-radius:0}
 #start .arcade-week-dashboard>.arcade-week-header b{font-size:15px}
 #start .arcade-week-dashboard>.arcade-week-header .arcade-link{min-height:40px}
-@media(max-width:350px){#start .arcade-week-dashboard .arcade-hero{padding:10px;gap:7px}#start .arcade-week-hub .arcade-boss-button,#start .arcade-week-hub .arcade-gym-button,#start .arcade-week-hub .arcade-challenges-button{grid-template-columns:44px minmax(0,1fr) 10px;padding:8px 9px;gap:8px}#start .arcade-week-hub .arcade-boss-emblem,#start .arcade-week-hub .arcade-gym-thumb,#start .arcade-week-hub .arcade-challenge-icon{width:44px;height:44px;min-height:44px;max-width:44px}#start .arcade-week-hub .arcade-boss-emblem .arcade-rival-art{width:44px;height:42px}}
+@media(max-width:350px){#start .arcade-week-dashboard .arcade-hero{padding:10px;gap:7px}#start .arcade-week-hub .arcade-boss-button,#start .arcade-week-hub .arcade-gym-button,#start .arcade-week-hub .arcade-challenges-button{grid-template-columns:44px minmax(0,1fr) 10px;padding:4px 9px;gap:8px}#start .arcade-week-hub .arcade-boss-emblem,#start .arcade-week-hub .arcade-gym-thumb,#start .arcade-week-hub .arcade-challenge-icon{width:44px;height:44px;min-height:44px;max-width:44px}#start .arcade-week-hub .arcade-boss-emblem .arcade-rival-art{width:44px;height:42px}}
 #start .arcade-week-dashboard .arcade-picture{width:100%;min-width:0;overflow:hidden}
 #start .arcade-week-dashboard .arcade-picture .arcade-mascot{width:clamp(72px,24vw,94px)!important;max-width:100%!important;min-width:0!important;margin:0}
 #start .arcade-week-hub .arcade-week-boss.defeated .arcade-boss-meter-line>span:last-child{color:var(--success);font-weight:800}
