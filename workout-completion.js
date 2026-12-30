@@ -342,10 +342,24 @@
       delete st.current.syncError;
       save();
     }
-    const y = st.current?.scrollY || 0;
+    const y = st.current?.scrollY || 0, id = st.current?.id;
     closeModal();
     nav("start");
-    requestAnimationFrame(() => (W.unvrslScrollTo || W.scrollTo)(0, y));
+    // A recommendation can resize the first card during the next frame.
+    // Restore only while this workout still owns the screen and input is idle.
+    const gestures = new AbortController();
+    const cancel = () => gestures.abort();
+    for (const event of ["pointerdown", "touchstart", "wheel", "keydown"])
+      W.addEventListener(event, cancel, {signal: gestures.signal, passive: true});
+    const restore = () => {
+      if (gestures.signal.aborted || st.current?.id !== id || !D.querySelector("#start.active")) return;
+      if (D.activeElement?.matches("input,textarea,select,[contenteditable=true]")) return;
+      (W.unvrslScrollTo || W.scrollTo)(0, y);
+    };
+    requestAnimationFrame(() => {
+      restore();
+      requestAnimationFrame(() => { restore(); cancel(); });
+    });
   };
   W.inspectWorkoutDraft = () => {
     const s = st.current;
