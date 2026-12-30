@@ -50,7 +50,7 @@
             <div class="clients-search" id="onlineClientSearch" hidden>
               <input type="search" aria-label="Поиск онлайн-клиентов" placeholder="Имя или @ник" autocomplete="off">
             </div>
-            <div id="clientList"><div class="card muted" role="status">Загружаю клиентов…</div></div>
+            <div id="clientList"><div class="card muted uf-skeleton" role="status">Загружаю клиентов…</div></div>
             <button type="button" class="btn full tc-sent-plans" onclick="trainerPlansSheet()">Отправленные планы</button>
           </div>
         </section>
@@ -327,7 +327,7 @@
       overview.replaceChildren();
       Object.assign(control,{owner,events:[],summaries:[],feed:[],monitor:[],monitorClient:'all',marks:{},marksReady:false,saving:false,filter:'all',view:'clients',sortBy:{},onlyRelevant:false,feedFilter:'all',expanded:5,failed:0,loading:false,ready:false,totalClients:null,weekWorkouts:null});
       D.getElementById('trainerControlCenter')?.replaceChildren();D.getElementById('onlineDirectoryPane').hidden=false;
-      list.innerHTML='<div class="card muted" role="status">Загружаю клиентов…</div>';
+      list.innerHTML='<div class="card muted uf-skeleton" role="status">Загружаю клиентов…</div>';
     }
     W.unvrslTrainerIntakeRefresh?.();
     if(!c?.ready||!owner||!c?.client){Object.assign(control,{events:[],summaries:[],feed:[],monitor:[],monitorClient:'all',marksReady:false,view:'clients'});D.getElementById('onlineDirectoryPane').hidden=false;D.getElementById('trainerControlCenter')?.replaceChildren();metrics.innerHTML=metricsHtml();search.hidden=true;list.innerHTML='<div class="card muted">Войди в аккаунт, чтобы видеть клиентов.</div>';overview.innerHTML='';return}

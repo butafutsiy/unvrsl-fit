@@ -369,6 +369,23 @@
     const columns=sets.some(x=>x.reps!=="");
     return '<section class="ex763-session"><div class="ex763-session-head"><b>'+esc(detailDate763(group.session))+'</b><small>'+sets.length+' подх.</small></div><table><thead><tr><th scope="col">№</th><th scope="col">'+(columns?"Вес":"Результат")+'</th>'+(columns?'<th scope="col">Повторы</th>':'')+'<th scope="col">Усилие</th></tr></thead><tbody>'+sets.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(x.load.replace(/(\d)\.(?=\d)/g,"$1,"))+'</td>'+(columns?'<td>'+esc(x.reps||"–")+'</td>':'')+'<td>'+esc(x.effort)+'</td></tr>').join("")+'</tbody></table></section>';
   }
+  async function mountViewer(root,e,clip){
+    const live=()=>root.isConnected&&root.closest('#modal.show');
+    try{
+      const style=D.querySelector('link[data-exercise-player]');
+      const css=style?.sheet?Promise.resolve():new Promise((resolve,reject)=>{
+        const link=style||D.createElement('link');
+        link.addEventListener('load',resolve,{once:true});
+        link.addEventListener('error',()=>{link.remove();reject(Error('3D CSS'))},{once:true});
+        if(!style){link.dataset.exercisePlayer='';link.rel='stylesheet';link.href='exercise-3d.css?v=895';D.head.appendChild(link)}
+      });
+      await Promise.all([css,import('./exercise-3d.js?v=895'),import('./exercise-3d-mistakes.js?v=895').catch(()=>null)]);
+      if(!live())return;
+      const hints=root.querySelector('[data-mistake-hints]'),items=W.UNVRSL_3D_MISTAKES?.[clip];
+      if(hints&&items?.length)hints.innerHTML='<p>Сравни движение в режимах «Правильно» и «С ошибкой».</p>'+list(items.map(m=>m.label));
+      await W.mountExercise3D(root,e);
+    }catch(error){if(live())console.warn('Exercise preview only',error)}
+  }
   W.renderExerciseDetail = renderExerciseDetail = function (input) {
     const e = workoutRegistry.resolve(input) || input,
       c = e.coaching || {},
@@ -395,7 +412,7 @@
     const mediaCredit = clip || !mediaBlock || e.mediaProvenance?.kind?.startsWith("generated") ? "" :
       e.id === "canon:machine_shoulder_press" ? '<p class="muted small">© FitnessProgramer</p>' :
       '<p class="muted small">© Gym visual &mdash; https://gymvisual.com/</p>';
-    const visualMistakes = W.UNVRSL_3D_MISTAKES?.[clip] || [];
+
     const breath = c.breathing || (e.bp === "cardio" || typeLabel === "Время"
       ? "Дыши ритмично и подстрой темп под дыхание." : "При умеренной нагрузке выдыхай на усилии, вдыхай при возврате.");
     const paragraph = text => '<p>'+esc(text)+'</p>';
@@ -406,8 +423,7 @@
       techSection("Технические акценты",c.cues?.length?list(c.cues):paragraph("Сверь траекторию и амплитуду с демонстрацией с двух ракурсов."))+
       techSection("Частые ошибки",
         (c.mistakes?.length ? list(c.mistakes) : "")+
-        (visualMistakes.length ? paragraph("Сравни движение в режимах «Правильно» и «С ошибкой».")+list(visualMistakes.map(m=>m.label)) :
-          c.mistakes?.length ? "" : paragraph("Подсказки по ошибкам пока отсутствуют.")))+
+        '<div data-mistake-hints>'+(c.mistakes?.length ? "" : paragraph("Подсказки по ошибкам пока отсутствуют."))+'</div>')+
       techSection("Безопасность",c.safety?.length?list(c.safety):paragraph("Начни с комфортной амплитуды. Если появляется резкая боль или теряется контроль, остановись."));
     const tabs=[["stats","Расчёт"],["tech","Техника"],["history","История"]];
     modal(
@@ -427,7 +443,7 @@
     );
     const root=D.querySelector("#modal .ex763-root");
     if(!root)return;
-    if (clip) W.mountExercise3D?.(root, e);
+    if (clip) mountViewer(root,e,clip);
     const maxToken = encodeURIComponent(e.id);
     const reserveField = root.querySelector("#manualReserve");
     const effortModes = [...root.querySelectorAll("[data-effort-mode]")];

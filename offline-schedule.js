@@ -200,7 +200,7 @@
     const imported=W.UnvrslOfflineJournalV786;
     const mounted=!ownerChanged&&imported?.hasView?.(root,owner);
     const token=++cache.renderToken;
-    if(ownerChanged||(!mounted&&(!cache.loaded||!root.children.length)))root.innerHTML='<div class="card muted">Загружаю расписание…</div>';
+    if(ownerChanged||(!mounted&&(!cache.loaded||!root.children.length)))root.innerHTML='<div class="card muted uf-skeleton" role="status">Загружаю расписание…</div>';
     const current=()=>token===cache.renderToken&&owner===W.cloud?.user?.id&&root.isConnected;
     try{
       const doc=owner&&imported?await imported.load(W.cloud):null;

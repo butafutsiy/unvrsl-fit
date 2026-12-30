@@ -6,10 +6,14 @@
   --space-3:12px;
   --space-4:16px;
   --space-5:20px;
-  --card-inset:var(--space-3);
+  --card-inset:14px;
   --card-gap:var(--space-2);
-  --card-radius:18px;
-  --control-radius:12px;
+  --card-radius:var(--beta-radius,20px);
+  --surface-shadow:0 12px 28px rgb(30 35 45 / 9%);
+  --title-size:22px;
+  --title-weight:740;
+  --tap-duration:120ms;
+  --control-radius:var(--beta-control-radius,13px);
   --control-height:44px;
   --heading-size:18px;
   --label-size:14px;
@@ -76,4 +80,51 @@ html:root body .app #start .exercise .prev-set{margin-block:var(--space-1) var(-
 html:root body :is(.app,#modal,#progressRoot) :is(button,input,select,summary):focus-visible {
   outline:2px solid var(--text,currentColor)!important;
   outline-offset:2px;
+}
+
+/* Common controls share Studio's theme, with no extra backdrop filters. */
+html[data-theme="dark"]{--surface-shadow:0 8px 18px rgb(0 0 0 / 14%)}
+html:root body :is(.app,#sheet,#workout-focus,#progressRoot,#mealPlannerRoot){
+  font-variant-numeric:tabular-nums;
+}
+html:root body #gear{display:grid;place-items:center;color:var(--text);min-width:44px;min-height:44px}
+html:root body #plan .cfw-plan-card strong{color:var(--action,var(--text))!important}
+html:root body #stats .sd2-head{margin:var(--space-2) 0 var(--space-3)!important}
+html:root body #stats .sd2-head h1{
+  font-size:var(--title-size)!important;font-weight:var(--title-weight)!important;
+  letter-spacing:-.4px!important;line-height:1.2!important;margin:0!important;
+}
+html:root body #stats .sd2-head .muted{font-size:var(--label-size)!important}
+html:root body #stats .sd2-metric{min-height:72px!important;padding:var(--space-3)!important}
+html:root body :is(#plan .cfw-plan-card,#stats .anatome-card,#start .classic-card,.uf-skeleton){
+  border-radius:var(--card-radius)!important;box-shadow:var(--surface-shadow)!important;
+}
+html:root body :is(.clients-mode,.tcv3-tabs,.arcade-tabs,.seg,.exercise-3d-modes) button{
+  min-height:var(--control-height);font-weight:650;touch-action:manipulation;
+}
+html:root body :is(#clients .clients-mode,#modal .tcv3-tabs,#start .arcade-tabs) button:is(.current,.on,[aria-selected=true]){
+  color:var(--action-text,#fff)!important;background:var(--action,var(--text))!important;border-color:transparent!important;
+}
+html:root body :is(#workout-focus,.nav,#mealPlannerRoot) :is(button,input,select):focus-visible{
+  outline:2px solid currentColor!important;outline-offset:2px;
+}
+:where(.app,#sheet,#workout-focus,#progressRoot) :is(button,.btn):disabled{cursor:default;opacity:.55}
+:where(.app,#sheet,#workout-focus) :is(input,select)[aria-invalid=true]{outline:2px solid var(--red)}
+.uf-skeleton::after{
+  content:"";display:block;margin-top:12px;height:76px;border-radius:var(--control-radius);
+  background:linear-gradient(var(--line),var(--line)) 0 0/54% 14px,
+    linear-gradient(var(--line),var(--line)) 0 24px/100% 14px,
+    linear-gradient(var(--line),var(--line)) 0 48px/76% 14px;
+  background-repeat:no-repeat;
+}
+@media (prefers-reduced-motion:no-preference){
+  :where(.app,#modal,#workout-focus,.nav) button:enabled:active{opacity:.76;transition:opacity var(--tap-duration)}
+}
+@media (prefers-reduced-motion:reduce){
+  html:root body :is(.app,.nav,#modal,#workout-focus,#progressRoot) :is(button,.card,.sheet,.page,.btn,.seg,.progress,.progress i){
+    transition:none!important;animation:none!important;scroll-behavior:auto!important;
+  }
+}
+@media (pointer:coarse){
+  html:root body :is(#modal,#workout-focus,#clients,.app) :is(input:not([type=checkbox],[type=radio],[type=range]),select,textarea):focus{font-size:16px!important}
 }

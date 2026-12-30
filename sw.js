@@ -6,6 +6,8 @@ const SW_RELEASE = "v895",
   MEDIA = `${CACHE_PREFIX}media-stable-v1`;
 // Install the complete local shell before activating the next release.
 // Keep exercise media independent of the release; exact URL cache keys remain mandatory.
+// Immutable atlases survive shell upgrades after the first visit to Arcade.
+const atlases=new Set(['kettlebell.png?v=831','plate.png?v=831','shaker.png?v=831','sneaker.png?v=840','vector.json?v=840']);
 const scope = self.registration.scope;
 const localURL = value => new URL(value,scope);
 const betaPath = localURL('beta/').pathname;
@@ -37,9 +39,8 @@ self.addEventListener("install",event=>{
     files.add('legal.html');
     for(const file of ['cloud.js?v=850','account-sync.js?v=850','persistence-safety.js?v=850'])files.add(file);
     for(const file of ['client-final-runtime.js?v=825','client-program-picker.js?v=825','stable-client-profile.js?v=825'])files.add(file);
-    for(const who of ['kettlebell','plate','shaker'])files.add('assets/arcade/'+who+'.png?v=831');
-    files.add('assets/arcade/sneaker.png?v=840');
-    files.add('assets/arcade/vector.json?v=840');
+    // Optional scenes and illustrations enter the cache on first use.
+    files.add('preview-mobile-fix.js?v='+SW_RELEASE.slice(1));
     const queue=[...files];
     // Bounded parallel fetches avoid a burst of over 100 simultaneous requests.
     await Promise.all(Array.from({length:6},async()=>{while(queue.length)await fetchAsset(cache,queue.shift())}));
@@ -100,7 +101,8 @@ self.addEventListener("fetch", (event) => {
     return;
   event.respondWith(
     (async () => {
-      const isMedia = modelData || /\.(gif|png|jpg|webp|svg)$/.test(u.pathname)&&!(u.origin===self.location.origin&&u.pathname.startsWith(localURL("assets/arcade/").pathname)),
+      const atlas=u.origin===self.location.origin&&u.pathname.startsWith(localURL("assets/arcade/").pathname)&&atlases.has(u.pathname.split('/').pop()+u.search);
+      const isMedia = atlas || modelData || /\.(gif|png|jpg|webp|svg)$/.test(u.pathname)&&!(u.origin===self.location.origin&&u.pathname.startsWith(localURL("assets/arcade/").pathname)),
         cache = await caches.open(isMedia ? MEDIA : SHELL);
       if (req.mode === "navigate") {
         try {
