@@ -66,12 +66,20 @@
   `;
   document.head.appendChild(css);
 
+  let pendingDetail;
+  function readDetail(id){
+    const owner=window.cloud.user.id,client=window.cloud.client;
+    if(pendingDetail?.id===id&&pendingDetail.owner===owner&&pendingDetail.client===client)return pendingDetail.task;
+    const task=loadClient(id).finally(()=>{if(pendingDetail?.task===task)pendingDetail=null});
+    pendingDetail={id,owner,client,task};return task;
+  }
   async function loadClient(id){
     const c=window.cloud;if(!c?.client||!c?.user)return null;
     const trainerId=c.user.id;
     async function all(table,fields,dateKey){
       const rows=[],size=500;
       for(let offset=0;;offset+=size){
+        if(window.cloud?.user?.id!==trainerId||window.cloud.client!==c.client)return {data:[]};
         let query=c.client.from(table).select(fields).eq('user_id',id).order(dateKey,{ascending:false});
         if(table==='workouts')query=query.order('id',{ascending:false});
         const result=await (typeof query.range==='function'?query.range(offset,offset+size-1):query.limit(size));
@@ -281,8 +289,11 @@
   window.trainerClientDetail=async function(id){
     const c=window.cloud;if(!c?.client||!c?.user)return typeof toast==='function'&&toast('Войди в аккаунт тренера');
     const request=++state.request;state.clientId=id;state.tab='overview';state.planView=null;state.progressUi={period:'all'};state.workoutLimit=30;
-    modal('<div class="sheet-grabber"></div><div class="card muted">Загружаю клиента…</div>');
-    const loaded=await loadClient(id);if(request!==state.request||state.clientId!==id)return;state.data=loaded;
+    const owner=c.user.id;
+    modal('<div class="sheet-grabber"></div><div class="card uf-skeleton" data-client-loading="'+request+'" role="status">Загружаю клиента…</div>');
+    const loaded=await readDetail(id).catch(()=>null);
+    if(request!==state.request||state.clientId!==id||owner!==window.cloud?.user?.id||
+       !document.querySelector('#modal.show [data-client-loading="'+request+'"]'))return;state.data=loaded;
     if(!state.data)return modal('<div class="sheet-grabber"></div><div class="card muted">Не удалось загрузить клиента.</div>');
     renderSheet();
   };
