@@ -171,7 +171,9 @@
   async function render(){
     if(rendering){rerender=true;return}const card=document.getElementById('anatomeMuscleCard');if(!card||card.closest('#stats:not(.active)'))return;rendering=true;
     try{
-      const days=period(card),list=sessions(),data=calculate(list,days),fig=card.querySelector('.anatome-figure'),top=card.querySelector('.anatome-top'),sub=card.querySelector('.anatome-sub');
+      const days=period(card),list=sessions();
+      if(list.length)window.ensureAnatomyMetadata?.();
+      const data=calculate(list,days),fig=card.querySelector('.anatome-figure'),top=card.querySelector('.anatome-top'),sub=card.querySelector('.anatome-sub');
       // The numeric result does not depend on the optional anatomy illustration.
       // Render it first so a missing/offline body-path asset cannot strand tonnage at “—”.
       const history=window.unvrslStatsHistoryState254?.(),remoteStatus=history?.status||'ready';

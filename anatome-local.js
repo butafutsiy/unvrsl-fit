@@ -56,5 +56,12 @@
   async function loadExercises(){try{const r=await fetch(EX_URL,{cache:'default'});if(!r.ok)return;const d=await r.json();if(Array.isArray(d)){anatomeExercises=d.map(localExercise);window.UNVRSL_ANATOME_EXERCISES=anatomeExercises}}catch(e){console.warn('Anatomy metadata unavailable',e)}}
 
 
-  loadExercises();
+  let pending;
+  window.ensureAnatomyMetadata=()=>{
+    if(window.UNVRSL_ANATOME_EXERCISES)return;
+    if(!pending)pending=loadExercises().then(()=>{
+      if(window.UNVRSL_ANATOME_EXERCISES)window.unvrslRefreshMuscleMap211?.();
+    }).finally(()=>{pending=null});
+    return pending;
+  };
 })();

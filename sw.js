@@ -1,6 +1,6 @@
 "use strict";
 // Keep the on-demand food catalog available offline.
-const SW_RELEASE = "v894",
+const SW_RELEASE = "v895",
   CACHE_PREFIX = "unvrsl-",
   SHELL = `${CACHE_PREFIX}shell-${SW_RELEASE}`,
   MEDIA = `${CACHE_PREFIX}media-stable-v1`;

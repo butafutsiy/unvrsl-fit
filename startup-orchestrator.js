@@ -45,7 +45,7 @@
   };
   const client=()=>!!W.cloud?.user&&!trainer();
   const cloudSettled=()=>!!(W.__unvrslCloudModulesSettledV260&&W.cloud?.initSettled);
-  const cloudCanWait=()=>elapsed()<CLOUD_GRACE_MS;
+  const cloudCanWait=()=>(!W.__unvrslCloudModulesSettledV260||!!W.cloud)&&elapsed()<CLOUD_GRACE_MS;
   function cachedAuth(){
     try{
       for(let i=0;i<localStorage.length;i++){
@@ -101,7 +101,7 @@
     try{if(D.getElementById("stats")?.classList.contains("active"))W.statsEnsureCanonicalV254?.()}catch(_){ }
     try{W.unvrslUiStabilityPrepareV316?.()}catch(_){ }
     await frames();
-    await new Promise(resolve=>setTimeout(resolve,60));
+
     try{W.unvrslTrainerShellSyncV260?.(false)}catch(_){ }
     try{W.unvrslUiStabilityPrepareV316?.()}catch(_){ }
     await frames()

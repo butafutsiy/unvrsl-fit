@@ -640,12 +640,23 @@
   function tickTimer(){if(root.hidden)return;const timer=W.workoutTimerSnapshot?.(),sec=timer?.workoutId===String(cur()?.id)?Math.max(0,Math.ceil((timer.end-Date.now())/1000)):0;
     const label=clock(sec);root.querySelectorAll('[data-wf-countdown]').forEach(out=>{if(out.textContent!==label)out.textContent=label});const live=root.querySelector('.wf-live');if(live)live.hidden=sec<=0||root.dataset.rest==='true';const fill=root.querySelector('[data-wf-rest-fill]');if(fill){const total=Number(session()?.focusState?.rest?.seconds)||1,value=Math.max(0,Math.min(100,(1-sec/total)*100))+'%';if(fill.style.width!==value)fill.style.width=value;}
     if(root.dataset.cardio==='true'&&U){const row=activeRow(),s=session();if(row&&s)U.tick({root,session:s,row,save,render});}
-    const note=root.querySelector('[data-wf-cal-rest]'),button=root.querySelector('[data-wf-cal-save]');if(note)note.textContent=sec?`Отдых ${clock(sec)}`:'';if(button)button.disabled=sec>0;
+    const note=root.querySelector('[data-wf-cal-rest]'),button=root.querySelector('[data-wf-cal-save]');if(note){const text=sec?`Отдых ${clock(sec)}`:'';if(note.textContent!==text)note.textContent=text}if(button&&button.disabled!==(sec>0))button.disabled=sec>0;
   }
   function timerEnded(event){const s=session();if(!s||root.hidden||event.detail?.workoutId!==String(s.id))return;if(view==='focus'&&s.focusState?.rest){delete s.focusState.rest;save();render();}else if(view==='calibration')render();}
   W.addEventListener('unvrsl:rest-finished',timerEnded);W.addEventListener('unvrsl:rest-stopped',timerEnded);
-  const timerInterval=setInterval(tickTimer,250);W.addEventListener('pagehide',()=>{if(!root.hidden)save()});
-  W.addEventListener('unload',()=>clearInterval(timerInterval),{once:true});
+  // Only the visible focus surface needs a UI clock. Rest uses absolute deadlines.
+  let timerInterval;
+  function syncClock(){
+    clearInterval(timerInterval);
+    if(!root.hidden&&!D.hidden){tickTimer();timerInterval=setInterval(tickTimer,250)}
+  }
+  new MutationObserver(syncClock).observe(root,{attributes:true,attributeFilter:['hidden']});
+  D.addEventListener('visibilitychange',()=>{
+    if(D.hidden&&!root.hidden)save();
+    syncClock();
+  });
+  W.addEventListener('pagehide',()=>{clearInterval(timerInterval);if(!root.hidden)save()});
+  W.addEventListener('pageshow',syncClock);
   function mount(){D.querySelectorAll('[data-focus-exercise]').forEach(el=>el.remove());const s=session(),head=D.querySelector('#start .workout-head');if(s&&head&&!head.querySelector('[data-focus-open]')){const b=D.createElement('button');b.type='button';b.className='wf-launch';b.dataset.focusOpen='1';b.innerHTML='<span class="wf-launch-icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/><circle cx="12" cy="12" r="3"/></svg></span><span class="wf-launch-copy"><strong>Режим «Фокус»</strong><small>Один подход за раз · разминка и отдых</small></span><span aria-hidden="true">→</span>';b.onclick=()=>open();head.appendChild(b);}
     if(!s){if(view){root.hidden=true;view=null;D.body.classList.remove('workout-focus-open');D.documentElement.classList.remove('workout-focus-open');background(false);}return;}
     if(s.focusState?.enabled&&D.querySelector('#start.active')&&root.hidden)show('focus');

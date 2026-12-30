@@ -19,14 +19,7 @@
   window.UNVRSL_EXERCISE_PICKER_V331=Object.freeze({base:Object.freeze(BASE.slice()),list});
 })();
 
-(()=>{
-  if(window.__unvrslStrengthProgressV335||document.querySelector('script[data-unvrsl-strength-progress-v335]'))return;
-  const s=document.createElement('script');
-  s.src='strength-progress.js?v=401';
-  s.async=false;
-  s.dataset.unvrslStrengthProgressV335='1';
-  document.head.appendChild(s);
-})();
+
 
 (()=>{
   const D=document,W=window,root=D.getElementById('progressRoot');
@@ -62,4 +55,3 @@
   function patch(){root.querySelectorAll('.pp-strength-grid>.pp-strength:not(.spv335-card)').forEach(renderCard)}
   new MutationObserver(()=>setTimeout(patch,0)).observe(root,{childList:true,subtree:true});[250,700,1400,2600].forEach(ms=>setTimeout(patch,ms));
 })();
-
