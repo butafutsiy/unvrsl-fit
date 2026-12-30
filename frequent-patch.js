@@ -107,6 +107,20 @@ function versionedScript(src){
  return src;
 }
 const preloadedScripts=new Set([...document.querySelectorAll('link[rel="preload"][as="script"]')].map(n=>n.href));
+// Reuse parsed URLs across lookahead steps. The parser can still append
+// scripts at this point, so do not freeze a snapshot of the document.
+const scriptKeys=new WeakMap();
+function scriptFor(identity){
+ for(const node of document.querySelectorAll('script[src]')){
+  const raw=node.getAttribute('src');
+  let entry=scriptKeys.get(node);
+  if(entry?.raw!==raw){
+   entry={raw,key:scriptIdentity(node.src)};
+   scriptKeys.set(node,entry);
+  }
+  if(entry.key===identity)return node;
+ }
+}
 function packedScript(src){
  const url=new URL(src,location.href);
  if(url.origin!==location.origin)return false;
@@ -118,7 +132,7 @@ function preloadScript(src){
  const href=new URL(versionedScript(src),location.href).href;
  if(preloadedScripts.has(href))return;
  if(new URL(href).origin!==location.origin||scriptLoads.has(scriptIdentity(href)))return;
- if([...document.querySelectorAll('script[src]')].some(n=>scriptIdentity(n.src)===scriptIdentity(href)))return;
+ if(scriptFor(scriptIdentity(href)))return;
  preloadedScripts.add(href);
  const link=document.createElement('link');link.rel='preload';link.as='script';link.href=href;link.fetchPriority='low';document.head.appendChild(link);
 }
@@ -129,7 +143,7 @@ function loadExternalScript(src){
  if(scriptLoads.has(identity))return scriptLoads.get(identity);
  // Classic scripts already parsed by the shell have executed. Reuse them
  // even when a legacy loader requested another cache-busting query string.
- const existing=[...document.querySelectorAll('script[src]')].find(node=>scriptIdentity(node.src)===identity);
+ const existing=scriptFor(identity);
  if(existing&&(existing.dataset.unvrslLoaded==='1'||!Object.keys(existing.dataset).length&&!existing.async&&!existing.defer)){markStartupAsset(src);return Promise.resolve()}
  let script;
  const promise=new Promise((resolve,reject)=>{
@@ -153,7 +167,11 @@ async function loadCriticalScript(src){
 }
 async function loadSequence(sources,loader=loadExternalScript){
  // Keep a bounded lookahead while executing in dependency order.
- for(let i=0;i<sources.length;i++){for(let j=i+1;j<Math.min(i+7,sources.length);j++)preloadScript(sources[j]);await loader(sources[i])}
+ let next=1;
+ for(let i=0;i<sources.length;i++){
+  while(next<Math.min(i+7,sources.length))preloadScript(sources[next++]);
+  await loader(sources[i]);
+ }
 }
 async function loadCloudModules(){
  if(cloudModulesLoaded||cloudModulesLoading)return;cloudModulesLoading=true;

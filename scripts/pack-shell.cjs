@@ -31,11 +31,23 @@ module.exports=function pack(shell,dist){
   }
   flush();
   for(const [a,b,tag] of changes.reverse())shell=shell.slice(0,a)+tag+shell.slice(b);
-  // Only compact the JSON literal, preserving every field and all later JS.
+  // Pool repeated strings only. Objects and arrays must remain independent.
   const source=read('exercise-catalog.js');
   const start=source.indexOf('window.UNVRSL_EXERCISES=')+'window.UNVRSL_EXERCISES='.length;
   const end=source.indexOf('\n];',start)+2;
-  const compact=source.slice(0,start)+JSON.stringify(JSON.parse(source.slice(start,end)))+source.slice(end);
+  const json=JSON.stringify(JSON.parse(source.slice(start,end)));
+  const counts=new Map(),pool=new Map();
+  const strings=/"(?:[^"\\]|\\.)*"/g;
+  for(const m of json.matchAll(strings)){
+    if(m[0].length>=16 && json[m.index+m[0].length]!==':')
+      counts.set(m[0],(counts.get(m[0])||0)+1);
+  }
+  for(const [value,count] of counts)if(count>1)pool.set(value,pool.size);
+  const body=json.replace(strings,(literal,i)=>pool.has(literal)&&json[i+literal.length]!==':'
+    ?'s['+pool.get(literal)+']':literal);
+  const expression='(s=>'+body+')(['+[...pool.keys()].join(',')+'])';
+  if(JSON.stringify(vm.runInNewContext(expression))!==json)throw Error('Catalog changed during packing');
+  const compact=source.slice(0,start)+expression+source.slice(end);
   const asset='catalog-'+hash(compact)+'.js';
   fs.writeFileSync(path.join(dist,asset),compact);
   return shell.replace(/exercise-catalog\.js\?v=\d+/,asset);

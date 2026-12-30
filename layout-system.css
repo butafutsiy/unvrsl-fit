@@ -128,3 +128,27 @@ html:root body :is(#workout-focus,.nav,#mealPlannerRoot) :is(button,input,select
 @media (pointer:coarse){
   html:root body :is(#modal,#workout-focus,#clients,.app) :is(input:not([type=checkbox],[type=radio],[type=range]),select,textarea):focus{font-size:16px!important}
 }
+/* Same controls across client progress, coach metrics and nutrition. */
+html:root body :is(.pp-tabs,.pp-entry-tabs,.ofp-measure-tabs,.mp-view-tabs,.tc-control-tabs){
+  gap:var(--space-1);
+  scroll-padding-inline:var(--space-2);
+}
+html:root body :is(.pp-tabs,.pp-entry-tabs,.ofp-measure-tabs,.mp-view-tabs,.tc-control-tabs) button{
+  min-height:var(--control-height);
+  border-radius:var(--control-radius);
+  touch-action:manipulation;
+  font-weight:650;
+}
+html:root body :is(.pp-tabs,.pp-entry-tabs,.ofp-measure-tabs,.mp-view-tabs,.tc-control-tabs) button:is(.on,[aria-pressed=true]){
+  background:var(--action,var(--text,#19191a))!important;
+  color:var(--action-text,var(--bg,#fff))!important;
+  border-color:transparent!important;
+}
+html:root body :is(.pp-value,.ofp-panel-value,.mp-metric,.tc-control-metrics,.tc-person-metrics){
+  font-variant-numeric:tabular-nums;
+}
+html:root body :is(.pp-panel,.ofp-panel,.mp-diary-meal,.mp-diary-summary) :is(h2,h3){
+  overflow-wrap:anywhere;
+  line-height:1.25;
+  letter-spacing:-.02em;
+}
