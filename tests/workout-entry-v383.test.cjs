@@ -10,7 +10,7 @@ const functionSource=(source,name,next)=>source.slice(source.indexOf(`function $
 
 test('custom program launch keeps the complete repetition range as an empty target field',()=>{
   const source=read('coach-programs.js');
-  const code=functionSource(source,'programWorkoutRepTarget','beginProgramDay');
+  const code=functionSource(source,'programWorkoutRepTarget','programCycleSetTargets');
   const context={result:null,programModel:require("../program-model.js")};
   vm.runInNewContext(`${code};result=programWorkoutRepTarget({method:'STANDARD',repMode:'manual'},{reps:{mode:'manual',min:8,max:15}},{r:8,rMin:8,rMax:15})`,context);
   assert.deepEqual(JSON.parse(JSON.stringify(context.result)),{r:'',programR:8,targetRepMin:8,targetRepMax:15,targetRepLabel:'8–15',repMode:'manual'});

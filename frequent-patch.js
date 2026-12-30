@@ -107,7 +107,14 @@ function versionedScript(src){
  return src;
 }
 const preloadedScripts=new Set([...document.querySelectorAll('link[rel="preload"][as="script"]')].map(n=>n.href));
+function packedScript(src){
+ const url=new URL(src,location.href);
+ if(url.origin!==location.origin)return false;
+ const name=url.pathname.split('/').pop().replace(/\.js$/,'');
+ return /^[a-z0-9-]+$/.test(name)&&document.querySelector('script[data-packed~="'+name+'"]');
+}
 function preloadScript(src){
+ if(packedScript(src))return;
  const href=new URL(versionedScript(src),location.href).href;
  if(preloadedScripts.has(href))return;
  if(new URL(href).origin!==location.origin||scriptLoads.has(scriptIdentity(href)))return;
@@ -116,6 +123,7 @@ function preloadScript(src){
  const link=document.createElement('link');link.rel='preload';link.as='script';link.href=href;link.fetchPriority='low';document.head.appendChild(link);
 }
 function loadExternalScript(src){
+ if(packedScript(src)){markStartupAsset(src);return Promise.resolve()}
  src=versionedScript(src);
  const identity=scriptIdentity(src);
  if(scriptLoads.has(identity))return scriptLoads.get(identity);

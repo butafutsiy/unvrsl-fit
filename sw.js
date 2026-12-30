@@ -28,12 +28,13 @@ self.addEventListener("install",event=>{
     const version=html.match(/__unvrslRelease\s*=\s*['"](v\d+)['"]/)?.[1];
     if(version!==SW_RELEASE)throw Error('App shell release mismatch');
     const files=new Set([...html.matchAll(/(?:src|href)="([^"#]+)"/g)].map(m=>m[1]).filter(x=>{const u=localURL(x);return u.origin===self.location.origin&&!isBeta(u)&&/\.(?:js|css|json|png|svg|ico|webmanifest)$/.test(u.pathname)}));
+    const bundled=new Set([...html.matchAll(/data-packed="([^"]+)"/g)].flatMap(m=>m[1].split(' ').map(name=>name+'.js')));
     const loader=[...files].find(x=>/^frequent-patch\.js\?/.test(x));
     if(loader){
       await fetchAsset(cache,loader);
       const source=await (await cache.match(localURL(loader).href)).text();
       for(const m of source.matchAll(/['"]([a-z0-9][a-z0-9-]*\.js)(?:\?v=\d+)?['"]/gi)){
-        if(![...files].some(x=>localURL(x).pathname===localURL(m[1]).pathname))files.add(m[1]+'?v='+SW_RELEASE.slice(1));
+        if(!bundled.has(m[1])&&![...files].some(x=>localURL(x).pathname===localURL(m[1]).pathname))files.add(m[1]+'?v='+SW_RELEASE.slice(1));
       }
     }
     files.add('legal.html');
