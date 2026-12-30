@@ -81,3 +81,15 @@ test('pending local workout survives cloud outage and is acknowledged only after
  assert.equal(sent[1].ex[0].set[0].w,20);
  assert.equal(server.row.state.sessions.length,1);assert.equal(server.row.state.sessions[0].syncStatus,'synced');
 });
+
+test('draft edits avoid history serialization and preserve the first sync deadline',async()=>{
+ const server={writes:0},d=await device(server);
+ let reads=0;
+ d.c.st.sessions=[{id:'history',get payload(){reads++;return 'old'}}];
+ d.c.st.current={id:'active',userId:'owner',started:Date.now(),ex:[{set:[{w:20}]}]};
+ for(const weight of [25,30,35]){d.c.st.current.ex[0].set[0].w=weight;d.w.save({draftOnly:true})}
+ assert.equal(reads,0);
+ assert.equal(d.timers.size,1);
+ assert.equal(await d.w.accountSyncNow({quiet:true}),true);
+ assert.equal(server.row.state.current.ex[0].set[0].w,35);
+});

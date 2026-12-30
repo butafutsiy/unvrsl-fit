@@ -9,7 +9,13 @@
   let localRevision=0,uploadedRevision=-1;
   const structuredCache=new Map(),uploadedSessions=new Map(),attempts=new Map(),weightSignatures=new Map();
   const owner=()=>String(window.cloud?.user?.id||window.st?.accountOwnerId||'local');
-  const localSignatures=new Map();
+  const localSignatures=new Map(),draftSignatures=new Map();
+  function draftSignature(state){
+    if(!state?.current)return null;
+    const draft={...state.current};
+    delete draft.scrollY;
+    return JSON.stringify(draft);
+  }
   function signature(value){return JSON.stringify(value,(k,v)=>{if(v&&typeof v==='object'&&!Array.isArray(v)){const out={};for(const key of Object.keys(v).sort())if(key!=='__proto__')Object.defineProperty(out,key,{value:v[key],enumerable:true});return out}return v})}
   function stateSignature(value){const x={...(value||{})};delete x.storageRevision;if(x.current){x.current={...x.current};delete x.current.scrollY}return signature(x)}
   const BACKGROUND_MS=180000, DIRTY_MS=15000, MAX_BACKOFF=600000;
@@ -192,6 +198,7 @@
         try{st=merged;restoreAppearance(user.id);if(typeof save==='function')save()}finally{suppress=false}
         const mergedSignature=stateSignature(st),remoteSignature=stateSignature(stateRes.data?.state);
         localSignatures.set(user.id,mergedSignature);
+        draftSignatures.set(user.id,draftSignature(st));
         const stamp=Math.max(Date.now(),Number(meta().localModifiedAt||0),remoteStamp||0);
         const payload={user_id:user.id,state:clone(st),client_updated_at:new Date(stamp).toISOString(),device_id:deviceId()};
         const sentRevision=localRevision;
@@ -241,7 +248,24 @@
   const baseSave=typeof window.save==='function'?window.save:null;
   if(baseSave){
     localSignatures.set(owner(),stateSignature(window.st));
-    window.save=function(){const result=baseSave.apply(this,arguments);if(result!==false&&!suppress){const id=owner(),next=stateSignature(window.st);if(localSignatures.get(id)!==next){localSignatures.set(id,next);markLocal();schedule(15000)}}return result};
+    draftSignatures.set(owner(),draftSignature(window.st));
+    window.save=function(options){
+      // Checkpoint synchronously. A draft edit must never walk unrelated history.
+      const result=baseSave.apply(this,arguments);
+      if(result===false||suppress)return result;
+      const id=owner(),draft=draftSignature(window.st);
+      if(options?.draftOnly){
+        if(draftSignatures.get(id)===draft)return result;
+        localSignatures.delete(id);
+      }else{
+        const next=stateSignature(window.st);
+        if(localSignatures.get(id)===next)return result;
+        localSignatures.set(id,next);
+      }
+      draftSignatures.set(id,draft);
+      markLocal();schedule(15000);
+      return result;
+    };
     try{save=window.save}catch(e){}
   }
 
