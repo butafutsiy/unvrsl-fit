@@ -15,8 +15,9 @@ const input={sex:'male',age:25,height:183,weight:95,overweight:false,steps:8000,
  w.st={accountOwnerId:'client-a'};let saved;
  w.save=()=>{saved=JSON.stringify(w.st);return true};w.modal=html=>w.document.getElementById('sheet').innerHTML=html;w.closeModal=()=>w.document.getElementById('sheet').innerHTML='';w.toast=()=>{};
  files.forEach(f=>load(w,f));await tick(w);
- assert.equal(w.document.getElementById('mealPlannerEntry').previousElementSibling.id,'history');
+ assert.equal(w.document.getElementById('mealPlannerEntry'),null,'diary waits for its calculator anchor');
  load(w,'nutrition-planner.js');await tick(w);
+ assert.equal(w.document.querySelectorAll('#mealPlannerEntry').length,1);
  assert.equal(w.document.getElementById('mealPlannerEntry').previousElementSibling.id,'np311PlanMount','diary follows late-mounted calculator');
  w.openNutritionPlannerV311();for(const [id,v] of Object.entries({np311Sex:input.sex,np311Age:25,np311Height:183,np311Weight:95,np311Steps:8000,np311Strength:3,np311Daily:'moderate'}))set(w,id,v);
  const result=w.calculateNutritionPlannerV311();assert.ok(result?.goals.maintain);

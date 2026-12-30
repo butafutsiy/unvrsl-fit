@@ -72,7 +72,7 @@ function replacementProfile(e){
  if(['hinge','squat','back_extension'].includes(movement))secondary.add('glutes');
  if(['hinge','bridge','back_extension'].includes(movement))secondary.add('hamstrings');
  const variation=/румын/.test(name)?'romanian':/прямых ног/.test(name)?'stiff_leg':'';
- return {primary,secondary,movement,variation,bp:e.bp||'',eq:e.eq||'',goodMorning:/гудморнинг|good morning|наклоны.*штанг/.test(name)}
+ return {primary,secondary,movement,variation,unilateral:/на одной ноге|одной рукой|одной ногой/.test(name),bp:e.bp||'',eq:e.eq||'',goodMorning:/гудморнинг|good morning|наклоны.*штанг/.test(name)}
 }
 function replacementRelation(e,base){
  const p=replacementProfile(e),samePrimary=!!base.primary&&p.primary===base.primary,
@@ -82,7 +82,12 @@ function replacementRelation(e,base){
  const recommend=related&&(!p.goodMorning||base.goodMorning);
  // Equipment cannot independently qualify a recommendation.
  const score=(samePrimary?100:0)+(sharedPrimary?45:0)+(sameMovement?90:0)+(base.variation&&base.variation===p.variation?60:0)+(base.eq&&p.eq===base.eq?4:0);
- return {recommend,score,samePrimary,sharedPrimary,sameMovement}
+ return {recommend,score,samePrimary,sharedPrimary,sameMovement,matchingVariation:!!base.variation&&base.variation===p.variation&&p.unilateral===base.unilateral}
+}
+// Preserve the similarity score. Prefer a programmable exercise to a
+// demonstration when browsing substitutes for a working set.
+function replacementDemoOrder(a,b){
+ return Number(!!a.e.demonstrationOnly)-Number(!!b.e.demonstrationOnly);
 }
 function replaceExerciseSheet(indices,baseToken,sourceId=''){
  if(!st.current||st.current.pendingCompletion)return;
@@ -90,7 +95,7 @@ function replaceExerciseSheet(indices,baseToken,sourceId=''){
   current=workoutRegistry.resolve(base)||workoutRegistry.resolve(entry)||workoutRegistry.resolve(String(sourceId)),
   inferred=inferCustomMeta(base),meta=current||(inferred.tg?{...inferred,n:base}:{n:base}),profile=replacementProfile(meta),currentName=replacementNorm(base);
  const candidates=rows.filter(e=>e.id!==current?.id&&replacementNorm(replacementTitle(e))!==currentName)
-  .map(e=>({e,...replacementRelation(e,profile)})).sort((a,b)=>b.score-a.score||replacementTitle(a.e).localeCompare(replacementTitle(b.e),'ru'));
+  .map(e=>({e,...replacementRelation(e,profile)})).sort((a,b)=>replacementDemoOrder(a,b)||Number(b.matchingVariation)-Number(a.matchingVariation)||b.score-a.score||replacementTitle(a.e).localeCompare(replacementTitle(b.e),'ru'));
  window.__replacement={indices:indices.slice(),base,sessionId:st.current.id,candidates,mode:'similar',query:'',limit:24};
  modal(`<div class="sheet-grabber"></div><div class="row between"><div class="grow"><h2>Заменить упражнение</h2><div class="muted">${esc(replacementTitle(meta)||displayExerciseName(base))}</div></div><button class="btn tiny" aria-label="Закрыть" onclick="closeModal()">✕</button></div><p class="muted small">Подходы, повторы, RPE и темп сохранятся. Вес подбирается для нового упражнения.</p><div class="filterbar" role="group" aria-label="Список упражнений"><button class="filterchip on" data-replacement-mode="similar" aria-pressed="true" onclick="setReplacementMode('similar')">Похожие</button><button class="filterchip" data-replacement-mode="all" aria-pressed="false" onclick="setReplacementMode('all')">Все упражнения</button></div><input id="repSearch" class="search" aria-label="Поиск по всем упражнениям" placeholder="Поиск по всем упражнениям" oninput="filterReplacement(this.value)"><p id="replacementCount" class="muted small" role="status" aria-live="polite"></p><div id="replacementList"></div>`);
  renderReplacementList();
@@ -103,12 +108,17 @@ function replacementRow(item,index){
 function renderReplacementList(){
  const state=window.__replacement,root=$('#replacementList');if(!state||!root)return;
  const q=replacementNorm(state.query),tokens=q.split(' ').filter(Boolean),searching=!!q;
- const matched=state.candidates.filter(({e,recommend})=>{
+ const matched=state.candidates.filter(item=>{
+  const {e,recommend}=item;
   if(!searching)return state.mode==='all'||recommend;
-  const hay=replacementNorm([replacementTitle(e),e.sourceName,...(e.aliases||[]),BP_RU[e.bp],ruTarget(e.tg),EQ_RU[e.eq]].join(' '));
+  const name=item.normalizedTitle??=replacementNorm(replacementTitle(e));
+  item.searchRank=name===q?0:tokens.every(t=>name.includes(t))?1:2;
+  const hay=item.searchText??=replacementNorm([replacementTitle(e),e.sourceName,...(e.aliases||[]),BP_RU[e.bp],ruTarget(e.tg),EQ_RU[e.eq]].join(' '));
   return tokens.every(token=>hay.includes(token));
  });
- if(searching||state.mode==='all')matched.sort((a,b)=>replacementTitle(a.e).localeCompare(replacementTitle(b.e),'ru'));
+ if(searching||state.mode==='all')matched.sort((a,b)=>(searching?
+  a.searchRank-b.searchRank||replacementDemoOrder(a,b)||
+  (a.searchRank===1?a.normalizedTitle.length-b.normalizedTitle.length:0):0)||replacementTitle(a.e).localeCompare(replacementTitle(b.e),'ru'));
  state.visible=matched.slice(0,state.limit);
  root.innerHTML=state.visible.map(replacementRow).join('')+(matched.length>state.limit?'<button class="btn full" onclick="showMoreReplacements()">Показать ещё</button>':'')+
   (!matched.length?`<div class="card muted">${searching?'Ничего не найдено. Попробуй другое название.':'Похожих упражнений пока нет. Можно выбрать любое из каталога.'}</div>`:'')+

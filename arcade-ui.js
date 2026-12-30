@@ -392,7 +392,36 @@
  function noPlan(){
    return '<section class="arcade-card arcade-empty">'+mascot('shaker','checklist')+'<h2>Пока нет программы</h2><p>'+(isClient()?'Выбери назначенную тренером программу. Свободные тренировки остаются в Классике.':'Выбери основную программу, чтобы увидеть маршрут.')+'</p>'+act('pick','Выбрать тренировку','btn primary full')+act('plan','Мой план','btn full')+'</section>';
  }
+ // Keep launch/credit hooks synchronous, but defer the purely cosmetic world.
+ let scenery,ready=!!(W.UNVRSLArcadeWorld&&W.UNVRSLWardrobe&&W.UNVRSLGymLife);
+ function loadStyle(name){
+   const href=name+'.css?v=895';
+   if(/** @type {HTMLLinkElement|null} */ (D.querySelector('link[data-scene="'+name+'"]'))?.sheet)return Promise.resolve();
+   return new Promise((resolve,reject)=>{
+     const link=D.createElement('link');
+     link.rel='stylesheet';link.href=href;link.dataset.scene=name;
+     link.onload=resolve;link.onerror=()=>{link.remove();reject(Error(name))};
+     D.head.appendChild(link);
+   });
+ }
  function renderArcade(root){
+   if(!ready){
+     if(!root.querySelector('[data-scene-wait]'))root.innerHTML=tabs()+'<div class="card uf-skeleton" data-scene-wait role="status">Загружаю зал…</div>';
+     if(!scenery)scenery=Promise.all([
+       import('./arcade-skin-motion.js?v=895'),import(D.querySelector('meta[name=arcade-wardrobe]').getAttribute('content')),
+       import('./arcade-world.js?v=895'),import('./arcade-gym-life.js?v=895'),
+       import('./arcade-boss-damage.js?v=895'),
+       ...['arcade-gym-life','arcade-boss-damage','arcade-skin-motion'].map(loadStyle)
+     ]).then(()=>{
+       ready=true;
+       if(mode()==='arcade'&&root.querySelector('[data-scene-wait]'))rerender();
+     },()=>{
+       scenery=null;
+       const box=root.querySelector('[data-scene-wait]');
+       if(box){box.classList.remove('uf-skeleton');box.textContent='Зал недоступен. Проверь сеть и снова нажми «Аркада».'}
+     });
+     return;
+   }
    const m=model();let html='';
    if(!m)html=ui.view==='hero'?heroesMarkup(m):ui.view==='world'?worldMarkup(m):noPlan()+heroCard(m)+worldPreview(m);
    else {

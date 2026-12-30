@@ -449,7 +449,7 @@ window.cycleBuildFromFirstWeek=function(pid){
  }));
  if(!source.size)return toast('Сначала добавь упражнения в первую неделю');
  try{
-  const options={weeks:p.weeks.length,daysPerWeek:first.days.length,startDate:iso(),testWeek:true,...p.cycleOptions,weeks:p.weeks.length,daysPerWeek:first.days.length,exercises:[...source.values()]};
+  const options={startDate:iso(),testWeek:true,...p.cycleOptions,weeks:p.weeks.length,daysPerWeek:first.days.length,exercises:[...source.values()]};
   if(p.cycleOptions?.weeks!==options.weeks){options.targetDate=null;if(options.periodizationMode==='manual'){const auto=WorkoutDomain.cycleProfiles(options.weeks,{testWeek:options.testWeek});options.weekProfiles=p.weeks.map((w,i)=>clone(w.weeklyLoadProfile||auto[i]));options.phaseSchedule=options.weekProfiles.map(pr=>pr.phase);}}
   options.weekExercises=window.builtinEngineWeekRecipes?.(p,options.exercises);
   const cycle=WorkoutDomain.generateCycle(options);

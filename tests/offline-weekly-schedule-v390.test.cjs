@@ -90,7 +90,7 @@ test('runtime loads one canonical clients owner before the cloud chain settles',
   assert.match(schedule,/const byDay=new Map\(cache\.slots\.filter/);
   assert.match(schedule,/adjust_offline_sessions_v390/);
   assert.match(schedule,/await renderOffline\(\)/);
-  assert.match(schedule,/if\(!cache\.loaded\|\|!root\.children\.length\)root\.innerHTML/);
+  assert.match(schedule,/if\(ownerChanged\|\|\(!mounted&&\(!cache\.loaded\|\|!root\.children\.length\)\)\)root\.innerHTML/);
   assert.doesNotMatch(schedule,/from\('offline_clients'\)\.select\('sessions_remaining'\)/);
   assert.doesNotMatch(schedule,/\[0,80,260,800,1600,3400\]/);
   for(const field of ['offChest','offWaist','offAbdomen','offHips','offThigh','offArm','offCalf'])assert.match(schedule,new RegExp(`id="${field}"`))

@@ -34,7 +34,8 @@ const base=process.env.UNVRSL_AUDIT_URL||'http://127.0.0.1:8805/';
 
 
   await page.locator('[data-arcade-action="arcade"]').click();
-  assert.equal(await page.locator('.arcade-week-hub > .arcade-card').count(),3);
+  await page.locator('.arcade-week-hub').first().waitFor();
+  assert.equal(await page.locator('.arcade-week-hub > .arcade-card').count(),4);
   assert.equal(await page.locator('.arcade-hero-action [data-arcade-action="next"]').count(),1);
   assert.equal(await page.locator('.arcade-bottom').count(),0);
   assert.match(await page.locator('.arcade-hero').innerText(),/Неделя 1 из 8.*0 из 2/s);
@@ -62,10 +63,9 @@ const base=process.env.UNVRSL_AUDIT_URL||'http://127.0.0.1:8805/';
   assert.equal(await page.evaluate(()=>UNVRSLGymLife.walkSpeed),32);
   await page.waitForFunction(()=>document.querySelector('[data-hq-life]')?.dataset.hqAction==='squat',null,{timeout:10000});
   assert.equal(await page.locator('[data-hq-life]').getAttribute('data-hq-duration'),'24');
-  const energy=Number(await page.locator('[data-hq-life]').getAttribute('data-hq-energy'));assert.ok(energy>=70&&energy<=100);
-  await page.waitForFunction(()=>Number(document.querySelector('[data-hq-life]')?.dataset.hqBrainTurn)>0,null,{timeout:45000});
-  assert.ok(Number(await page.locator('[data-hq-life]').getAttribute('data-hq-energy'))<energy);
-  assert.equal(await page.locator('[data-hq-life]').getAttribute('data-hq-phase'),'rest');
+  // The world editor replaced the old pet energy meter. Check the actual exercise/rest cycle.
+  await page.waitForFunction(()=>document.querySelector('[data-hq-life]')?.dataset.hqPhase==='rest',null,{timeout:65000});
+  assert.equal(await page.locator('[data-hq-life]').getAttribute('data-hq-action'),'idle');
 
   await page.locator('.arcade-inventory-head [data-arcade-action="back"]').click();
   await page.locator('.arcade-week-hub [data-arcade-action="challenges"]').click();
@@ -73,6 +73,6 @@ const base=process.env.UNVRSL_AUDIT_URL||'http://127.0.0.1:8805/';
   await page.locator('#start [data-arcade-action="back"]').click();
   await page.locator('[data-arcade-action="map"]').click();
   assert.equal(await page.locator('.arcade-map-row').count(),8);
-  console.log('PASS compact dashboard, 3 aligned hub rows, route visible, 320/390 light/dark, next and all navigation, natural walking and three-round badge');
+  console.log('PASS compact dashboard, 4 aligned hub rows, route visible, 320/390 light/dark, next and all navigation, natural walking and three-round badge');
  }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});

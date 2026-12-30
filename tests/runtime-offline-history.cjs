@@ -11,7 +11,12 @@ let alerts=[],confirm=true;
 w.modal=html=>w.document.getElementById('sheet').innerHTML=html;w.alert=x=>alerts.push(x);w.confirm=()=>confirm;w.toast=()=>{};
 w.cloud={user:{id:'t1'},client:{from(table){let filters=[],action='',payload,single=false,range;const query={select(){return this},eq(k,v){filters.push(row=>row[k]===v);return this},is(k,v){return this.eq(k,v)},gt(k,v){filters.push(row=>row[k]>v);return this},order(){return this},range(a,b){range=[a,b];return this},limit(){return this},single(){single=true;return this},maybeSingle(){single=true;return this},update(p){action='update';payload=p;return this},insert(p){action='insert';payload=p;return this},delete(){action='delete';return this},then(resolve,reject){try{let rows=db[table].filter(r=>filters.every(matches=>matches(r)));if(action==='insert'){db[table].push({...payload,id:'new'});rows=[db[table].at(-1)]}if(action==='update')rows.forEach(r=>Object.assign(r,payload));if(action==='delete')db[table]=db[table].filter(r=>!rows.includes(r));if(range)rows=rows.slice(range[0],range[1]+1);return Promise.resolve({data:single?rows[0]||null:rows,error:single&&!rows.length&&action?{message:'Row not found'}:null}).then(resolve,reject)}catch(e){return Promise.reject(e).then(resolve,reject)}}};return query}}};
 w.eval(fs.readFileSync(require.resolve('../client-weight.js'),'utf8'));
-w.WorkoutDomain=require('../workout-domain.js');w.eval(fs.readFileSync(require.resolve('../offline-progress.js'),'utf8'));
+// The October samples must exercise the recent-strength path regardless of CI date.
+const domain=require('../workout-domain.js');
+w.WorkoutDomain={...domain,currentStrengthEstimate(rows,options){
+ return domain.currentStrengthEstimate(rows,{nowMs:Date.parse('2026-10-29T12:00:00Z'),...options});
+}};
+w.eval(fs.readFileSync(require.resolve('../offline-progress.js'),'utf8'));
 const val=(id,v)=>w.document.getElementById(id).value=v;
 (async()=>{
  await w.offlineClientDetail('c1');

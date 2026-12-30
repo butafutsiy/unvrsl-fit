@@ -25,7 +25,7 @@ const {make,wait,errors}=require('./runtime-v392.cjs');
   })()`);
   assert.ok(r.recommended.length);assert.ok(r.recommended.every(x=>x.bp==='upper legs'));assert.match(r.first,/Ягодичный мост/);assert.equal(r.selfExcluded,true);
   for(const q of ['гак','в гаке','гакк приседания','hack squat'])assert.match(r.searches[q],/Гакк-присед/,q);
-  assert.match(r.searches['бицепс'],/Сгибание/);assert.match(r.searches['штангой наклоны'],/Наклоны со штангой \(гудморнинг\)/);assert.doesNotMatch(r.searches['штангой наклоны'],/со штангой со штангой/);
+  assert.match(r.searches['бицепс'],/сгибани[ея][^›]*Руки · Бицепс/i);assert.match(r.searches['штангой наклоны'],/Наклоны со штангой \(гудморнинг\)/);assert.doesNotMatch(r.searches['штангой наклоны'],/со штангой со штангой/);
   assert.match(r.empty,/Ничего не найдено/);assert.equal(r.page1,24);assert.equal(r.page2,48);assert.equal(r.all,W.catalogRecords().length-1);assert.equal(r.restored,true);
   assert.equal(r.replaced.n,'Гакк-присед');assert.equal(r.replaced.exerciseId,'canon:hack_squat');assert.equal(r.replaced.sourceId,'0743');assert.equal(r.replaced.loadType,'external_total');assert.equal(r.replaced.implementCount,1);assert.equal(r.replaced.equipmentProfileId,undefined);
   assert.equal(r.replaced.set[0].w,0);assert.equal(r.replaced.set[0].programW,0);assert.equal(r.replaced.set[0].assignedW,null);assert.equal(r.replaced.set[0].recommendationRestore,undefined);assert.equal(r.replaced.set[0].equipmentSnapshot,undefined);assert.equal(r.replaced.set[0].manualOverride,false);

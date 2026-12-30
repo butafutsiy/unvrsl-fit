@@ -18,7 +18,8 @@
   const editing=()=>!!D.activeElement?.matches?.('input,textarea,select,[contenteditable="true"]');
   // A change event fires between blur and the next focus on iOS. Keep the
   // mounted inputs for that whole transition, including keyboard Next/Previous.
-  D.addEventListener('focusout',()=>{
+  D.addEventListener('focusout',event=>{
+    if(event?.target&&!event.target.matches?.('input,textarea,select,[contenteditable=true]'))return;
     focusTransition=true;
     clearTimeout(flushTimer);
     flushTimer=setTimeout(()=>{
@@ -64,7 +65,7 @@
     const wrapped=function(){
       // Never replace a focused form or refocus a field the user just left.
       // Cancellation/finishing still render immediately once current is empty.
-      if(workoutOpen()&&(editing()||focusTransition)){
+      if(workoutOpen()&&START.querySelector('.exercise')&&(editing()||focusTransition)){
         pendingRender=true;return;
       }
       pendingRender=false;

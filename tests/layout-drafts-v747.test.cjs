@@ -6,7 +6,7 @@ const read=name=>fs.readFileSync(require('node:path').join(__dirname,'..',name),
 const storage=()=>{const map=new Map();return {getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v)}};
 const draft=(id,updatedAt=1,w=20)=>({id,updatedAt,userId:'a',ex:[{n:'Выпады',set:[{w}]}]});
 test('both shells share spacing and control dimensions',()=>{
-  for(const name of ['progress.html','index.html'])assert.match(read(name),/layout-system\.css\?v=747/);
+  const version=read('index.html').match(/layout-system[.]css[?]v=([0-9]+)/)[1];assert.equal(read('progress.html').match(/layout-system[.]css[?]v=([0-9]+)/)[1],version);
   const css=read('layout-system.css');
   for(const key of ['card-gap','card-inset','control-height','card-radius'])assert.ok(css.includes('var(--'+key+')'));
 });

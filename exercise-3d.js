@@ -3,6 +3,7 @@
   const {revision, clips} = window.UNVRSL_3D_MODELS;
   const data = `https://raw.githubusercontent.com/cihataykas/talktofit-3d-exercises/${revision}/data`;
 
+  let release;
   window.mountExercise3D = async function (root, exercise) {
     const model = clips[exercise.id];
     const fallback = root.querySelector(".ex764-media");
@@ -104,13 +105,25 @@
       return profileSex === "female" ? "female" : "male";
     }
     const [clip, muscleWeights, localData = "./assets/exercise-3d/custom"] = model;
-    let player;
+    release?.();
+    release=dispose;
+    let player,disposed=false,visible=true;
+    const visibility=new IntersectionObserver(([entry])=>{
+      visible=entry.isIntersecting;
+      syncPlayback();
+    });
+    visibility.observe(viewer);
+    document.addEventListener('visibilitychange',syncPlayback);
     let paused = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const modal = root.closest("#modal");
     const observer = new MutationObserver(() => {
       if (!viewer.isConnected || (modal && !modal.classList.contains("show"))) dispose();
     });
     function dispose() {
+      disposed=true;
+      if(release===dispose)release=undefined;
+      visibility.disconnect();
+      document.removeEventListener('visibilitychange',syncPlayback);
       observer.disconnect();
       player?.dispose();
       player = undefined;
@@ -125,7 +138,8 @@
       fallback.hidden = !fallback.querySelector("img");
     }
     function syncPlayback() {
-      if (paused) player.pause();
+      if (!player||disposed)return;
+      if (paused||document.hidden||!visible) player.pause();
       else player.play();
       button.textContent = paused ? "Пуск" : "Пауза";
       button.setAttribute("aria-label", paused ? "Воспроизвести" : "Пауза");
@@ -151,8 +165,10 @@
     canvas.addEventListener("webglcontextlost", showFallback, {once: true});
     try {
       const {ExercisePlayer} = await import("./assets/exercise-3d/player.mjs?v=892");
-      if (!viewer.isConnected || (modal && !modal.classList.contains("show"))) return;
+      if (disposed||!viewer.isConnected || (modal && !modal.classList.contains("show"))) return dispose();
       player = new ExercisePlayer(canvas, {data, localData, onCameraGesture: () => { camera.value = "custom"; }});
+      const lowPower=navigator.connection?.saveData||navigator.deviceMemory<=4||navigator.hardwareConcurrency<=4;
+      player.renderer.setPixelRatio(Math.min(devicePixelRatio,lowPower?1.25:2));
       // Three.js TOUCH.ROTATE is 0. Keep native scrolling on the surrounding sheet.
       player.controls.touches.ONE = 0;
       syncPlayback();

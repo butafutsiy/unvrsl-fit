@@ -1,7 +1,7 @@
 'use strict';
 (()=>{
   const W=window,D=document;
-  let available=null,busy=false,checking=null,lastCheck=0;
+  let available=null,busy=false,checking=null,lastCheck=Date.now();
   // The notice is a sibling of .page, so it does not inherit page gutters.
   // Match the same responsive horizontal spacing as the home cards.
   const noticeStyle=D.createElement('style');
@@ -42,7 +42,7 @@
   }
   W.checkAppUpdate=async function(manual=false){
     if(checking)return checking;
-    if(!manual&&Date.now()-lastCheck<60000)return;
+    if(!manual&&Date.now()-lastCheck<300000)return;
     lastCheck=Date.now();
     checking=(async()=>{
       try{
@@ -78,6 +78,6 @@
   D.addEventListener('visibilitychange',()=>{if(!D.hidden)W.checkAppUpdate()});
   W.addEventListener('unvrsl:app-ready',()=>W.checkAppUpdate(),{once:true});
   W.addEventListener('pageshow',()=>W.checkAppUpdate());
-  W.setInterval?.(()=>{if(!D.hidden)W.checkAppUpdate()},75000);
+  W.setInterval?.(()=>{if(!D.hidden)W.checkAppUpdate()},300000);
 })();
 

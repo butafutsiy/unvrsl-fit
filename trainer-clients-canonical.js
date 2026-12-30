@@ -50,7 +50,7 @@
             <div class="clients-search" id="onlineClientSearch" hidden>
               <input type="search" aria-label="Поиск онлайн-клиентов" placeholder="Имя или @ник" autocomplete="off">
             </div>
-            <div id="clientList"><div class="card muted" role="status">Загружаю клиентов…</div></div>
+            <div id="clientList"><div class="card muted uf-skeleton" role="status">Загружаю клиентов…</div></div>
             <button type="button" class="btn full tc-sent-plans" onclick="trainerPlansSheet()">Отправленные планы</button>
           </div>
         </section>
@@ -162,6 +162,35 @@
     root.querySelector('.tc-control-restore')?.addEventListener('click',()=>{const shown=new Set(visible.map(e=>e.id));persistControl(control.events.filter(e=>!shown.has(e.id)),null)});
     renderOnlineDirectory();
   }
+  // Keep the per-client ambiguity rule (more than one active plan).
+  // Share each page across workers, falling back only when the batch fails.
+  function assignmentReader(client, owner, rows, current){
+    const batches=new Map();
+    async function read(start){
+      const ids=rows.slice(start,start+40).map(row=>row.client_id),byClient=new Map();
+      for(let offset=0;current();offset+=200){
+        const result=await client.from('plan_assignments').select('client_id,plan_id,assigned_at')
+          .eq('trainer_id',owner).eq('status','active').in('client_id',ids)
+          .order('client_id').order('plan_id').range(offset,offset+199);
+        if(result.error)throw result.error;
+        for(const row of result.data){
+          if(!byClient.has(row.client_id))byClient.set(row.client_id,[]);
+          byClient.get(row.client_id).push(row);
+        }
+        if(result.data.length<200)return byClient;
+      }
+    }
+    return async (index,id)=>{
+      const start=index-index%40;
+      if(!batches.has(start))batches.set(start,read(start).catch(()=>null));
+      const batch=await batches.get(start);
+      if(batch)return {data:batch.get(id)||[]};
+      if(!current())return {data:[]};
+      return client.from('plan_assignments').select('plan_id,assigned_at')
+        .eq('trainer_id',owner).eq('client_id',id).eq('status','active').limit(2);
+    };
+  }
+
   async function loadControl(rows,c,owner,current){
     if(!W.UNVRSLTrainerControl||!current())return;
     if(control.owner!==owner){control.filter='all';control.view='clients';control.sortBy={};control.onlyRelevant=false;control.feedFilter='all';control.events=[];control.marks={};control.summaries=[];control.feed=[];control.monitor=[];control.monitorClient='all';control.monitorPeriod='30';control.monitorMode='records'}
@@ -169,6 +198,7 @@
     for(const key of ['events','summaries','feed','monitor'])control[key]=control[key].filter(e=>activeIds.has(e.clientId));
     Object.assign(control,{owner,loading:true,failed:0,ready:false,marksReady:false});renderControl();
     const events=[],summaries=[],feed=[],monitor=[],today=controlToday(),api=W.UNVRSLTrainerControl;let next=0,failed=0;
+    const assignmentsFor=assignmentReader(c.client,owner,rows,current);
     async function worker(){
       while(current()&&next<rows.length){
         const row=rows[next++],id=row.client_id;
@@ -176,7 +206,7 @@
           c.client.from('workouts').select('id,user_id,external_id,plan_id,workout_date,avg_rpe,completed_sets,total_sets,payload').eq('user_id',id).gt('completed_sets',0).lte('workout_date',today).order('workout_date',{ascending:false}).order('id',{ascending:false}).limit(181),
           c.client.from('checkins').select('id,user_id,checkin_date,sleep,energy,stress,soreness,appetite,recovery,mood,motivation,training_satisfaction').eq('user_id',id).lte('checkin_date',today).order('checkin_date',{ascending:false}).limit(20),
           c.client.from('body_measurements').select('id,measure_date,created_at,updated_at').eq('user_id',id).lte('measure_date',today).order('measure_date',{ascending:false}).limit(30),
-          c.client.from('plan_assignments').select('plan_id,assigned_at').eq('trainer_id',owner).eq('client_id',id).eq('status','active').limit(2)
+          assignmentsFor(next-1,id)
         ]);
         if(!current())return;
         const data=results.map(r=>{if(r.status!=='fulfilled'||r.value.error){failed++;return null}return A(r.value.data)});
@@ -267,9 +297,14 @@
     list.querySelectorAll('[data-restore-client]').forEach(b=>b.onclick=()=>{if(stillCurrent()){const x=viewRows().find(x=>x.id===b.dataset.restoreClient);if(x)persistControl(x.hiddenEvents,null)}});
   }
 
+  let recent=null;
   function refreshOnline(force=false){
     const owner=W.cloud?.user?.id;
     if(!force&&onlineRequest&&onlineRequestOwner===owner)return onlineRequest;
+    if(!force&&owner&&recent?.owner===owner&&recent.client===W.cloud?.client&&W.cloud.ready&&
+       recent.list===D.getElementById('clientList')&&recent.list?.isConnected&&
+       recent.day===controlToday()&&Date.now()-recent.at<15000)return Promise.resolve();
+    recent=null;
     onlineRequestOwner=owner;
     const task=refreshOnlineOnce();
     onlineRequest=task;
@@ -292,7 +327,7 @@
       overview.replaceChildren();
       Object.assign(control,{owner,events:[],summaries:[],feed:[],monitor:[],monitorClient:'all',marks:{},marksReady:false,saving:false,filter:'all',view:'clients',sortBy:{},onlyRelevant:false,feedFilter:'all',expanded:5,failed:0,loading:false,ready:false,totalClients:null,weekWorkouts:null});
       D.getElementById('trainerControlCenter')?.replaceChildren();D.getElementById('onlineDirectoryPane').hidden=false;
-      list.innerHTML='<div class="card muted" role="status">Загружаю клиентов…</div>';
+      list.innerHTML='<div class="card muted uf-skeleton" role="status">Загружаю клиентов…</div>';
     }
     W.unvrslTrainerIntakeRefresh?.();
     if(!c?.ready||!owner||!c?.client){Object.assign(control,{events:[],summaries:[],feed:[],monitor:[],monitorClient:'all',marksReady:false,view:'clients'});D.getElementById('onlineDirectoryPane').hidden=false;D.getElementById('trainerControlCenter')?.replaceChildren();metrics.innerHTML=metricsHtml();search.hidden=true;list.innerHTML='<div class="card muted">Войди в аккаунт, чтобы видеть клиентов.</div>';overview.innerHTML='';return}
@@ -322,6 +357,7 @@
       search.hidden=false;
       renderOnlineDirectory();
       await loadControl(rows,c,owner,current).catch(()=>{if(current()){control.loading=false;control.failed++;renderControl()}});
+    if(current()&&control.ready&&!control.failed)recent={owner,client:c.client,list,day:controlToday(),at:Date.now()};
     }catch(error){if(!current())return;Object.assign(control,{events:[],summaries:[],feed:[],monitor:[],monitorClient:'all',loading:false,failed:1,marksReady:false,ready:false,totalClients:null,weekWorkouts:null,view:'clients'});directory=[];renderControl();search.hidden=true;metrics.innerHTML=metricsHtml();overview.innerHTML='';list.innerHTML=`<div class="card"><div class="title">Не удалось загрузить клиентов</div><div class="muted" style="margin-top:7px">${E(error?.message||'Проверь подключение')}</div><button type="button" class="btn full" style="margin-top:12px" onclick="unvrslRefreshOnlineClientsV391()">Повторить</button></div>`}
   }
 
@@ -535,6 +571,13 @@
   W.unvrslRefreshOnlineClientsIfOpen=()=>{
     if(state.tab==='online'&&D.getElementById('clients')?.classList.contains('active'))return refreshOnline();
   };
+  W.addEventListener('unvrsl:auth-changed',()=>{
+    if(directoryOwner&&directoryOwner!==W.cloud?.user?.id){
+      state.onlineToken++;recent=null;onlineRequest=null;directory=[];directoryOwner='';
+      const root=D.getElementById('clients');
+      if(root){delete root.dataset.clientsOwner;root.replaceChildren()}
+    }
+  });
   D.addEventListener('visibilitychange',()=>{if(!D.hidden)W.unvrslRefreshOnlineClientsIfOpen()});
   W.__unvrslTrainerClientsCanonicalV391=true;
   W.dispatchEvent(new CustomEvent('unvrsl:trainer-clients-ready',{detail:{release:REV}}));

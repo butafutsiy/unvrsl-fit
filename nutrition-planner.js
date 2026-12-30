@@ -410,7 +410,7 @@
       if(root.querySelector('[data-offline-nutrition]'))W.offlineNutritionRefreshV322?.(true);else refreshActivityPreview();
     }
     D.addEventListener('input',onFieldChange);
-    D.addEventListener('change',onFieldChange);W.unvrslNutritionPlannerV311={calculate,recommendedActivityFactor,bmrFor,goalResult,refreshActivityPreview,formHtml,resultHtml,readInputs,ensureStyle,version:VERSION};
+    D.addEventListener('change',onFieldChange);W.unvrslNutritionPlannerV311={calculate,recommendedActivityFactor,bmrFor,goalResult,refreshActivityPreview,formHtml,resultHtml,readInputs,ensureStyle,renderCard,version:VERSION};
     const start=()=>{ensureStyle();renderCard()};
     if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',start,{once:true});else start();
     const plan=D.getElementById('plan');

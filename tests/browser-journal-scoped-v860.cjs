@@ -28,6 +28,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   await page.locator('[data-journal-tab=clients]').click();
   await page.getByRole('button',{name:'История клиента: Тест А'}).click();
   const panel=page.locator('.journal-client-history');
+  await panel.getByRole('button',{name:'Неделя',exact:true}).click();
   const content=await panel.innerText();assert.match(content,/Списание/);assert.match(content,/Пропуск/);assert.match(content,/На паузе/);assert.doesNotMatch(content,/Тест Б/);
   assert.equal(await panel.evaluate(n=>n.scrollWidth<=n.clientWidth+1),true);
   assert.equal(await panel.locator('.journal-calendar-day').count(),7);

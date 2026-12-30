@@ -26,7 +26,19 @@ test('published beta is gated, local only, without worker or alternate HTML entr
  const expected=fs.readFileSync('index.html','utf8')
    .replace(/<script src="(?:meal-recipes-data|nutrition-foods-data|nutrition-labels-data|everyday-recipes-data|meal-catalog)\.js\?v=\d+"><\/script>/g,'')
    .replace('</head>','<link rel="unvrsl-catalog" href="'+asset+'"></head>');
- assert.equal(fs.readFileSync('dist/index.html','utf8'),expected);
+ const actual=fs.readFileSync('dist/index.html','utf8');
+ const tags=s=>[...s.matchAll(/<script src="([^"]+)"([^>]*)>/g)].flatMap(([,url,attrs])=>{
+   const packed=attrs.match(/data-packed="([^"]+)"/)?.[1];
+   if(packed){
+     const names=packed.split(' ');
+     assert.equal(fs.readFileSync('dist/'+url,'utf8'),names.map(n=>fs.readFileSync(n+'.js','utf8')).join('\n;\n'));
+     return names;
+   }
+   return [url.replace(/^catalog-[a-f0-9]+\.js$/,'exercise-catalog.js').split('.')[0]];
+ });
+ assert.deepEqual(tags(actual),tags(expected));
+ assert.ok(actual.includes(asset));
+ assert.ok(actual.length<expected.length);
  assert.ok(html.includes(asset));
  assert.equal(fs.readFileSync('dist/beta/'+asset,'utf8'),data);
 });

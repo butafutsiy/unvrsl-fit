@@ -107,21 +107,43 @@ function versionedScript(src){
  return src;
 }
 const preloadedScripts=new Set([...document.querySelectorAll('link[rel="preload"][as="script"]')].map(n=>n.href));
+// Reuse parsed URLs across lookahead steps. The parser can still append
+// scripts at this point, so do not freeze a snapshot of the document.
+const scriptKeys=new WeakMap();
+function scriptFor(identity){
+ for(const node of document.querySelectorAll('script[src]')){
+  const raw=node.getAttribute('src');
+  let entry=scriptKeys.get(node);
+  if(entry?.raw!==raw){
+   entry={raw,key:scriptIdentity(node.src)};
+   scriptKeys.set(node,entry);
+  }
+  if(entry.key===identity)return node;
+ }
+}
+function packedScript(src){
+ const url=new URL(src,location.href);
+ if(url.origin!==location.origin)return false;
+ const name=url.pathname.split('/').pop().replace(/\.js$/,'');
+ return /^[a-z0-9-]+$/.test(name)&&document.querySelector('script[data-packed~="'+name+'"]');
+}
 function preloadScript(src){
+ if(packedScript(src))return;
  const href=new URL(versionedScript(src),location.href).href;
  if(preloadedScripts.has(href))return;
  if(new URL(href).origin!==location.origin||scriptLoads.has(scriptIdentity(href)))return;
- if([...document.querySelectorAll('script[src]')].some(n=>scriptIdentity(n.src)===scriptIdentity(href)))return;
+ if(scriptFor(scriptIdentity(href)))return;
  preloadedScripts.add(href);
  const link=document.createElement('link');link.rel='preload';link.as='script';link.href=href;link.fetchPriority='low';document.head.appendChild(link);
 }
 function loadExternalScript(src){
+ if(packedScript(src)){markStartupAsset(src);return Promise.resolve()}
  src=versionedScript(src);
  const identity=scriptIdentity(src);
  if(scriptLoads.has(identity))return scriptLoads.get(identity);
  // Classic scripts already parsed by the shell have executed. Reuse them
  // even when a legacy loader requested another cache-busting query string.
- const existing=[...document.querySelectorAll('script[src]')].find(node=>scriptIdentity(node.src)===identity);
+ const existing=scriptFor(identity);
  if(existing&&(existing.dataset.unvrslLoaded==='1'||!Object.keys(existing.dataset).length&&!existing.async&&!existing.defer)){markStartupAsset(src);return Promise.resolve()}
  let script;
  const promise=new Promise((resolve,reject)=>{
@@ -145,13 +167,41 @@ async function loadCriticalScript(src){
 }
 async function loadSequence(sources,loader=loadExternalScript){
  // Keep a bounded lookahead while executing in dependency order.
- for(let i=0;i<sources.length;i++){for(let j=i+1;j<Math.min(i+7,sources.length);j++)preloadScript(sources[j]);await loader(sources[i])}
+ let next=1;
+ for(let i=0;i<sources.length;i++){
+  while(next<Math.min(i+7,sources.length))preloadScript(sources[next++]);
+  await loader(sources[i]);
+ }
 }
 async function loadCloudModules(){
  if(cloudModulesLoaded||cloudModulesLoading)return;cloudModulesLoading=true;
  try{
   if(!window.supabase)await loadExternalScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');
-  await loadSequence(['cloud-config.js','cloud.js?v=850','auth-ux.js?v=667','auth-handoff.js?v=667','trainer-style.js','trainer.js?v=561','trainer-nav-patch.js','progression.js','cloud-patch.js','cloud-programs.js?v=676','app-mode.js?v=561','client-link.js?v=678','auth-password.js?v=671','checkin.js?v=775','checkin-singleton-fix.js','online-progress.js?v=710','client-ui-fix.js?v=561','trainer-plan-controls.js','client-avatars.js?v=693','trainer-direct-ui.js?v=716','offline-progress.js?v=884','offline-schedule.js?v=818','trainer-client-archive.js?v=678','trainer-control-model.js?v=718','strength-monitor.js?v=745','trainer-clients-canonical.js?v=718']);
+  await loadSequence(['cloud-config.js','cloud.js?v=850','auth-ux.js?v=667','auth-handoff.js?v=667','trainer-style.js','trainer.js?v=561','trainer-nav-patch.js','progression.js','cloud-patch.js','cloud-programs.js?v=676','app-mode.js?v=561','client-link.js?v=678','auth-password.js?v=671','checkin.js?v=775','checkin-singleton-fix.js','online-progress.js?v=710','client-ui-fix.js?v=561','trainer-plan-controls.js','client-avatars.js?v=693']);
+  const trainerSources=['journal-local.js','booking-coach-v877.js','offline-journal-v786.js','trainer-direct-ui.js?v=716','offline-progress.js?v=884','offline-schedule.js?v=818','trainer-client-archive.js?v=678','trainer-control-model.js?v=718','strength-monitor.js?v=745','trainer-clients-canonical.js?v=718'];
+  let trainerTask;
+  function ensureTrainerTools(){
+    if(!window.cloud?.user||!window.unvrslTrainerMode?.())return;
+    if(trainerTask||window.__trainerToolsUnavailable)return trainerTask;
+    window.__trainerToolsUnavailable=false;
+    const styles=Array.from(/** @type {NodeListOf<HTMLLinkElement>} */ (document.querySelectorAll('link[rel="unvrsl-trainer"]')),link=>new Promise((resolve,reject)=>{
+      link.onload=resolve;
+      link.onerror=()=>{link.rel='unvrsl-trainer';reject(Error(link.href))};
+      link.rel='stylesheet';
+    }));
+    trainerTask=Promise.all([...styles,loadSequence(trainerSources)]).catch(error=>{
+      trainerTask=null;
+      window.__trainerToolsUnavailable=true;
+      console.warn('Trainer modules unavailable',error);
+      window.unvrslTryFinalizeStartupV260?.();
+    });
+    return trainerTask;
+  }
+  window.ensureTrainerTools=ensureTrainerTools;
+  window.addEventListener('online',()=>{window.__trainerToolsUnavailable=false;ensureTrainerTools()});
+  window.addEventListener('focus',()=>{if(window.__trainerToolsUnavailable){window.__trainerToolsUnavailable=false;ensureTrainerTools()}});
+  window.addEventListener('unvrsl:trainer-shell-ready',ensureTrainerTools);
+  await ensureTrainerTools();
   cloudModulesLoaded=true;
  }catch(e){console.warn('UNVRSL cloud modules',e)}finally{cloudModulesLoading=false;window.__unvrslCloudModulesSettledV257=true;window.__unvrslCloudModulesSettledV260=true;window.dispatchEvent(new CustomEvent('unvrsl:cloud-modules-settled',{detail:{loaded:cloudModulesLoaded,release:260}}))}
 }

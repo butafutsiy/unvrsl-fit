@@ -103,9 +103,6 @@ exercisesPage=function(){
 })();
 
 // Keep the complete base catalog. The old curated/strict chain reduced it to 99.
-Promise.resolve()
-
- .then(()=>loadExternalScript('cardio-metric-fixes.js'))
- .then(()=>loadExternalScript('preview-mobile-fix.js'))
+loadExternalScript('preview-mobile-fix.js')
  .catch(e=>console.warn('exercise/cardio/preview fixes',e));
 

@@ -1,6 +1,6 @@
 'use strict';
 (()=>{
-  if(window.__unvrslPwaRefreshUiV563)return;
+  if(window.__unvrslPwaRefreshUiV563||window.checkAppUpdate)return;
   window.__unvrslPwaRefreshUiV563=true;
   const current=String(window.__unvrslRelease||'').trim();
   const version=x=>Number(String(x||'').replace(/^v/,''))||0;

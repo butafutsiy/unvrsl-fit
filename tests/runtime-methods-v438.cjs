@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const {make,wait,errors}=require('./runtime-v392.cjs');
 (async()=>{
-  const dom=make();const w=dom.window,deadline=Date.now()+10000;while(!w.__unvrslStartupComplete&&Date.now()<deadline)await wait(50);
+  const dom=make();const w=dom.window,deadline=Date.now()+Number(process.env.UNVRSL_BOOT_TIMEOUT_MS||10000);while(!w.__unvrslStartupComplete&&Date.now()<deadline)await wait(50);
   try {
     assert.ok(w.__unvrslStartupComplete);
     const result=await w.eval(`(async()=>{
@@ -32,7 +32,7 @@ const {make,wait,errors}=require('./runtime-v392.cjs');
     assert.ok(surface.targets.filter(x=>x.role==='backoff').every(x=>x.target.rpe==='7–8'&&x.target.rir==='2–3'));
     w.eval(`renderExerciseDetail(workoutRegistry.resolve('Жим лёжа'))`);
     const expected=w.eval(`WorkoutDomain.strengthEstimate(st.current.ex[0],WorkoutDomain.history(st.current.ex[0],st.sessions,workoutRegistry),workoutRegistry).estimate.toFixed(1)`);
-    const display=w.document.querySelector('#ex763-panel-stats .ex763-kpi b');
+    const display=w.document.querySelector('#ex763-panel-stats .ex763-estimate-history > b');
     assert.ok(display,'strength KPI exists');
     assert.equal(Number(display.textContent.replace(/\s/g,'').replace(',','.').replace('кг','')),Number(expected));
     const sharedMedia=w.document.querySelector('#modal .ex764-media'),tabs=w.document.querySelector('#modal .ex763-tabs');

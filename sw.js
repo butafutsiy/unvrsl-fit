@@ -1,11 +1,13 @@
 "use strict";
 // Keep the on-demand food catalog available offline.
-const SW_RELEASE = "v894",
+const SW_RELEASE = "v895",
   CACHE_PREFIX = "unvrsl-",
   SHELL = `${CACHE_PREFIX}shell-${SW_RELEASE}`,
   MEDIA = `${CACHE_PREFIX}media-stable-v1`;
 // Install the complete local shell before activating the next release.
 // Keep exercise media independent of the release; exact URL cache keys remain mandatory.
+// Immutable atlases survive shell upgrades after the first visit to Arcade.
+const atlases=new Set(['kettlebell.png?v=831','plate.png?v=831','shaker.png?v=831','sneaker.png?v=840','vector.json?v=840']);
 const scope = self.registration.scope;
 const localURL = value => new URL(value,scope);
 const betaPath = localURL('beta/').pathname;
@@ -26,20 +28,20 @@ self.addEventListener("install",event=>{
     const version=html.match(/__unvrslRelease\s*=\s*['"](v\d+)['"]/)?.[1];
     if(version!==SW_RELEASE)throw Error('App shell release mismatch');
     const files=new Set([...html.matchAll(/(?:src|href)="([^"#]+)"/g)].map(m=>m[1]).filter(x=>{const u=localURL(x);return u.origin===self.location.origin&&!isBeta(u)&&/\.(?:js|css|json|png|svg|ico|webmanifest)$/.test(u.pathname)}));
+    const bundled=new Set([...html.matchAll(/data-packed="([^"]+)"/g)].flatMap(m=>m[1].split(' ').map(name=>name+'.js')));
     const loader=[...files].find(x=>/^frequent-patch\.js\?/.test(x));
     if(loader){
       await fetchAsset(cache,loader);
       const source=await (await cache.match(localURL(loader).href)).text();
       for(const m of source.matchAll(/['"]([a-z0-9][a-z0-9-]*\.js)(?:\?v=\d+)?['"]/gi)){
-        if(![...files].some(x=>localURL(x).pathname===localURL(m[1]).pathname))files.add(m[1]+'?v='+SW_RELEASE.slice(1));
+        if(!bundled.has(m[1])&&![...files].some(x=>localURL(x).pathname===localURL(m[1]).pathname))files.add(m[1]+'?v='+SW_RELEASE.slice(1));
       }
     }
     files.add('legal.html');
     for(const file of ['cloud.js?v=850','account-sync.js?v=850','persistence-safety.js?v=850'])files.add(file);
     for(const file of ['client-final-runtime.js?v=825','client-program-picker.js?v=825','stable-client-profile.js?v=825'])files.add(file);
-    for(const who of ['kettlebell','plate','shaker'])files.add('assets/arcade/'+who+'.png?v=831');
-    files.add('assets/arcade/sneaker.png?v=840');
-    files.add('assets/arcade/vector.json?v=840');
+    // Optional scenes and illustrations enter the cache on first use.
+    files.add('preview-mobile-fix.js?v='+SW_RELEASE.slice(1));
     const queue=[...files];
     // Bounded parallel fetches avoid a burst of over 100 simultaneous requests.
     await Promise.all(Array.from({length:6},async()=>{while(queue.length)await fetchAsset(cache,queue.shift())}));
@@ -100,7 +102,8 @@ self.addEventListener("fetch", (event) => {
     return;
   event.respondWith(
     (async () => {
-      const isMedia = modelData || /\.(gif|png|jpg|webp|svg)$/.test(u.pathname)&&!(u.origin===self.location.origin&&u.pathname.startsWith(localURL("assets/arcade/").pathname)),
+      const atlas=u.origin===self.location.origin&&u.pathname.startsWith(localURL("assets/arcade/").pathname)&&atlases.has(u.pathname.split('/').pop()+u.search);
+      const isMedia = atlas || modelData || /\.(gif|png|jpg|webp|svg)$/.test(u.pathname)&&!(u.origin===self.location.origin&&u.pathname.startsWith(localURL("assets/arcade/").pathname)),
         cache = await caches.open(isMedia ? MEDIA : SHELL);
       if (req.mode === "navigate") {
         try {
