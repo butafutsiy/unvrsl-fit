@@ -11,7 +11,12 @@ let alerts=[],confirm=true;
 w.modal=html=>w.document.getElementById('sheet').innerHTML=html;w.alert=x=>alerts.push(x);w.confirm=()=>confirm;w.toast=()=>{};
 w.cloud={user:{id:'t1'},client:{from(table){let filters=[],action='',payload,single=false,range;const query={select(){return this},eq(k,v){filters.push(row=>row[k]===v);return this},is(k,v){return this.eq(k,v)},gt(k,v){filters.push(row=>row[k]>v);return this},order(){return this},range(a,b){range=[a,b];return this},limit(){return this},single(){single=true;return this},maybeSingle(){single=true;return this},update(p){action='update';payload=p;return this},insert(p){action='insert';payload=p;return this},delete(){action='delete';return this},then(resolve,reject){try{let rows=db[table].filter(r=>filters.every(matches=>matches(r)));if(action==='insert'){db[table].push({...payload,id:'new'});rows=[db[table].at(-1)]}if(action==='update')rows.forEach(r=>Object.assign(r,payload));if(action==='delete')db[table]=db[table].filter(r=>!rows.includes(r));if(range)rows=rows.slice(range[0],range[1]+1);return Promise.resolve({data:single?rows[0]||null:rows,error:single&&!rows.length&&action?{message:'Row not found'}:null}).then(resolve,reject)}catch(e){return Promise.reject(e).then(resolve,reject)}}};return query}}};
 w.eval(fs.readFileSync(require.resolve('../client-weight.js'),'utf8'));
-w.WorkoutDomain=require('../workout-domain.js');w.eval(fs.readFileSync(require.resolve('../offline-progress.js'),'utf8'));
+// The October samples must exercise the recent-strength path regardless of CI date.
+const domain=require('../workout-domain.js');
+w.WorkoutDomain={...domain,currentStrengthEstimate(rows,options){
+ return domain.currentStrengthEstimate(rows,{nowMs:Date.parse('2026-10-29T12:00:00Z'),...options});
+}};
+w.eval(fs.readFileSync(require.resolve('../offline-progress.js'),'utf8'));
 const val=(id,v)=>w.document.getElementById(id).value=v;
 (async()=>{
  await w.offlineClientDetail('c1');
@@ -68,9 +73,6 @@ const val=(id,v)=>w.document.getElementById(id).value=v;
   id:'n'+i,offline_client_id:'n1',trainer_id:'t1',
   exercise_name:'Присед со штангой',exercise_key:'squat',
   measured_at,created_at:measured_at,weight_kg,reps,rpe,rir:10-rpe,is_deload}));
- // Keep this recent-strength fixture within the 60-day confidence window.
- const clock=Date.now;
- Date.now=()=>Date.parse('2026-10-29T12:00:00Z');
  const before=JSON.stringify(db.offline_client_strengths);
  await w.offlineProgressWeeklyLoad('n1');
  const text=w.document.getElementById('ofpWeeklyExercises').textContent;
@@ -101,6 +103,5 @@ const val=(id,v)=>w.document.getElementById(id).value=v;
  db.offline_client_strengths.push({id:'new-working',offline_client_id:'n1',trainer_id:'t1',exercise_name:'Присед со штангой',exercise_key:'squat',measured_at:'2026-10-28',created_at:'2026-10-28',weight_kg:100,reps:3,rpe:8,rir:2,is_deload:false});
  await w.offlineProgressWeeklyLoad('n1');
  assert.match(w.document.getElementById('ofpWeeklyExercises').textContent,/Актуальный 1ПМ:\s*110,5 кг/,'new working result updates rolling 1RM with the adaptive 5% guard');assert.match(w.document.getElementById('ofpWeeklyExercises').textContent,/Исторический средний:\s*100,2 кг/,'full history is kept separately');
- Date.now=clock;
  console.log('Offline history: edit, ownership, author preservation, recalculation, delete/cancel, weekly projection and private snapshot passed.');dom.window.close();
 })().catch(e=>{console.error(e);dom.window.close();process.exitCode=1});

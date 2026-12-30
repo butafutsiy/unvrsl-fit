@@ -6,7 +6,12 @@ const dom=new JSDOM('<!doctype html><html><head></head><body><section class="ofp
 const w=dom.window;
 w.requestAnimationFrame=fn=>w.setTimeout(fn,0);
 w.offlineProgressCurrentIdV321=()=> 'n1';
-w.WorkoutDomain=require('../workout-domain.js');
+// The October samples must exercise the recent-strength path regardless of CI date.
+const domain=require('../workout-domain.js');
+w.WorkoutDomain={...domain,currentStrengthEstimate(rows,options){
+ return domain.currentStrengthEstimate(rows,{nowMs:Date.parse('2026-10-29T12:00:00Z'),...options});
+}};
+
 const saved=[
  {id:'old',offline_client_id:'n1',trainer_id:'t1',exercise_key:'squat',exercise_name:'Присед со штангой',measured_at:'2026-09-12',weight_kg:65,reps:6,rpe:8,rir:2,e1rm:82.3,is_deload:false,entry_source:'trainer'},
  {id:'a',offline_client_id:'n1',trainer_id:'t1',exercise_key:'squat',exercise_name:'Присед со штангой',measured_at:'2026-09-21',weight_kg:70,reps:8,rpe:8,rir:2,e1rm:93.3,is_deload:false,entry_source:'trainer'},
