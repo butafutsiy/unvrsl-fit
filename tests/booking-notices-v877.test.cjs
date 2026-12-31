@@ -23,3 +23,19 @@ test('weekly notices require active relationship and master switch, no sensitive
  assert.equal(await resolveBookingNotice(admin({trainer_clients:null}),{trainer_id:tid,client_user_id:'online',kind:'checkin_online'}),null);
  assert.equal(await resolveBookingNotice(admin({unvrsl_telegram_links:{telegram_id:456,notification_enabled:false}}),{...row,kind:'checkin_offline'}),null);
 });
+
+test('coach bookings send one current schedule to the connected client',async()=>{
+ const {resolveBookingNotice}=await import('../supabase/functions/unvrsl-telegram-notify/booking-notice-runtime.mjs');
+ const first={id,date:future,time:'10:00'};
+ const second={...first,id:'second',time:'12:00'};
+ const removed={...first,id:'removed',time:'14:00'};
+ const booking={...row,kind:'journal_client',journal_sessions:[first,second,removed]};
+ const payload={clients:[{id:'local',profileId:cid}],sessions:[first,second].map(slot=>({...slot,clientId:'local',status:'planned'}))};
+ const source={offline_journal_state_v786:{payload}};
+ const notice=await resolveBookingNotice(admin(source),booking);
+ assert.equal(notice.chat,123);
+ assert.match(notice.text,/10:00[\s\S]*12:00/);
+ assert.doesNotMatch(notice.text,/14:00/);
+ assert.equal(await resolveBookingNotice(admin(source),{...booking,journal_sessions:[removed]}),null);
+ assert.equal(await resolveBookingNotice(admin({...source,offline_progress_view_links:{...fixture.offline_progress_view_links,notify_enabled:false}}),booking),null);
+});
