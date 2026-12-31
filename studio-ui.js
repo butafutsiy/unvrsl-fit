@@ -58,7 +58,8 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
    queued=false;
    const s=W.st?.current,active=s&&!s.ended&&!s.pendingCompletion;
    if(home?.classList.contains('active')){
-    let hero=home.querySelector('[data-ub-hero]');
+    const heroes=[...home.querySelectorAll(':scope > [data-ub-hero]')];let hero=heroes.shift();heroes.forEach(n=>n.remove());
+    if(!s)home.querySelectorAll('[data-workout-draft]').forEach(n=>n.remove());
     // The existing calendar and plan actions remain available, with no fake statistics.
     const today=home.querySelector('.today-card');
     const existing=home.querySelector('.next-workout-card');
@@ -77,7 +78,8 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
     }
     if(existing)existing.classList.add('ub-today');
     if(active||(!s&&!today&&!existing)){
-     if(!hero){hero=D.createElement('section');hero.dataset.ubHero='1';hero.className='ub-hero';home.prepend(hero)}
+     if(!hero){hero=D.createElement('section');hero.dataset.ubHero='1';hero.className='ub-hero';hero.classList.toggle('ub-hero-active',!!active);home.prepend(hero)}
+     hero.classList.toggle('ub-hero-active',!!active);
      const m=active?modelFor(s):null,pct=m?.total?Math.round(m.done/m.total*100):0;
      const name=active?s.c||s.name||'Текущая тренировка':'Твоя тренировка';
      const program=active&&s.name&&s.name!==name?s.name:'';
@@ -88,6 +90,10 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
       hero.querySelector('[data-ub-cancel]')?.addEventListener('click',()=>W.cancelWorkout?.());
      }
      if(active)home.querySelectorAll('[data-workout-draft]').forEach(x=>x.remove());
+     if(active){
+      if(W.UNVRSLLevel?.arrangeHome)W.UNVRSLLevel.arrangeHome(home);
+      else {const checkin=home.querySelector(':scope > .weekly-checkin-card');if(checkin){if(checkin.nextElementSibling!==hero)checkin.after(hero)}else if(home.firstElementChild!==hero)home.prepend(hero)}
+     }
     }else hero?.remove();
     home.querySelector('[data-bt-quick]')?.remove();
    }
@@ -96,10 +102,10 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
     if(active)for(const card of start.querySelectorAll('.exercise')){const rows=[...card.querySelectorAll('.setrow')],checks=rows.map(r=>r.querySelector('.check'));if(!checks.length||checks.some(x=>!x?.classList.contains('done'))){card.classList.remove('bt-folded');card.querySelector('.bt-fold')?.remove();continue}const k=s.id+':'+(checks[0].getAttribute('onclick')||card.querySelector('.exname')?.textContent||'');let b=card.querySelector('.bt-fold');if(!b){b=D.createElement('button');b.type='button';b.className='bt-fold';rows[rows.length-1].after(b);b.onclick=()=>{folds.set(k,!card.classList.contains('bt-folded'));apply()}}const apply=()=>{const folded=folds.get(k)??false;card.classList.toggle('bt-folded',folded);b.textContent=(folded?'Показать':'Свернуть')+' · '+checks.length+' выполнено '+(folded?'⌄':'⌃');b.setAttribute('aria-expanded',String(!folded))};apply()}
    }
   }
-  function schedule(){if(!queued){queued=true;W.requestAnimationFrame(update)}}
+  function schedule(){if(!queued){queued=true;W.queueMicrotask(update)}}
   // Only watch direct page replacements; never observe the entire document or
   // inputs, and never run a timer/interval.
-  for(const el of [home,start])if(el)new W.MutationObserver(records=>{const own=n=>n.nodeType===1&&n.matches('[data-ub-hero],[data-ub-volume],[data-bt-quick]');if(records.some(r=>r.type==='attributes'||[...r.addedNodes,...r.removedNodes].some(n=>!own(n))))schedule()}).observe(el,{childList:true,attributes:true,attributeFilter:['class']});
+  for(const el of [home,start])if(el)new W.MutationObserver(records=>{const own=n=>n.nodeType===1&&n.matches('[data-ub-hero],[data-ub-volume],[data-bt-quick]');if((el===home&&home.querySelectorAll(':scope > [data-ub-hero]').length>1)||records.some(r=>r.type==='attributes'||[...r.addedNodes,...r.removedNodes].some(n=>!own(n))))schedule()}).observe(el,{childList:true,attributes:true,attributeFilter:['class']});
   for(const name of ['unvrsl:app-ready','unvrsl:modules-ready','unvrsl:workout-rendered','unvrsl:workout-set-changed','unvrsl:home-progress-rendered'])W.addEventListener(name,schedule);
   schedule();
  }

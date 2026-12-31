@@ -350,12 +350,14 @@
  function arrangeHome(root){
  const children=Array.from(root.children),find=cls=>children.find(n=>n.classList.contains(cls));
  const calendar=find('calendar-card'),card=find('ul718-card'),checkin=find('weekly-checkin-card'),stats=find('home-stats-v254');
- // Preserve separate client home layouts without a calendar.
- if(!calendar){if(checkin&&card&&checkin.nextElementSibling!==card)checkin.after(card);return}
- const ordered=[checkin,card,calendar].filter(Boolean);
+ const draft=find('ub-hero-active')||children.find(n=>n.dataset?.workoutDraft);
+ // Active drafts always precede the calendar/HUD and statistics, even when
+ // the check-in arrives asynchronously or the dashboard is rebuilt.
+ if(!calendar&&!draft){if(checkin&&card&&checkin.nextElementSibling!==card)checkin.after(card);return}
+ const ordered=[checkin,draft,card,calendar].filter(Boolean);
  if(root.firstElementChild!==ordered[0])root.prepend(ordered[0]);
  for(let i=1;i<ordered.length;i++)if(ordered[i-1].nextElementSibling!==ordered[i])ordered[i-1].after(ordered[i]);
- if(stats&&!find('client-plan-card-v255')&&calendar.nextElementSibling!==stats)calendar.after(stats);
+ if(calendar&&stats&&!find('client-plan-card-v255')&&calendar.nextElementSibling!==stats)calendar.after(stats);
 }
  function calendarDays(completed,shown,today,resolve){
  const active=new Set(completed.map(r=>typeof r==='string'?r:r?.date).filter(d=>d&&d<=today));

@@ -29,6 +29,17 @@ jobs:
             PAUSE_OUTLINE_BASELINE=1 PAUSE_OUTLINE_CSS="$RUNNER_TEMP/baseline.css" node tests/browser-journal-pause-outline.cjs
           fi
           node tests/browser-journal-pause-outline.cjs
+      - name: Verify home draft ordering and singleton through dashboard refreshes
+        run: |
+          node scripts/build-static.cjs
+          python -m http.server 8779 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/home-draft-server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          export UNVRSL_PLAYWRIGHT="$RUNNER_TEMP/pause-browser/node_modules/playwright"
+          export UNVRSL_AUDIT_OUTPUT="$RUNNER_TEMP/pause-outline-proof/home-draft"
+          for i in {1..30}; do curl -fsS http://127.0.0.1:8779/ >/dev/null && break; sleep 1; done
+          node tests/browser-home-first-paint.cjs
+          node tests/browser-home-draft-order.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
