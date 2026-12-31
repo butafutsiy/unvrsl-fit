@@ -57,7 +57,13 @@ const base=process.env.UNVRSL_AUDIT_URL||'http://127.0.0.1:8779/';
   if(process.env.UNVRSL_AUDIT_OUTPUT){fs.mkdirSync(process.env.UNVRSL_AUDIT_OUTPUT,{recursive:true});await page.screenshot({path:process.env.UNVRSL_AUDIT_OUTPUT+'/draft-'+width+'-'+theme+'.png'})}
   // Existing resume button must still open the exact current workout.
   await page.locator('[data-ub-resume]').click();await page.waitForSelector('#start.active');assert.equal(await page.evaluate(()=>st.current.id===qaDraftId),true);
-  await page.evaluate(()=>{st.current=null;nav('home')});await page.waitForTimeout(100);assert.equal(await page.locator('.ub-hero-active,[data-workout-draft]').count(),0);
+  // Cancel via the real lifecycle (assigning st.current=null directly is
+  // deliberately restored by the persisted workout store).
+  await page.evaluate(()=>{nav('home');qaCheck()});await page.waitForSelector('#home [data-ub-cancel]');
+  page.once('dialog',d=>d.accept());await page.locator('#home [data-ub-cancel]').click();
+  await page.waitForFunction(()=>!st.current&&!document.querySelector('#home .ub-hero-active,#home [data-workout-draft]'),null,{timeout:10000});
+  await page.evaluate(()=>{render();qaCheck()});await page.waitForTimeout(120);
+  assert.equal(await page.evaluate(()=>!!st.current),false);assert.equal(await page.locator('#home .ub-hero-active,#home [data-workout-draft]').count(),0);
   console.log('PASS',width,theme,telegram,result.frames,'frames',result.order);await page.close();
  }}finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
