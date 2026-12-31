@@ -11,6 +11,16 @@ const workout=(id,date='2026-10-20')=>({id,date,ended:1,ex:[{set:[{ok:true,w:80,
  w.cloud={user:{id:owner},profile:{role:'trainer'},client:{from(table){const q={select(){return q},eq(field,value){q.owner=value;return q},order(){return q},range(from,to){calls.push([q.owner,from,to]);const response={data:rows.slice(from,to+1).map(s=>({external_id:s.id,workout_date:s.date,payload:s}))};return delay?delay:fail?Promise.reject(Error('offline fixture')):Promise.resolve(response)},limit(){return Promise.resolve({data:[{measure_date:'2026-10-20',weight_kg:90}]})},maybeSingle(){return Promise.resolve({data:{target_weight_kg:85}})}};return q}}};
  for(const file of ['activity-summary.js','home-stats.js'])w.eval(fs.readFileSync(path.join(__dirname,'..',file),'utf8'));
  const counts=()=>Array.from(w.document.querySelectorAll('[data-activity-count]'),e=>Number(e.textContent));
+ // The goal must paint even while the first workout history request is pending.
+ w.st.bw=[{d:'2026-10-20',w:90}];
+ let releaseHistory;delay=new Promise(resolve=>releaseHistory=resolve);
+ const firstPaint=w.homeProgressRefresh(true);
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.match(w.document.querySelector('.sd2-goal-link').textContent,/85/);
+ assert.match(w.document.querySelector('.sd2-goal-copy').textContent,/снизить 5 кг/);
+ assert.deepEqual(counts(),[2,2,2]);
+ releaseHistory({data:rows.map(s=>({external_id:s.id,workout_date:s.date,payload:s}))});
+ delay=null;await firstPaint;
  await w.homeProgressRefresh(true);assert.deepEqual(counts(),[3,3,3]);assert.equal(w.homeStatsBodyweights()[0].v,90);
  w.st.sessions.push(workout('another-offline'));await w.homeProgressRefresh(false);assert.deepEqual(counts(),[4,4,4],'fresh offline results merge with cached cloud');
  w.st.deletedSessionIds.push('cloud');w.dispatchEvent(new w.Event('unvrsl:history-updated'));await w.homeProgressRefresh(true);assert.deepEqual(counts(),[3,3,3]);
