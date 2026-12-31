@@ -2,7 +2,7 @@
 (()=>{
  const sources=[
   'premium-ui.js?v=561','stable-ui.js?v=561','mockup-ui.js?v=561','density-ui.js?v=561',
-  'mobile-final-fix.js?v=561','home-stats.js?v=775',
+  'mobile-final-fix.js?v=561','home-stats.js?v=897',
   'client-nav-hotfix.js?v=561','trainer-shell.js?v=561'
  ];
  const seen=new Set();
@@ -212,7 +212,7 @@ const cloudChain=loadCloudModules();window.__unvrslCloudModulesPromiseV316=cloud
 
 const criticalSources=[
  'premium-ui.js?v=561','stable-ui.js?v=561','mockup-ui.js?v=561','density-ui.js?v=561',
- 'mobile-final-fix.js?v=561','home-stats.js?v=775',
+ 'mobile-final-fix.js?v=561','home-stats.js?v=897',
  'client-nav-hotfix.js?v=561','trainer-shell.js?v=561','trainer-self-plan.js?v=780'
 ];
 const criticalChain=loadSequence(criticalSources,loadCriticalScript).finally(()=>{

@@ -45,6 +45,36 @@
   max-width: 100%;
 }
 
+html body #modal.modal:has(#replacementList) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+html body #modal.modal #sheet #replacementList .replacement-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: var(--panel2) !important;
+  background-image: none !important;
+  transition: border-color .12s ease;
+  transform: none;
+}
+
+#modal #replacementList .replacement-item .exercise-preview {
+  background: var(--panel);
+}
+
+#modal #replacementList .replacement-item:active {
+  border-color: var(--action, var(--text)) !important;
+}
+
+html body #modal #repSearch:focus {
+  outline: 2px solid var(--action, var(--text)) !important;
+  outline-offset: -1px;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
 #modal .replacement-item .exercise-list-row {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;

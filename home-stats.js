@@ -88,10 +88,24 @@
 
   let range='3m';
   const Activity=window.UNVRSLActivity;
-  let cache={owner:null,workouts:[],weights:[],goal:null,loaded:false,workoutsLoaded:false,weightsLoaded:false,loading:false,ts:0,promise:null};
-  function ensureOwner(){const owner=window.cloud?.user?.id||null;if(cache.owner!==owner)cache={owner,workouts:[],weights:[],goal:null,loaded:false,workoutsLoaded:false,weightsLoaded:false,loading:false,ts:0,promise:null};return cache}
-  const ownsLocal=()=>!window.cloud?.user?.id||!st.accountOwnerId||String(st.accountOwnerId)===String(window.cloud.user.id);
+  let cache;
   const num=v=>{if(v==null||v==='')return null;const n=Number(v);return Number.isFinite(n)?n:null};
+  const goalKey=owner=>`unvrsl:weight-goal:${owner}`;
+  function storedGoal(owner){
+    try{return owner?num(localStorage.getItem(goalKey(owner))):null}catch(_){return null}
+  }
+  function rememberGoal(owner,value){
+    if(!owner)return;
+    try{if(value==null)localStorage.removeItem(goalKey(owner));else localStorage.setItem(goalKey(owner),String(value))}catch(_){}
+  }
+  function ensureOwner(){
+    const owner=window.cloud?.user?.id||null,localOwner=owner||st.accountOwnerId||null;
+    if(cache?.owner!==owner||cache.localOwner!==localOwner){
+      cache={owner,localOwner,workouts:[],weights:[],goal:storedGoal(localOwner),goalPromise:null,goalAt:0,goalSaving:false,goalRevision:0,loaded:false,workoutsLoaded:false,weightsLoaded:false,loading:false,ts:0,promise:null};
+    }
+    return cache;
+  }
+  const ownsLocal=()=>!window.cloud?.user?.id||!st.accountOwnerId||String(st.accountOwnerId)===String(window.cloud.user.id);
   const fmt=v=>v==null?'—':Number(v).toFixed(1).replace('.0','').replace('.',',');
   const isoDate=d=>{const x=new Date(d);return Number.isNaN(x.getTime())?'':Activity.key(x)};
   const parseDate=s=>new Date(String(s).slice(0,10)+'T12:00:00');
@@ -103,12 +117,37 @@
   window.homeStatsRecapSource=()=>{const c=ensureOwner();return {records:Activity.completedWorkouts(ownsLocal()?st.sessions||[]:[],c.workoutsLoaded?c.workouts:[],{ownerId:window.cloud?.user?.id||st.accountOwnerId||null,deletedIds:st.deletedSessionIds||[],currentId:st.current?.id,includeWorkload:true,includeSession:true}),partial:!!c.owner&&!c.workoutsLoaded}};
   function weights(){const c=ensureOwner();return c.weightsLoaded?c.weights:localWeights()}
   window.homeStatsBodyweights=()=>weights().map(x=>({...x}));
-  function goal(){const c=ensureOwner();return num(c.goal)??(ownsLocal()?num(st.weightGoalKg):null)}
+  function localGoal(){return ownsLocal()?num(st.weightGoalKg):null}
+  function goal(){
+    const c=ensureOwner(),profile=window.cloud?.profile;
+    return c.goal??(c.owner&&profile?.id===c.owner?num(profile.target_weight_kg):null)??localGoal();
+  }
+  function hydrateGoal(target,force){
+    if(target.goalSaving)return;
+    if(target.goalPromise)return target.goalPromise;
+    if(!force&&Date.now()-target.goalAt<30000)return;
+    const revision=target.goalRevision;
+    target.goalPromise=(async()=>{
+      try{
+        const result=await window.cloud.client.from('profiles').select('target_weight_kg').eq('id',target.owner).maybeSingle();
+        if(result.error)throw result.error;
+        if(target!==ensureOwner()||revision!==target.goalRevision)return;
+        const before=goal();
+        target.goal=num(result.data?.target_weight_kg)??localGoal();
+        target.goalAt=Date.now();
+        rememberGoal(target.owner,target.goal);
+        const root=document.getElementById('home');
+        if(before!==goal()&&root?.classList.contains('active'))paintHomeProgress(root);
+      }catch(e){console.warn('home goal hydrate',e)}
+      finally{target.goalPromise=null}
+    })();
+    return target.goalPromise;
+  }
   async function fetchWorkouts(client,owner){
     const rows=[];for(let from=0;;from+=500){const result=await client.from('workouts').select('workout_date,external_id,payload').eq('user_id',owner).order('workout_date',{ascending:true}).order('external_id',{ascending:true}).range(from,from+499);if(result.error)throw result.error;rows.push(...(result.data||[]));if((result.data||[]).length<500)break}return rows;
   }
 
-  async function hydrate(force=false){
+  function hydrate(force=false){
     const target=ensureOwner();if(!window.cloud?.client||!target.owner)return;
     if(target.loading)return target.promise;
     if(!force&&target.loaded&&Date.now()-target.ts<30000)return;
@@ -116,10 +155,9 @@
     target.promise=(async()=>{
       try{
         const c=window.cloud.client,uid=target.owner;
-        const [wo,bw,pr]=await Promise.allSettled([
+        const [wo,bw]=await Promise.allSettled([
           fetchWorkouts(c,uid),
-          c.from('bodyweights').select('measure_date,weight_kg').eq('user_id',uid).order('measure_date',{ascending:false}).limit(1000),
-          c.from('profiles').select('target_weight_kg').eq('id',uid).maybeSingle()
+          c.from('bodyweights').select('measure_date,weight_kg').eq('user_id',uid).order('measure_date',{ascending:false}).limit(1000)
         ]);
         if(cache!==target||window.cloud?.user?.id!==uid)return;
         if(wo.status==='fulfilled'){
@@ -129,7 +167,6 @@
           const deleted=new Set((st.deletedBodyweights||[]).map(x=>String(x?.d||x||'').slice(0,10)).filter(Boolean));
           target.weights=(bw.value.data||[]).map(x=>({d:String(x.measure_date).slice(0,10),v:num(x.weight_kg)})).filter(x=>x.v!=null&&!deleted.has(x.d)&&visibleWeight(x)).sort((a,b)=>a.d.localeCompare(b.d));target.weightsLoaded=true;
         }
-        if(pr.status==='fulfilled'&&!pr.value.error)target.goal=num(pr.value.data?.target_weight_kg)??(ownsLocal()?num(st.weightGoalKg):null);
         target.loaded=true;target.ts=Date.now();
       }catch(e){console.warn('home stats hydrate',e)}finally{target.loading=false;target.promise=null}
     })();return target.promise;
@@ -208,9 +245,25 @@
   };
   window.homeStatsSaveGoal=async function(){
     const v=num(String(document.getElementById('homeStatsGoal')?.value||'').replace(',','.'));if(!v||v<30||v>350)return toast('Проверь целевой вес');
-    st.weightGoalKg=+v.toFixed(1);save();
-    if(window.cloud?.client&&window.cloud?.user){const r=await window.cloud.client.from('profiles').update({target_weight_kg:+v.toFixed(1),updated_at:new Date().toISOString()}).eq('id',window.cloud.user.id);if(r.error)console.warn('home goal save',r.error)}
-    cache.goal=+v.toFixed(1);cache.loaded=false;closeModal();await renderHomeProgress(true);toast('Цель сохранена');
+    const target=ensureOwner(),value=+v.toFixed(1);
+    if(target.goalSaving)return toast('Цель сохраняется');
+    target.goalSaving=true;
+    target.goalRevision++;
+    target.goal=value;
+    target.goalAt=Date.now();
+    rememberGoal(target.owner,value);
+    if(ownsLocal()){st.weightGoalKg=value;save()}
+    closeModal();
+    const root=document.getElementById('home');
+    if(root?.classList.contains('active'))paintHomeProgress(root);
+    try{
+      if(window.cloud?.client&&target.owner){
+        const r=await window.cloud.client.from('profiles').update({target_weight_kg:value,updated_at:new Date().toISOString()}).eq('id',target.owner);
+        if(r.error)throw r.error;
+      }
+      if(target===ensureOwner())toast('Цель сохранена');
+    }catch(e){console.warn('home goal save',e);if(target===ensureOwner())toast('Цель сохранена на устройстве')}
+    finally{target.goalSaving=false}
   };
 
   function removeOldHomeWeight(root){
@@ -234,19 +287,23 @@
     requestAnimationFrame(()=>{const h=document.getElementById('homeHeatWrap');if(h)h.scrollLeft=h.scrollWidth});
   }
 
+  function paintHomeProgress(root){
+    const active=root.classList.contains('active'),y=(window.unvrslScrollTop?.()??window.scrollY??0);
+    removeOldHomeWeight(root);insertHost(root);
+    if(active&&y>0)(window.unvrslScrollTo||window.scrollTo)({top:y,left:0,behavior:'auto'});
+  }
   async function renderHomeProgress(force=false){
     const root=document.getElementById('home');if(!root)return;
-    const stable=fn=>{
-      const active=root.classList.contains('active'),y=(window.unvrslScrollTop?.()??window.scrollY??0);
-      fn();
-      if(active&&y>0)(window.unvrslScrollTo||window.scrollTo)({top:y,left:0,behavior:'auto'});
-    };
-    stable(()=>{removeOldHomeWeight(root);insertHost(root)});
+    paintHomeProgress(root);
     const before=ensureOwner();
-    if(!window.cloud?.client||!before.owner||(!force&&!before.loading&&before.loaded&&Date.now()-before.ts<30000))return;
-    await hydrate(force);
-    if(before!==ensureOwner())return;
-    if(document.getElementById('home')?.classList.contains('active'))stable(()=>{removeOldHomeWeight(root);insertHost(root)})
+    if(!window.cloud?.client||!before.owner)return;
+    const goalRequest=hydrateGoal(before,force);
+    const historyRequest=hydrate(force);
+    if(historyRequest){
+      await historyRequest;
+      if(before===ensureOwner()&&root.classList.contains('active'))paintHomeProgress(root);
+    }
+    await goalRequest;
   }
   window.homeProgressRefresh=renderHomeProgress;
   window.homeStatsWeightRange=function(k){range=k;renderHomeProgress(false)};
