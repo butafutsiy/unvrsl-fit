@@ -18,6 +18,11 @@ const base=process.env.UNVRSL_AUDIT_URL||'http://127.0.0.1:8779/';
     const root=document.querySelector('#home.active');if(!root||!st.current||st.current.pendingCompletion)return;
     const hero=root.querySelector('[data-ub-hero]'),check=root.querySelector(':scope > .weekly-checkin-card');
     window.qaFrames++;
+    const calendar=root.querySelectorAll(':scope > .calendar-card'),stats=root.querySelectorAll(':scope > .home-stats-v254');
+    const legacy=[...root.children].some(el=>el.matches('.streak,.dash-weight-card')||el.classList.contains('card')&&/^\s*Вес тела/i.test(el.textContent.trim()));
+    if(calendar.length!==1||stats.length!==1||legacy||root.querySelectorAll(':scope > .weekly-checkin-card').length>1||root.querySelectorAll('.sd2-activity-card').length!==1||root.querySelectorAll('.sd2-weight-head').length!==1){
+      window.qaFailures.push({dashboard:[...root.children].map(n=>n.className),calendar:calendar.length,stats:stats.length,legacy});
+    }
     if(!hero||root.querySelectorAll('[data-ub-hero],[data-workout-draft]').length!==1||(check?root.firstElementChild!==check||check.nextElementSibling!==hero:root.firstElementChild!==hero)){
       window.qaFailures.push([...root.children].map(n=>n.className));
     }
