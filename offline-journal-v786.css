@@ -452,8 +452,21 @@ html[data-theme] body #clients #offlineClientsPane .journal786 .journal787-visit
 }
 #clients #offlineClientsPane .journal786 .journal-repeat-actions>small:only-child{grid-column:1/-1}
 /* Paused slots stay visible without counting as missed or booked. */
-.journal786 .journal786-slot.paused,.journal786 .journal787-visit.paused{opacity:.55;background:var(--j-raised);color:var(--muted);border-style:dashed}
+#clients #offlineClientsPane .journal786 :is(.journal786-slot,.journal787-visit).paused{
+ --j-pause-outline:color-mix(in srgb,var(--muted) 55%,var(--line));
+ box-sizing:border-box;border:1px dashed var(--j-pause-outline);
+ background:var(--j-raised);color:var(--muted);opacity:1;
+}
+#clients #offlineClientsPane .journal786 .journal786-slot.paused{padding-inline:3px}
+#clients #offlineClientsPane .journal786 .journal787-visit.paused{
+ border-radius:var(--j-control);padding:8px 6px;margin-block:2px;
+}
+@media(max-width:649px){
+ #clients #offlineClientsPane .journal786 .journal787-visit.paused{padding:5px 4px}
+}
 .journal786 .journal786-slot.paused .journal-slot-rate{color:var(--muted)}
+#clients #offlineClientsPane .journal786 .journal787-visit.paused .journal787-round{color:var(--muted)}
+
 .journal-client-title{border:0;background:transparent;color:inherit;font:inherit;text-align:left;padding:0;cursor:pointer}
 .journal-history-week,.journal-sync-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .journal-sync-bar{padding:7px 10px;border:1px solid var(--line);border-radius:var(--j-control);background:var(--j-surface);font-size:12px;color:var(--muted)}

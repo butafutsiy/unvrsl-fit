@@ -6,6 +6,35 @@ on:
   pull_request:
 
 jobs:
+  journal-pause-outline:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated Chromium test dependencies
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pause-browser" --no-audit --no-fund playwright@1.56.1
+          npx --prefix "$RUNNER_TEMP/pause-browser" playwright install --with-deps chromium
+      - name: Verify paused visit outline across light and dark mobile widths
+        run: |
+          export UNVRSL_PLAYWRIGHT="$RUNNER_TEMP/pause-browser/node_modules/playwright"
+          export UNVRSL_AUDIT_OUTPUT="$RUNNER_TEMP/pause-outline-proof"
+          # Capture the actual former rendering if the parent still contained the defect.
+          if git show HEAD^:offline-journal-v786.css > "$RUNNER_TEMP/baseline.css" &&
+             grep -Fq 'opacity:.55;background:var(--j-raised);color:var(--muted);border-style:dashed' "$RUNNER_TEMP/baseline.css"; then
+            PAUSE_OUTLINE_BASELINE=1 PAUSE_OUTLINE_CSS="$RUNNER_TEMP/baseline.css" node tests/browser-journal-pause-outline.cjs
+          fi
+          node tests/browser-journal-pause-outline.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: journal-pause-outline-proof
+          path: ${{ runner.temp }}/pause-outline-proof
+
   syntax:
     runs-on: ubuntu-latest
     steps:
