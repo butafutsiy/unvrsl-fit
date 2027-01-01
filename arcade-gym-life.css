@@ -27,15 +27,19 @@
 #start .arcade-activity-status{display:flex;align-items:center;gap:7px;min-height:32px;margin:2px 0 8px;font-size:12px;font-weight:700}
 #start .arcade-activity-dot{width:7px;height:7px;border-radius:50%;background:#789784;flex:none}
 #start .arcade-activity-status small{margin-left:auto;font-size:10px;font-weight:500;opacity:.65}
-#start .arcade-decor-group{border-top:1px solid var(--line,#ddd);padding:8px 0}
-#start .arcade-decor-group summary{font-size:12px;cursor:pointer}
-#start .arcade-decor-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
-#start .arcade-decor-item{display:grid;justify-items:center;gap:3px;background:var(--panel2);border:1px solid var(--line,#ddd);border-radius:9px;padding:5px;color:inherit;text-align:center;min-width:0;cursor:pointer}
-#start .arcade-decor-item svg,#start .arcade-decor-empty{width:40px;height:43px;display:grid;place-items:center;font-size:28px;font-weight:400}
-#start .arcade-decor-item b{font-size:10px;overflow-wrap:anywhere}
-#start .arcade-decor-item small{font-size:9px;opacity:.7}
-#start .arcade-decor-item.locked{opacity:.5}
-#start .arcade-pet-button:focus-visible,#start .arcade-world-room:focus-visible,#start .arcade-decor-item:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+#start .arcade-decor-story{border-top:1px solid var(--line);padding:12px 4px 2px}
+#start .arcade-story-heading,#start .arcade-story-next{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+#start .arcade-story-heading>span,#start .arcade-story-state{font-size:11px;color:var(--muted)}
+#start .arcade-story-next{padding:8px 0;font-size:12px}
+#start .arcade-story-next>b{font-size:11px;white-space:nowrap}
+#start .arcade-decor-story .arcade-hq-upgrades{margin:3px 0 4px;border-bottom:0}
+#start .arcade-story-steps{padding:0;margin:0;list-style:none}
+#start .arcade-story-step{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:12px}
+#start .arcade-story-step small{display:block;font-size:11px}
+#start .arcade-story-step.current .arcade-story-state{color:var(--success)}
+#start .arcade-story-icon{display:grid;place-items:center;width:32px;height:34px;background:var(--panel2);border-radius:7px}
+#start .arcade-story-icon svg{width:25px;height:28px}
+#start .arcade-pet-button:focus-visible,#start .arcade-world-room:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 /* A skin preview is visible as soon as the real vector is loaded. */
 #start .arcade-mascot.arcade-vector-ready>svg{display:block;width:100%;height:auto;max-height:100%;pointer-events:none}
 #start .arcade-skin-groups.arcade-gear-tabs{display:flex;flex-wrap:wrap;gap:5px;margin:9px 0}

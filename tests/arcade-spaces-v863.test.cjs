@@ -64,3 +64,29 @@ test('equipment sets, floor designs and room anchors are individually authored; 
  assert.equal(floorDesigns.size,22);
  assert.equal(W.decor.filter(item=>W.unlock(item,0)).length,0);
 });
+
+test('each room gets a distinct story and automatic props leave stations accessible at every unlock',()=>{
+ const signatures=new Set();
+ for(const room of W.rooms)for(const zone of W.roomScenes(room.id)){
+  const plan=W.spacePlan(room.id,zone.id),latest=W.decorStory(room.id,zone.id,100);
+  signatures.add(JSON.stringify(latest.events.map(e=>e.item.id)));
+  assert.deepEqual(W.decorStory(room.id,zone.id,room.at-1).layout,{});
+  for(const credits of new Set([room.at,...latest.events.map(e=>e.at),100])){
+   const story=W.decorStory(room.id,zone.id,credits),furniture=W.spaceFurniture(plan,story.layout);
+   assert.ok(story.events.every(event=>event.unlocked===(event.at<=credits)));
+   assert.equal(furniture.stations.length,Object.keys(story.layout).length);
+   const level=[0,1,3,6,12,24,40,60].filter(at=>at<=credits).length;
+   const obstacles=G.sceneObstacles(level,plan,furniture.obstacles);
+   const stations=G.sceneStations(level,plan,furniture.stations);
+   for(const station of stations){
+    const target=G.stationStance(station,plan,obstacles);
+    assert.ok(G.walkRoute(plan.spawn,target,obstacles,plan).length>=2,room.id+' '+zone.id+' '+station.id);
+    if(station.id==='bench')assert.ok(G.dipSide(plan,station,obstacles),room.id+' '+zone.id+' bench');
+   }
+  }
+ }
+ assert.equal(signatures.size,22);
+ for(const [credits,expected] of [[0,{}],[1,{wall:'poster'}],[4,{wall:'poster',floor:'rope',rest:'towel'}],[9,{wall:'photo',floor:'rope',rest:'towel',corner:'lamp'}]]){
+  assert.deepEqual(W.decorStory('garage','main',credits).layout,expected);
+ }
+});

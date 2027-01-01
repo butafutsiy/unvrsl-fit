@@ -1,9 +1,9 @@
 'use strict';
 const fs=require('node:fs'),vm=require('node:vm'),test=require('node:test'),assert=require('node:assert/strict');
 const domain=require('../arcade-domain'),wardrobe=require('../arcade-wardrobe'),world=require('../arcade-world'),presets=require('../arcade-presets'),gym=require('../arcade-gym-life');
-test('real Arcade UI renders city and room editor, removes care and persists equipment without modifying ledger',()=>{
+test('real Arcade UI renders city and room editor, unlocks story decor automatically and preserves existing saved data',()=>{
  const storage=new Map(),events={},root={innerHTML:'',classList:{contains:()=>true},querySelector:()=>null,contains:()=>true,insertAdjacentHTML(){}};
- storage.set('unvrsl-arcade-ui-v1:qa',JSON.stringify({mode:'arcade',hero:'sneaker',programs:{}}));
+ storage.set('unvrsl-arcade-ui-v1:qa',JSON.stringify({mode:'arcade',hero:'sneaker',programs:{},worldDecor:{garage:{wall:'poster'}}}));
  const ledger=JSON.stringify({version:2,tracks:{p:{records:Array.from({length:42},(_,i)=>({sessionId:'old'+i,hero:'sneaker',weekNumber:100+i,dayId:'qa-'+i,work:1}))}}});storage.set('unvrsl-arcade-ledger-v2:qa',ledger);
  const document={getElementById:id=>id==='start'?root:null,addEventListener:(name,fn)=>events[name]=fn};
  const window={cloud:{user:{id:'qa'}},st:{accountOwnerId:'qa',programs:[{id:'p',name:'QA',weeks:[{n:1,days:[{id:'a',name:'A',ex:[{id:'e',n:'Bench',sets:[{w:20,r:8}]}]}]}]}],builtinProgramHidden:true},startPage:()=>{},unvrslTrainerMode:()=>true,addEventListener(){},UNVRSLArcadeDomain:domain,UNVRSLArcadePresets:presets,UNVRSLArcadeWorld:world,UNVRSLWardrobe:{...wardrobe,hydrate(){}},UNVRSLGymLife:{...gym,mount(){}}};
@@ -16,14 +16,14 @@ test('real Arcade UI renders city and room editor, removes care and persists equ
  click('hero');
  assert.match(root.innerHTML,/arcade-hq-top-actions[^]*?data-arcade-action="world"[^]*?Все залы/);
  assert.match(root.innerHTML,/data-hq-life/);
- assert.doesNotMatch(root.innerHTML,/data-pet-number|data-pet-action|Настроение|Дружба|data-arcade-action="edit-decor"/);
+ assert.doesNotMatch(root.innerHTML,/data-pet-number|data-pet-action|Настроение|Дружба|data-arcade-action="place-decor"/);
  assert.match(root.innerHTML,/data-hq-activity/);
  click('world');assert.match(root.innerHTML,/arcade-city-plan/);click('hero');
  const saved=storage.get('unvrsl-arcade-ui-v1:qa');events['unvrsl:hq-status']({target:{},detail:{energy:0,phase:'rest',who:'sneaker'}});assert.equal(storage.get('unvrsl-arcade-ui-v1:qa'),saved);
- click('place-decor',{decorSlot:'wall',decorId:'poster'});assert.match(root.innerHTML,/data-world-decor="poster"/);assert.match(root.innerHTML,/data-arcade-action="edit-decor"/);
+ assert.match(root.innerHTML,/data-world-decor="photo"/);assert.doesNotMatch(root.innerHTML,/data-world-decor="poster"/);assert.match(root.innerHTML,/История обстановки/);
  click('world');assert.equal((root.innerHTML.match(/data-world-room="/g)||[]).length,12);assert.equal((root.innerHTML.match(/data-map-room="/g)||[]).length,12);assert.equal((root.innerHTML.match(/class="arcade-world-district district-/g)||[]).length,4);assert.match(root.innerHTML,/data-world-room="arena"[^>]+disabled/);
  click('visit-room',{worldRoom:'arena'});assert.match(root.innerHTML,/Карта мира/);
- click('visit-map-room',{mapRoom:'iron'});assert.match(root.innerHTML,/Iron Gym/);assert.doesNotMatch(root.innerHTML,/data-world-decor="poster"/);
+ click('visit-map-room',{mapRoom:'iron'});assert.match(root.innerHTML,/Iron Gym/);assert.doesNotMatch(root.innerHTML,/data-world-decor="photo"/);
  click('world');click('visit-map-room',{mapRoom:'box'});
  assert.match(root.innerHTML,/Оснащение зала<\/b><span>5 из 6/);
  assert.match(root.innerHTML,/Следующая награда: Фирменная вывеска/);
