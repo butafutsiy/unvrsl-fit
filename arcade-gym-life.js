@@ -87,7 +87,7 @@
   }).join('');
   return '<g data-hq-equipment="weights" data-hq-depth="146"><ellipse cx="245" cy="143" rx="25" ry="5" fill="#222" opacity=".12"/><path d="M222 106v33m44-21v28'+brace+'" fill="none" stroke="#3d4542" stroke-width="2.5"/><path d="M220 111l49 13v5l-49-13Z M220 124l49 13v5l-49-13Z" fill="'+accent+'" stroke="#37393b" stroke-width=".8"/>'+weights+'</g>';
  }
- const baseStations=Object.freeze([{id:'water-station',name:'Кулер',x:266,y:137,hit:[267,91,23,42],actions:['water']}]);
+ const baseStations=Object.freeze([{id:'water-station',level:2,name:'Кулер',x:266,y:137,hit:[267,91,23,42],actions:['water']}]);
  function waterStationArt(){return '<g data-hq-equipment="water-station" data-hq-depth="132" stroke="#5d6062" stroke-width=".9" stroke-linejoin="round"><ellipse cx="278" cy="132" rx="12" ry="4" fill="#777" opacity=".2" stroke="none"/><path d="M270 110l14 3v18l-14-3z" fill="#72777b"/><path d="M284 113l5-3v18l-5 3z" fill="#4a4e51"/><path d="M270 110l5-3 14 3-5 3z" fill="#d5d8da"/><path d="M272 93q5-4 10 2l1 11-2 4-9-2-2-5z" fill="#c6ced0"/><path d="M273 95l8 2m-9 5 10 2" stroke="#fff"/><path d="M273 115l8 2v7l-8-2z" fill="#3b3e40"/><path d="M275 117h3v2" fill="none" stroke="#efefef"/><path d="M273 126l8 2" stroke="#aeb0b2"/></g>'}
  // Seat edge and top contacts in the same scene coordinates as the bench art.
  const benchContact=([x,y])=>[250+(x-157)/scale,460+(y-151)/scale];

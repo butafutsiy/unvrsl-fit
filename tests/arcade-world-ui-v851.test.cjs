@@ -24,6 +24,14 @@ test('real Arcade UI renders city and room editor, removes care and persists equ
  click('world');assert.equal((root.innerHTML.match(/data-world-room="/g)||[]).length,12);assert.equal((root.innerHTML.match(/data-map-room="/g)||[]).length,12);assert.equal((root.innerHTML.match(/class="arcade-world-district district-/g)||[]).length,4);assert.match(root.innerHTML,/data-world-room="arena"[^>]+disabled/);
  click('visit-room',{worldRoom:'arena'});assert.match(root.innerHTML,/Карта мира/);
  click('visit-map-room',{mapRoom:'iron'});assert.match(root.innerHTML,/Iron Gym/);assert.doesNotMatch(root.innerHTML,/data-world-decor="poster"/);
+ click('world');click('visit-map-room',{mapRoom:'box'});
+ assert.match(root.innerHTML,/Оснащение зала<\/b><span>5 из 6/);
+ assert.match(root.innerHTML,/Следующая награда: Фирменная вывеска/);
+ {
+  const upgrades=root.innerHTML.split('Порядок открытия')[1].split('arcade-hq-rank')[0];
+  assert.doesNotMatch(upgrades,/Турник|Скамья|Стеллаж/);
+ }
+ click('world');click('visit-map-room',{mapRoom:'iron'});
  click('wardrobe-tab',{wardrobeTab:'skins'});assert.match(root.innerHTML,/\/ 50/);click('skin-group',{skinGroup:'Спорт'});assert.equal((root.innerHTML.match(/data-item-slot="skin"/g)||[]).length,5);
  click('equip-item',{itemSlot:'skin',item:'s15'});const state=JSON.parse(storage.get('unvrsl-arcade-ui-v1:qa'));assert.equal(state.looks.sneaker.skin,'s15');assert.equal(state.worldRoom,'iron');assert.equal(state.worldDecor.garage.wall,'poster');assert.equal(storage.get('unvrsl-arcade-ledger-v2:qa'),ledger);
  click('classic');assert.equal(JSON.parse(storage.get('unvrsl-arcade-ui-v1:qa')).mode,'classic');assert.equal(storage.get('unvrsl-arcade-ledger-v2:qa'),ledger);

@@ -179,29 +179,26 @@
  }
  // The scene uses the same equipment anchors for art, movement and hit targets.
  function gymScene(g,interactive=false,r=null,layout=null,zone='main',editing=null){
-   const l=g.level,parts=[],v=world(),G=W.UNVRSLGymLife,plan=v.spacePlan(r?.id||'garage',zone,layout?customPlacement(r?.id||'garage',zone):{}),outdoor=plan.outdoor;
-   const layer=(n,svg)=>{if(l>=n)parts.push(svg)};
-   layer(2,G.waterStationArt());
-   layer(1,v.exerciseMat(plan));
-   layer(2,G.pullupArt(plan));
-   layer(3,G.benchArt(plan));
-   layer(4,'<g data-hq-equipment="mirror"><path d="M258 64l32 9v20l-32-9z" fill="#55595b" stroke="#404244" stroke-width="1.2"/><path d="M260 66l28 8v16l-28-8z" fill="#d6d9db"/><path d="M262 68l9 2-9 12m13-10 9 2-9 12" fill="none" stroke="#fff" opacity=".9"/></g>');
-   layer(5,G.weightRackArt(plan));
-   layer(6,'<g data-hq-equipment="recovery-pad" data-hq-depth="172"><path d="M136 165l20-5 20 5-20 7z" fill="#9a9b9d" stroke="#686a6b" stroke-width="1"/><path d="M143 165l13 4 13-4" fill="none" stroke="#fff" stroke-width="1"/><path d="M148 162l10-2 4 3-10 3z" fill="#dedede" stroke="#5d6062" stroke-width=".8"/><ellipse cx="164" cy="166" rx="4" ry="2" fill="#727476" stroke="#454749" stroke-width=".8"/></g>');
-   layer(7,'<g data-hq-equipment="awards"><path d="M116 65l36-10v19l-36 10z" fill="#ccc" stroke="#444" stroke-width="1.5"/><path d="M119 77l30-8" stroke="#444" stroke-width="1.3"/><g fill="#555"><path d="M132 64l7-2v5q0 3-4 4t-3-2z"/><path d="M135 70v4l-3 1 7-2-3-1z"/></g></g>');
-   layer(8,'<g data-hq-equipment="sign"><path d="M114 51l39-11v11l-39 11z" fill="#202124"/><text x="134" y="52" font-size="5" font-weight="900" text-anchor="middle" fill="#fff" transform="rotate(-15 134 52)">IRON CREW</text></g>');
-
+   const l=g.level,v=world(),G=W.UNVRSLGymLife,plan=v.spacePlan(r?.id||'garage',zone,layout?customPlacement(r?.id||'garage',zone):{}),outdoor=plan.outdoor;
    const stations=G.sceneStations(l,plan),art=[];
-   const ids={'pullup-bar':'rack','recovery-pad':'recovery','water-station':'water-station'};
-   for(const part of parts){
-    const type=part.includes('data-gym-mat')?'mat':part.match(/data-hq-equipment="([^"]+)"/)?.[1],id=ids[type]||type,st=stations.find(s=>s.id===id);if(!st)continue;
+   const floorEquipment={
+    rack:()=>G.pullupArt(plan),
+    bench:()=>G.benchArt(plan),
+    weights:()=>G.weightRackArt(plan),
+    recovery:()=>'<g data-hq-equipment="recovery-pad" data-hq-depth="172"><rect x="136" y="161" width="40" height="10" rx="3" fill="#83988c" stroke="#364947"/><path d="M140 168H172" stroke="#d6e5dc" opacity=".7"/><rect x="145" y="160" width="10" height="5" rx="2" fill="#c6d0c3"/></g>'
+   };
+   for(const st of stations){
+    const id=st.id;
     if(id==='water-station'){art.push(v.hydrationArt(plan));continue;}
-    if(id==='mat'){art.push(part);continue;}
+    if(id==='mat'){art.push(v.exerciseMat(plan));continue;}
     if(plan.wall[id]){
      const icon={mirror:'<rect x="0" y="0" width="32" height="22" rx="1" fill="#62716e"/><rect x="2" y="2" width="28" height="18" fill="#c6d6d3"/><path d="M5 17L15 3M17 19L27 5" stroke="#f4f6ef" stroke-width="1.5"/>',awards:'<rect width="34" height="23" rx="1" fill="#d9d4c7" stroke="#817760"/><path d="M12 5h10v8q0 5-5 5t-5-5zM12 7H7v4q0 4 5 4M22 7h5v4q0 4-5 4M17 18v3m-5 0h10" stroke="#8c7c53" fill="none" stroke-width="1.2"/>',sign:'<rect width="40" height="12" rx="1" fill="#354541"/><text x="20" y="8" text-anchor="middle" fill="#fff" font-size="5" font-weight="800">UNVRSL</text>'}[id],dims={mirror:[32,22],awards:[34,23],sign:[40,12]}[id];
-     if(outdoor){const w=plan.wall[id],p=plan.wallCenter(w),base=w.side==='left'?plan.point(0,w.fraction*plan.d):plan.point(w.fraction*plan.w,0);art.push('<path d="M'+p[0]+' '+p[1]+'L'+base.join(' ')+'" stroke="#65736d" stroke-width="3"/>')}
+     if(outdoor){const [x,y]=plan.wallCenter(plan.wall[id]);art.push('<path d="M'+x+' '+y+'V121" stroke="#65736d" stroke-width="3"/>')}
      art.push('<g data-hq-equipment="'+id+'">'+v.wallDecoration(plan,id,icon,...dims)+'</g>');continue;
     }
+    const part=floorEquipment[id]?.();
+    if(!part)continue;
+    const type=part.match(/data-hq-equipment="([^"]+)"/)?.[1];
     const depth=part.match(/data-hq-depth="([^"]+)"/),attr=depth?' data-hq-depth="'+(Number(depth[1])+st.dy)+'"':'';
     art.push('<g data-hq-equipment="'+type+'"'+attr+' transform="translate('+st.dx+' '+st.dy+')">'+part.replace(/ data-hq-depth="[^"]+"/g,'').replace(/ data-hq-equipment="[^"]+"/g,'')+'</g>');
    }
@@ -235,11 +232,20 @@
    const item=entries.find(([slot])=>slot===editing),name=world().decor.find(d=>d.id===item?.[1])?.name||'Предмет';
    return '<div class="arcade-placement-editor"><div class="arcade-placement-head"><b>Расстановка</b>'+act('finish-decor','Готово','arcade-placement-button primary')+'</div><div class="arcade-placement-items" role="group" aria-label="Предмет для перемещения">'+entries.map(([slot,id])=>act('select-move-decor',es(world().decor.find(d=>d.id===id)?.name||id),'arcade-placement-chip'+(slot===editing?' chosen':''),'data-move-slot="'+slot+'" aria-pressed="'+(slot===editing)+'"')).join('')+'</div><small>'+es(name)+' · Нажми на свободную отметку</small>'+act('reset-decor-placement','Вернуть готовую расстановку','arcade-placement-reset')+'</div>';
  }
+ function roomUpgrades(g,plan){
+   const equipment=W.UNVRSLGymLife.sceneStations(8,plan);
+   const groups=g.stages.map((stage,i)=>({
+     ...stage,item:equipment.filter(s=>s.level===i+1).map(s=>s.name).join(' и ')
+   })).filter(stage=>stage.item);
+   const open=equipment.filter(station=>g.stages[station.level-1].unlocked).length;
+   return {groups,open,total:equipment.length,next:groups.find(stage=>!stage.unlocked)};
+ }
  function gymProfile(m,h){
-   const g=A.gymProgress(game(),m),p=h.progress,next=g.next,r=worldRoom(g),zone=selectedZone(r),custom=customPlacement(r?.id,zone),plan=world().spacePlan(r?.id,zone,custom),layout=r?world().placed(read().worldDecor,r.id,g.credits,zone):null,sceneLayout=layout,editing=ui.moveDecor&&layout?.[ui.moveDecor]&&layout[ui.moveDecor]!=='none'?ui.moveDecor:null;
+   const g=A.gymProgress(game(),m),p=h.progress,r=worldRoom(g),zone=selectedZone(r),custom=customPlacement(r?.id,zone),plan=world().spacePlan(r?.id,zone,custom),layout=r?world().placed(read().worldDecor,r.id,g.credits,zone):null,sceneLayout=layout,editing=ui.moveDecor&&layout?.[ui.moveDecor]&&layout[ui.moveDecor]!=='none'?ui.moveDecor:null;
+   const {groups,open,total,next}=roomUpgrades(g,plan);
    const roomName=zone==='main'?(r?.name||plan.name):plan.name;
    const tabs=world().roomScenes(r?.id).length>1?'<div class="arcade-space-tabs" role="group" aria-label="Помещения зала">'+world().roomScenes(r?.id).map(z=>act('visit-zone',es(z.name),'arcade-space-tab'+(z.id===zone?' chosen':''),'data-world-zone="'+z.id+'" aria-pressed="'+(z.id===zone)+'"')).join('')+'</div>':'';
-   return '<section class="arcade-card arcade-hq-profile arcade-gym-full arcade-profile arcade-stage-profile"><div class="arcade-hq-title"><div><h2>'+es(roomName)+'</h2><p>'+heroNames[h.who]+' · Уровень '+p.level+'</p></div><div class="arcade-hq-top-actions">'+act('world','Все залы '+icon('arrow'),'arcade-map-button')+'</div></div>'+tabs+(editing?moveDecorControls(layout,editing):'')+'<div class="arcade-hq-scene arcade-profile-art" style="aspect-ratio:'+plan.width+'/'+plan.height+'" data-hq-room="'+plan.roomId+'" data-hq-zone="'+zone+'" '+(editing?'data-hq-edit':'data-hq-life')+' data-hq-placement="'+es(JSON.stringify(custom))+'" data-hq-level="'+g.level+'" data-hq-who="'+h.who+'" data-hq-look="'+es(JSON.stringify(h.look||{}))+'" data-hq-decor="'+es(JSON.stringify(sceneLayout||{}))+'">'+gymScene(g,!editing,r,sceneLayout,zone,editing)+(editing?'':mascot(h.who,h.pose,'arcade-hq-hero',h.look,true))+'</div>'+(editing?'':activityStatus()+moveDecorControls(layout,null))+decorEditor(g,r,zone)+'<div class="arcade-gym-stats"><b>Прогресс зала</b><span>'+creditsLabel(g.credits)+'</span></div>'+progress(g.level,8)+'<p>'+es(next?'Следующая награда: '+next.item+' · ещё '+creditsLabel(next.at-g.credits):'Все улучшения открыты.')+'</p>'+(g.finals?'<p>Кубков кампании: '+g.finals+'</p>':'')+'<details class="arcade-hq-upgrades"><summary>Улучшения зала · '+g.level+'/8</summary><div class="arcade-gym-upgrades">'+g.stages.map(s=>'<div class="arcade-gym-stage'+(s.unlocked?' unlocked':'')+'"><span class="arcade-gym-stage-icon">'+icon(s.unlocked?'check':'lock')+'</span><span><b>'+es(s.item)+'</b><small>'+es(s.name)+'</small></span><small>'+es(s.unlocked?'Открыто':creditsLabel(s.at))+'</small></div>').join('')+'</div></details><div class="arcade-hq-rank"><span>Лично · '+p.personal+' зачтено'+(p.legacy?' · прежний зачёт '+p.legacy:'')+'</span><b>'+(p.next==null?'MAX':'до LVL '+(p.level+1))+'</b></div>'+progress(p.next==null?1:p.credits-p.base,p.next==null?1:p.next-p.base)+'</section>';
+   return '<section class="arcade-card arcade-hq-profile arcade-gym-full arcade-profile arcade-stage-profile"><div class="arcade-hq-title"><div><h2>'+es(roomName)+'</h2><p>'+heroNames[h.who]+' · Уровень '+p.level+'</p></div><div class="arcade-hq-top-actions">'+act('world','Все залы '+icon('arrow'),'arcade-map-button')+'</div></div>'+tabs+(editing?moveDecorControls(layout,editing):'')+'<div class="arcade-hq-scene arcade-profile-art" style="aspect-ratio:'+plan.width+'/'+plan.height+'" data-hq-room="'+plan.roomId+'" data-hq-zone="'+zone+'" '+(editing?'data-hq-edit':'data-hq-life')+' data-hq-placement="'+es(JSON.stringify(custom))+'" data-hq-level="'+g.level+'" data-hq-who="'+h.who+'" data-hq-look="'+es(JSON.stringify(h.look||{}))+'" data-hq-decor="'+es(JSON.stringify(sceneLayout||{}))+'">'+gymScene(g,!editing,r,sceneLayout,zone,editing)+(editing?'':mascot(h.who,h.pose,'arcade-hq-hero',h.look,true))+'</div>'+(editing?'':activityStatus()+moveDecorControls(layout,null))+decorEditor(g,r,zone)+'<div class="arcade-gym-stats"><b>Оснащение зала</b><span>'+open+' из '+total+'</span></div>'+progress(open,total)+'<p>'+es(next?'Следующая награда: '+next.item+' · ещё '+creditsLabel(next.at-g.credits):'Всё оборудование в этом зале открыто.')+'</p>'+(g.finals?'<p>Кубков кампании: '+g.finals+'</p>':'')+'<details class="arcade-hq-upgrades"><summary>Порядок открытия</summary><div class="arcade-gym-upgrades">'+groups.map(s=>'<div class="arcade-gym-stage'+(s.unlocked?' unlocked':'')+'"><span class="arcade-gym-stage-icon">'+icon(s.unlocked?'check':'lock')+'</span><span><b>'+es(s.item)+'</b><small>'+es(s.name)+'</small></span><small>'+es(s.unlocked?'Открыто':creditsLabel(s.at))+'</small></div>').join('')+'</div></details><div class="arcade-hq-rank"><span>Лично · '+p.personal+' зачтено'+(p.legacy?' · прежний зачёт '+p.legacy:'')+'</span><b>'+(p.next==null?'MAX':'до LVL '+(p.level+1))+'</b></div>'+progress(p.next==null?1:p.credits-p.base,p.next==null?1:p.next-p.base)+'</section>';
  }
  // Eight hand-drawn, independent monochrome silhouettes. Each rival has
  // separate rubber-hose arm groups, shoes, body, and facial expression.
@@ -400,7 +406,7 @@
      if(!root.querySelector('[data-scene-wait]'))root.innerHTML=tabs()+'<div class="card uf-skeleton" data-scene-wait role="status">Загружаю зал…</div>';
      if(!scenery)scenery=Promise.all([
        import('./arcade-skin-motion.js?v=895'),import(D.querySelector('meta[name=arcade-wardrobe]').getAttribute('content')),
-       import('./arcade-world.js?v=902'),import('./arcade-gym-life.js?v=903'),
+       import('./arcade-world.js?v=904'),import('./arcade-gym-life.js?v=904'),
        import('./arcade-boss-damage.js?v=895'),
        ...['arcade-gym-life','arcade-boss-damage','arcade-skin-motion'].map(loadStyle)
      ]).then(()=>{
