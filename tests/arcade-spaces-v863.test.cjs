@@ -43,10 +43,13 @@ test('equipment sets, floor designs and room anchors are individually authored; 
    const bench=G.sceneStations(8,plan).find(s=>s.id==='bench');
    if(!bench)continue;
    const obstacles=G.sceneObstacles(8,plan).filter(s=>s.id!=='bench');
+   const side=movement==='dip'?G.dipSide(plan,bench,obstacles):1;
+   assert.ok(side,room.id+' '+zone.id+' '+movement+' clearance');
    for(let phase=0;phase<=1;phase+=.125){
     const {feet}=G.pose(movement,phase);
     for(const foot of feet){
-     const [x,y]=G.project(bench.x,bench.y,foot);
+     const [projectedX,y]=G.project(bench.x,bench.y,foot);
+     const x=side===-1?2*(bench.x-5)-projectedX:projectedX;
      assert.ok(obstacles.every(({box:[left,top,w,h]})=>x<=left||x>=left+w||y<=top||y>=top+h),room.id+' '+zone.id+' '+movement);
     }
    }

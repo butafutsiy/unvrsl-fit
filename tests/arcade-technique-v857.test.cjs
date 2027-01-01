@@ -26,7 +26,8 @@ test('bench contacts use the drawn front edge and tread; goblet uses one centere
  for(const who of W.HEROES){
   for(const action of ['dip','benchIncline']){
    for(const t of [0,.25,.5,.75,1]){
-    assert.deepEqual(G.pose(action,t,who).arms.map(project),[[139,139],[152,139]]);
+    const expected=action==='dip'?[[175,133],[183,133]]:[[139,139],[152,139]];
+    assert.deepEqual(G.pose(action,t,who).arms.map(project),expected);
    }
   }
   assert.deepEqual(G.pose('stepUp',.5,who).feet.map(project),[[144,134],[158,134]]);
@@ -47,5 +48,21 @@ test('all station actions have finite limbs at every sample for every character'
   for(const joint of [...p.anchors.shoulders,...p.anchors.hips]){
    assert.ok(G.bodyPoint(joint,p).every(Number.isFinite),who+' '+action);
   }
+ }
+});
+
+test('dips place the torso and both heels past the bench while only the torso lowers',()=>{
+ const bench=G.available(3).find(station=>station.id==='bench');
+ const project=p=>G.project(bench.x,bench.y,p);
+ for(const who of W.HEROES){
+  const top=G.pose('dip',0,who),bottom=G.pose('dip',.5,who);
+  assert.deepEqual(top.feet,bottom.feet);
+  assert.deepEqual(top.arms,bottom.arms);
+  assert.deepEqual(bottom.feet.map(project),[[213,153],[225,155]]);
+  for(const pose of [top,bottom]){
+   assert.equal(pose.profileForward,true);
+   assert.ok(pose.anchors.hips.every(hip=>project(G.bodyPoint(hip,pose))[0]>188));
+  }
+  assert.ok(project(G.bodyPoint(bottom.anchors.hips[0],bottom))[1]-project(G.bodyPoint(top.anchors.hips[0],top))[1]>8);
  }
 });
