@@ -17,7 +17,7 @@
  ].map(([id,name,at,description,theme],i)=>({id,name,at,description,theme,index:i}));
  const decorGroups=[
  ['wall','Стена',[
- ['poster','Плакат',0,'<rect x="-15" y="-19" width="30" height="38" rx="2"/><path d="M-9 8l7-12 5 7 6-10M-9 13H9"/>'],
+ ['poster','Плакат',1,'<rect x="-15" y="-19" width="30" height="38" rx="2"/><path d="M-9 8l7-12 5 7 6-10M-9 13H9"/>'],
  ['clock','Часы',1,'<circle r="17"/><path d="M0-12V0L9 5M0 13v1m-13-14h1m24 0h1"/>'],
  ['flag','Флаг',6,'<path d="M-15 18V-19H15L9-6l6 12h-30M-9-12h14"/>'],
  ['neon','Неон',12,'<path d="M3-20L-13 3H-1L-6 20 14-7H2Z" fill="#ddd"/>'],
@@ -25,7 +25,7 @@
  ['crest','Герб',40,'<path d="M-16-16H16V2Q16 14 0 20Q-16 14-16 2Z"/><path d="M0-10l4 9 10 1-8 7 2 9-8-5-8 5 2-9-8-7 10-1Z" fill="#ccc"/>']
  ]],
  ['corner','Угол',[
- ['plant','Растение',0,'<path d="M-11 0H11L7 18Q0 22-7 18Z" fill="#b9bbbc"/><ellipse rx="11" ry="3" fill="#555"/><path d="M0 2V-22M0-7Q-20-20-14-5Q-10 1 0-7M0-13Q20-25 16-9Q8-4 0-13M0-19Q-8-30-10-20Q-5-13 0-19" fill="#888"/><path d="M-8 5L-5 16" stroke="#eee" stroke-width="1.5"/>'],
+ ['plant','Растение',1,'<path d="M-11 0H11L7 18Q0 22-7 18Z" fill="#b9bbbc"/><ellipse rx="11" ry="3" fill="#555"/><path d="M0 2V-22M0-7Q-20-20-14-5Q-10 1 0-7M0-13Q20-25 16-9Q8-4 0-13M0-19Q-8-30-10-20Q-5-13 0-19" fill="#888"/><path d="M-8 5L-5 16" stroke="#eee" stroke-width="1.5"/>'],
  ['lamp','Торшер',3,'<path d="M0-10V18M-12 19H12M-12-10L-7-23H7L12-10Z" fill="#ddd"/>'],
  ['locker','Шкаф',9,'<rect x="-15" y="-22" width="30" height="43" rx="2" fill="#bbb"/><path d="M0-22V21M-10-14h6m8 0h6M-5 5h1m8 0h1"/>'],
  ['speaker','Колонка',16,'<rect x="-13" y="-22" width="26" height="42" rx="3" fill="#777"/><circle cy="-10" r="5"/><circle cy="7" r="9"/><circle cy="7" r="3" fill="#ccc"/>'],
@@ -33,7 +33,7 @@
  ['statue','Статуэтка',60,'<path d="M-15 20h30v-6h-30zM-9 14V5H9v9M-10-18H10v11Q10 1 0 1T-10-7ZM-10-14h-7v6q0 7 7 7M10-14h7v6q0 7-7 7M0 1v6" fill="#ccc"/>']
  ]],
  ['rest','Отдых',[
- ['cushion','Подушка',0,'<path d="M-18 8Q-21-9-12-13H12Q21-9 18 8Q0 15-18 8Z" fill="#bbb"/><path d="M-11-8Q0-3 11-8"/>'],
+ ['cushion','Подушка',1,'<path d="M-18 8Q-21-9-12-13H12Q21-9 18 8Q0 15-18 8Z" fill="#bbb"/><path d="M-11-8Q0-3 11-8"/>'],
  ['books','Книги',3,'<rect x="-16" y="3" width="32" height="9" rx="2"/><rect x="-12" y="-6" width="28" height="9" rx="2" fill="#bbb"/><rect x="-16" y="-15" width="26" height="9" rx="2"/><path d="M-10 7h15m-12-9h16"/>'],
  ['radio','Радио',6,'<rect x="-18" y="-10" width="36" height="23" rx="4" fill="#bbb"/><path d="M-10-10L8-24M-12-3h14m-14 5h14"/><circle cx="10" cy="2" r="4"/>'],
  ['game','Приставка',12,'<path d="M-13-9H13Q22 0 18 10Q13 14 6 6H-6Q-13 14-18 10Q-22 0-13-9Z" fill="#ddd"/><path d="M-12-4v9m-4-4h8M8-2h1m5 5h1"/>'],
@@ -41,7 +41,7 @@
  ['guitar','Гитара',40,'<path d="M-7 1Q-20-5-18 8Q-16 23-5 19Q7 19 6 7L15-20 10-23 0 1Z" fill="#bbb"/><circle cx="-5" cy="9" r="5"/><path d="M-5 10L13-21"/>']
  ]],
  ['floor','Площадка',[
- ['roller','Ролик',0,'<rect x="-17" y="-7" width="34" height="14" rx="7" fill="#aaa"/><ellipse cx="12" rx="5" ry="7"/><path d="M-11-6v12m7-12v12m7-12v12"/>'],
+ ['roller','Ролик',1,'<rect x="-17" y="-7" width="34" height="14" rx="7" fill="#aaa"/><ellipse cx="12" rx="5" ry="7"/><path d="M-11-6v12m7-12v12m7-12v12"/>'],
  ['rope','Скакалка',3,'<path d="M-17 8Q-25-16 0-16T17 8M-17 8l-1 8m35-8 1 8" fill="none" stroke-width="4"/>'],
  ['ball','Медбол',6,'<circle r="14" fill="#aaa"/><path d="M-13-4Q0 5 13-4M-5-13Q3 0-5 13"/>'],
  ['board','Скейт',16,'<rect x="-19" y="-5" width="38" height="10" rx="5" fill="#bbb"/><circle cx="-12" cy="8" r="4"/><circle cx="12" cy="8" r="4"/>'],
@@ -305,6 +305,26 @@
   arena:[['main','Главная арена',220,198,'arena','mat rack weights bench mirror','right'],['warmup','Разминочная',170,162,'iron','rack mat bench weights recovery','left'],['trophies','Клубная галерея',166,178,'olympus','mat recovery awards sign mirror','center']]
  };
  const roomScenes=id=>(sceneCatalog[id]||sceneCatalog.garage).map(([key,name,w,d,theme,equipment,style],index)=>({id:key,name,w,d,theme,equipment:equipment.split(' '),style,index}));
+ // Coordinates run from the rear corner to the two front edges.
+ // Each pair of side bays has the same depth; the exercise mat sits on axis.
+ const layouts={
+  garage:{main:[.54,.81,.21,.70,.26,.83,'#7d8e78','lanes']},
+  iron:{main:[.60,.78,.27,.84,.22,.89,'#5c7478','grid'],free:[.40,.83,.24,.78,.28,.88,'#9a694d','lanes']},
+  street:{main:[.60,.70,.26,.85,.19,.91,'#527d65','court']},
+  box:{main:[.49,.78,.23,.83,.28,.87,'#a26451','ring'],strength:[.57,.81,.20,.75,.20,.90,'#956b51','grid']},
+  underground:{main:[.54,.86,.23,.74,.19,.88,'#ad9761','rails'],tunnel:[.47,.77,.26,.77,.22,.86,'#778e85','lanes']},
+  recovery:{main:[.53,.77,.26,.86,.27,.91,'#719186','rings'],studio:[.61,.75,.23,.78,.19,.87,'#8a806b','grid']},
+  lab:{main:[.39,.80,.21,.79,.28,.90,'#5b9093','grid'],performance:[.57,.82,.25,.75,.22,.89,'#6a778f','rails']},
+  roof:{main:[.54,.72,.22,.88,.18,.91,'#657f83','court']},
+  beach:{main:[.58,.85,.24,.82,.20,.91,'#a88053','court'],deck:[.49,.73,.27,.76,.27,.87,'#739193','rings']},
+  mountain:{main:[.52,.79,.19,.78,.22,.89,'#627d71','rails'],lodge:[.42,.76,.26,.85,.24,.87,'#936e52','lanes']},
+  olympus:{main:[.52,.84,.22,.89,.20,.91,'#a18c68','rings'],gallery:[.46,.74,.24,.78,.28,.87,'#9e7c5f','grid']},
+  arena:{main:[.57,.86,.26,.81,.21,.91,'#638b7c','court'],warmup:[.56,.75,.21,.84,.24,.89,'#6f8493','lanes'],trophies:[.44,.82,.23,.85,.24,.91,'#a48a59','rings']}
+ };
+ function sceneLayout(room,zone){
+  const [axis,outer,inner,front,edge,near,accent,mark]=layouts[room]?.[zone]||layouts.garage.main;
+  return {rack:[inner,outer],weights:[outer,inner],bench:[front,edge],mat:[axis,axis],recovery:[edge,front],water:[near,0],accent,mark};
+ }
  const round=n=>Math.round(n*100)/100;
  function spacePlan(id='garage',zone='main',custom={}){
   const spec=roomScenes(id).find(x=>x.id===zone)||roomScenes(id)[0],w=spec.w+28,d=spec.d+24,k=.32,ox=d+14,oy=96;
@@ -313,42 +333,20 @@
   const inverse=([x,y])=>[((x-ox)+(y-oy)/k)/2,((y-oy)/k-(x-ox))/2];
   const floorValid=(p,margin=7)=>{const [u,v]=inverse(p);return u>=margin-.1&&v>=margin-.1&&u<=w-margin+.1&&v<=d-margin+.1};
   const floorPoint=(x,y)=>{const [u,v]=inverse([x,y]);return point(Math.max(8,Math.min(w-8,u)),Math.max(8,Math.min(d-8,v)))};
-  // Left, right and central layouts are actual independent station anchors.
-  // Heavy equipment is set back; accessories have their own front niches.
-  const positions={
-   left:{rack:[.19,.66],weights:[.79,.15],bench:[.50,.43],mat:[.69,.67],recovery:[.79,.82],water:[.91,.37]},
-   right:{rack:[.67,.22],weights:[.18,.74],bench:[.44,.50],mat:[.72,.66],recovery:[.69,.84],water:[.38,.91]},
-   center:{rack:[.23,.29],weights:[.82,.20],bench:[.21,.72],mat:[.63,.67],recovery:[.83,.78],water:[.93,.48]}
-  }[spec.style];
-  const pos={...positions};
-  // Every site has its own layout, not merely a material reskin.
-  const tweaks={
-   garage:{mat:[.48,.57],rack:[.19,.69],bench:[.48,.35],weights:[.82,.20],recovery:[.79,.82]},
-   iron:{rack:[.75,.26],bench:[.47,.61],mat:[.73,.75]},
-   street:{rack:[.25,.36],bench:[.12,.76],mat:[.68,.64],weights:[.81,.18]},
-   box:{mat:[.53,.54],recovery:[.77,.84]},
-   underground:{rack:[.62,.28],weights:[.20,.69],bench:[.52,.62]},
-   recovery:{mat:[.45,.52],recovery:[.72,.79]},
-   lab:{bench:[.65,.31],mat:[.49,.63]},
-   roof:{rack:[.28,.21],bench:[.26,.75],weights:[.81,.26],mat:[.67,.72]},
-   beach:{rack:[.75,.30],weights:[.17,.73],bench:[.40,.63]},
-   mountain:{rack:[.15,.62],bench:[.53,.34],mat:[.71,.72]},
-   olympus:{rack:[.36,.25],bench:[.22,.72],weights:[.82,.24],mat:[.66,.68]},
-   arena:{rack:[.73,.25],weights:[.20,.74],bench:[.42,.51],mat:[.71,.71]}
-  }[id]||{};
-  if(spec.id==='main')Object.assign(pos,tweaks);
+  // Use a common sight line through the middle, with stations in paired bays.
+  const pos=sceneLayout(id,spec.id);
   const outdoor=openAir.includes(spec.theme),floor=[point(0,0),point(w,0),point(w,d),point(0,d)];
   // Conservative footprints are measured in the original equipment art units.
   // Reserve every unlocked future station and maximum decor footprint once,
   // so the layout does not jump when credits or furniture change.
   // The hydration fixture is placed before loose equipment: its rear edge
   // is 5 units from the boundary and its drinking position faces the room.
-  const waterU=w-24,waterV=12,waterCenter=point(waterU,waterV),waterTarget=point(waterU,waterV+25);
+  const waterU=Math.min(w-12,w*pos.water[0]),waterV=12,waterCenter=point(waterU,waterV),waterTarget=point(waterU,waterV+25);
   const corners=(u,v,ww,dd,z=0)=>[point(u-ww/2,v-dd/2,z),point(u+ww/2,v-dd/2,z),point(u+ww/2,v+dd/2,z),point(u-ww/2,v+dd/2,z)];
   const bounds=pts=>{const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);return [Math.min(...xs),Math.min(...ys),Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys)]};
   const hydration={u:waterU,v:waterV,center:waterCenter,target:waterTarget,base:corners(waterU,waterV,14,12),hit:bounds([...corners(waterU,waterV,16,14),...corners(waterU,waterV,16,14,49)])};
   hydration.box=bounds(hydration.base);
-  const footprints={rack:[[-38,.5,22,10],[18,-14.5,23,11]],weights:[[-24,-17,49,21]],bench:[[-39,-18,61,23]],mat:[[-40,-13,80,26]],recovery:[[-21,-7,42,14]],corner:[[-15,-6,30,10]],rest:[[-15,-6,30,10]],floor:[[-15,-6,30,10]]};
+  const footprints={rack:[[-38,.5,22,10],[18,-14.5,23,11]],weights:[[-24,-17,49,21]],bench:[[-39,-18,75,23]],mat:[[-40,-13,80,26]],recovery:[[-21,-7,42,14]],corner:[[-15,-6,30,10]],rest:[[-15,-6,30,10]],floor:[[-15,-6,30,10]]};
   const anchors={water:waterTarget},occupied=[hydration.box,[waterTarget[0]-12,waterTarget[1]-5,24,10]],candidates=[];
   for(let u=10;u<=w-10;u+=6)for(let v=10;v<=d-10;v+=6)candidates.push(point(u,v));
   const rects=(key,[x,y])=>footprints[key].map(([l,t,ww,hh])=>[x+l,y+t,ww,hh]);
@@ -365,7 +363,7 @@
    occupied.push(...rects(key,pick));return pick;
   }
   const cornerDefault=reserve('corner',at(.10,.10),true),cornerBox=occupied.at(-1);anchors.corner=cornerDefault;
-  for(const key of ['rack','weights','bench','mat','recovery'])if(spec.equipment.includes(key))anchors[key]=reserve(key,at(...pos[key]));
+  for(const key of ['mat','rack','weights','bench','recovery'])if(spec.equipment.includes(key))anchors[key]=reserve(key,at(...pos[key]));
   // A pull-up station needs clear space BETWEEN its feet, not just beneath
   // the uprights. Keep landing and approach areas clear of every accessory.
   if(anchors.rack)occupied.push([anchors.rack[0]-29,anchors.rack[1]-16,58,32]);
@@ -383,7 +381,7 @@
   const decorVisual=(slot,[x,y])=>{const h={corner:32,rest:24,floor:27}[slot]||24;return [x-15,y-h,30,h+3]};
   const visuallyFree=(slot,p,places)=>floorSlots.filter(k=>k!==slot).every(k=>!overlaps(decorVisual(slot,p),decorVisual(k,places[k])));
 
-  const wallChoices=[{id:'wall-low',side:'left',fraction:.80,height:25},outdoor?{id:'wall-high',side:'left',fraction:.90,height:33}:{id:'wall-high',side:'left',fraction:.80,height:51}];
+  const wallChoices=[{id:'wall-low',side:'left',fraction:.80,height:25},outdoor?{id:'wall-high',side:'left',fraction:.32,height:33}:{id:'wall-high',side:'left',fraction:.31,height:49}];
   const floorOptions=slot=>{
    const other=floorSlots.filter(k=>k!==slot).map(k=>nicheBox(niches[k]));
    const choices=[niches[slot],...candidates.filter((_,i)=>i%2===0)];
@@ -404,7 +402,7 @@
   }
   // Apply the stored layout together, so moving A into B's old position
   // after B was moved does not silently revert A on the next launch.
-  if(floorSlots.every((slot,i)=>floorSlots.slice(i+1).every(other=>!overlaps(nicheBox(requested[slot]),nicheBox(requested[other]))))){
+  if(floorSlots.every((slot,i)=>floorSlots.slice(i+1).every(other=>!overlaps(nicheBox(requested[slot]),nicheBox(requested[other]))&&(!overlaps(decorVisual(slot,requested[slot]),decorVisual(other,requested[other]))||requested[slot]===niches[slot]&&requested[other]===niches[other])))){
    for(const slot of floorSlots){niches[slot]=requested[slot];anchors[slot]=niches[slot]}
   }
   const wc=wallChoices.find(c=>c.id===custom?.wall);if(wc)wall.wall={side:wc.side,fraction:wc.fraction,height:wc.height};
@@ -413,7 +411,7 @@
 
   const spawn=at(.52,.84),roam=[at(.30,.54),at(.68,.42),at(.52,.84)];
   const grid=[];for(let u=10;u<w;u+=18)for(let v=10;v<d;v+=18)if(floorValid(point(u,v)))grid.push(point(u,v));
-  return {...spec,w,d,roomId:id,k,ox,oy,outdoor,point,at,inverse,floorValid,floorPoint,floor,wall,wallCenter,wallNear,anchors,niches,hydration,corners,bounds,occupied,equipmentOccupied,placementOptions,spawn,roam,grid,width:w+d+28,height:Math.ceil(oy+k*(w+d)+14)};
+  return {...spec,accent:pos.accent,mark:pos.mark,w,d,roomId:id,k,ox,oy,outdoor,point,at,inverse,floorValid,floorPoint,floor,wall,wallCenter,wallNear,anchors,niches,hydration,corners,bounds,occupied,equipmentOccupied,placementOptions,spawn,roam,grid,width:w+d+28,height:Math.ceil(oy+k*(w+d)+14)};
  }
  const xy=p=>p.join(' '),poly=(pts,fill,stroke='#64706d',sw=.9)=>'<polygon points="'+pts.map(xy).join(' ')+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linejoin="round"/>';
  function wallMount(plan,side,u,z,art,width=40,height=35){
@@ -424,6 +422,77 @@
  function wallDecoration(plan,key,art,width,height){
   const w=plan.wall[key],along=(w.side==='left'?plan.d:plan.w)*w.fraction;
   return wallMount(plan,w.side,along,w.height,art,width,height);
+ }
+ function floorMarkings(plan){
+  const {at,accent,mark}=plan;
+  const line=(a,b,width=1.2)=>'<path d="M'+xy(at(...a))+'L'+xy(at(...b))+'" stroke="'+accent+'" stroke-width="'+width+'" opacity=".68"/>';
+  const frame=(lo,hi)=>poly([at(lo,lo),at(hi,lo),at(hi,hi),at(lo,hi)],'none',accent,1.4);
+  let markings='';
+  if(mark==='ring'||mark==='court'){
+   markings=frame(.15,.85)+frame(.19,.81);
+   if(mark==='court')markings+=line([.15,.5],[.85,.5])+line([.5,.15],[.5,.85]);
+  }else if(mark==='rings'){
+   for(const radius of [.16,.30,.39]){
+    const circle=Array.from({length:40},(_,i)=>{const a=i*Math.PI/20;return at(.5+radius*Math.cos(a),.5+radius*Math.sin(a))});
+    markings+=poly(circle,'none',accent,1.1);
+   }
+  }else if(mark==='grid'){
+   markings=frame(.15,.85);
+   for(const f of [.28,.5,.72])markings+=line([f,.15],[f,.85])+line([.15,f],[.85,f]);
+  }else{
+   for(const gap of mark==='rails'?[.07,.11,.28]:[.16,.30]){
+    markings+=line([.12,.12+gap],[.88-gap,.88],1.5)+line([.12+gap,.12],[.88,.88-gap],1.5);
+   }
+  }
+  return '<g data-floor-markings="'+plan.roomId+'-'+plan.id+'" aria-hidden="true">'+markings+'</g>';
+ }
+ // Display racks keep location-specific loose equipment off the walking floor.
+ // The mounted pieces are rewards; the actual exercise station is separate.
+ const specialtyGear={
+  garage:['rope','bands'],
+  iron:['bars','plates','hex'],
+  street:['rings','parallettes'],
+  box:['mitts','gloves','cones'],
+  underground:['chains','collars','plates'],
+  recovery:['rollers','blocks','bands'],
+  lab:['sensors','cones','straps'],
+  roof:['straps','rings','bands'],
+  beach:['sandbags','parallettes','rope'],
+  mountain:['handles','sandbags','rollers'],
+  olympus:['plates','bars','collars'],
+  arena:['hex','handles','sensors','gloves']
+ };
+ const specialtyArt={
+  rope:'<path d="M11 7Q1 7 3 18Q5 27 14 21Q21 15 16 8M3 18l-1 6m12-3 3 4" fill="none" stroke-width="1.8"/>',
+  bands:'<ellipse cx="7" cy="15" rx="4" ry="8" fill="none"/><ellipse cx="16" cy="17" rx="3" ry="7" fill="none"/>',
+  bars:'<path d="M4 5v20m7-22v22m7-16v16M2 6h4m3-2h4m3 6h4" fill="none" stroke-width="2"/>',
+  plates:'<circle cx="10" cy="14" r="8"/><circle cx="10" cy="14" r="3" fill="#e2ded1"/><path d="M4 9l4 2m8 4-4 1m-4 4 1-3" fill="none"/>',
+  hex:'<path d="M4 8l4 4-4 4-4-4Zm16 6 3 4-4 4-4-4ZM8 13l7 4" stroke-linejoin="round" stroke-width="2"/>',
+  rings:'<path d="M6 3v10m11-10v10" fill="none"/><ellipse cx="6" cy="17" rx="4" ry="5" fill="none" stroke-width="1.8"/><ellipse cx="17" cy="17" rx="4" ry="5" fill="none" stroke-width="1.8"/>',
+  parallettes:'<path d="M3 19v-8l7-3v8m3 6v-8l7-3v8M1 20l4-2m3-1 4-2m-1 8 4-2m3-1 4-2" fill="none" stroke-width="1.7"/>',
+  mitts:'<path d="M7 4Q1 6 2 14L6 20l5-4V7ZM17 7q7 1 5 9l-4 6-5-4V9Z"/>',
+  gloves:'<path d="M4 8q6-4 7 3l-1 8H3l-1-7Zm12 1q6-4 7 3l-1 8h-7l-1-7Z"/><path d="M3 19h7m5 1h7" stroke-width="2.3"/>',
+  cones:'<path d="M2 19 7 7l4 12Zm10 3 5-12 4 12Z"/><path d="M1 19h11m-1 3h11" stroke-width="1.7"/>',
+  chains:'<path d="M5 5q-5 3 2 8t1 8m8-16q-5 2 1 7t1 9" fill="none" stroke-width="2.2" stroke-dasharray="1.4 1.3"/>',
+  collars:'<ellipse cx="7" cy="13" rx="4" ry="6"/><ellipse cx="17" cy="17" rx="4" ry="6"/><path d="M5 13h4m6 4h4" stroke="#e4ded1"/>',
+  rollers:'<rect x="2" y="9" width="18" height="6" rx="3"/><rect x="5" y="18" width="17" height="5" rx="2"/><path d="M7 9v6m5-6v6m2 3v5" stroke="#e8e5d9"/>',
+  blocks:'<path d="M3 12l8-4 6 3v6l-8 4-6-4Zm6 3v6m0-6 8-4"/>',
+  sensors:'<rect x="4" y="6" width="15" height="15" rx="2"/><path d="M7 15h3l2-5 3 8 1-3h2" fill="none" stroke="#e1e9e4"/>',
+  straps:'<path d="M6 4v13l4 5 3-5V4m4 1v14l3 3 3-4V8" fill="none" stroke-width="1.8"/>',
+  sandbags:'<path d="M2 13Q4 9 9 10l3 4v6H2Zm12 2q2-4 6-3l3 4v5h-9Z"/><path d="M4 11l2-3 4 1m6 4 2-3 3 1" fill="none"/>',
+  handles:'<path d="M2 15l5-8 5 9Zm10 4 5-9 5 9Z" fill="none" stroke-width="1.8"/>'
+ };
+ function specialtyRack(plan,level){
+  const stages=specialtyGear[plan.roomId],count=Math.min(stages.length,Math.max(0,level-3));
+  if(!count)return '';
+  const offset=plan.id==='main'?0:plan.index;
+  const slots=Array.from({length:count},(_,i)=>stages[(i+offset)%stages.length]);
+  const width=count*24+6,height=31,along=plan.d*.75,z=plan.outdoor?26:52;
+  const tray='<rect width="'+width+'" height="'+height+'" rx="2" fill="#e0ded2" stroke="#57635c"/><path d="M3 5H'+(width-3)+'M3 26H'+(width-3)+'" stroke="#a9afa4"/>';
+  const gear=slots.map((name,i)=>'<g transform="translate('+(3+i*24)+' 2)" fill="'+plan.accent+'" stroke="#333e38" stroke-width="1.2">'+specialtyArt[name]+'</g>').join('');
+  const foot=plan.point(0,along),top=plan.point(0,along,z+height/2);
+  const post=plan.outdoor?'<path d="M'+xy(foot)+'L'+xy(top)+'" stroke="#57635c" stroke-width="2.4"/>':'';
+  return '<g data-specialty-gear="'+slots.join(' ')+'" aria-hidden="true">'+post+wallMount(plan,'left',along,z,tray+gear,width,height)+'</g>';
  }
  function spaceShell(plan,variant='live'){
   const {w,d,point:p,k,theme,outdoor,width,height}=plan,[left,right,floor,light,kind]=materials[theme]||materials.garage;
@@ -468,9 +537,7 @@
   const seam=(a,b)=>'<path d="M'+xy(a)+'L'+xy(b)+'" stroke="#697772" stroke-width=".55" opacity=".40"/>';
   for(let u=20;u<w;u+=kind==='wood'?14:35)out+=seam(p(u,0),p(u,d));
   for(let v=20;v<d;v+=kind==='wood'?60:35)out+=seam(p(0,v),p(w,v));
-  if(theme==='box'||theme==='arena'||theme==='street'||theme==='roof'){
-   const f=theme==='box'?.24:.12;out+=poly([plan.at(f,f),plan.at(1-f,f),plan.at(1-f,1-f),plan.at(f,1-f)],'none','#edf0e7',1.6);
-  }
+  out+=floorMarkings(plan);
   if(outdoor){
    const railH=theme==='beach'?9:17,rail='#6d8078';
    for(let u=0;u<=w;u+=w/5)out+='<path d="M'+xy(p(u,0))+'L'+xy(p(u,0,railH))+'" stroke="'+rail+'" stroke-width="2"/>';
@@ -500,13 +567,15 @@
  }
  function exerciseMat(plan){
   const [u,v]=plan.inverse(plan.anchors.mat),outer=plan.corners(u,v,48,30,.3),inner=plan.corners(u,v,43,25,.5);
-  return '<g data-gym-mat="true">'+poly(outer,'#495651','#394741',1)+poly(inner,'#75837b','#a8b4a9',.7)+'</g>';
+  return '<g data-gym-mat="true">'+poly(outer,'#495651','#394741',1)+poly(inner,plan.accent,'#d3d9d0',.7)+'</g>';
  }
  function spaceFurniture(plan,layout){
   const result={art:'',stations:[],obstacles:[]};
   for(const [slot,id] of Object.entries(layout||{})){
    const d=decor.find(x=>x.id===id&&x.slot===slot),base=decorationPlacement(d);if(!d||!base)continue;
-   const act=d.action||decorActions[id];if(slot==='wall'){
+   // Decorative gear is inspected. Only mounted stations provide
+   // physical support or exercise props to the character rig.
+   const act=['rope','ball','board','step','bag','bands','abwheel','minihurdle','sandal','plates'].includes(id)?'lookAround':d.action||decorActions[id];if(slot==='wall'){
     const [x,y]=plan.wallCenter(plan.wall.wall),[tx,ty]=plan.wallNear(plan.wall.wall);
     // Plane coordinates: the icon is centered on the plane, with its bottom edge horizontal in world coordinates.
     const size=25,slope=-plan.k,wallArt='<g transform="translate('+size/2+' '+size/2+') scale(.58)" fill="#eee" stroke="#303735" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">'+d.art+'</g>';
@@ -580,5 +649,5 @@
   }
   return '<svg viewBox="0 0 100 76" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><ellipse cx="50" cy="58" rx="43" ry="10" fill="#43594b" opacity=".14"/>'+body+'</svg>';
  }
- return {rooms,roomScenes,spacePlan,spaceShell,wallDecoration,spaceFurniture,hydrationArt,exerciseMat,openAir,decor,decorGroups,room,unlock,placed,place,pet,care,careActions,careCooldown,frame,roomShell,landmark,icon,furniture,stations,decorationPlacement,zones,obstacles,floorPoint};
+ return {rooms,roomScenes,spacePlan,spaceShell,wallDecoration,spaceFurniture,hydrationArt,exerciseMat,specialtyRack,openAir,decor,decorGroups,room,unlock,placed,place,pet,care,careActions,careCooldown,frame,roomShell,landmark,icon,furniture,stations,decorationPlacement,zones,obstacles,floorPoint};
 });

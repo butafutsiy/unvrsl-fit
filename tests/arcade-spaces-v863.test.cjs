@@ -27,3 +27,32 @@ test('each room has its own landmark and independent decor in secondary rooms',(
  const d=W.decor.find(x=>x.slot==='corner'),a=W.place({},'iron','corner',d.id,1000),b=W.place(a,'iron','corner','none',1000,'free');
  assert.equal(W.placed(b,'iron',1000).corner,d.id);assert.equal(W.placed(b,'iron',1000,'free').corner,'none');
 });
+
+test('equipment sets, floor designs and room anchors are individually authored; extra equipment is earned',()=>{
+ const kits=new Set(),floorDesigns=new Set();
+ for(const room of W.rooms)for(const zone of W.roomScenes(room.id)){
+  const plan=W.spacePlan(room.id,zone.id);
+  kits.add(G.kitFor(plan).join('/'));
+  floorDesigns.add([plan.accent,plan.mark].join('/'));
+  assert.deepEqual(G.sceneStations(1,plan).map(s=>s.id),['mat']);
+  assert.ok(G.sceneStations(2,plan).some(s=>s.id==='water-station'));
+  assert.equal(W.specialtyRack(plan,3),'');
+  assert.equal(W.specialtyRack(plan,4).match(/data-specialty-gear="([^"]+)/)[1].split(' ').length,1);
+  assert.match(W.spaceShell(plan),new RegExp('data-floor-markings="'+room.id+'-'+zone.id+'"'));
+  for(const movement of ['dip','benchIncline','stepUp']){
+   const bench=G.sceneStations(8,plan).find(s=>s.id==='bench');
+   if(!bench)continue;
+   const obstacles=G.sceneObstacles(8,plan).filter(s=>s.id!=='bench');
+   for(let phase=0;phase<=1;phase+=.125){
+    const {feet}=G.pose(movement,phase);
+    for(const foot of feet){
+     const [x,y]=G.project(bench.x,bench.y,foot);
+     assert.ok(obstacles.every(({box:[left,top,w,h]})=>x<=left||x>=left+w||y<=top||y>=top+h),room.id+' '+zone.id+' '+movement);
+    }
+   }
+  }
+ }
+ assert.equal(kits.size,22);
+ assert.equal(floorDesigns.size,22);
+ assert.equal(W.decor.filter(item=>W.unlock(item,0)).length,0);
+});

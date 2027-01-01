@@ -164,7 +164,7 @@
    const v=world(),g=A.gymProgress(game(),m),r=worldRoom(g);
    if(!v||!r)return '';
    const unlocked=v.rooms.filter(x=>v.unlock(x,g.credits)).length,next=v.rooms.find(x=>!v.unlock(x,g.credits));
-   const cards=v.rooms.map(x=>{const open=v.unlock(x,g.credits),current=x.id===r.id;return act('visit-room','<span class="arcade-world-art">'+gymScene({level:open?g.level:Math.max(1, g.stages.filter(st=>st.at<=x.at).length),finals:0},false,x,null)+'</span><span class="arcade-world-room-name"><b>'+es(x.name)+'</b></span><small>'+es(current?'Вы здесь':open?'Посетить':creditsLabel(x.at))+' · '+v.roomScenes(x.id).length+' пом.</small><span class="arcade-world-node">'+icon(current?'check':open?'arrow':'lock')+'</span>','arcade-world-room'+(current?' chosen':'')+(!open?' locked':'')+(x.id===next?.id?' next-room':''),'data-world-room="'+x.id+'" aria-label="'+es(x.name+' · '+x.description)+'" aria-pressed="'+current+'"'+(!open?' disabled':''))});
+   const cards=v.rooms.map(x=>{const open=v.unlock(x,g.credits),current=x.id===r.id;return act('visit-room','<span class="arcade-world-art">'+(open?gymScene(g,false,x,null):v.landmark(x.id))+'</span><span class="arcade-world-room-name"><b>'+es(x.name)+'</b></span><small>'+es(current?'Вы здесь':open?'Посетить':creditsLabel(x.at))+' · '+v.roomScenes(x.id).length+' пом.</small><span class="arcade-world-node">'+icon(current?'check':open?'arrow':'lock')+'</span>','arcade-world-room'+(current?' chosen':'')+(!open?' locked':'')+(x.id===next?.id?' next-room':''),'data-world-room="'+x.id+'" aria-label="'+es(x.name+' · '+x.description)+'" aria-pressed="'+current+'"'+(!open?' disabled':''))});
    const districts=['Базовый район','Городской район','Новые горизонты','Лига чемпионов'];
    return '<div class="arcade-week-header">'+act('hero',icon('back')+' Мой зал','arcade-link')+'<b>Карта мира</b></div><section class="arcade-card arcade-world-header"><h2>UNVRSL CITY</h2><div class="arcade-world-summary"><b>'+unlocked+' / 12 залов</b><span>'+es(r.name)+'</span></div>'+progress(unlocked,12)+(next?'<span>Следующий: '+es(next.name)+' · ещё '+creditsLabel(next.at-g.credits)+'</span>':'<span>Все районы открыты</span>')+'</section>'+cityMap(v,g,r)+'<div class="arcade-world-map" aria-label="Маршрут по городу">'+districts.map((title,i)=>'<section class="arcade-world-district district-'+i+'"><h3>'+title+'</h3><div class="arcade-world-district-route">'+cards.slice(i*3,i*3+3).join('')+'</div></section>').join('')+'</div>';
  }
@@ -177,32 +177,26 @@
    }).join('');
    return '<details class="arcade-hq-upgrades"'+(ui.decorOpen?' open':'')+' data-world-editor><summary>Обстановка</summary>'+groups+'</details>';
  }
- // Gym scenery is composed from fixed monochrome vector layers. Unlocking a
- // stage changes only the visible equipment, never the active workout.
+ // The scene uses the same equipment anchors for art, movement and hit targets.
  function gymScene(g,interactive=false,r=null,layout=null,zone='main',editing=null){
-   const l=g.level,parts=[],v=world(),G=W.UNVRSLGymLife,plan=v.spacePlan(r?.id||'garage',zone,layout?customPlacement(r?.id||'garage',zone):{}),outdoor=plan.outdoor,theme=plan.theme;parts.push(G?.waterStationArt()||'');
+   const l=g.level,parts=[],v=world(),G=W.UNVRSLGymLife,plan=v.spacePlan(r?.id||'garage',zone,layout?customPlacement(r?.id||'garage',zone):{}),outdoor=plan.outdoor;
    const layer=(n,svg)=>{if(l>=n)parts.push(svg)};
-   // Symmetrical floor-aligned mat. All four edges follow the room's
-   // ±40/144 isometric slopes; a thin inset and muted fill keep it light.
-   layer(1,'<g data-gym-mat="true"'+(l>=3?' transform="translate(58 17) scale(.78 .98)"':'')+'><path d="M142 140L191 126 222 135 173 149Z" fill="#454b4d" stroke="#363b3d" stroke-width="1.1" stroke-linejoin="round"/><path d="M148 140L191 128 216 135 173 147Z" fill="#64696b" stroke="#a2a7a5" stroke-width=".65"/><path d="M158 137l25 7m-13-11 25 7m-13-10 25 7" fill="none" stroke="#969b9a" stroke-width=".55" opacity=".58"/></g>');
-   layer(2,W.UNVRSLGymLife?.pullupArt()||'');
-   layer(3,'<g data-hq-equipment="bench" data-hq-depth="155"><ellipse cx="153" cy="150" rx="43" ry="7" fill="#222" opacity=".16"/><path d="M126 141l-3 15m45-27 4 16" stroke="#484b4d" stroke-width="5"/><path d="M117 156l15 4m34-15 12 3" stroke="#323436" stroke-width="3" stroke-linecap="round"/><path d="M113 138l61-16 17 10v5l-64 17-14-10Z" fill="#47494b" stroke="#252729" stroke-width="1"/><path d="M113 138l61-16 17 10-64 17Z" fill="#777a7b" stroke="#343638" stroke-width="1.2"/><path d="M119 138l55-14 11 8-57 15Z" fill="#616365"/><path d="M120 139l8 6 55-14" stroke="#96999a" stroke-width=".8" fill="none"/></g>');
+   layer(2,G.waterStationArt());
+   layer(1,v.exerciseMat(plan));
+   layer(2,G.pullupArt(plan));
+   layer(3,G.benchArt(plan));
    layer(4,'<g data-hq-equipment="mirror"><path d="M258 64l32 9v20l-32-9z" fill="#55595b" stroke="#404244" stroke-width="1.2"/><path d="M260 66l28 8v16l-28-8z" fill="#d6d9db"/><path d="M262 68l9 2-9 12m13-10 9 2-9 12" fill="none" stroke="#fff" opacity=".9"/></g>');
-   layer(5,'<g data-hq-equipment="weights" data-hq-depth="146"><ellipse cx="246" cy="143" rx="25" ry="6" fill="#222" opacity=".16"/><path d="M222 105v34m44-22v30m-44-11 44 12" stroke="#36383a" stroke-width="3.5"/><path d="M220 111l49 13v5l-49-13Z M220 124l49 13v5l-49-13Z" fill="#55585a" stroke="#37393b" stroke-width=".8"/>'+[0,1,2].map((n)=>{const x=229+n*14,y=108+n*3.7;return '<g transform="translate('+x+' '+y+')"><path d="M-5-1l10 3" stroke="#bfc1c2" stroke-width="2.5"/><ellipse cx="-5" cy="-1" rx="3.7" ry="5.4" fill="#4a4b4d" stroke="#252627" stroke-width="1"/><ellipse cx="5" cy="2" rx="3.7" ry="5.4" fill="#777a7c" stroke="#292b2d" stroke-width="1"/></g><g transform="translate('+x+' '+(y+13)+')"><path d="M-4-1l8 2" stroke="#bbb" stroke-width="2"/><ellipse cx="-4" cy="-1" rx="3" ry="4" fill="#414345"/><ellipse cx="4" cy="1" rx="3" ry="4" fill="#747779"/></g>'}).join('')+'</g>');
+   layer(5,G.weightRackArt(plan));
    layer(6,'<g data-hq-equipment="recovery-pad" data-hq-depth="172"><path d="M136 165l20-5 20 5-20 7z" fill="#9a9b9d" stroke="#686a6b" stroke-width="1"/><path d="M143 165l13 4 13-4" fill="none" stroke="#fff" stroke-width="1"/><path d="M148 162l10-2 4 3-10 3z" fill="#dedede" stroke="#5d6062" stroke-width=".8"/><ellipse cx="164" cy="166" rx="4" ry="2" fill="#727476" stroke="#454749" stroke-width=".8"/></g>');
    layer(7,'<g data-hq-equipment="awards"><path d="M116 65l36-10v19l-36 10z" fill="#ccc" stroke="#444" stroke-width="1.5"/><path d="M119 77l30-8" stroke="#444" stroke-width="1.3"/><g fill="#555"><path d="M132 64l7-2v5q0 3-4 4t-3-2z"/><path d="M135 70v4l-3 1 7-2-3-1z"/></g></g>');
    layer(8,'<g data-hq-equipment="sign"><path d="M114 51l39-11v11l-39 11z" fill="#202124"/><text x="134" y="52" font-size="5" font-weight="900" text-anchor="middle" fill="#fff" transform="rotate(-15 134 52)">IRON CREW</text></g>');
 
-   // Room-specific finishes on shared equipment; identical interaction anchors
-   // remain valid across every destination.
-   const finishes={iron:['#777a7b','#343c3c'],street:['#777a7b','#849b91'],box:['#777a7b','#93786b'],underground:['#777a7b','#495052'],recovery:['#777a7b','#b6a48b'],lab:['#777a7b','#8ea8aa'],roof:['#777a7b','#829d9b'],beach:['#777a7b','#a99170'],mountain:['#777a7b','#8e8d73'],olympus:['#777a7b','#b9ac90'],arena:['#777a7b','#536c69']};
-   if(finishes[theme])for(let i=0;i<parts.length;i++)if(parts[i].includes('data-hq-equipment="bench"'))parts[i]=parts[i].replaceAll(finishes[theme][0],finishes[theme][1]).replaceAll('#616365',finishes[theme][1]);
    const stations=G.sceneStations(l,plan),art=[];
    const ids={'pullup-bar':'rack','recovery-pad':'recovery','water-station':'water-station'};
    for(const part of parts){
     const type=part.includes('data-gym-mat')?'mat':part.match(/data-hq-equipment="([^"]+)"/)?.[1],id=ids[type]||type,st=stations.find(s=>s.id===id);if(!st)continue;
     if(id==='water-station'){art.push(v.hydrationArt(plan));continue;}
-    if(id==='mat'){art.push(v.exerciseMat(plan));continue;}
+    if(id==='mat'){art.push(part);continue;}
     if(plan.wall[id]){
      const icon={mirror:'<rect x="0" y="0" width="32" height="22" rx="1" fill="#62716e"/><rect x="2" y="2" width="28" height="18" fill="#c6d6d3"/><path d="M5 17L15 3M17 19L27 5" stroke="#f4f6ef" stroke-width="1.5"/>',awards:'<rect width="34" height="23" rx="1" fill="#d9d4c7" stroke="#817760"/><path d="M12 5h10v8q0 5-5 5t-5-5zM12 7H7v4q0 4 5 4M22 7h5v4q0 4-5 4M17 18v3m-5 0h10" stroke="#8c7c53" fill="none" stroke-width="1.2"/>',sign:'<rect width="40" height="12" rx="1" fill="#354541"/><text x="20" y="8" text-anchor="middle" fill="#fff" font-size="5" font-weight="800">UNVRSL</text>'}[id],dims={mirror:[32,22],awards:[34,23],sign:[40,12]}[id];
      if(outdoor){const w=plan.wall[id],p=plan.wallCenter(w),base=w.side==='left'?plan.point(0,w.fraction*plan.d):plan.point(w.fraction*plan.w,0);art.push('<path d="M'+p[0]+' '+p[1]+'L'+base.join(' ')+'" stroke="#65736d" stroke-width="3"/>')}
@@ -217,7 +211,7 @@
     const current=editing==='wall'?o.side===plan.wall.wall.side&&o.fraction===plan.wall.wall.fraction&&o.height===plan.wall.wall.height:Math.hypot(o.x-plan.niches[editing][0],o.y-plan.niches[editing][1])<.1;
     return '<g class="arcade-placement-mark'+(current?' selected':'')+'" role="button" tabindex="0" aria-label="'+(current?'Текущее место':'Место '+(i+1))+'" data-arcade-action="move-decor-to" data-spot="'+es(o.id)+'" transform="translate('+o.x+' '+o.y+')"><circle r="11" fill="'+(current?'#315846':'#f1f5ed')+'" stroke="#315846" stroke-width="1.8"/><path d="'+(current?'M-4 0l3 3 6-6':'M-4 0H4M0-4V4')+'" fill="none" stroke="'+(current?'#fff':'#315846')+'" stroke-width="1.7" stroke-linecap="round"/></g>';
    }).join(''):'';
-   return '<svg class="arcade-gym-scene" data-space="'+plan.roomId+'-'+plan.id+'" viewBox="'+viewBox+'" '+(editing?'role="group" aria-label="Выбор места для предмета"':interactive?'role="group" aria-label="Интерактивный штаб"':'aria-hidden="true" focusable="false"')+' xmlns="http://www.w3.org/2000/svg">'+v.spaceShell(plan,interactive?'live':'preview')+art.join('')+furniture.art+marks+(interactive&&!editing?G.stationHits([...stations,...furniture.stations]):'')+'</svg>';
+   return '<svg class="arcade-gym-scene" data-space="'+plan.roomId+'-'+plan.id+'" viewBox="'+viewBox+'" '+(editing?'role="group" aria-label="Выбор места для предмета"':interactive?'role="group" aria-label="Интерактивный штаб"':'aria-hidden="true" focusable="false"')+' xmlns="http://www.w3.org/2000/svg">'+v.spaceShell(plan,interactive?'live':'preview')+v.specialtyRack(plan,l)+art.join('')+furniture.art+marks+(interactive&&!editing?G.stationHits([...stations,...furniture.stations]):'')+'</svg>';
 
  }
  function challengeCard(m){
@@ -406,7 +400,7 @@
      if(!root.querySelector('[data-scene-wait]'))root.innerHTML=tabs()+'<div class="card uf-skeleton" data-scene-wait role="status">Загружаю зал…</div>';
      if(!scenery)scenery=Promise.all([
        import('./arcade-skin-motion.js?v=895'),import(D.querySelector('meta[name=arcade-wardrobe]').getAttribute('content')),
-       import('./arcade-world.js?v=895'),import('./arcade-gym-life.js?v=899'),
+       import('./arcade-world.js?v=900'),import('./arcade-gym-life.js?v=900'),
        import('./arcade-boss-damage.js?v=895'),
        ...['arcade-gym-life','arcade-boss-damage','arcade-skin-motion'].map(loadStyle)
      ]).then(()=>{
