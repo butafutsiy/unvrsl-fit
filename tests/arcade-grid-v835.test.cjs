@@ -14,5 +14,5 @@ test('new pose unlocks at 60 unique Arcade credits without changing existing ran
  for(const [who,pose] of Object.entries({kettlebell:'encourage',plate:'cheer',shaker:'checklist',sneaker:'laces'})){
   assert.ok(manifest[who].includes(pose));assert.match(js,new RegExp(who+":\\['normal'[^\\]]*'"+pose+"'\\]"));
  }
- assert.match(js,/basePoses\.length\+1/);
+ assert.match(js,/\[\.\.\.basePoses,'trophy'\]\.map/);
 });

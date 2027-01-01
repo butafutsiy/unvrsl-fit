@@ -363,9 +363,8 @@
      const animate=()=>{if(node.isConnected&&node.classList.contains('arcade-hq-hero'))window.UNVRSLSkinMotion?.apply(node)};
      image(who,pose,look).then(async url=>{
        if(!node.isConnected)return;
-       // Some non-frontal poses cannot be dressed consistently. Show the real
-       // costume in its standing pose rather than an identical base thumbnail.
-       if(!url&&pose!=='normal')url=await image(who,'normal',look);
+       // Pose picking keeps the correct atlas frame if the outfit art fails.
+       if(!url&&pose!=='normal'&&node.dataset.arcadeExactPose!=='true')url=await image(who,'normal',look);
        if(!node.isConnected)return;
        if(!mountPreview(node,url,animate))animate();
      });

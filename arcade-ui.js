@@ -113,9 +113,10 @@
  function mascot(who,state,cls='',look=null,vector=false){
    const states=poses[who];if(!states)return '';
    const i=Math.max(0,states.indexOf(state)),x=(i%4)*100/3,y=Math.floor(i/4)*100/3;
+   const exact=vector==='pose'?' data-arcade-exact-pose="true"':'';
    const custom=(W.UNVRSLWardrobe?.hasLook(look)||vector&&look)?' data-arcade-look="'+es(JSON.stringify(look))+'" data-arcade-who="'+who+'" data-arcade-pose="'+states[i]+'"':'';
    const atlas=who==='sneaker'?'assets/arcade/sneaker.png?v=840':'assets/arcade/'+who+'.png?v=831';
-   return '<span class="arcade-mascot '+cls+'" aria-hidden="true"'+custom+' style="background-image:url('+atlas+');background-position:'+x+'% '+y+'%"></span>';
+   return '<span class="arcade-mascot '+cls+'" aria-hidden="true"'+custom+exact+' style="background-image:url('+atlas+');background-position:'+x+'% '+y+'%"></span>';
  }
 
  const heroNames={kettlebell:'Гиря',plate:'Блин',shaker:'Шейкер',sneaker:'Секундомер'};
@@ -268,18 +269,35 @@
    const detail='<span class="arcade-boss-emblem" aria-hidden="true">'+rivalArt(b)+'</span><span class="arcade-boss-copy"><small>'+(b.final?'ФИНАЛЬНЫЙ БОСС':'БОСС НЕДЕЛИ')+'</small><b>'+es(b.name)+'</b>'+(clickable?'<span class="arcade-boss-meter-line">'+meter+'<span>'+es(b.defeated?'Побеждён':b.closed?'С пропусками':b.remaining+'/'+b.total+' HP')+'</span></span>':meter+'<span>'+es(label)+' · '+b.remaining+'/'+b.total+' HP</span>')+'</span>';
    return '<section class="arcade-card arcade-week-boss'+(b.defeated?' defeated':'')+'">'+(clickable?act('summary',detail+'<span class="arcade-gym-arrow">›</span>','arcade-boss-button','aria-label="Открыть сцену босса '+es(b.name+', '+label)+'"'):duelScene(m,b)+'<div class="arcade-boss-button">'+detail+'</div><p>'+es(b.line)+' Считаются только выполненные тренировки Аркады.</p>')+'</section>';
  }
+ const poseStatus=(selected)=>selected?'Выбрана':'Доступна';
+ function posePreview(h,pose=h.pose){
+   return mascot(h.who,pose,'',h.look,'pose')+'<div><small>Выбранная поза</small><b data-pose-preview-name role="status">'+poseNames[pose]+'</b></div>';
+ }
+ function showSelectedPose(picker,h,pose){
+   const preview=picker?.querySelector('[data-pose-preview]');
+   if(!preview){rerender();return}
+   for(const tile of picker.querySelectorAll('[data-arcade-action="choose-pose"]:not([disabled])')){
+     const selected=tile.dataset.pose===pose;
+     tile.classList.toggle('chosen',selected);
+     tile.setAttribute('aria-pressed',String(selected));
+     tile.setAttribute('aria-label',poseNames[tile.dataset.pose]+', '+poseStatus(selected));
+     tile.querySelector('small').textContent=poseStatus(selected);
+   }
+   // Keep the live region, the focused tile and the running gym scene mounted.
+   preview.querySelector('.arcade-mascot').outerHTML=mascot(h.who,pose,'',h.look,'pose');
+   preview.querySelector('[data-pose-preview-name]').textContent=poseNames[pose];
+   W.UNVRSLWardrobe?.hydrate(preview);
+ }
  function heroesMarkup(m){
    const h=heroInfo(m),p=h.progress,basePoses=heroPoses[h.who],nextPose=basePoses[p.level];
    const wardrobe=W.UNVRSLWardrobe;
    const characters=Object.entries(heroNames).map(([who,label])=>{const info=heroInfo(m,who),q=info.progress;return act('choose-hero',mascot(who,'normal','',info.look)+'<b>'+label+'</b><small class="arcade-hero-lvl">LVL '+q.level+' · '+q.personal+'</small>'+(who===h.who?'<span class="arcade-crew-check">'+icon('check')+'</span>':''),'arcade-hero-choice'+(who===h.who?' chosen':''),'data-hero="'+who+'" aria-pressed="'+(who===h.who)+'"')}).join('');
    const choices=[...basePoses,'trophy'].map((pose,i)=>{
      const unlocked=h.unlocked.includes(pose),selected=h.pose===pose,final=pose==='trophy',next=pose===nextPose;
-     const status=unlocked?(selected?'Экипировано':'Открыто'):final?'Пройди финал':creditsLabel(requirements[i]);
-     const badge=unlocked?icon('check'):icon('lock');
-     const label=poseNames[pose]+': '+status;
-     return act('choose-pose','<span class="arcade-pose-mark">'+badge+'</span><span class="arcade-pose-index">'+(final?'ФИНАЛ':'0'+(i+1))+'</span>'+mascot(h.who,pose,'',h.look)+'<b>'+poseNames[pose]+'</b><small>'+es(status)+'</small>','arcade-pose-choice'+(selected?' chosen':'')+(!unlocked?' locked':'')+(next?' next-reward':'')+(final?' trophy-tile':''),'data-pose="'+pose+'" aria-label="'+es(label)+'" aria-pressed="'+selected+'"'+(!unlocked?' disabled':''));
+     const status=unlocked?poseStatus(selected):final?'За финал кампании':'Ещё '+creditsLabel(Math.max(1,requirements[i]-p.credits));
+     const badge=icon(unlocked?'check':'lock');
+     return act('choose-pose','<span class="arcade-pose-mark" aria-hidden="true">'+badge+'</span>'+mascot(h.who,pose,'',h.look,'pose')+'<b>'+poseNames[pose]+'</b><small>'+es(status)+'</small>','arcade-pose-choice'+(selected?' chosen':'')+(!unlocked?' locked':'')+(next?' next-reward':'')+(final?' trophy-tile':''),'data-pose="'+pose+'" aria-label="'+es(poseNames[pose]+', '+status)+'" aria-pressed="'+selected+'"'+(!unlocked?' disabled':''));
    }).join('');
-   const next=nextPose?'<div class="arcade-next-reward">'+mascot(h.who,nextPose,'',h.look)+'<div><small>СЛЕДУЮЩАЯ НАГРАДА</small><b>'+poseNames[nextPose]+'</b><span>'+p.credits+' / '+p.next+' · '+(p.next-p.credits===1?'ещё 1 тренировка':'ещё '+creditsLabel(p.next-p.credits))+'</span></div>'+icon('lock')+'</div>':'<div class="arcade-next-reward">'+mascot(h.who,'trophy','',h.look)+'<div><small>КОЛЛЕКЦИЯ</small><b>'+(p.finals?'Все позы открыты':'Впереди кубок')+'</b><span>'+(p.finals?'Кубок уже в коллекции':'Пройди финал кампании')+'</span></div>'+icon(p.finals?'check':'lock')+'</div>';
    const unlockedSkins=wardrobe?wardrobe.skins(h.who).filter(x=>wardrobe.eligible(x.req,p)).length:0;
    const nav=wardrobe?'<div class="arcade-wardrobe-tabs" role="group" aria-label="Коллекция героя">'+[['poses','Позы'],['skins','Скины'],['gear','Предметы']].map(([id,label])=>act('wardrobe-tab',label,'arcade-wardrobe-tab'+(ui.wardrobe===id?' chosen':''),'data-wardrobe-tab="'+id+'" aria-pressed="'+(ui.wardrobe===id)+'"')).join('')+'</div>':'';
    const requirement=req=>req&&typeof req==='object'?((req.challenge||req.preset)?'За испытание':req.personal===0?'Фирменный':req.personal+' за героя'+(req.final?' + финал':'')):req==='final'?'Пройди финал':req===0?'Доступно':creditsLabel(req);
@@ -291,7 +309,7 @@
      const extra=entry.challenge?'<span class="arcade-skin-rarity signature">Испытание</span>':entry.exclusive?'<span class="arcade-skin-rarity signature">Фирменный</span>':isSkin?'<span class="arcade-skin-rarity '+(entry.rarity==='Легендарный'?'legend':entry.rarity==='Эпический'?'epic':entry.rarity==='Редкий'?'rare':'common')+'">'+es(entry.rarity)+'</span>':'';
      return act('equip-item','<span class="arcade-pose-mark">'+badge+'</span>'+extra+(isSkin?mascot(h.who,'normal','',preview):wardrobe.gearIcon(slot,entry.id))+'<b>'+es(entry.name)+'</b><small>'+es(status)+'</small>','arcade-pose-choice arcade-wardrobe-item'+(selected?' chosen':'')+(!unlocked?' locked':'')+(isSkin&&entry.i===11?' legendary':''),'data-item-slot="'+slot+'" data-item="'+entry.id+'" aria-label="'+es(label)+'" aria-pressed="'+selected+'"'+(!unlocked?' disabled':''));
    };
-   let collection='<div class="arcade-inventory-title"><b>Коллекция поз</b><strong>'+h.unlocked.length+' <span>/ '+(basePoses.length+1)+'</span></strong></div>'+nav+next+'<div class="arcade-pose-grid">'+choices+'</div>';
+   let collection='<div class="arcade-inventory-title"><b>Коллекция поз</b></div>'+nav+'<div data-arcade-pose-picker><div class="arcade-pose-preview" data-pose-preview>'+posePreview(h)+'</div><div class="arcade-pose-grid">'+choices+'</div></div>';
    if(wardrobe&&ui.wardrobe==='skins')collection='<div class="arcade-inventory-title"><b>Скины героя</b><strong>'+unlockedSkins+' <span>/ '+wardrobe.skins(h.who).length+'</span></strong></div>'+nav+'<div class="arcade-gear-tabs arcade-skin-groups" role="group" aria-label="Коллекции скинов">'+[...new Set(wardrobe.skins(h.who).map(x=>x.collection||'Классика'))].map(group=>act('skin-group',es(group),'arcade-gear-tab'+(ui.skinGroup===group?' chosen':''),'data-skin-group="'+es(group)+'" aria-pressed="'+(ui.skinGroup===group)+'"')).join('')+'</div><div class="arcade-pose-grid arcade-skin-grid">'+wardrobe.skins(h.who).filter(x=>(x.collection||'Классика')===ui.skinGroup).map(x=>itemTile(x,'skin',true)).join('')+'</div>';
    if(wardrobe&&ui.wardrobe==='gear'){
      const characterSlots=wardrobe.slotsFor(h.who),slot=characterSlots.find(x=>x.id===ui.gearSlot)||characterSlots[0],gear=characterSlots.flatMap(x=>x.items).filter(x=>!['auto','none'].includes(x.id)),count=gear.filter(x=>wardrobe.eligible(x.req,p)).length;
@@ -528,7 +546,12 @@
      const pref=read(),look=ward.normalize(slot==='skin'?{...ward.defaultLook(),skin:item.id}:{...h.look,[slot]:item.id},h.who,h.progress);
      write({...pref,looks:{...(pref.looks||{}),[h.who]:look}});rerender();return;
    }
-   if(action==='choose-pose'){const h=heroInfo(m);if(!h.unlocked.includes(b.dataset.pose))return;const pref=read();write({...pref,hero:h.who,heroPose:b.dataset.pose,heroPoses:{...(pref.heroPoses||{}),[h.who]:b.dataset.pose}});rerender();return}
+   if(action==='choose-pose'){
+     const h=heroInfo(m),pose=b.dataset.pose;if(!h.unlocked.includes(pose))return;
+     const pref=read();
+     write({...pref,hero:h.who,heroPose:pose,heroPoses:{...(pref.heroPoses||{}),[h.who]:pose}});
+     showSelectedPose(b.closest('[data-arcade-pose-picker]'),h,pose);return;
+   }
    if(action==='challenges'){ui.view='challenges';ui.viewWeek=null;ui.challengeFilter='Все';W.closeModal?.();rerender();scrollTop();return}
    if(action==='challenge-filter'){if(!['Все','Силовые','Связки','На время'].includes(b.dataset.challengeFilter))return;ui.challengeFilter=b.dataset.challengeFilter;rerender();return}
    if(action==='challenge-preset'){const preset=W.UNVRSLArcadePresets?.byId(b.dataset.presetId);if(!preset)return;const h=heroInfo(m);const ticket={kind:'challenge-free',challengeId:'preset:'+preset.id,owner:user(),hero:h.who,at:Date.now()};if(typeof W.clientFreeWorkoutPresetV843!=='function')return W.toast?.('Конструктор ещё загружается');return W.clientFreeWorkoutPresetV843(ticket,preset.id)}

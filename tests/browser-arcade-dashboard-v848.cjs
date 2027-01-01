@@ -124,6 +124,29 @@ const base=process.env.UNVRSL_AUDIT_URL||'http://127.0.0.1:8805/';
   for(const [hero,action,shown] of faceScenarios){
     assert.deepEqual(shown,[action==='squat'||action==='walk',action==='pushup',action==='dip'],hero+' '+action);
   }
-  console.log('PASS compact dashboard, route before 3 aligned hub rows, 320/390 light/dark, next and all navigation, natural walking, three-round badge and bench depth');
+  const liveScene=await page.locator('[data-hq-life]').elementHandle();
+  const picker=page.locator('[data-arcade-pose-picker]');
+  const preview=picker.locator('[data-pose-preview]');
+  const readyPose=picker.locator('[data-pose="ready"]');
+  const normalPose=picker.locator('[data-pose="normal"]');
+  await page.setViewportSize({width:320,height:844});
+  await normalPose.click();
+  assert.equal(await preview.getByRole('status').innerText(),'Стартовая');
+  await readyPose.click();
+  assert.equal(await preview.getByRole('status').innerText(),'Готов к делу');
+  assert.equal(await preview.locator('[data-arcade-pose="ready"]').count(),1);
+  assert.equal(await readyPose.getAttribute('aria-pressed'),'true');
+  assert.equal(await normalPose.getAttribute('aria-pressed'),'false');
+  assert.equal(await picker.locator('[data-pose="trophy"]').isDisabled(),true);
+  assert.ok(await liveScene.evaluate(scene=>scene.isConnected));
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('unvrsl-arcade-ui-v1:'+encodeURIComponent(window.cloud.user.id))).heroPoses.kettlebell),'ready');
+  await page.locator('.arcade-inventory-head [data-arcade-action="back"]').click();
+  await page.locator('.arcade-week-hub [data-arcade-action="hero"]').click();
+  assert.equal(await preview.getByRole('status').innerText(),'Готов к делу');
+  if(process.env.RPG_SCREENSHOT){
+    await preview.scrollIntoViewIfNeeded();
+    await page.screenshot({path:process.env.RPG_SCREENSHOT+'-pose.png'});
+  }
+  console.log('PASS compact dashboard, route before 3 aligned hub rows, 320/390 light/dark, next and all navigation, natural walking, three-round badge, bench depth and persistent pose preview');
  }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});
