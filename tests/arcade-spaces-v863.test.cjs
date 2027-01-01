@@ -15,7 +15,7 @@ test('22 individually planned spaces use one projection, valid stations, collisi
    assert.ok(a[0]>=b[0]+b[2]||b[0]>=a[0]+a[2]||a[1]>=b[1]+b[3]||b[1]>=a[1]+a[3],room.id+' '+zone.id);
   }
   for(const d of W.decor){const f=W.spaceFurniture(p,{[d.slot]:d.id});assert.ok(f.art.includes('data-world-decor="'+d.id+'"'));assert.ok(p.floorValid([f.stations[0].x,f.stations[0].y]));}
-  assert.ok(W.spaceShell(p).includes('polygon'));
+  assert.match(W.spaceShell(p),/<rect y="121"/);
   const rack=stations.find(s=>s.id==='rack');if(rack)for(const who of Object.keys(G.mouths))for(const t of [0,.5,1]){
    const pose=G.pose('pullup',t,who);assert.deepEqual(pose.arms.map(a=>G.project(rack.x,rack.y,a).map(x=>Math.round(x*100)/100)),G.rackGrips().map(([x,y])=>[Math.round((x+rack.dx)*100)/100,Math.round((y+rack.dy)*100)/100]));
   }

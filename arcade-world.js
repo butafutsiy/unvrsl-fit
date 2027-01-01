@@ -346,7 +346,7 @@
   const bounds=pts=>{const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);return [Math.min(...xs),Math.min(...ys),Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys)]};
   const hydration={u:waterU,v:waterV,center:waterCenter,target:waterTarget,base:corners(waterU,waterV,14,12),hit:bounds([...corners(waterU,waterV,16,14),...corners(waterU,waterV,16,14,49)])};
   hydration.box=bounds(hydration.base);
-  const footprints={rack:[[-38,.5,22,10],[18,-14.5,23,11]],weights:[[-24,-17,49,21]],bench:[[-39,-18,75,23]],mat:[[-40,-13,80,26]],recovery:[[-21,-7,42,14]],corner:[[-15,-6,30,10]],rest:[[-15,-6,30,10]],floor:[[-15,-6,30,10]]};
+  const footprints={rack:[[-38,-7,22,10],[18,-7,23,10]],weights:[[-24,-17,49,21]],bench:[[-39,-18,75,23]],mat:[[-40,-13,80,26]],recovery:[[-21,-7,42,14]],corner:[[-15,-6,30,10]],rest:[[-15,-6,30,10]],floor:[[-15,-6,30,10]]};
   const anchors={water:waterTarget},occupied=[hydration.box,[waterTarget[0]-12,waterTarget[1]-5,24,10]],candidates=[];
   for(let u=10;u<=w-10;u+=6)for(let v=10;v<=d-10;v+=6)candidates.push(point(u,v));
   const rects=(key,[x,y])=>footprints[key].map(([l,t,ww,hh])=>[x+l,y+t,ww,hh]);
@@ -415,36 +415,25 @@
  }
  const xy=p=>p.join(' '),poly=(pts,fill,stroke='#64706d',sw=.9)=>'<polygon points="'+pts.map(xy).join(' ')+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linejoin="round"/>';
  function wallMount(plan,side,u,z,art,width=40,height=35){
-  const center=side==='left'?plan.point(0,u,z):plan.point(u,0,z),slope=side==='left'?-plan.k:plan.k;
-  const x=center[0]-width/2,y=center[1]-height/2-slope*width/2;
-  return '<g transform="matrix(1 '+slope+' 0 1 '+round(x)+' '+round(y)+')">'+art+'</g>';
+  const [x,y]=side==='left'?plan.point(0,u,z):plan.point(u,0,z);
+  return '<g transform="translate('+round(x-width/2)+' '+round(y-height/2)+')">'+art+'</g>';
  }
  function wallDecoration(plan,key,art,width,height){
   const w=plan.wall[key],along=(w.side==='left'?plan.d:plan.w)*w.fraction;
   return wallMount(plan,w.side,along,w.height,art,width,height);
  }
- function floorMarkings(plan){
-  const {at,accent,mark}=plan;
-  const line=(a,b,width=1.2)=>'<path d="M'+xy(at(...a))+'L'+xy(at(...b))+'" stroke="'+accent+'" stroke-width="'+width+'" opacity=".68"/>';
-  const frame=(lo,hi)=>poly([at(lo,lo),at(hi,lo),at(hi,hi),at(lo,hi)],'none',accent,1.4);
-  let markings='';
-  if(mark==='ring'||mark==='court'){
-   markings=frame(.15,.85)+frame(.19,.81);
-   if(mark==='court')markings+=line([.15,.5],[.85,.5])+line([.5,.15],[.5,.85]);
+ function floorMarkings(plan,base){
+  const {width:w,height:h,accent,mark}=plan,mid=w/2;
+  const ink='stroke="'+accent+'" opacity=".32" fill="none"';
+  let marking='';
+  if(mark==='court'||mark==='ring'){
+   for(const gap of [0,7])marking+='<path d="M'+(w*.18+gap)+' '+(base+27+gap)+'H'+(w*.82-gap)+'L'+(w*.91-gap)+' '+(h-19-gap)+'H'+(w*.09+gap)+'Z" '+ink+'/>';
   }else if(mark==='rings'){
-   for(const radius of [.16,.30,.39]){
-    const circle=Array.from({length:40},(_,i)=>{const a=i*Math.PI/20;return at(.5+radius*Math.cos(a),.5+radius*Math.sin(a))});
-    markings+=poly(circle,'none',accent,1.1);
-   }
-  }else if(mark==='grid'){
-   markings=frame(.15,.85);
-   for(const f of [.28,.5,.72])markings+=line([f,.15],[f,.85])+line([.15,f],[.85,f]);
+   for(const radius of [22,41,59])marking+='<ellipse cx="'+mid+'" cy="'+(base+55)+'" rx="'+radius*1.8+'" ry="'+radius*.39+'" '+ink+'/>';
   }else{
-   for(const gap of mark==='rails'?[.07,.11,.28]:[.16,.30]){
-    markings+=line([.12,.12+gap],[.88-gap,.88],1.5)+line([.12+gap,.12],[.88,.88-gap],1.5);
-   }
+   for(const y of [base+24,base+50,h-18])marking+='<path d="M'+(w*.12)+' '+y+'H'+(w*.88)+'" '+ink+'/>';
   }
-  return '<g data-floor-markings="'+plan.roomId+'-'+plan.id+'" aria-hidden="true">'+markings+'</g>';
+  return '<g data-floor-markings="'+plan.roomId+'-'+plan.id+'" aria-hidden="true">'+marking+'</g>';
  }
  // Display racks keep location-specific loose equipment off the walking floor.
  // The mounted pieces are rewards; the actual exercise station is separate.
@@ -487,68 +476,75 @@
   if(!count)return '';
   const offset=plan.id==='main'?0:plan.index;
   const slots=Array.from({length:count},(_,i)=>stages[(i+offset)%stages.length]);
-  const width=count*24+6,height=31,along=plan.d*.75,z=plan.outdoor?26:52;
+  const width=count*24+6,height=31,x=plan.width*.16-width/2,y=plan.outdoor?54:48;
   const tray='<rect width="'+width+'" height="'+height+'" rx="2" fill="#e0ded2" stroke="#57635c"/><path d="M3 5H'+(width-3)+'M3 26H'+(width-3)+'" stroke="#a9afa4"/>';
   const gear=slots.map((name,i)=>'<g transform="translate('+(3+i*24)+' 2)" fill="'+plan.accent+'" stroke="#333e38" stroke-width="1.2">'+specialtyArt[name]+'</g>').join('');
-  const foot=plan.point(0,along),top=plan.point(0,along,z+height/2);
-  const post=plan.outdoor?'<path d="M'+xy(foot)+'L'+xy(top)+'" stroke="#57635c" stroke-width="2.4"/>':'';
-  return '<g data-specialty-gear="'+slots.join(' ')+'" aria-hidden="true">'+post+wallMount(plan,'left',along,z,tray+gear,width,height)+'</g>';
+  const posts=plan.outdoor?'<path d="M5 '+height+'V67M'+(width-5)+' '+height+'V67" stroke="#778982" stroke-width="2.4"/>':'';
+  return '<g data-specialty-gear="'+slots.join(' ')+'" aria-hidden="true" transform="translate('+round(x)+' '+y+')">'+posts+tray+gear+'</g>';
+ }
+ const stagePalettes={
+  garage:['#293331','#434b43','#1c2323','#d4aa77'],
+  iron:['#27353b','#435861','#202a30','#9abdc3'],
+  street:['#3b4f4c','#73877d','#353f3c','#c3cb9d'],
+  box:['#402f32','#6c4444','#322b2d','#e0a27e'],
+  underground:['#272b30','#474a4c','#1c2226','#d6b675'],
+  recovery:['#35443e','#617166','#2e3733','#d4cea5'],
+  lab:['#253740','#4d6772','#203039','#9cc8d1'],
+  roof:['#344c65','#677c8f','#303f4a','#b5d2d9'],
+  beach:['#466c78','#91aaa1','#685f4c','#f1d1a0'],
+  mountain:['#435753','#748477','#353c37','#ddd0b1'],
+  olympus:['#3d3a39','#625b4b','#302e2c','#dfcda1'],
+  arena:['#242d34','#3a4d57','#192429','#94c4b2']
+ };
+ function stageFeature(plan,x,y,w,h){
+  const t=plan.theme,ink=stagePalettes[t][3];
+  let panel='';
+  if(t==='garage'){
+   for(let i=1;i<9;i++)panel+='<path d="M4 '+i*h/9+'H'+(w-4)+'" stroke="#7f938a" stroke-opacity=".34"/>';
+   panel+='<rect x="'+(w*.44)+'" y="'+(h-8)+'" width="'+(w*.12)+'" height="3" rx="1.5" fill="#a7b2a6"/>';
+  }else if(t==='underground'){
+   panel='<path d="M6 '+h+'V'+(h*.45)+'Q6 5 '+(w/2)+' 5Q'+(w-6)+' 5 '+(w-6)+' '+(h*.45)+'V'+h+'" fill="#151d21" stroke="'+ink+'" stroke-width="3"/>';
+  }else if(t==='lab'){
+   const points=[[.08,.73],[.20,.70],[.32,.32],[.44,.64],[.57,.27],[.72,.52],[.92,.18]];
+   panel='<polyline points="'+points.map(([u,v])=>[u*w,v*h].join(',')).join(' ')+'" fill="none" stroke="'+ink+'" stroke-width="2"/>';
+   for(const [u,v] of points)panel+='<circle cx="'+u*w+'" cy="'+v*h+'" r="2" fill="'+ink+'"/>';
+  }else if(t==='box'){
+   for(let i=1;i<5;i++)panel+='<rect x="'+(w*i/5-7)+'" y="7" width="'+(w/5+2)+'" height="'+(h-14)+'" rx="3" fill="'+(i%2?'#683e40':'#583437')+'" stroke="#8c5555"/>';
+  }else{
+   for(let i=1;i<6;i++)panel+='<path d="M'+(w*i/6)+' 5V'+(h-5)+'" stroke="'+ink+'" stroke-opacity=".4" stroke-width="'+(t==='olympus'?5:2)+'"/>';
+  }
+  return '<g transform="translate('+round(x)+' '+y+')"><rect width="'+w+'" height="'+h+'" rx="4" fill="#1b2427" stroke="'+ink+'" stroke-opacity=".38"/>'+panel+'</g>';
  }
  function spaceShell(plan,variant='live'){
-  const {w,d,point:p,k,theme,outdoor,width,height}=plan,[left,right,floor,light,kind]=materials[theme]||materials.garage;
-  const H=theme==='arena'?78:theme==='underground'?66:70,tag='space-'+plan.roomId+'-'+plan.id+'-'+variant;
-  const [a,b,c,e]=plan.floor;let out='<defs><linearGradient id="'+tag+'-floor" x2="0.75" y2="1"><stop stop-color="'+light+'"/><stop offset="1" stop-color="'+floor+'"/></linearGradient></defs>';
-  out+='<ellipse cx="'+width/2+'" cy="'+(height-17)+'" rx="'+(width*.45)+'" ry="15" fill="#343a37" opacity=".11"/>';
-  out+=poly([e,c,[c[0],c[1]+6],[e[0],e[1]+6]],'#929996')+poly([c,b,[b[0],b[1]+6],[c[0],c[1]+6]],'#697571');
+  const {theme,outdoor,width:w,height:h}=plan,[shade,wall,floor,light]=stagePalettes[theme];
+  const tag='space-'+plan.roomId+'-'+plan.id+'-'+variant,base=121,mid=w/2;
+  let out='<defs><linearGradient id="'+tag+'-wall" x2="0" y2="1"><stop stop-color="'+shade+'"/><stop offset="1" stop-color="'+wall+'"/></linearGradient><linearGradient id="'+tag+'-floor" x2="0" y2="1"><stop stop-color="'+floor+'"/><stop offset="1" stop-color="'+shade+'"/></linearGradient><radialGradient id="'+tag+'-spill" gradientTransform="translate(0 .17) scale(1 .66)"><stop stop-color="'+light+'" stop-opacity=".48"/><stop offset="1" stop-color="'+light+'" stop-opacity="0"/></radialGradient></defs>';
+  out+='<rect width="'+w+'" height="'+h+'" fill="url(#'+tag+'-wall)"/>';
   if(outdoor){
-   const horizon=theme==='beach'?'#9ebec3':theme==='mountain'?'#b8c5bd':'#d5e0dc';
-   out+='<g data-outdoor-landscape="'+theme+'"><rect x="14" y="12" width="'+(width-28)+'" height="'+(plan.oy+48)+'" rx="8" fill="#e1e9e5"/>';
-   if(theme==='beach'){out+='<circle cx="'+(width*.78)+'" cy="33" r="13" fill="#ebd5a5"/><path d="M14 58Q'+width*.3+' 52 '+width*.5+' 59T'+(width-14)+' 57V'+(plan.oy+48)+'H14Z" fill="'+horizon+'"/>';for(let i=0;i<3;i++)out+='<path d="M18 '+(72+i*13)+'Q'+width*.3+' '+(66+i*13)+' '+width*.6+' '+(72+i*13)+'T'+(width-18)+' '+(72+i*13)+'" stroke="#edf2e8" fill="none" stroke-width="1.6"/>'}
-   else if(theme==='mountain'){for(let i=0;i<5;i++){const x=14+i*(width-28)/5,peak=x+40,y=24+(i%2)*18;out+=poly([[Math.max(14,x-25),108],[peak,y],[Math.min(width-14,x+110),108]],i%2?'#9eb3ac':'#8fa6a1','none')+poly([[peak-14,y+18],[peak,y],[peak+14,y+18],[peak,y+12]],'#f5f5ee','none')}}
-   else{for(let i=0;i<12;i++){const x=17+i*(width-34)/12,h=25+(i*19)%53,bw=(width-38)/12-3;out+='<rect x="'+x+'" y="'+(95-h)+'" width="'+bw+'" height="'+h+'" fill="'+(i%2?'#aabbb4':'#b8c9c1')+'"/>';for(let j=0;j<3;j++)if(h>30+j*10)out+='<path d="M'+(x+3)+' '+(95-h+8+j*10)+'h'+(bw-6)+'" stroke="#e6eee6" stroke-width="1.5"/>'}}
+   out+='<g data-outdoor-landscape="'+theme+'"><circle cx="'+(w*.74)+'" cy="43" r="17" fill="'+light+'" opacity=".82"/>';
+   if(theme==='mountain'){
+    for(let i=0;i<5;i++){const x=w*(.04+i*.24),y=29+(i%2)*19;out+=poly([[x-76,115],[x,y],[x+82,115]],i%2?'#536f68':'#82968a','none')+poly([[x-27,y+30],[x,y],[x+29,y+30],[x+5,y+21]],'#d7dfcc','none');}
+   }else if(theme==='beach'){
+    out+='<path d="M0 75Q'+(w*.25)+' 68 '+mid+' 77T'+w+' 73V126H0Z" fill="#6f9ea3"/>';
+    for(const y of [89,101,113])out+='<path d="M0 '+y+'Q'+(w*.22)+' '+(y-4)+' '+mid+' '+y+'T'+w+' '+(y-3)+'" fill="none" stroke="#c8dbcf" opacity=".56"/>';
+   }else{
+    for(let i=0;i<14;i++){const x=i*w/13,bh=16+(i*37)%60,bw=w/15;out+='<rect x="'+x+'" y="'+(119-bh)+'" width="'+bw+'" height="'+bh+'" fill="'+(i%2?shade:floor)+'"/>';for(let z=13;z<bh-5;z+=11)out+='<path d="M'+(x+4)+' '+(119-bh+z)+'h'+(bw-9)+'" stroke="'+light+'" opacity=".42"/>';}
+    out+='<path d="M0 112H'+w+'M0 120H'+w+'" stroke="'+light+'" opacity=".48"/>';
+   }
    out+='</g>';
   }else{
-   out+=poly([p(0,0,H),p(0,d,H),e,a],left)+poly([p(0,0,H),p(w,0,H),b,a],right);
-   if(theme==='underground'){
-    out+=wallMount(plan,'right',w*.45,30,'<path d="M0 50V25Q0 0 36 0Q72 0 72 25V50Z" fill="#394246" stroke="#8d9390" stroke-width="4"/><path d="M8 50V26Q8 8 36 8Q64 8 64 26V50" stroke="#535c5b" fill="none" stroke-width="2"/>',72,50);
-   }else if(theme==='olympus'){
-    for(const side of ['left','right'])for(const f of [.15,.40,.65,.90])out+=wallMount(plan,side,(side==='left'?d:w)*f,H/2,'<path d="M0 0H11V61H0Z" fill="#f3efe3" stroke="#a69e8d"/><path d="M-2 0H13V5H-2ZM-2 56H13V61H-2Z" fill="#d2c8b3"/>',11,61);
-   }else if(theme==='arena'){
-    for(let i=0;i<4;i++){const y=9+i*10;out+=poly([p(0,0,H-y),p(w,0,H-y),p(w,0,H-y-5),p(0,0,H-y-5)],i%2?'#9ba9a5':'#687675','none')}
-   }else{
-    const panel=theme==='garage'?feature.garage:theme==='box'?feature.box:theme==='lab'?feature.lab:theme==='recovery'?feature.recovery:feature.iron;
-    out+=wallMount(plan,'right',w*.38,34,'<rect x="-2" y="-2" width="89" height="47" rx="1" fill="#666f6d"/>'+panel+'<rect width="85" height="43" fill="none" stroke="#616865" stroke-width="1.2"/>',85,43);
-   }
-   const details={
-    garage:'<rect width="34" height="22" rx="1" fill="#77817c"/><path d="M4 5H30M4 10H30M4 15H30" stroke="#bcc8bf" stroke-width="1"/><path d="M6 4v12m10-12v12m10-12v12" stroke="#e1e4dc" stroke-width="2"/>',
-    iron:'<rect width="34" height="22" fill="#4a5351"/><path d="M4 5H30M4 17H30" stroke="#929e98"/><path d="M7 5V17M27 5V17" stroke="#d3d9d2" stroke-width="3"/><path d="M9 11H25" stroke="#e3e5e0" stroke-width="2"/>',
-    box:'<rect width="34" height="22" fill="#875e50"/><path d="M9 5Q2 7 6 14L12 18 18 12 16 6ZM23 5Q32 7 28 14L22 18 16 12 18 6Z" fill="#e1bb9d" stroke="#604d45"/>',
-    underground:'<rect width="34" height="22" fill="#343f3d"/><path d="M3 19L13 3M13 19L23 3M23 19L33 3" stroke="#bfac72" stroke-width="4"/>',
-    recovery:'<rect width="34" height="22" fill="#d4c9ad"/><path d="M3 17Q10 1 17 17Q24 1 31 17" fill="none" stroke="#82968b" stroke-width="2"/><path d="M3 19H31" stroke="#b09b7d"/>',
-    lab:'<rect width="34" height="22" fill="#637e7d"/><path d="M3 17H31M3 5V17M5 14L11 9 16 13 22 5 29 9" stroke="#d4e5e0" fill="none" stroke-width="1.5"/>',
-    olympus:'<rect width="34" height="22" fill="#b9ac8e"/><path d="M10 5H24L21 12 17 15 13 12ZM17 15V19M12 19H22" fill="#efe9d4" stroke="#796e55" stroke-width="1.2"/>',
-    arena:'<rect width="34" height="22" fill="#3e5551"/><path d="M4 6H30M4 16H30" stroke="#9bb6a8"/><text x="17" y="13" fill="#edf0e7" text-anchor="middle" font-size="5" font-weight="800">UNVRSL</text>'
-   };
-   if(details[theme]&&theme!=='olympus')out+=wallMount(plan,'left',d*.16,53,details[theme],34,22);
-   for(let h of [6,H-3]){out+=poly([p(0,0,h),p(0,d,h),p(0,d,h-3),p(0,0,h-3)],'#dce0db','none');out+=poly([p(0,0,h),p(w,0,h),p(w,0,h-3),p(0,0,h-3)],'#dce0db','none')}
-   for(let v=35;v<d;v+=35)out+='<path d="M'+xy(p(0,v,H-7))+'L'+xy(p(0,v,7))+'" stroke="#747e79" stroke-width=".7" opacity=".4"/>';
+   const size=theme==='garage'?w*.46:w*.36,side=(w-size)/2;
+   for(const x of [w*.075,w*.235,w*.765,w*.925])out+='<path d="M'+x+' 0V'+base+'" stroke="#161f20" stroke-width="2" opacity=".32"/>';
+   out+='<rect x="0" y="99" width="'+w+'" height="19" fill="#141d1e" opacity=".47"/>'+stageFeature(plan,side,37,size,81);
+   const lamps=theme==='garage'?[w*.20,w*.80]:[w*.29,w*.71];
+   for(const x of lamps)out+=poly([[x-17,23],[x+17,23],[x+60,base],[x-60,base]],light,'none',0).replace('/>',' opacity=".09"/>')+'<rect x="'+(x-18)+'" y="20" width="36" height="3.5" rx="1.75" fill="'+light+'"/>';
   }
-  out+=poly(plan.floor,'url(#'+tag+'-floor)','#75807b',1.2);
-  const seam=(a,b)=>'<path d="M'+xy(a)+'L'+xy(b)+'" stroke="#697772" stroke-width=".55" opacity=".40"/>';
-  for(let u=20;u<w;u+=kind==='wood'?14:35)out+=seam(p(u,0),p(u,d));
-  for(let v=20;v<d;v+=kind==='wood'?60:35)out+=seam(p(0,v),p(w,v));
-  out+=floorMarkings(plan);
-  if(outdoor){
-   const railH=theme==='beach'?9:17,rail='#6d8078';
-   for(let u=0;u<=w;u+=w/5)out+='<path d="M'+xy(p(u,0))+'L'+xy(p(u,0,railH))+'" stroke="'+rail+'" stroke-width="2"/>';
-   for(let v=0;v<=d;v+=d/5)out+='<path d="M'+xy(p(0,v))+'L'+xy(p(0,v,railH))+'" stroke="'+rail+'" stroke-width="2"/>';
-   out+='<path d="M'+xy(p(0,d,railH))+'L'+xy(p(0,0,railH))+'L'+xy(p(w,0,railH))+'" stroke="'+rail+'" stroke-width="2.8" fill="none"/>';
-  }
-  // 3D ring perimeter, anchored directly to the floor instead of a wall icon.
+  out+='<rect y="'+base+'" width="'+w+'" height="'+(h-base)+'" fill="url(#'+tag+'-floor)"/><rect y="'+base+'" width="'+w+'" height="'+(h-base)+'" fill="url(#'+tag+'-spill)"/><path d="M0 '+base+'H'+w+'" stroke="'+light+'" opacity=".27"/>';
+  out+=floorMarkings(plan,base);
   if(theme==='box'&&plan.id==='main'){
-   const corners=[[.19,.19],[.81,.19],[.81,.81],[.19,.81]];
-   for(const [u,v] of [corners[3],corners[0],corners[1]]){const q=plan.at(u,v);out+='<path d="M'+xy(q)+'v-17" stroke="#595e5b" stroke-width="3"/>'}
-   for(let z=6;z<=16;z+=5)out+='<path d="M'+xy(p(.19*w,.81*d,z))+'L'+xy(p(.19*w,.19*d,z))+'L'+xy(p(.81*w,.19*d,z))+'" stroke="#ab8475" fill="none" stroke-width="1.4"/>';
+   const far=base+17,x=w*.16,end=w-x;
+   for(const h of [0,8,16])out+='<path d="M'+x+' '+(far+h)+'H'+end+'" stroke="'+light+'" opacity=".5"/>';
+   out+='<path d="M'+x+' '+(far-3)+'v29M'+end+' '+(far-3)+'v29" stroke="'+light+'" stroke-width="3"/>';
   }
   return out;
  }
@@ -566,8 +562,10 @@
   return '<g data-hq-equipment="water-station" data-hq-depth="'+c[1]+'"><ellipse cx="'+plan.hydration.center[0]+'" cy="'+(plan.hydration.center[1]+2)+'" rx="11" ry="4" fill="#263832" opacity=".12"/>'+body+panel+'<path d="M'+xy(front(-2,21))+'L'+xy(front(2,21))+'L'+xy(front(2,18))+'" stroke="#edf0eb" stroke-width="1.6" fill="none"/>'+bottle+'</g>';
  }
  function exerciseMat(plan){
-  const [u,v]=plan.inverse(plan.anchors.mat),outer=plan.corners(u,v,48,30,.3),inner=plan.corners(u,v,43,25,.5);
-  return '<g data-gym-mat="true">'+poly(outer,'#495651','#394741',1)+poly(inner,plan.accent,'#d3d9d0',.7)+'</g>';
+  const [x,y]=plan.anchors.mat;
+  const shape=[[x-28,y-10],[x+28,y-10],[x+35,y+9],[x-35,y+9]];
+  const inset=[[x-25,y-7],[x+25,y-7],[x+30,y+6],[x-30,y+6]];
+  return '<g data-gym-mat="true">'+poly(shape,'#222c2b','#96a495',.85)+poly(inset,plan.accent,'#c3c6ad',.55)+'</g>';
  }
  function spaceFurniture(plan,layout){
   const result={art:'',stations:[],obstacles:[]};
@@ -578,7 +576,7 @@
    const act=['rope','ball','board','step','bag','bands','abwheel','minihurdle','sandal','plates'].includes(id)?'lookAround':d.action||decorActions[id];if(slot==='wall'){
     const [x,y]=plan.wallCenter(plan.wall.wall),[tx,ty]=plan.wallNear(plan.wall.wall);
     // Plane coordinates: the icon is centered on the plane, with its bottom edge horizontal in world coordinates.
-    const size=25,slope=-plan.k,wallArt='<g transform="translate('+size/2+' '+size/2+') scale(.58)" fill="#eee" stroke="#303735" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">'+d.art+'</g>';
+    const size=25,wallArt='<g transform="translate('+size/2+' '+size/2+') scale(.58)" fill="#eee" stroke="#303735" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">'+d.art+'</g>';
     const support=plan.outdoor?'<path d="M'+x+' '+(y+12)+'L'+xy(plan.point(0,plan.d*plan.wall.wall.fraction))+'" stroke="#65736d" stroke-width="2.4"/>':'';
     result.art+=support+'<g data-world-decor="'+id+'" data-world-slot="wall">'+wallDecoration(plan,'wall',wallArt,size,size)+'</g>';
     result.stations.push({id:'decor-'+id,name:d.name,x:tx,y:ty,hit:[x-15,y-16,30,32],actions:[act]});continue;

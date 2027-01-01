@@ -6,11 +6,10 @@
  const NS='http://www.w3.org/2000/svg', scale=.135, pivot=[250,235], tau=Math.PI*2;
  // Same coordinates drive the equipment drawing and the rig. The old
  // barbell rack was visually incompatible with the hanging animation.
- const rack={x:80,y:126,grips:[[120,1],[384,-69]]};
+ const rack={x:80,y:126,grips:[[120,-34],[384,-34]]};
  const project=(x,y,p)=>[x+scale*(p[0]-250),y+scale*(p[1]-460)];
  const rackGrips=()=>rack.grips.map(p=>project(rack.x,rack.y,p));
- // The beam follows the same isometric vanishing direction as the left wall.
- // The floor plates and grips are generated from the same structural points.
+ // A horizontal beam shares its geometry with the rig and floor contacts.
  function rackGeometry(){
   const [a,b]=rackGrips(),slope=(b[1]-a[1])/(b[0]-a[0]),line=x=>a[1]+(x-a[0])*slope;
   const posts=[a[0]-10,b[0]+10].map(x=>({x,top:line(x),foot:line(x)+63.98}));
@@ -69,7 +68,7 @@
    concrete:'M124 143l-3 12 12 3 4-9m30-13v9l11 3 1-10',
    wood:'M125 142v13m11-9v11m28-25v12m12-15v14m-45 12 40-11'
   };
-  return '<g data-hq-equipment="bench" data-hq-depth="155"><ellipse cx="153" cy="150" rx="42" ry="7" fill="#222" opacity=".13"/><path d="'+support[stand]+'" fill="none" stroke="'+(stand==='wood'?'#695346':'#343a3a')+'" stroke-width="'+(stand==='concrete'?6:4)+'" stroke-linejoin="round" stroke-linecap="round"/><path d="M113 138l61-16 17 10v5l-64 17-14-10Z" fill="#46494a" stroke="#252729" stroke-width="1"/><path d="M113 138l61-16 17 10-64 17Z" fill="'+accent+'" stroke="#343638" stroke-width="1"/><path d="M120 139l8 6 55-14" fill="none" stroke="#f3ede0" stroke-opacity=".55" stroke-width=".9"/></g>';
+  return '<g data-hq-equipment="bench" data-hq-depth="155"><ellipse cx="153" cy="155" rx="40" ry="4" fill="#111a1a" opacity=".6"/><path d="'+support[stand]+'" fill="none" stroke="'+(stand==='wood'?'#9b7352':'#8f9e98')+'" stroke-width="'+(stand==='concrete'?6:4)+'" stroke-linejoin="round" stroke-linecap="round"/><rect x="116" y="134" width="72" height="9" rx="3" fill="'+accent+'" stroke="#182123" stroke-width="1.2"/><path d="M121 135H183" stroke="#e9d8b5" opacity=".65"/><path d="M124 140H180" stroke="#242e2d" opacity=".55"/></g>';
  }
  function weightHead(form,fill){
   const stroke=' fill="'+fill+'" stroke="#2a302e"';
@@ -92,8 +91,8 @@
  function waterStationArt(){return '<g data-hq-equipment="water-station" data-hq-depth="132" stroke="#5d6062" stroke-width=".9" stroke-linejoin="round"><ellipse cx="278" cy="132" rx="12" ry="4" fill="#777" opacity=".2" stroke="none"/><path d="M270 110l14 3v18l-14-3z" fill="#72777b"/><path d="M284 113l5-3v18l-5 3z" fill="#4a4e51"/><path d="M270 110l5-3 14 3-5 3z" fill="#d5d8da"/><path d="M272 93q5-4 10 2l1 11-2 4-9-2-2-5z" fill="#c6ced0"/><path d="M273 95l8 2m-9 5 10 2" stroke="#fff"/><path d="M273 115l8 2v7l-8-2z" fill="#3b3e40"/><path d="M275 117h3v2" fill="none" stroke="#efefef"/><path d="M273 126l8 2" stroke="#aeb0b2"/></g>'}
  // Seat edge and top contacts in the same scene coordinates as the bench art.
  const benchContact=([x,y])=>[250+(x-157)/scale,460+(y-151)/scale];
- const benchHands=[[139,145.8],[152,142.4]].map(benchContact);
- const benchFeet=[[144,135],[158,132]].map(benchContact);
+ const benchHands=[[139,139],[152,139]].map(benchContact);
+ const benchFeet=[[144,134],[158,134]].map(benchContact);
  const stableContacts=new Set(['squat','pushup','plank','shoulderTap','mountainClimber','lunge','calfRaise','balance','march','jumpingJack','sideBend','pullup','hang','scapPull','kneeRaise','dip','benchIncline','stepUp','benchSit','curl','lateralRaise','overheadPress','frontRaise','gobletSquat','shrug','row','triceps','farmerCarry','water']);
  const mouths={kettlebell:[281,291],plate:[276,277],shaker:[270,287],sneaker:[270,286]};
  const bottleTip=[0,-66];
@@ -186,7 +185,7 @@
    case 'hang':f.dy=-62+3*q;f.angle=-8;f.grip=true;f.armLengths=[101,124];f.dx=4*s;f.arms=rack.grips.map(p=>[...p]);f.feet=[[184,367],[317,367]];f.armBend=[[-80,60],[80,60]];break;
    case 'scapPull':f.dy=-62-22*q;f.angle=-8;f.grip=true;f.armLengths=[101,124];f.arms=rack.grips.map(p=>[...p]);f.feet=[[181,367-22*q],[320,367-22*q]];f.armBend=[[-80,60],[80,60]];break;
    case 'kneeRaise':f.dy=-62;f.angle=-8;f.grip=true;f.armLengths=[101,124];f.arms=rack.grips.map(p=>[...p]);f.feet=[[184-24*q,367-90*q],[316+24*q,367-90*q]];f.legBend=[[-35,-24],[35,-24]];f.armBend=[[-80,60],[80,60]];f.foreFeet=true;f.footTilt=[-12*q,12*q];break;
-   case 'dip':f.dy=24+45*q;f.dx=65;f.angle=-12;f.arms=benchHands;f.feet=[[348,439],[406,439]];f.armBend=[[-65,-8],[-65,-8]];f.legBend=[[12,-20],[20,-20]];f.flatHands=true;f.palmFacing=1;f.profile=true;f.anchors={shoulders:[[217,206],[282,206]],hips:[[221,315],[280,315]]};f.armLengths=[101,121];break;
+   case 'dip':f.dy=-7+67*q;f.dx=47;f.angle=-6;f.arms=benchHands;f.feet=[[420,452],[468,458]];f.profileFeet=true;f.feetFacing=1;f.armBend=[[-65,-8],[-65,-8]];f.legBend=[[12,-20],[20,-20]];f.flatHands=true;f.palmFacing=1;f.profile=true;f.anchors={shoulders:[[217,206],[282,206]],hips:[[221,315],[280,315]]};f.armLengths=[101,121];break;
    case 'benchIncline':{
     const p=pose('pushup',t,who);p.angle=-69;p.dx=-25-10*q;p.dy=-5+35*q;p.arms=benchHands;p.feet=[[421,419],[461,434]];p.armLengths=[75,98];return p;
    }
@@ -357,7 +356,7 @@
    beam.setAttribute('visibility',f.grip?'visible':'hidden');
    for(let j=0;j<2;j++){
     const foot=f.feet[j],hand=f.arms[j],start=bodyPoint(f.anchors.hips[j],f),shoulder=bodyPoint(f.anchors.shoulders[j],f);
-    const floorProfile=!!f.profileFeet,ankle=floorProfile?[foot[0],foot[1]-37]:[foot[0],foot[1]-38];line(legs[j],f.profileFeet?jointPath(start,ankle,jointPoint(start,ankle,f.legBend[j],Math.max(64,Math.hypot(ankle[0]-start[0],ankle[1]-start[1])/2))):pathBetween(start,ankle,f.legBend[j]));shoes[j].setAttribute('visibility',floorProfile||f.foreFeet?'hidden':'visible');foreShoes[j].setAttribute('visibility',f.foreFeet?'visible':'hidden');profileShoes[j].setAttribute('visibility',floorProfile?'visible':'hidden');profileShoes[j].setAttribute('transform','translate('+foot.join(' ')+')');const shoeTransform='translate('+foot.join(' ')+')'+(f.footTilt?' rotate('+f.footTilt[j]+')':'');shoes[j].setAttribute('transform',shoeTransform);foreShoes[j].setAttribute('transform',shoeTransform);
+    const floorProfile=!!f.profileFeet,ankle=floorProfile?[foot[0],foot[1]-37]:[foot[0],foot[1]-38];line(legs[j],f.profileFeet?jointPath(start,ankle,jointPoint(start,ankle,f.legBend[j],Math.max(64,Math.hypot(ankle[0]-start[0],ankle[1]-start[1])/2))):pathBetween(start,ankle,f.legBend[j]));shoes[j].setAttribute('visibility',floorProfile||f.foreFeet?'hidden':'visible');foreShoes[j].setAttribute('visibility',f.foreFeet?'visible':'hidden');profileShoes[j].setAttribute('visibility',floorProfile?'visible':'hidden');profileShoes[j].setAttribute('transform','translate('+foot.join(' ')+')'+(f.feetFacing?' scale(-1 1)':''));const shoeTransform='translate('+foot.join(' ')+')'+(f.footTilt?' rotate('+f.footTilt[j]+')':'');shoes[j].setAttribute('transform',shoeTransform);foreShoes[j].setAttribute('transform',shoeTransform);
     const elbow=f.armJoints?.[j]||jointPoint(shoulder,hand,f.armBend[j],f.armLengths?.[j]);line(arms[j],jointPath(shoulder,hand,elbow));gloves[j].holder.setAttribute('transform','translate('+hand.join(' ')+')');const flat=f.flatHandsBySide?f.flatHandsBySide[j]:f.flatHands,waving=f.waveHand&&j===1;gloves[j].hand.setAttribute('visibility',flat||waving||f.grip?'hidden':'visible');gloves[j].palm.setAttribute('visibility',flat?'visible':'hidden');gloves[j].palm.setAttribute('transform','scale('+(f.palmFacing===1?-1:1)+' 1)');gloves[j].wave.setAttribute('visibility',waving?'visible':'hidden');gloves[j].grip.setAttribute('visibility',f.grip?'visible':'hidden');const wristAngle=Math.atan2(elbow[1]-hand[1],elbow[0]-hand[0])*180/Math.PI-90;gloves[j].cuff.setAttribute('transform','rotate('+wristAngle+') translate(0 31)');
     weights[j].setAttribute('transform','translate('+hand.join(' ')+') rotate('+(f.propAngles?.[j]||0)+')');weights[j].setAttribute('visibility',(Array.isArray(f.prop)?f.prop[j]:f.prop)?'visible':'hidden');
    }
@@ -378,7 +377,7 @@
    const key=stationKey(s.id),[x,y]=plan.anchors[key]||[s.x,s.y],dx=x-s.x,dy=y-s.y;
    let hit=[s.hit[0]+dx,s.hit[1]+dy,s.hit[2],s.hit[3]];
    if(key==='water'&&plan.hydration)hit=plan.hydration.hit;
-   if(key==='mat'&&plan.corners){const [u,v]=plan.inverse([x,y]);hit=plan.bounds(plan.corners(u,v,48,30));}
+   if(key==='mat')hit=[x-35,y-10,70,19];
    if(plan.wall[key]){const [cx,cy]=plan.wallCenter(plan.wall[key]);hit=[cx-22,cy-16,44,32]}
    return {...s,x,y,dx,dy,hit};
   }),...extra];

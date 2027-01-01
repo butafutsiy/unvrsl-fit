@@ -133,3 +133,16 @@
 #start .arcade-placement-reset{border:0;background:none;color:inherit;padding:5px 0;text-align:left;font-size:12px;text-decoration:underline}
 #start .arcade-placement-mark{cursor:pointer;pointer-events:all;outline:none}
 #start .arcade-placement-mark:focus circle{stroke:#162d20;stroke-width:3}
+
+/* Front-facing Arcade stage. Keep the game viewport separate from its controls. */
+#start .arcade-inventory-head{min-height:44px;border:0;background:transparent;padding:0 4px}
+#start .arcade-card.arcade-stage-profile{border:0;background:transparent;padding:0;box-shadow:none}
+#start .arcade-stage-profile .arcade-hq-title{display:flex;align-items:center;padding:0 4px 6px}
+#start .arcade-stage-profile .arcade-hq-title h2{font-size:clamp(24px,7vw,30px);line-height:1.08;margin:0}
+#start .arcade-stage-profile .arcade-hq-title p{margin:4px 0 0}
+#start .arcade-stage-profile .arcade-map-button{min-height:44px;background:var(--panel);color:var(--text);border-radius:999px;padding:0 11px}
+#start .arcade-stage-profile .arcade-hq-scene.arcade-profile-art{margin:5px 0 0;border:1px solid #26383a;border-radius:15px;background:#26383a;box-shadow:0 7px 18px #131d2029}
+#start .arcade-stage-profile .arcade-activity-status{margin:6px 2px 12px;padding:0 5px;min-height:32px}
+#start .arcade-stage-profile .arcade-gym-stats{padding:0 3px}
+#start .arcade-stage-profile .arcade-progress{margin-inline:3px}
+#start .arcade-stage-profile>p{padding-inline:3px}

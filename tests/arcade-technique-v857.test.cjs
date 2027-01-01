@@ -26,10 +26,10 @@ test('bench contacts use the drawn front edge and tread; goblet uses one centere
  for(const who of W.HEROES){
   for(const action of ['dip','benchIncline']){
    for(const t of [0,.25,.5,.75,1]){
-    assert.deepEqual(G.pose(action,t,who).arms.map(project),[[139,145.8],[152,142.4]]);
+    assert.deepEqual(G.pose(action,t,who).arms.map(project),[[139,139],[152,139]]);
    }
   }
-  assert.deepEqual(G.pose('stepUp',.5,who).feet.map(project),[[144,135],[158,132]]);
+  assert.deepEqual(G.pose('stepUp',.5,who).feet.map(project),[[144,134],[158,134]]);
   for(const t of [0,.25,.5,.75,1]){
    const p=G.pose('gobletSquat',t,who);
    assert.equal(p.goblet,true);
