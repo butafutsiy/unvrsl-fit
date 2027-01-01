@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),vm=require('node:vm'),test=require('node:test'),assert=require('node:assert/strict');
 const domain=require('../arcade-domain'),wardrobe=require('../arcade-wardrobe'),world=require('../arcade-world'),presets=require('../arcade-presets'),gym=require('../arcade-gym-life');
-test('real Arcade UI renders city and room editor, unlocks story decor automatically and preserves existing saved data',()=>{
+test('real Arcade UI renders city and curated rooms, unlocks story decor automatically and preserves existing saved data',()=>{
  const storage=new Map(),events={},root={innerHTML:'',classList:{contains:()=>true},querySelector:()=>null,contains:()=>true,insertAdjacentHTML(){}};
  storage.set('unvrsl-arcade-ui-v1:qa',JSON.stringify({mode:'arcade',hero:'sneaker',programs:{},worldDecor:{garage:{wall:'poster'}}}));
  const ledger=JSON.stringify({version:2,tracks:{p:{records:Array.from({length:42},(_,i)=>({sessionId:'old'+i,hero:'sneaker',weekNumber:100+i,dayId:'qa-'+i,work:1}))}}});storage.set('unvrsl-arcade-ledger-v2:qa',ledger);
@@ -16,7 +16,7 @@ test('real Arcade UI renders city and room editor, unlocks story decor automatic
  click('hero');
  assert.match(root.innerHTML,/arcade-hq-top-actions[^]*?data-arcade-action="world"[^]*?Все залы/);
  assert.match(root.innerHTML,/data-hq-life/);
- assert.doesNotMatch(root.innerHTML,/data-pet-number|data-pet-action|Настроение|Дружба|data-arcade-action="place-decor"/);
+ assert.doesNotMatch(root.innerHTML,/data-pet-number|data-pet-action|Настроение|Дружба|data-arcade-action="(?:place-decor|edit-decor)"/);
  assert.match(root.innerHTML,/data-hq-activity/);
  click('world');assert.match(root.innerHTML,/arcade-city-plan/);click('hero');
  const saved=storage.get('unvrsl-arcade-ui-v1:qa');events['unvrsl:hq-status']({target:{},detail:{energy:0,phase:'rest',who:'sneaker'}});assert.equal(storage.get('unvrsl-arcade-ui-v1:qa'),saved);

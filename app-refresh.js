@@ -1,7 +1,7 @@
 'use strict';
 (()=>{
   const W=window,D=document;
-  let available=null,busy=false,checking=null,lastCheck=Date.now();
+  let available=null,busy=false,checking=null,lastCheck=0;
   // The notice is a sibling of .page, so it does not inherit page gutters.
   // Match the same responsive horizontal spacing as the home cards.
   const noticeStyle=D.createElement('style');
@@ -50,10 +50,12 @@
         if(!response.ok)throw Error('Проверь интернет и повтори проверку обновления');
         const html=await response.text(),release=html.match(/__unvrslRelease\s*=\s*['"](v\d+)['"]/)?.[1];
         if(!release)throw Error('Не удалось проверить версию приложения');
-        const registration=await W.navigator.serviceWorker?.getRegistration?.();
-        if(registration&&(manual||newer(release)))await registration.update();
         if(newer(release)){offer(release);if(manual)W.toast?.('Обновление доступно — нажми «Сохранить данные и обновить»')}
         else if(manual)W.toast?.('Установлена актуальная версия '+current());
+        if(manual||newer(release)){
+          try{const registration=await W.navigator.serviceWorker?.getRegistration?.();await registration?.update()}
+          catch{/* A worker update can fail independently of the release check. */}
+        }
         return release;
       }catch(error){if(manual)W.toast?.(error.message);return null}
       finally{checking=null}
@@ -66,9 +68,11 @@
     try{
       const ok=W.persistWorkoutState?await W.persistWorkoutState():W.save?.();
       if(ok!==true)throw Error('Не удалось сохранить данные. Повтори обновление.');
-      const registration=await W.navigator.serviceWorker?.getRegistration?.();
-      registration?.waiting?.postMessage({type:'SKIP_WAITING'});
-      W.location.reload();return true;
+      try{const registration=await W.navigator.serviceWorker?.getRegistration?.();registration?.waiting?.postMessage({type:'SKIP_WAITING'})}
+      catch{/* Navigation can still fetch the new shell. */}
+      const url=new URL(W.location.href);
+      url.searchParams.set('fresh',String(Date.now()));
+      W.location.replace(url.href);return true;
     }catch(error){W.toast?.(error.message);return false}
     finally{busy=false}
   };

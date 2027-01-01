@@ -86,7 +86,15 @@ test('each room gets a distinct story and automatic props leave stations accessi
   }
  }
  assert.equal(signatures.size,22);
- for(const [credits,expected] of [[0,{}],[1,{wall:'poster'}],[4,{wall:'poster',floor:'rope',rest:'towel'}],[9,{wall:'photo',floor:'rope',rest:'towel',corner:'lamp'}]]){
-  assert.deepEqual(W.decorStory('garage','main',credits).layout,expected);
+ for(const [credits,expected] of [[0,{}],[1,{wall:'poster'}],[4,{wall:'poster',floor:'rope',rest:'towel'}],[9,{wall:'photo',floor:'rope',rest:'towel'}]]){
+  const story=W.decorStory('garage','main',credits);
+  assert.deepEqual(story.layout,expected);
+  const furniture=W.spaceFurniture(W.spacePlan('garage'),story.layout);
+  if(credits>=4){
+   assert.equal((furniture.mounted.match(/data-decor-shelf/g)||[]).length,1);
+   assert.match(furniture.mounted,/data-world-decor="rope"[^>]*data-decor-stored/);
+   assert.match(furniture.mounted,/data-world-decor="towel"[^>]*data-decor-stored/);
+   assert.equal(furniture.obstacles.length,0);
+  }
  }
 });

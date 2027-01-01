@@ -62,7 +62,7 @@
  function benchArt(plan){
   const [,stand]=kitFor(plan),accent=plan?.accent||'#777a7b';
   const support={
-   trestle:'M129 139l-6 17m47-26 3 16m-55 10 14 4m34-15 12 3',
+   trestle:'M131 141l-6 14m48-14 6 14m-60 0h13m40 0h13',
    pedestal:'M151 139v15m-11 3 10-5 17 1',
    rail:'M123 141l-3 13 10 5 43-12 3-15',
    concrete:'M124 143l-3 12 12 3 4-9m30-13v9l11 3 1-10',

@@ -330,32 +330,31 @@
  const decorStories={
   'garage-main':['Из гаража в тренировочную базу',[
    [1,'poster','Первый план закрепили на стене.'],
-   [3,'rope','Появилось место для разминки между подходами.'],
-   [4,'towel','У скамьи устроили место для отдыха.'],
-   [6,'lamp','Поставили торшер, чтобы зона отдыха не терялась в полумраке.'],
+   [3,'rope','Под светом у кулера закрепили полку для скакалки.'],
+   [4,'towel','Рядом со скакалкой на полке теперь лежит полотенце.'],
    [9,'photo','На месте первого плана теперь фото команды.']
   ]],
   'iron-main':['Силовой зал растёт вместе с рабочими весами',[[0,'clock','На стене часы для отдыха между подходами.'],[2,'basket','Мелкий инвентарь получает свою корзину.'],[5,'chalk','На доске теперь есть место для личных результатов.'],[7,'abwheel','Добавили отдельный инструмент для работы на корпус.']]],
-  'iron-free':['У свободных весов появляется своя мастерская',[[0,'books','У стойки оставили пару тренировочных записей.'],[2,'bands','Тут хранят резинки для разминки.'],[8,'cabinet','Для принадлежностей поставили тумбу.'],[10,'notebook','Записи переехали в общий дневник зала.']]],
-  'street-main':['На площадке собирается команда воркаута',[[0,'flag','Флаг отмечает площадку команды.'],[2,'cones','Конусами обозначили место для разминки.'],[4,'towel','Рядом с площадкой появилась зона отдыха.'],[10,'board','У края оставили скейт, на котором приехали на тренировку.']]],
+  'iron-free':['У свободных весов появляется своя мастерская',[[2,'bands','Тут хранят резинки для разминки.'],[8,'cabinet','Для принадлежностей поставили тумбу.'],[10,'notebook','Записи переехали в общий дневник зала.']]],
+  'street-main':['На площадке собирается команда воркаута',[[0,'flag','Флаг отмечает площадку команды.'],[2,'cones','Конусами обозначили место для разминки.'],[4,'towel','Рядом с площадкой появилась зона отдыха.']]],
   'box-main':['Ринг постепенно становится залом для спаррингов',[[0,'locker','У ринга появился шкаф для экипировки.'],[3,'banner','Вымпел обозначает угол клуба.'],[5,'radio','На разминке включают радио.'],[12,'bag','У ринга теперь есть отдельная груша.']]],
   'box-strength':['Здесь готовятся к раундам',[[0,'rope','Подготовку начинают со скакалки.'],[3,'towel','После раунда здесь можно перевести дух.'],[6,'ball','Добавили медбол для общей подготовки.'],[9,'minihurdle','У стены хранится барьер для работы над ногами.']]],
   'underground-main':['Старая качалка постепенно оживает',[[0,'neon','У входа включили неон.'],[2,'cabinet','Зал получил тумбу для инвентаря.'],[5,'radio','Из угла играет старое радио.'],[10,'plates','Для тяжёлых подходов привезли запас дисков.']]],
-  'underground-tunnel':['В тоннеле обустроили место перед выходом в зал',[[0,'cones','Конусы отмечают короткую дорожку.'],[2,'clock','Часы помогают не затянуть разминку.'],[4,'mug','На тумбе оставили кружку для пауз.'],[8,'speaker','Перед выходом в зал включают колонку.']]],
+  'underground-tunnel':['В тоннеле обустроили место перед выходом в зал',[[0,'cones','Конусы отмечают короткую дорожку.'],[2,'clock','Часы помогают не затянуть разминку.'],[8,'speaker','Перед выходом в зал включают колонку.']]],
   'recovery-main':['После нагрузки команда возвращается сюда восстановиться',[[0,'roller','У коврика появился массажный ролик.'],[2,'humidifier','Для спокойной зоны поставили увлажнитель.'],[4,'cushion','Появилось место, где можно посидеть.'],[8,'artwork','Спокойная графика завершает интерьер.']]],
   'recovery-studio':['Малая студия подходит для лёгкого движения',[[0,'bands','У площадки лежат резинки.'],[2,'towel','Полотенце готово к новой тренировке.'],[4,'plant','В свободном углу поставили растение.'],[12,'sandal','Добавили подушку для упражнений на равновесие.']]],
   'lab-main':['Лаборатория записывает первые измерения',[[0,'notebook','В дневнике фиксируют результаты тестов.'],[2,'cones','Конусы задают границы тестовой зоны.'],[4,'thermo','У входа следят за температурой.'],[8,'camera','Камера помогает сравнить движение на разных тестах.']]],
   'lab-performance':['В зале мощности тесты становятся сложнее',[[0,'minihurdle','Для тестовой дорожки подготовили барьер.'],[3,'chalk','Результаты серий записывают на доске.'],[6,'fan','Между сериями включают вентилятор.'],[9,'plates','К стойке добавили набор дисков.']]],
-  'roof-main':['На крыше обустроили открытую площадку',[[0,'plant','На террасе появилось растение.'],[3,'flag','Флаг хорошо видно на открытом воздухе.'],[6,'headphones','Здесь можно разминаться под музыку.'],[8,'step','Для разминки привезли степ.']]],
+  'roof-main':['На крыше обустроили открытую площадку',[[0,'plant','На террасе появилось растение.'],[3,'flag','Флаг хорошо видно на открытом воздухе.'],[8,'step','Для разминки привезли степ.']]],
   'beach-main':['Тренировки у моря постепенно собирают свою базу',[[0,'rope','Скакалку хранят у края деревянного настила.'],[3,'towel','Полотенце оставляют возле места отдыха.'],[6,'flag','Флаг отмечает площадку со стороны берега.'],[8,'basket','Для мелочей поставили плетёную корзину.']]],
   'beach-deck':['Под навесом отдыхают между подходами',[[0,'cushion','В тени можно присесть.'],[2,'fan','В жару включают вентилятор.'],[5,'photo','На стенде появилось фото с пляжа.'],[8,'roller','В тени оставили ролик для заминки.']]],
   'mountain-main':['Горная база собирает вещи для тренировок на воздухе',[[0,'banner','Вымпел отмечает место сбора.'],[3,'cones','Конусами отмечена граница площадки.'],[6,'camera','Камера остаётся для кадров с горной базы.'],[8,'locker','Инвентарь теперь складывают в шкаф.']]],
   'mountain-lodge':['В шале согреваются после тренировок',[[0,'lamp','Вечером в шале включают торшер.'],[3,'tea','После прохладной площадки здесь ставят чайник.'],[6,'thermo','На стене отмечают температуру.'],[8,'roller','Ролик держат рядом для вечерней заминки.']]],
   'olympus-main':['В зале чемпионов остаются следы больших блоков',[[0,'crest','На стене появился герб зала.'],[3,'plates','У площадки готов запас дисков.'],[6,'statue','В углу поставили кубок команды.'],[8,'notebook','Финальные результаты записывают в дневник.']]],
-  'olympus-gallery':['Галерея собирает памятные вещи команды',[[0,'medal','Первую медаль разместили в галерее.'],[3,'photo','Рядом появилось фото команды.'],[6,'statue','В углу выставили кубок.'],[8,'chess','В конце галереи есть место для тихой паузы.']]],
+  'olympus-gallery':['Галерея собирает памятные вещи команды',[[0,'medal','Первую медаль разместили в галерее.'],[3,'photo','Рядом появилось фото команды.'],[6,'statue','В углу выставили кубок.']]],
   'arena-main':['Арена готовится к финальному выходу',[[0,'banner','Баннер встречает команду на арене.'],[3,'plates','У рабочей зоны готовы диски.'],[6,'fridge','Между выходами здесь берут воду.'],[9,'record','Золотой диск остаётся как память о финале.']]],
   'arena-warmup':['Разминочная собрана для подготовки перед ареной',[[0,'bands','Резинки лежат у коврика.'],[2,'towel','У выхода оставили полотенце.'],[4,'clock','Часы помогают вовремя выйти на арену.'],[6,'locker','Между выходами экипировка хранится в шкафу.']]],
-  'arena-trophies':['Клубная галерея хранит историю прохождения',[[0,'photo','Начали со снимка команды.'],[3,'statue','Появился кубок для клубной галереи.'],[6,'camera','Сюда принесли камеру с финального дня.'],[9,'record','Золотой диск занял главное место на стене.']]]
+  'arena-trophies':['Клубная галерея хранит историю прохождения',[[0,'photo','Начали со снимка команды.'],[3,'statue','Появился кубок для клубной галереи.'],[9,'record','Золотой диск занял главное место на стене.']]]
  };
  function decorStory(id,zone,credits){
   const location=rooms.find(r=>r.id===id)||rooms[0],scene=roomScenes(location.id).find(s=>s.id===zone)||roomScenes(location.id)[0];
@@ -489,7 +488,7 @@
  // Display racks keep location-specific loose equipment off the walking floor.
  // The mounted pieces are rewards; the actual exercise station is separate.
  const specialtyGear={
-  garage:['rope','bands'],
+  garage:['bands','handles'],
   iron:['bars','plates','hex'],
   street:['rings','parallettes'],
   box:['mitts','gloves','cones'],
@@ -619,19 +618,33 @@
   return '<g data-gym-mat="true">'+poly(shape,'#222c2b','#96a495',.85)+poly(inset,plan.accent,'#c3c6ad',.55)+'</g>';
  }
  function spaceFurniture(plan,layout){
-  const result={art:'',stations:[],obstacles:[]};
+  const result={art:'',mounted:'',stations:[],obstacles:[]};
+  const stored=['rope','towel','bands','abwheel','sandal','notebook','tea','radio','speaker','camera'];
+  const shelfItems=Object.values(layout||{}).filter(id=>stored.includes(id));
+  const shelfX=round(plan.width*.84),shelfY=plan.outdoor?89:64;
+  if(shelfItems.length){
+   const support=plan.outdoor?'M-17 2V57M17 2V57':'M-17 1v8l8-8m18 0 8 8V1';
+   result.mounted='<g data-decor-shelf transform="translate('+shelfX+' '+shelfY+')"><path d="'+support+'" fill="none" stroke="#62756c" stroke-width="2.5"/><rect x="-24" y="-23" width="48" height="24" rx="2" fill="#879184" stroke="'+plan.accent+'"/><path d="M-23-1H23" stroke="#c5b99e" stroke-width="3" stroke-linecap="round"/></g>';
+  }
   for(const [slot,id] of Object.entries(layout||{})){
    const d=decor.find(x=>x.id===id&&x.slot===slot),base=decorationPlacement(d);if(!d||!base)continue;
    const tint=d.art.replace(/fill="#(?:bbb|aaa|999)"/g,'fill="'+plan.accent+'"');
    // Decorative gear is inspected. Only mounted stations provide
    // physical support or exercise props to the character rig.
-   const act=['rope','ball','board','step','bag','bands','abwheel','minihurdle','sandal','plates'].includes(id)?'lookAround':d.action||decorActions[id];if(slot==='wall'){
-    const [x,y]=plan.wallCenter(plan.wall.wall),[tx,ty]=plan.wallNear(plan.wall.wall);
-    // Plane coordinates: the icon is centered on the plane, with its bottom edge horizontal in world coordinates.
-    const size=25,wallArt='<g transform="translate('+size/2+' '+size/2+') scale(.58)" fill="#eee" stroke="#303735" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">'+tint+'</g>';
-    const support=plan.outdoor?'<path d="M'+x+' '+(y+12)+'V121" stroke="#65736d" stroke-width="2.4"/>':'';
-    result.art+=support+'<g data-world-decor="'+id+'" data-world-slot="wall">'+wallDecoration(plan,'wall',wallArt,size,size)+'</g>';
-    result.stations.push({id:'decor-'+id,name:d.name,x:tx,y:ty,hit:[x-15,y-16,30,32],actions:[act]});continue;
+   const act=['rope','ball','board','step','bag','bands','abwheel','minihurdle','sandal','plates'].includes(id)?'lookAround':d.action||decorActions[id];
+   if(stored.includes(id)){
+    const x=shelfX+(slot==='rest'?11:slot==='corner'?0:-11),[left,top,right,bottom]=artBounds[id]||[-29,-33,29,25];
+    const scale=Math.min(.45,18/(right-left),17/(bottom-top)),y=shelfY-2;
+    const [tx,ty]=plan.floorPoint(x,151);
+    result.mounted+='<g data-world-decor="'+id+'" data-world-slot="'+slot+'" data-decor-stored transform="translate('+round(x-(left+right)*scale/2)+' '+round(y-bottom*scale)+') scale('+scale+')" fill="#eee" stroke="#303735" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">'+tint+'</g>';
+    result.stations.push({id:'decor-'+id,name:d.name,x:tx,y:ty,hit:[x-9,shelfY-22,18,22],actions:[act]});continue;
+   }
+   if(slot==='wall'){
+    const [wx,wy]=plan.wallCenter(plan.wall.wall),[tx,ty]=plan.wallNear(plan.wall.wall);
+    const x=plan.outdoor?wx:plan.width/2,y=plan.outdoor?wy:19;
+    const support=plan.outdoor?'<path d="M0 12V'+(131-y)+'" stroke="#65736d" stroke-width="2.4"/>':'';
+    result.mounted+='<g data-world-decor="'+id+'" data-world-slot="wall" transform="translate('+round(x)+' '+y+')">'+support+'<rect x="-15" y="-14" width="30" height="28" rx="2" fill="#34433c" stroke="'+plan.accent+'"/><g transform="scale(.49)" fill="#eee" stroke="#303735" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">'+tint+'</g></g>';
+    result.stations.push({id:'decor-'+id,name:d.name,x:tx,y:ty,hit:[x-15,y-14,30,28],actions:[act]});continue;
    }
    const [x,y]=plan.niches[slot]||plan.spawn,dx=x-zones[slot].x,dy=y-zones[slot].bottom;
    const [u,v]=plan.inverse([x,y]),towardU=u<plan.w*.35?1:u>plan.w*.65?-1:0,towardV=v<plan.d*.35?1:v>plan.d*.65?-1:0;
@@ -652,6 +665,8 @@
    result.stations.push({id:'decor-'+id,name:d.name,x:target[0],y:target[1],hit,actions:[act]});
    result.obstacles.push({id:'decor-'+id,box:[x-15,y-6,30,10]});
   }
+  result.floorArt=result.art;
+  result.art=result.mounted+result.floorArt;
   return result;
  }
  // Map construction kit. The same 3D vertices generate the roof and the two

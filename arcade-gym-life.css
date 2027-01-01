@@ -24,12 +24,20 @@
 #start .arcade-world-room-name b{font-size:14px;line-height:1.15;overflow-wrap:anywhere}
 #start .arcade-world-room-name span,#start .arcade-world-room small{font-size:11px;opacity:.75}
 #start .arcade-world-room.chosen small{font-weight:800;opacity:1}
+/* Layout for older Arcade sessions that load this stylesheet on demand. */
+#start .arcade-decor-group{min-width:0}
+#start .arcade-decor-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0}
+#start .arcade-decor-item{display:grid;justify-items:center;align-content:center;gap:4px;min-width:0;min-height:62px;padding:6px 3px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:inherit;font-size:11px;overflow-wrap:anywhere}
+#start .arcade-decor-item svg{display:block;width:40px;height:43px;max-width:100%}
+#start .arcade-decor-item small{font-size:9px}
+#start .arcade-decor-item:disabled{opacity:.55}
+#start [data-hq-life]{touch-action:manipulation}
 #start .arcade-activity-status{display:flex;align-items:center;gap:7px;min-height:32px;margin:2px 0 8px;font-size:12px;font-weight:700}
 #start .arcade-activity-dot{width:7px;height:7px;border-radius:50%;background:#789784;flex:none}
 #start .arcade-activity-status small{margin-left:auto;font-size:10px;font-weight:500;opacity:.65}
 #start .arcade-decor-story{border-top:1px solid var(--line);padding:12px 4px 2px}
-#start .arcade-story-heading,#start .arcade-story-next{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-#start .arcade-story-heading>span,#start .arcade-story-state{font-size:11px;color:var(--muted)}
+#start .arcade-story-next{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+#start .arcade-story-state{font-size:11px;color:var(--muted)}
 #start .arcade-story-next{padding:8px 0;font-size:12px}
 #start .arcade-story-next>b{font-size:11px;white-space:nowrap}
 #start .arcade-decor-story .arcade-hq-upgrades{margin:3px 0 4px;border-bottom:0}
