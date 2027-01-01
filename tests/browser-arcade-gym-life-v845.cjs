@@ -48,8 +48,8 @@ const base=process.env.UNVRSL_AUDIT_URL||'http://127.0.0.1:8805/';
   await page.locator('svg [data-hq-station="mat"]').click({position:{x:10,y:15}});
   await page.waitForFunction(()=>document.querySelector('[data-hq-life]')?.dataset.hqAction==='pushup',null,{timeout:8000});
   if(process.env.RPG_SCREENSHOT)await scene.screenshot({path:process.env.RPG_SCREENSHOT+'-pushup.png'});
-  await page.waitForFunction(()=>document.querySelector('[data-hq-side]')?.getAttribute('visibility')==='visible',null,{timeout:5000});assert.equal(await page.locator('[data-hq-side]').getAttribute('visibility'),'visible');
-  assert.equal(await page.locator('[data-hq-front]').getAttribute('visibility'),'hidden');
+  await page.waitForFunction(()=>document.querySelector('[data-hq-side]')?.getAttribute('display')==='inline',null,{timeout:5000});assert.equal(await page.locator('[data-hq-side]').getAttribute('display'),'inline');
+  assert.equal(await page.locator('[data-hq-front]').getAttribute('display'),'none');
   assert.equal(await page.locator('[data-hq-palm="0"]').getAttribute('visibility'),'visible');
   await page.locator('[data-hq-pet]').click();
   assert.equal(await scene.getAttribute('data-hq-action'),'skin');await page.waitForFunction(()=>document.querySelector('[data-hq-life]')?.dataset.hqAction==='pushup',null,{timeout:8000});
@@ -78,8 +78,8 @@ const base=process.env.UNVRSL_AUDIT_URL||'http://127.0.0.1:8805/';
    // Direct keyboard activation of the visible mat cycles squat to push-up.
    const mat=page.locator('svg [data-hq-station="mat"]');await mat.press('Enter');
    assert.equal(await scene.getAttribute('data-hq-action'),'pushup');
-   assert.equal(await page.locator('[data-hq-side]').getAttribute('visibility'),'visible');
-   assert.equal(await page.locator('[data-hq-front]').getAttribute('visibility'),'hidden');
+   assert.equal(await page.locator('[data-hq-side]').getAttribute('display'),'inline');
+   assert.equal(await page.locator('[data-hq-front]').getAttribute('display'),'none');
    if(process.env.RPG_SCREENSHOT)await scene.screenshot({path:process.env.RPG_SCREENSHOT+'-'+who+'-profile.png'});
    const a=await torso.getAttribute('transform');await page.waitForTimeout(200);assert.equal(await torso.getAttribute('transform'),a);
   }

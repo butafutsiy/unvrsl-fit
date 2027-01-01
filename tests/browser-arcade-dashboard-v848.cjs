@@ -90,6 +90,40 @@ const base=process.env.UNVRSL_AUDIT_URL||'http://127.0.0.1:8805/';
     const hero=scene.querySelector('[data-hq-rig]');
     return !!(bench.compareDocumentPosition(hero)&Node.DOCUMENT_POSITION_FOLLOWING);
   }));
+  // Children that declare visibility:visible must stay suppressed when
+  // switching between the frontal face and the two profile expressions.
+  const faceScenarios=await page.evaluate(async()=>{
+    const G=UNVRSLGymLife,wardrobe=UNVRSLWardrobe,look=wardrobe.defaultLook();
+    const svg=document.querySelector('[data-hq-life] svg').cloneNode(false);
+    document.body.append(svg);
+    const results=[];
+    try{
+      for(const who of wardrobe.HEROES){
+        const url=await wardrobe.image(who,'normal',look);
+        const source=new DOMParser().parseFromString(decodeURIComponent(url.split(',')[1]),'image/svg+xml');
+        const rig=G.createRig(svg,source,who,look);
+        const layers=['[data-hq-front]','[data-hq-profile-face="downward"]','[data-hq-profile-face="forward"]'];
+        const probes=layers.map(selector=>{
+          const probe=document.createElementNS('http://www.w3.org/2000/svg','circle');
+          probe.setAttribute('r','5');
+          probe.setAttribute('visibility','visible');
+          rig.outer.querySelector(selector).append(probe);
+          return probe;
+        });
+        for(const action of ['squat','pushup','dip','walk']){
+          rig.draw(180,150,G.pose(action,.5,who));
+          results.push([who,action,probes.map(probe=>probe.getBoundingClientRect().width>0)]);
+        }
+        rig.outer.remove();
+        rig.pet.remove();
+      }
+    }finally{svg.remove()}
+    return results;
+  });
+  assert.equal(faceScenarios.length,16);
+  for(const [hero,action,shown] of faceScenarios){
+    assert.deepEqual(shown,[action==='squat'||action==='walk',action==='pushup',action==='dip'],hero+' '+action);
+  }
   console.log('PASS compact dashboard, route before 3 aligned hub rows, 320/390 light/dark, next and all navigation, natural walking, three-round badge and bench depth');
  }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});

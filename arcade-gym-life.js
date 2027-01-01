@@ -363,7 +363,7 @@
   const outward=face.cloneNode(true);
   outward.setAttribute('data-hq-profile-face','forward');
   outward.setAttribute('transform','translate('+(500-x)+' '+y+') scale(-1 1)');
-  outward.setAttribute('visibility','hidden');
+  outward.setAttribute('display','none');
   copy.append(outward);
   return copy;
  }
@@ -384,7 +384,7 @@
   const wristSource=original.querySelector('[data-gear-slot="wrist"]')||(who==='kettlebell'?[...body.children].find(n=>/^translate\(101 173\)/.test(n.getAttribute('transform')||'')):[...original.children].slice(8,a.start).flatMap(n=>[...n.children]).find(n=>n.getAttribute('transform')==='translate(0 7)'));
   const wrist=wristSource?doc.importNode(wristSource,true):null;
   if(wrist&&who==='kettlebell')[...body.children].filter(n=>/^translate\((101 173|421 174)\)/.test(n.getAttribute('transform')||'')).forEach(n=>n.remove());
-  const torso=el(doc,'g',{'data-hq-torso':'true'},group),front=el(doc,'g',{'data-hq-front':'true'},torso),profile=el(doc,'g',{'data-hq-side':'true',visibility:'hidden',transform:'translate(250 235) scale(.78 1) translate(-250 -235)'},torso);front.append(body);profile.append(sideBody(doc,body,who,look));
+  const torso=el(doc,'g',{'data-hq-torso':'true'},group),front=el(doc,'g',{'data-hq-front':'true'},torso),profile=el(doc,'g',{'data-hq-side':'true',display:'none',transform:'translate(250 235) scale(.78 1) translate(-250 -235)'},torso);front.append(body);profile.append(sideBody(doc,body,who,look));
   const outward=profile.querySelector('[data-hq-profile-face="forward"]'),downward=profile.querySelector('[data-hq-profile-face="downward"]');
   const lids=el(doc,'g',{'data-hq-lids':'true',visibility:'hidden',stroke:'#161616','stroke-width':5,'stroke-linecap':'round'},front);
   const eyelids={kettlebell:[[209,241,29,35],[280,241,29,35]],plate:[[195,222,27,32],[285,222,27,32]],shaker:[[210,232,24,31],[271,232,24,31]],sneaker:[[211,246,24,24],[277,246,24,24]]}[who];
@@ -434,10 +434,14 @@
    const bodyOffset=f.dx*scale;
    pet.setAttribute('transform','translate('+(origin+(mirror?2*(seatCenter-157)-bodyOffset:bodyOffset))+' '+y+')');
    shadow.setAttribute('cx',f.feetFacing&&f.profileForward?bodyOffset+10:0);
-   outward.setAttribute('visibility',f.profileForward?'visible':'hidden');
-   downward.setAttribute('visibility',f.profileForward?'hidden':'visible');
+   // An SVG child can override inherited visibility. Remove the entire
+   // inactive face group so none of its eyes or accessories can show through.
+   front.setAttribute('display',f.profile?'none':'inline');
+   profile.setAttribute('display',f.profile?'inline':'none');
+   outward.setAttribute('display',f.profileForward?'inline':'none');
+   downward.setAttribute('display',f.profileForward?'none':'inline');
    model.setAttribute('transform','scale('+scale+') translate(-250 -460)'+skinTransform);
-   torso.setAttribute('transform','translate('+f.dx+' '+f.dy+') rotate('+f.angle+' 250 235)');front.setAttribute('visibility',f.profile?'hidden':'visible');profile.setAttribute('visibility',f.profile?'visible':'hidden');lids.setAttribute('visibility',allowsLids&&!f.profile&&(f.sleep||f.blink)?'visible':'hidden');
+   torso.setAttribute('transform','translate('+f.dx+' '+f.dy+') rotate('+f.angle+' 250 235)');lids.setAttribute('visibility',allowsLids&&!f.profile&&(f.sleep||f.blink)?'visible':'hidden');
    beam.setAttribute('visibility',f.grip?'visible':'hidden');
    for(let j=0;j<2;j++){
     const foot=f.feet[j],hand=f.arms[j],start=bodyPoint(f.anchors.hips[j],f),shoulder=bodyPoint(f.anchors.shoulders[j],f);
