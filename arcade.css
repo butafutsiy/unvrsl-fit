@@ -67,11 +67,11 @@ html[data-theme] body #start .arcade-hero h2{color:#fff!important}
 #start .arcade-bottom{padding:8px 10px}
 #start .arcade-bottom .btn{margin:0;min-height:46px}
 #start .arcade-route{gap:0;padding:0 6px}
-#start .arcade-stop{min-height:68px;padding:0;isolation:isolate}
-#start .arcade-stop-button{min-height:68px;gap:0;padding:9px 5px 9px 82px;width:100%;align-self:stretch}
-#start .arcade-route .arcade-node{position:absolute;left:2px;top:50%;transform:translateY(-50%)}
-#start .arcade-route .arcade-stop:nth-child(even) .arcade-node{left:30px}
-#start .arcade-rail{position:absolute;left:0;top:0;width:76px;height:100%;z-index:0;pointer-events:none;overflow:visible}
+#start .arcade-stop{min-height:52px;padding:0;isolation:isolate}
+#start .arcade-stop-button{min-height:52px;gap:0;padding:6px 5px 6px 65px;width:100%;align-self:stretch}
+#start .arcade-route .arcade-node{position:absolute;width:36px;height:36px;left:1px;top:50%;transform:translateY(-50%)}
+#start .arcade-route .arcade-stop:nth-child(even) .arcade-node{left:23px}
+#start .arcade-rail{position:absolute;left:0;top:0;width:60px;height:100%;z-index:0;pointer-events:none;overflow:visible}
 #start .arcade-rail path{fill:none;stroke:var(--line);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 #start .arcade-rail.passed path{stroke:color-mix(in srgb,var(--success) 45%,var(--line))}
 #start .arcade-stop-label{gap:4px}
@@ -274,7 +274,6 @@ html[data-theme] body #start .arcade-inventory-profile .arcade-level-line b{colo
 #start .arcade-hq-title h2{margin:4px 0 0;font-size:23px}
 #start .arcade-hq-title p{margin:4px 0 0;font-size:12px}
 #start .arcade-hq-title small{font-size:10px;font-weight:800;letter-spacing:.06em}
-#start .arcade-hq-label{flex-shrink:0;font-size:10px;font-weight:800;color:var(--text);background:var(--panel2);padding:7px 8px;border-radius:8px}
 #start .arcade-hq-scene{position:relative;margin:10px 0 12px;background:var(--panel2);border-radius:14px;overflow:hidden;aspect-ratio:310/184}
 #start .arcade-hq-scene .arcade-gym-scene{width:100%;height:100%;max-height:none;margin:0;padding:0;background:transparent}
 #start .arcade-hq-scene .arcade-hq-hero{position:absolute;left:53%;width:30%;bottom:13%;z-index:1;filter:drop-shadow(0 2px 1px #0005)}
@@ -406,13 +405,16 @@ html[data-theme] body #start .arcade-inventory-profile .arcade-level-line b{colo
 #start .arcade-week-dashboard .arcade-hero-progress strong{font-size:11px;line-height:1.2;margin:0}
 #start .arcade-week-dashboard .arcade-hero-progress .arcade-progress{height:5px;margin:0}
 #start .arcade-week-dashboard .arcade-hero-action{grid-column:1/-1}
+#start .arcade-next-workout{display:grid;gap:2px;margin:0 0 6px;padding:5px 9px;border-radius:9px;background:#ffffff12}
+#start .arcade-next-workout b{font-size:13px;line-height:1.25;overflow-wrap:anywhere}
+#start .arcade-next-workout small{font-size:11px;color:#d8d8dc;letter-spacing:normal;font-weight:650}
 #start .arcade-week-dashboard .arcade-hero-action .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:0;min-height:44px;padding:8px 12px;border:0;border-radius:11px;background:#fff!important;color:#202124!important;font-size:14px;font-weight:800;box-shadow:none}
 #start .arcade-week-dashboard .arcade-hero-action .btn svg{width:18px;height:18px;color:#202124!important}
 #start .arcade-week-hub{display:grid;min-width:0;border:1px solid var(--line);border-radius:16px;background:var(--panel);overflow:hidden}
 #start .arcade-week-hub>.arcade-card{background:transparent!important;border:0!important;border-radius:0!important;padding:0!important;margin:0!important;min-width:0;box-shadow:none!important}
 #start .arcade-week-hub>.arcade-card+.arcade-card{border-top:1px solid var(--line)!important}
 #start .arcade-week-hub .arcade-boss-button,#start .arcade-week-hub .arcade-gym-button,#start .arcade-week-hub .arcade-challenges-button{display:grid;grid-template-columns:44px minmax(0,1fr) 12px;gap:9px;align-items:center;width:100%;min-height:52px;padding:4px 11px;text-align:left;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
-#start .arcade-week-hub .arcade-boss-emblem,#start .arcade-week-hub .arcade-gym-thumb,#start .arcade-week-hub .arcade-world-emblem,#start .arcade-week-hub .arcade-challenge-icon{display:grid;place-items:center;width:44px;height:44px;min-width:0;max-width:44px;min-height:44px;border:0;border-radius:10px;overflow:hidden;background:var(--panel2)!important;color:var(--text)!important}
+#start .arcade-week-hub .arcade-boss-emblem,#start .arcade-week-hub .arcade-gym-thumb,#start .arcade-week-hub .arcade-challenge-icon{display:grid;place-items:center;width:44px;height:44px;min-width:0;max-width:44px;min-height:44px;border:0;border-radius:10px;overflow:hidden;background:var(--panel2)!important;color:var(--text)!important}
 #start .arcade-week-hub .arcade-boss-emblem .arcade-rival-art{width:44px;height:42px}
 #start .arcade-week-hub .arcade-gym-thumb{position:relative}
 #start .arcade-week-hub .arcade-gym-thumb .arcade-gym-scene{width:100%;height:auto;margin:0;padding:0;background:transparent}

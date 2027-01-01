@@ -335,11 +335,14 @@
  }
  const routeLength=path=>path.slice(1).reduce((sum,p,i)=>sum+Math.hypot(p[0]-path[i][0],p[1]-path[i][1]),0);
  function routePoint(path,progress){let d=routeLength(path)*Math.max(0,Math.min(1,progress));for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(d<=l&&l)return [lerp(a[0],b[0],d/l),lerp(a[1],b[1],d/l)];d-=l}return path.at(-1)}
- function arrangeDepth(svg,actor,y,station){
+ function arrangeDepth(svg,actor,y,station,action){
   const nodes=[...svg.querySelectorAll('[data-hq-depth]')].sort((a,b)=>Number(a.getAttribute('data-hq-depth'))-Number(b.getAttribute('data-hq-depth')));
   const hit=svg.querySelector('[data-hq-station]');
   for(const n of nodes)svg.insertBefore(n,hit);
-  const ahead=nodes.find(n=>Number(n.getAttribute('data-hq-depth'))>y&&!(station==='rack'&&n.getAttribute('data-hq-equipment')==='pullup-bar'));
+  // During dips the body and hands are on the near side of the bench.
+  const bench=action==='dip'?nodes.find(n=>n.getAttribute('data-hq-equipment')==='bench'):null;
+  const depth=bench?Math.max(y,Number(bench.getAttribute('data-hq-depth'))):y;
+  const ahead=nodes.find(n=>Number(n.getAttribute('data-hq-depth'))>depth&&!(station==='rack'&&n.getAttribute('data-hq-equipment')==='pullup-bar'));
   svg.insertBefore(actor,ahead||hit);
  }
  let active=null;
@@ -355,7 +358,7 @@
   const publish=()=>{if(scene.dataset.hqAction!==action&&lastPose){blendFrom=lastPose;blendAge=0}scene.dataset.hqAction=action;scene.dataset.hqPhase=phase;scene.dataset.hqTarget=dest?.id||'';scene.dataset.hqDuration=String(duration);scene.dispatchEvent(new W.CustomEvent('unvrsl:hq-status',{bubbles:true,detail:{label:actions[action]?.label||'Отдыхает',phase,who}}))};
   function draw(t){if(!actor)return;const cycle=action==='walk'?t:Math.max(0,t)*(actions[action]?.cycles||1),target=pose(action,cycle,who),fixed=['pullup','hang','scapPull','kneeRaise'].includes(action),f=!media.matches&&action!=='skin'&&!fixed?blendPose(blendFrom,target,blendAge/.65):target;let transform='';
     if(action==='skin'&&skin){const frames=skin.frames,z=t*100,i=Math.max(0,frames.findIndex(v=>v[0]>=z)),r=frames[i]||frames.at(-1),l=frames[Math.max(0,i-1)],k=r[0]===l[0]?0:(z-l[0])/(r[0]-l[0]),v=l.map((val,j)=>lerp(val,r[j],Math.max(0,Math.min(1,k))));transform=' translate(250 460) translate('+v[1]*5+' '+v[2]*5+') rotate('+v[3]+') scale('+v[4]+' '+v[5]+') translate(-250 -460)'}
-    lastPose=f;actor.draw(x,y,f,transform);const key=[...svg.querySelectorAll('[data-hq-depth]')].map(n=>Number(n.getAttribute('data-hq-depth'))>y?'1':'0').join('')+(phase==='exercise'?dest?.id:'');if(key!==depthKey){depthKey=key;arrangeDepth(svg,actor.outer,y,phase==='exercise'?dest?.id:'')}
+    lastPose=f;actor.draw(x,y,f,transform);const key=[...svg.querySelectorAll('[data-hq-depth]')].map(n=>Number(n.getAttribute('data-hq-depth'))>y?'1':'0').join('')+(phase==='exercise'?action:'');if(key!==depthKey){depthKey=key;arrangeDepth(svg,actor.outer,y,phase==='exercise'?dest?.id:'',action)}
   }
   function perform(){
    if(!dest)return;phase='exercise';action=dest.action;elapsed=0;duration=actions[action].seconds;publish();draw(media.matches ? .5 : 0);
