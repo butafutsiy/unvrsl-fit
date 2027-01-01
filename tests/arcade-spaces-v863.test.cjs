@@ -38,12 +38,17 @@ test('equipment sets, floor designs and room anchors are individually authored; 
   assert.ok(G.sceneStations(2,plan).some(s=>s.id==='water-station'));
   assert.equal(W.specialtyRack(plan,3),'');
   assert.equal(W.specialtyRack(plan,4).match(/data-specialty-gear="([^"]+)/)[1].split(' ').length,1);
+  const fixed=G.sceneObstacles(8,plan);
+  for(const rack of G.sceneStations(8,plan).filter(s=>s.id==='weights')){
+   const stance=G.stationStance(rack,plan,fixed);
+   assert.ok(stance[1]>rack.y&&G.walkRoute(plan.spawn,stance,fixed,plan).length>=2);
+  }
   assert.match(W.spaceShell(plan),new RegExp('data-floor-markings="'+room.id+'-'+zone.id+'"'));
   for(const movement of ['dip','benchIncline','stepUp']){
    const bench=G.sceneStations(8,plan).find(s=>s.id==='bench');
    if(!bench)continue;
    const obstacles=G.sceneObstacles(8,plan).filter(s=>s.id!=='bench');
-   const side=movement==='dip'?G.dipSide(plan,bench,obstacles):1;
+   const side=movement!=='stepUp'?G.dipSide(plan,bench,obstacles):1;
    assert.ok(side,room.id+' '+zone.id+' '+movement+' clearance');
    for(let phase=0;phase<=1;phase+=.125){
     const {feet}=G.pose(movement,phase);

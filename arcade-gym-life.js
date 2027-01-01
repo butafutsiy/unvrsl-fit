@@ -91,10 +91,10 @@
  function waterStationArt(){return '<g data-hq-equipment="water-station" data-hq-depth="132" stroke="#5d6062" stroke-width=".9" stroke-linejoin="round"><ellipse cx="278" cy="132" rx="12" ry="4" fill="#777" opacity=".2" stroke="none"/><path d="M270 110l14 3v18l-14-3z" fill="#72777b"/><path d="M284 113l5-3v18l-5 3z" fill="#4a4e51"/><path d="M270 110l5-3 14 3-5 3z" fill="#d5d8da"/><path d="M272 93q5-4 10 2l1 11-2 4-9-2-2-5z" fill="#c6ced0"/><path d="M273 95l8 2m-9 5 10 2" stroke="#fff"/><path d="M273 115l8 2v7l-8-2z" fill="#3b3e40"/><path d="M275 117h3v2" fill="none" stroke="#efefef"/><path d="M273 126l8 2" stroke="#aeb0b2"/></g>'}
  // Seat edge and top contacts in the same scene coordinates as the bench art.
  const benchContact=([x,y])=>[250+(x-157)/scale,460+(y-151)/scale];
- const benchHands=[[139,139],[152,139]].map(benchContact);
  const benchFeet=[[144,134],[158,134]].map(benchContact);
  const seatCenter=152;
  const dipPalms=[[175,133],[183,133]].map(benchContact);
+ const inclinePalms=[[168,133],[178,133]].map(benchContact);
  const dipHeels=[[213,153],[225,155]].map(benchContact);
  const dipFootprint=[[194,149],[213,153],[228,155]];
 
@@ -148,7 +148,7 @@
   frontRaise:action('Подъёмы перед собой',24,5),gobletSquat:action('Присед с гантелью',24,5),shrug:action('Шраги',24,6),
   row:action('Тяга гантелей',24,5),triceps:action('Разгибание руки',24,5),farmerCarry:action('Марш на месте с гантелями',22,4),
   breathe:action('Восстанавливается',14,3),water:action('Пьёт воду',18,3),nap:action('Дремлет',24,4),
-  polish:action('Протирает витрину',18,4),celebrate:action('Радуется',18,4),clap:action('Аплодирует',16,5),
+  polish:action('Показывает награды',18,4),celebrate:action('Радуется',18,4),clap:action('Аплодирует',16,5),
   salute:action('Любуется залом',16,3),lookAround:action('Осматривается',14,3),dance:action('Танцует',20,5),
   wave:action('Машет',16,4),idle:action('Отдыхает',9,2),skin:action('Характер героя',2.5,1),walk:action('Идёт',1,1)
  });
@@ -163,10 +163,21 @@
  };
  const available=level=>stations.filter(s=>s.level<=Math.max(1,Math.min(8,Number(level)||1))).map(s=>s.id==='mat'&&level>=3?{...s,x:199,y:151,hit:[169,140,63,24]}:s);
  const lerp=(a,b,t)=>a+(b-a)*t, ease=t=>t*t*(3-2*t);
- function pose(action,t,who='kettlebell'){
+ function pose(action,t,who='kettlebell',heading=[1,0]){
   const a=anchors[who]||anchors.kettlebell,q=(1-Math.cos(t*tau))/2,s=Math.sin(t*tau),f={dx:0,dy:0,angle:0,arms:[[105,300],[395,300]],feet:[[174,439],[326,439]],armBend:[[-36,-12],[36,-12]],legBend:[[-12,0],[12,0]],prop:false,blink:Math.abs((t%1)-.84)<.017};
   switch(action){
-   case 'walk':f.dy=-8*Math.abs(s);f.angle=2*s;f.arms=[[104+31*s,295-18*s],[396-31*s,295+18*s]];f.feet=[[174+30*s,439-25*Math.max(0,s)],[326-30*s,439-25*Math.max(0,-s)]];break;
+   case 'walk':{
+    // A planted foot moves backwards relative to the travelling body at
+    // exactly the ground speed. Only the swinging foot gains height.
+    const stance=.56,stride=walkSpeed/(walkCadence*scale);
+    f.feet=[174,326].map((x,i)=>{
+     const phase=((t+i*.5)%1+1)%1,swing=Math.max(0,(phase-stance)/(1-stance));
+     const ahead=phase<stance?stride*(stance/2-phase):stride*stance*(ease(swing)-.5);
+     return [x+ahead*heading[0],439+ahead*heading[1]-36*Math.sin(Math.PI*swing)];
+    });
+    f.dy=-7*Math.abs(s);f.angle=2*s*heading[0];
+    f.arms=[[104-28*s*heading[0],295-18*s],[396+28*s*heading[0],295+18*s]];break;
+   }
    case 'squat':f.dy=61*q;f.angle=4*q;f.arms=[[122,272+23*q],[378,272+23*q]];f.legBend=[[-48*q,-18*q],[48*q,-18*q]];break;
    case 'pushup':{
      f.dx=-8-13*q;f.dy=49+43*q;f.angle=-85;f.profile=true;f.flatHands=true;f.palmFacing=-1;f.arms=[[169,429],[206,444]];f.feet=[[421,419],[461,434]];f.armBend=[[30,0],[40,0]];f.legBend=[[0,0],[0,0]];f.armLengths=[77,98];f.profileFeet=true;
@@ -175,12 +186,20 @@
    }
    case 'plank':return {...pose('pushup',0,who),dy:49+2*q};
    case 'shoulderTap':{
-    const p=pose('plank',t,who),u=Math.abs(s);p.angle=-84+3*s;
-    p.arms=s>=0?[[169+25*u,429-112*u],[206,444]]:[[169,429],[206-20*u,444-130*u]];
-    p.flatHands=true;p.flatHandsBySide=[s<.04,s>-.04];p.armBend=[[35,12],[35,12]];return p;
+    const p=pose('plank',t,who),amount=ease(Math.abs(s)),moving=s>=0?0:1;
+    p.angle=-85+2*s;
+    const shoulder=bodyPoint(p.anchors.shoulders[1-moving],p);
+    p.arms=p.arms.map((hand,i)=>i===moving?hand.map((v,k)=>lerp(v,shoulder[k],amount)):hand);
+    p.flatHandsBySide=[moving!==0||amount<.035,moving!==1||amount<.035];
+    p.armBend=[[35,12],[35,12]];
+    return p;
    }
    case 'mountainClimber':{
-    const p=pose('plank',t,who),u=Math.abs(s);p.feet=s>=0?[[421-105*u,419-70*u],[461,434]]:[[421,419],[461-115*u,434-75*u]];p.legBend=[[-8,10+38*Math.max(0,s)],[-8,10+38*Math.max(0,-s)]];return p;
+    const p=pose('plank',t,who),amount=ease(Math.abs(s)),moving=s>=0?0:1;
+    p.feet=p.feet.map(([x,y],i)=>i===moving?[x-125*amount,y-45*amount]:[x,y]);
+    p.legBend=[[-10,-32*Math.max(0,s)],[-10,-32*Math.max(0,-s)]];
+    p.frontLegs=[moving===0&&amount>.15,moving===1&&amount>.15];
+    return p;
    }
    case 'lunge':{
     const phase=Math.abs(s),step=ease(Math.min(1,phase*2)),lower=ease(Math.max(0,phase*2-1)),lead=s>=0?0:1;
@@ -190,7 +209,13 @@
     f.legBend=[[-48*lower,-8],[-48*lower,-8]];
     f.arms=[[130,265],[370,265]];break;
    }
-   case 'calfRaise':f.dy=-24*q;f.feet=[[174,439-9*q],[326,439-9*q]];f.footTilt=[-12*q,12*q];f.arms=[[130,325],[370,325]];break;
+   case 'calfRaise':{
+    // Rotate around the wide end of each shoe, leaving the toes on the mat.
+    const degrees=17*q,angle=degrees*Math.PI/180;
+    const sin=Math.sin(angle),cos=Math.cos(angle);
+    f.dy=-30*q;f.feet=[[174-27*(1-cos),439-27*sin],[326+27*(1-cos),439-27*sin]];
+    f.footTilt=[-degrees,degrees];f.arms=[[130,325],[370,325]];break;
+   }
    case 'balance':f.angle=6*s;f.dx=-16*s;f.feet=[[174+35*Math.max(0,s),439-100*Math.max(0,s)],[326-35*Math.max(0,-s),439-100*Math.max(0,-s)]];f.arms=[[62,235],[438,235]];f.legBend=[[-22,10],[22,10]];break;
    case 'march':f.dy=-6*Math.abs(s);f.feet=[[172,439-94*Math.max(0,s)],[328,439-94*Math.max(0,-s)]];f.arms=[[100,285-38*Math.max(0,-s)],[400,285-38*Math.max(0,s)]];break;
    case 'jumpingJack':f.dy=-35*Math.sin(Math.PI*q);f.feet=[[174-55*q,439+f.dy],[326+55*q,439+f.dy]];f.arms=[[105-25*q,300-260*q],[395+25*q,300-260*q]];f.armBend=[[-28,8],[28,8]];break;
@@ -199,7 +224,7 @@
    case 'pullup':f.dy=-62-295*q;f.angle=-8;f.grip=true;f.armLengths=[101,124];f.arms=rack.grips.map(p=>[...p]);f.feet=[[181,429+f.dy],[320,429+f.dy]];f.armBend=[[-80,60],[80,60]];break;
    case 'hang':f.dy=-62+3*q;f.angle=-8;f.grip=true;f.armLengths=[101,124];f.dx=4*s;f.arms=rack.grips.map(p=>[...p]);f.feet=[[184,367],[317,367]];f.armBend=[[-80,60],[80,60]];break;
    case 'scapPull':f.dy=-62-22*q;f.angle=-8;f.grip=true;f.armLengths=[101,124];f.arms=rack.grips.map(p=>[...p]);f.feet=[[181,367-22*q],[320,367-22*q]];f.armBend=[[-80,60],[80,60]];break;
-   case 'kneeRaise':f.dy=-62;f.angle=-8;f.grip=true;f.armLengths=[101,124];f.arms=rack.grips.map(p=>[...p]);f.feet=[[184-24*q,367-90*q],[316+24*q,367-90*q]];f.legBend=[[-35,-24],[35,-24]];f.armBend=[[-80,60],[80,60]];f.foreFeet=true;f.footTilt=[-12*q,12*q];break;
+   case 'kneeRaise':f.dy=-62;f.angle=-8;f.grip=true;f.armLengths=[101,124];f.arms=rack.grips.map(p=>[...p]);f.feet=[[184-20*q,367-48*q],[316+20*q,367-48*q]];f.legJoints=[[184-22*q,307-84*q],[316+22*q,307-84*q]];f.frontLegs=[q>.15,q>.15];f.armBend=[[-80,60],[80,60]];f.foreFeet=true;f.footTilt=[-12*q,12*q];break;
    case 'dip':{
     f.dx=283;f.dy=-13+70*q;f.angle=-4;
     f.arms=dipPalms;f.feet=dipHeels;f.profileFeet=true;f.feetFacing=1;
@@ -210,40 +235,64 @@
     break;
    }
    case 'benchIncline':{
-    const p=pose('pushup',t,who);p.angle=-69;p.dx=-25-10*q;p.dy=-5+35*q;p.arms=benchHands;p.feet=[[421,419],[461,434]];p.armLengths=[75,98];return p;
+    const p=pose('pushup',t,who);
+    p.angle=-67;p.dx=185-20*q;p.dy=-8+42*q;
+    p.arms=inclinePalms;p.feet=dipHeels;p.armLengths=[98,111];
+    return p;
    }
    case 'stepUp':{
     const lift=ease(Math.min(1,q*2)),follow=ease(Math.max(0,2*q-1));
-    const ground=[[188,460],[320,460]];
+    const ground=[[188,460],[320,460]],lead=Math.floor(t)%2;
     f.feet=ground.map(([x,y],j)=>{
-     const amt=j?follow:lift,[tx,ty]=benchFeet[j];
+     const amt=j===lead?lift:follow,[tx,ty]=benchFeet[j];
      return [lerp(x,tx,amt),lerp(y,ty,amt)-28*Math.sin(Math.PI*amt)];
     });
     f.dx=-32*follow;f.dy=-35*lift-100*follow;
     f.arms=[[120,285-25*lift],[380,285+15*lift]];
-    f.legBend=[[-38*(1-follow),-10],[22,-12]];break;
+    f.legBend=lead?[[22,-12],[-38*(1-follow),-10]]:[[-38*(1-follow),-10],[22,-12]];break;
    }
    case 'benchSit':f.dy=55+3*q;f.dx=10;f.feet=[[159,439],[345,439]];f.legBend=[[18,-20],[-18,-20]];f.arms=[[175,351],[334,351]];break;
    case 'curl':{f.armJoints=a.shoulders.map(([x,y],j)=>[x+(j?13:-13),y+75]);const angle=(15+145*q)*Math.PI/180;f.arms=f.armJoints.map(([x,y],j)=>[x+(j?1:-1)*77*Math.sin(angle),y+77*Math.cos(angle)]);f.prop=true;f.propAngles=[-25*q,25*q];break;}
    case 'lateralRaise':f.arms=a.shoulders.map(([x,y],j)=>[x+(j?1:-1)*145*Math.sin(.22+1.35*q),y+145*Math.cos(.22+1.35*q)]);f.armBend=[[-15,8],[15,8]];f.prop=true;break;
    case 'overheadPress':f.dy=-5*q;f.arms=[[122,194-140*q],[378,194-140*q]];f.armBend=[[-44*(1-q),20],[44*(1-q),20]];f.prop=true;break;
-   case 'frontRaise':f.arms=a.shoulders.map(([x,y],j)=>[x+(j?1:-1)*(26+20*q),y+143*Math.cos(1.48*q)]);f.armBend=[[-10,3],[10,3]];f.prop=true;break;
+   case 'frontRaise':{
+    f.profile=true;
+    f.anchors={...a,shoulders:[[229,a.shoulders[0][1]],[268,a.shoulders[1][1]+12]]};
+    const raise=.12+1.43*q;
+    f.arms=f.anchors.shoulders.map((shoulder,i)=>{
+     const [x,y]=bodyPoint(shoulder,f);
+     return [x-147*Math.sin(raise),y+147*Math.cos(raise)+i*8];
+    });
+    f.armBend=[[0,-9],[0,-9]];f.armLengths=[78,78];f.prop=true;break;
+   }
    case 'gobletSquat':f.dy=55*q;f.arms=[[215,255+55*q],[285,255+55*q]];f.armBend=[[-68,30],[68,30]];f.legBend=[[-45*q,-18*q],[45*q,-18*q]];f.goblet=true;break;
    case 'shrug':f.dy=-12*q;f.arms=[[103,333-12*q],[397,333-12*q]];f.prop=true;break;
    case 'row':f.angle=-39;f.dx=-14;f.dy=15;f.arms=[[125+25*q,398-96*q],[211+25*q,381-96*q]];f.armBend=[[70,-24],[70,-24]];f.legBend=[[-25,-10],[20,-10]];f.profile=true;f.anchors={shoulders:[[225,190],[275,190]],hips:[[220,326],[270,326]]};f.armLengths=[88,88];f.prop=true;break;
-   case 'triceps':f.arms=[[122,314],[375-70*q,100-48*q]];f.armBend=[[-20,2],[48,25]];f.prop=[false,true];break;
+   case 'triceps':{
+    f.profile=true;f.anchors={...a,shoulders:[[227,a.shoulders[0][1]],[275,a.shoulders[1][1]]]};
+    const [x,y]=bodyPoint(f.anchors.shoulders[1],f),elbow=[x+7,y-96];
+    const angle=.50+2.45*q;
+    f.arms=[[175,330],[elbow[0]+85*Math.sin(angle),elbow[1]+85*Math.cos(angle)]];
+    f.armJoints=[[192,287],elbow];f.prop=[false,true];break;
+   }
    case 'farmerCarry':f.dy=-5*Math.abs(s);f.feet=[[174+23*s,439-16*Math.max(0,s)],[326-23*s,439-16*Math.max(0,-s)]];f.arms=[[103,342],[397,342]];f.prop=true;break;
    case 'flex':f.arms=[[77,175-24*q],[423,175-24*q]];f.armBend=[[-39,35],[39,35]];f.angle=2*s;break;
    case 'mirrorCheck':f.dx=10*s;f.angle=6*s;f.arms=[[104,300],[342-85*q,174+15*q]];f.armBend=[[-20,4],[40,20]];break;
-   case 'boxing':f.dx=14*s;f.angle=4*s;f.arms=[[120-65*Math.max(0,s),190],[380+65*Math.max(0,-s),190]];f.armBend=[[-35*(1-Math.max(0,s)),25],[35*(1-Math.max(0,-s)),25]];break;
+   case 'boxing':{
+    f.profile=true;f.dx=-16*Math.abs(s);f.angle=-5;
+    f.anchors={...a,shoulders:[[225,217],[273,226]]};
+    f.arms=[[172-116*Math.max(0,s),210],[196-134*Math.max(0,-s),218]];
+    f.armBend=[[-15,35],[-11,41]];f.feet=[[149,439],[351,439]];
+    break;
+   }
    case 'stretch':f.angle=9*s;f.dy=7*q;f.arms=[[80,84+58*q],[420,84+58*(1-q)]];f.armBend=[[-22,0],[22,0]];break;
    case 'breathe':f.dy=-9*q;f.arms=[[126,322-14*q],[374,322-14*q]];break;
    case 'salute':f.arms=[[101,303],[407,108+22*s]];f.armBend=[[-25,12],[25,25]];break;
    case 'water':{const v=sip(t,who);f.arms=[[118,303],v.hand];f.armBend=[[-22,8],[28+22*v.raise,8+32*v.raise]];f.bottle=true;f.bottleAngle=v.angle;break;}
    case 'nap':f.angle=10;f.dy=76+3*q;f.feet=[[132,438],[372,438]];f.legBend=[[-30,-20],[30,-20]];f.arms=[[123,352],[364,352]];f.sleep=true;break;
-   case 'polish':f.angle=3*s;f.arms=[[108,298],[391-65*q,122+38*s]];f.armBend=[[-15,0],[25,8]];f.cloth=true;break;
+   case 'polish':f.angle=3*s;f.arms=[[108,298],[384+39*q,178-50*q]];f.armBend=[[-15,0],[20,18]];f.pointHand=true;break;
    case 'celebrate':f.dy=-35*q;f.arms=[[88,112],[412,112]];f.feet=[[174-12*q,439-28*q],[326+12*q,439-28*q]];break;
-   case 'clap':f.arms=[[105+124*q,242],[395-124*q,242]];f.armBend=[[-35,26],[35,26]];break;
+   case 'clap':f.arms=[[105+114*q,263],[395-114*q,263]];f.armBend=[[-35,26],[35,26]];break;
    case 'lookAround':f.angle=5*s;f.dx=8*s;f.arms=[[113,308],[387,308]];break;
    case 'dance':f.angle=7*s;f.dx=15*s;f.dy=-8*Math.abs(s);f.arms=[[95,215-35*s],[405,215+35*s]];f.feet=[[174+35*s,439-15*Math.max(0,s)],[326+35*s,439-15*Math.max(0,-s)]];break;
    case 'wave':f.arms=[[121,312],[392+18*s,113+10*q]];f.armBend=[[-18,6],[24,28]];f.waveHand=true;break;
@@ -340,6 +389,7 @@
   const lids=el(doc,'g',{'data-hq-lids':'true',visibility:'hidden',stroke:'#161616','stroke-width':5,'stroke-linecap':'round'},front);
   const eyelids={kettlebell:[[209,241,29,35],[280,241,29,35]],plate:[[195,222,27,32],[285,222,27,32]],shaker:[[210,232,24,31],[271,232,24,31]],sneaker:[[211,246,24,24],[277,246,24,24]]}[who];
   for(const [cx,cy,rx,ry] of eyelids){el(doc,'ellipse',{cx,cy,rx,ry,fill:'#fff',stroke:'none'},lids);el(doc,'path',{d:'M'+(cx-rx*.65)+' '+cy+' Q'+cx+' '+(cy+10)+' '+(cx+rx*.65)+' '+cy,fill:'none'},lids)}
+  const foreLegs=[makeLimb(),makeLimb()];
   const foreShoes=shoes.map((shoe,j)=>{const copy=shoe.cloneNode(true);copy.setAttribute('data-hq-fore-shoe',j);copy.setAttribute('visibility','hidden');group.append(copy);return copy});
   const allowsLids=(W.UNVRSLWardrobe?.resolve(look,who)?.eyes||'none')==='none';
   // Occlusion: the middle of the real steel beam must remain in front of
@@ -374,7 +424,6 @@
   el(doc,'path',{d:'M-14-31V-15M-14 23v17',stroke:'#fff','stroke-width':3,fill:'none'},bottle);
   // Place the bottle behind the gripping glove, not in front of its fingers.
   group.insertBefore(bottle,gloves[1].holder);
-  const cloth=el(doc,'g',{'data-hq-cloth':'true',visibility:'hidden'},group);el(doc,'path',{d:'M-30-10L21-21 34 9-16 24Z',fill:'#b8b8ba','stroke-width':5},cloth);el(doc,'path',{d:'M-20-4L24-13M-7 12L29 3',stroke:'#eee','stroke-width':3},cloth);
   const sleep=el(doc,'g',{'data-hq-sleep':'true',visibility:'hidden',fill:'#555',stroke:'none'},group);el(doc,'text',{x:367,y:96,'font-family':'sans-serif','font-size':36,'font-weight':800},sleep).textContent='z';el(doc,'text',{x:402,y:65,'font-family':'sans-serif','font-size':45,'font-weight':800},sleep).textContent='z';
   const line=(l,d)=>{l.base.setAttribute('d',d);l.inside.setAttribute('d',d)};
   const pet=el(doc,'ellipse',{'data-hq-pet':'true',role:'button',tabindex:'0','aria-label':'Показать позу героя',cx:0,cy:-36,rx:25,ry:28,fill:'transparent',stroke:'transparent','pointer-events':'all'},svg);
@@ -382,9 +431,9 @@
    const origin=x+(f.worldDx||0),mirror=side<0;
    const reflection=mirror?' translate('+2*(seatCenter-157)+' 0) scale(-1 1)':'';
    outer.setAttribute('transform','translate('+origin+' '+y+')'+reflection);
-   const bodyOffset=f.profileForward?f.dx*scale:0;
+   const bodyOffset=f.dx*scale;
    pet.setAttribute('transform','translate('+(origin+(mirror?2*(seatCenter-157)-bodyOffset:bodyOffset))+' '+y+')');
-   shadow.setAttribute('cx',f.profileForward?bodyOffset+10:0);
+   shadow.setAttribute('cx',f.feetFacing&&f.profileForward?bodyOffset+10:0);
    outward.setAttribute('visibility',f.profileForward?'visible':'hidden');
    downward.setAttribute('visibility',f.profileForward?'hidden':'visible');
    model.setAttribute('transform','scale('+scale+') translate(-250 -460)'+skinTransform);
@@ -392,14 +441,18 @@
    beam.setAttribute('visibility',f.grip?'visible':'hidden');
    for(let j=0;j<2;j++){
     const foot=f.feet[j],hand=f.arms[j],start=bodyPoint(f.anchors.hips[j],f),shoulder=bodyPoint(f.anchors.shoulders[j],f);
-    const floorProfile=!!f.profileFeet,ankle=floorProfile?[foot[0],foot[1]-37]:[foot[0],foot[1]-38];line(legs[j],f.profileFeet?jointPath(start,ankle,jointPoint(start,ankle,f.legBend[j],Math.max(64,Math.hypot(ankle[0]-start[0],ankle[1]-start[1])/2))):pathBetween(start,ankle,f.legBend[j]));shoes[j].setAttribute('visibility',floorProfile||f.foreFeet?'hidden':'visible');foreShoes[j].setAttribute('visibility',f.foreFeet?'visible':'hidden');profileShoes[j].setAttribute('visibility',floorProfile?'visible':'hidden');profileShoes[j].setAttribute('transform','translate('+foot.join(' ')+')'+(f.feetFacing?' scale(-1 1)':''));const shoeTransform='translate('+foot.join(' ')+')'+(f.footTilt?' rotate('+f.footTilt[j]+')':'');shoes[j].setAttribute('transform',shoeTransform);foreShoes[j].setAttribute('transform',shoeTransform);
-    const elbow=f.armJoints?.[j]||jointPoint(shoulder,hand,f.armBend[j],f.armLengths?.[j]);line(arms[j],jointPath(shoulder,hand,elbow));gloves[j].holder.setAttribute('transform','translate('+hand.join(' ')+')');const flat=f.flatHandsBySide?f.flatHandsBySide[j]:f.flatHands,waving=f.waveHand&&j===1;gloves[j].hand.setAttribute('visibility',flat||waving||f.grip?'hidden':'visible');gloves[j].palm.setAttribute('visibility',flat?'visible':'hidden');gloves[j].palm.setAttribute('transform','scale('+(f.palmFacing===1?-1:1)+' 1)');gloves[j].wave.setAttribute('visibility',waving?'visible':'hidden');gloves[j].grip.setAttribute('visibility',f.grip?'visible':'hidden');const wristAngle=Math.atan2(elbow[1]-hand[1],elbow[0]-hand[0])*180/Math.PI-90;gloves[j].cuff.setAttribute('transform','rotate('+wristAngle+') translate(0 31)');
+    const floorProfile=!!f.profileFeet,ankle=[foot[0],foot[1]-(floorProfile?37:38)];
+    const knee=f.legJoints?.[j]||(floorProfile?jointPoint(start,ankle,f.legBend[j],Math.max(64,Math.hypot(ankle[0]-start[0],ankle[1]-start[1])/2)):null);
+    const legPath=knee?jointPath(start,ankle,knee):pathBetween(start,ankle,f.legBend[j]);
+    line(legs[j],legPath);
+    line(foreLegs[j],f.frontLegs?.[j]?legPath:'');
+    shoes[j].setAttribute('visibility',floorProfile||f.foreFeet?'hidden':'visible');foreShoes[j].setAttribute('visibility',f.foreFeet?'visible':'hidden');profileShoes[j].setAttribute('visibility',floorProfile?'visible':'hidden');profileShoes[j].setAttribute('transform','translate('+foot.join(' ')+')'+(f.feetFacing?' scale(-1 1)':''));const shoeTransform='translate('+foot.join(' ')+')'+(f.footTilt?' rotate('+f.footTilt[j]+')':'');shoes[j].setAttribute('transform',shoeTransform);foreShoes[j].setAttribute('transform',shoeTransform);
+    const elbow=f.armJoints?.[j]||jointPoint(shoulder,hand,f.armBend[j],f.armLengths?.[j]);line(arms[j],jointPath(shoulder,hand,elbow));gloves[j].holder.setAttribute('transform','translate('+hand.join(' ')+')');const flat=f.flatHandsBySide?f.flatHandsBySide[j]:f.flatHands,waving=(f.waveHand||f.pointHand)&&j===1;gloves[j].hand.setAttribute('visibility',flat||waving||f.grip?'hidden':'visible');gloves[j].palm.setAttribute('visibility',flat?'visible':'hidden');gloves[j].palm.setAttribute('transform','scale('+(f.palmFacing===1?-1:1)+' 1)');gloves[j].wave.setAttribute('visibility',waving?'visible':'hidden');gloves[j].grip.setAttribute('visibility',f.grip?'visible':'hidden');const wristAngle=Math.atan2(elbow[1]-hand[1],elbow[0]-hand[0])*180/Math.PI-90;gloves[j].cuff.setAttribute('transform','rotate('+wristAngle+') translate(0 31)');
     weights[j].setAttribute('transform','translate('+hand.join(' ')+') rotate('+(f.propAngles?.[j]||0)+')');weights[j].setAttribute('visibility',(Array.isArray(f.prop)?f.prop[j]:f.prop)?'visible':'hidden');
    }
    goblet.setAttribute('visibility',f.goblet?'visible':'hidden');
    if(f.goblet)goblet.setAttribute('transform','translate('+((f.arms[0][0]+f.arms[1][0])/2)+' '+((f.arms[0][1]+f.arms[1][1])/2)+')');
    bottle.setAttribute('visibility',f.bottle?'visible':'hidden');bottle.setAttribute('transform','translate('+f.arms[1].join(' ')+') rotate('+(f.bottleAngle||0)+')');
-   cloth.setAttribute('visibility',f.cloth?'visible':'hidden');cloth.setAttribute('transform','translate('+f.arms[1].join(' ')+')');
    sleep.setAttribute('visibility',f.sleep?'visible':'hidden');
    shadow.setAttribute('rx',f.angle<-45?'33':'25');
   }};
@@ -444,6 +497,19 @@
   if(level>=5)blocks.push({id:'weights',box:[220,126,49,21]});
   return [...blocks,...decor];
  }
+ // Art, interaction and stance are independent: working sets happen in
+ // front of the rack, and a wall activity never starts inside a floor prop.
+ function stationStance(station,plan,obstacles){
+  const {id,x,y}=station;
+  if(!plan||!['weights','mirror','awards','sign','recovery'].includes(id))return [x,y];
+  const width=id==='weights'?30:22;
+  const ahead=id==='weights'?24:12;
+  const clear=([px,py])=>plan.floorValid([px,py])&&obstacles.every(({box:b})=>px+width<=b[0]||px-width>=b[0]+b[2]||py+3<=b[1]||py-8>=b[1]+b[3]);
+  const target=[x,y+ahead];
+  const spots=[target,...plan.grid.slice().sort((a,b)=>Math.hypot(a[0]-target[0],a[1]-target[1])-Math.hypot(b[0]-target[0],b[1]-target[1]))];
+  const visible=spots.find(p=>p[1]>=y+ahead-3&&clear(p));
+  return visible||spots.find(clear)||[x,y];
+ }
  function walkRoute(from,to,obstacles=[],plan=null){
   if(Math.hypot(to[0]-from[0],to[1]-from[1])<.01)return [from,to];
   const rects=obstacles.map(o=>o.box),pts=[from,to];
@@ -464,6 +530,12 @@
  }
  const routeLength=path=>path.slice(1).reduce((sum,p,i)=>sum+Math.hypot(p[0]-path[i][0],p[1]-path[i][1]),0);
  function routePoint(path,progress){let d=routeLength(path)*Math.max(0,Math.min(1,progress));for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(d<=l&&l)return [lerp(a[0],b[0],d/l),lerp(a[1],b[1],d/l)];d-=l}return path.at(-1)}
+ function skinTransform(skin,t){
+  const {frames}=skin,z=Math.max(0,Math.min(100,t*100)),i=frames.findIndex(v=>v[0]>=z);
+  const r=frames[Math.max(0,i)]||frames.at(-1),l=frames[Math.max(0,i-1)];
+  const k=r[0]===l[0]?0:(z-l[0])/(r[0]-l[0]),v=l.map((x,j)=>lerp(x,r[j],k));
+  return ' translate(250 460) translate('+v[1]*5+' '+v[2]*5+') rotate('+v[3]+') scale('+v[4]+' '+v[5]+') translate(-250 -460)';
+ }
  function arrangeDepth(svg,actor,y,station,action){
   const nodes=[...svg.querySelectorAll('[data-hq-depth]')].sort((a,b)=>Number(a.getAttribute('data-hq-depth'))-Number(b.getAttribute('data-hq-depth')));
   const hit=svg.querySelector('[data-hq-station]');
@@ -485,29 +557,39 @@
   const bench=list.find(s=>s.id==='bench');
   if(plan&&bench){
    bench.dipSide=dipSide(plan,bench,obstacles);
-   if(!bench.dipSide)bench.actions=bench.actions.filter(a=>a!=='dip');
+   if(!bench.dipSide)bench.actions=bench.actions.filter(a=>a!=='dip'&&a!=='benchIncline');
   }
   let disposed=false,visible=false,frame=0,last=0,actor=null,[x,y]=plan?.spawn||[192,151],from=[x,y],dest=null,action='walk',phase='waiting',elapsed=0,duration=1,nextIndex=0,skin=null,completed=0,roamIndex=0,resume=null,lastPose=null,blendFrom=null,blendAge=1;
   const roamSpots=plan?.roam||[[67,137],[236,137],[130,153]],roamActions=['lookAround','idle','wave','breathe','balance','floorSit'];
   const publish=()=>{if(scene.dataset.hqAction!==action&&lastPose){blendFrom=lastPose;blendAge=0}scene.dataset.hqAction=action;scene.dataset.hqPhase=phase;scene.dataset.hqTarget=dest?.id||'';scene.dataset.hqDuration=String(duration);scene.dispatchEvent(new W.CustomEvent('unvrsl:hq-status',{bubbles:true,detail:{label:actions[action]?.label||'Отдыхает',phase,who}}))};
-  function draw(t){if(!actor)return;const cycle=action==='walk'?t:Math.max(0,t)*(actions[action]?.cycles||1),target=pose(action,cycle,who),fixed=stableContacts.has(action),f=!media.matches&&action!=='skin'&&!fixed?blendPose(blendFrom,target,blendAge/.65):target;let transform='';
-    if(action==='skin'&&skin){const frames=skin.frames,z=t*100,i=Math.max(0,frames.findIndex(v=>v[0]>=z)),r=frames[i]||frames.at(-1),l=frames[Math.max(0,i-1)],k=r[0]===l[0]?0:(z-l[0])/(r[0]-l[0]),v=l.map((val,j)=>lerp(val,r[j],Math.max(0,Math.min(1,k))));transform=' translate(250 460) translate('+v[1]*5+' '+v[2]*5+') rotate('+v[3]+') scale('+v[4]+' '+v[5]+') translate(-250 -460)'}
-    lastPose=f;actor.draw(x,y,f,transform,action==='dip'?dest?.dipSide:1);const key=[...svg.querySelectorAll('[data-hq-depth]')].map(n=>Number(n.getAttribute('data-hq-depth'))>y?'1':'0').join('')+(phase==='exercise'?action:'');if(key!==depthKey){depthKey=key;arrangeDepth(svg,actor.outer,y,phase==='exercise'?dest?.id:'',action)}
+  function draw(t,heading){if(!actor)return;const cycle=action==='walk'?t:Math.max(0,t)*(actions[action]?.cycles||1),target=pose(action,cycle,who,heading),fixed=stableContacts.has(action)||action==='walk',f=!media.matches&&action!=='skin'&&!fixed?blendPose(blendFrom,target,blendAge/.65):target;
+    const transform=action==='skin'&&skin?skinTransform(skin,t):'';
+    lastPose=f;actor.draw(x,y,f,transform,['dip','benchIncline'].includes(action)?dest?.dipSide:1);const key=[...svg.querySelectorAll('[data-hq-depth]')].map(n=>Number(n.getAttribute('data-hq-depth'))>y?'1':'0').join('')+(phase==='exercise'?action:'');if(key!==depthKey){depthKey=key;arrangeDepth(svg,actor.outer,y,phase==='exercise'?dest?.id:'',action)}
   }
   function perform(){
    if(!dest)return;phase='exercise';action=dest.action;elapsed=0;duration=actions[action].seconds;publish();draw(0);
   }
   function go(s,manual=false,chosen=null){
    resume=null;const n=counts[s.id]||0;counts[s.id]=n+1;dest={...s,action:s.actions.includes(chosen)?chosen:s.actions[n%s.actions.length]};if(list.includes(s))nextIndex=(list.indexOf(s)+1)%list.length;from=[x,y];elapsed=0;
-   route=walkRoute(from,[s.x,s.y],obstacles,plan);if(route.length<2){dest={id:'roam',x,y,action:'idle'};route=[from,from]}duration=Math.max(.65,routeLength(route)/walkSpeed);phase='walk';action='walk';skin=null;
+   const [tx,ty]=stationStance(s,plan,obstacles);
+   dest.x=tx;dest.y=ty;
+   route=walkRoute(from,[tx,ty],obstacles,plan);
+   if(route.length<2){dest={id:'roam',x,y,action:'idle'};route=[from,from]}
+   duration=Math.max(.65,routeLength(route)/walkSpeed);phase='walk';action='walk';skin=null;
    for(const b of selects){const selected=b.dataset.hqStation===s.id;b.classList.toggle('hq-station-active',selected);if(b.tagName==='BUTTON')b.setAttribute('aria-pressed',String(selected))}
-   if(media.matches||Math.hypot(s.x-x,s.y-y)<3){x=s.x;y=s.y;perform()}else publish();
+   if(media.matches||Math.hypot(dest.x-x,dest.y-y)<3){x=dest.x;y=dest.y;perform()}else publish();
    schedule();
   }
   function roam(){
    const n=roamIndex++,[rx,ry]=roamSpots[n%roamSpots.length];dest={id:'roam',x:rx,y:ry,action:roamActions[n%roamActions.length]};from=[x,y];elapsed=0;route=walkRoute(from,[rx,ry],obstacles,plan);if(route.length<2){dest={id:'roam',x,y,action:'idle'};route=[from,from]}duration=Math.max(.65,routeLength(route)/walkSpeed);action='walk';phase='walk';skin=null;publish();
   }
-  function replay(){const selected=W.UNVRSLSkinMotion?.profile(who,look);if(!selected)return false;if(action!=='skin')resume={phase,action,elapsed,duration,from,dest,route};skin=selected;phase='exercise';action='skin';elapsed=0;duration=skin.duration/1000;publish();draw(media.matches ? .5 : 0);schedule();return true}
+  function replay(){
+   const selected=W.UNVRSLSkinMotion?.profile(who,look);if(!selected)return false;
+   if(media.matches||phase==='walk'||phase==='exercise'&&stableContacts.has(action))return true;
+   if(action!=='skin')resume={phase,action,elapsed,duration,from,dest,route};
+   skin=selected;phase='exercise';action='skin';elapsed=0;duration=skin.duration/1000;
+   publish();draw(0);schedule();return true;
+  }
   function rest(){phase='rest';action='idle';elapsed=0;duration=restSeconds(completed);publish();draw(0)}
   function chooseNext(){go(list[nextIndex])}
   function finish(){if(action==='skin'&&resume){({phase,action,elapsed,duration,from,dest,route}=resume);resume=null;skin=null;publish();return}
@@ -518,7 +600,13 @@
   function step(now){
    frame=0;if(!running())return;
    const dt=last?Math.min(.08,(now-last)/1000):0;last=now;elapsed+=dt;blendAge+=dt;
-   if(phase==='walk'&&dest){const p=Math.min(1,elapsed/duration);const travel=walkProgress(p);[x,y]=routePoint(route,travel);draw(routeLength(route)*travel*walkCadence/walkSpeed);if(p>=1)perform()}
+   if(phase==='walk'&&dest){
+    const p=Math.min(1,elapsed/duration),travel=walkProgress(p),next=routePoint(route,travel);
+    const dx=next[0]-x,dy=next[1]-y,length=Math.hypot(dx,dy);
+    [x,y]=next;
+    draw(routeLength(route)*travel*walkCadence/walkSpeed,length?[dx/length,dy/length]:undefined);
+    if(p>=1)perform();
+   }
    else if(phase==='exercise'||phase==='rest'){draw(Math.min(1,elapsed/duration));if(elapsed>=duration)finish()}
    else go(list[0]);
    schedule();
@@ -552,6 +640,6 @@
   }).catch(fallback);
   return controller;
  }
- return {available,sceneStations,sceneObstacles,stationHits,actions,pose,kitFor,pullupArt,benchArt,weightRackArt,waterStationArt,dipSide,baseStations,groundObstacles,walkRoute,routeLength,routePoint,crosses,rackGrips,rackGeometry,project,sip,bottleTip,mouths,blendPose,bodyPoint,pathBetween,jointPoint,jointPath,hitAreas,walkSpeed,walkCadence,walkProgress,restSeconds,createRig:rig,mount,replay:()=>active?.replay()||false,stop:()=>{active?.dispose();active=null}};
+ return {available,sceneStations,sceneObstacles,stationHits,actions,pose,kitFor,pullupArt,benchArt,weightRackArt,waterStationArt,dipSide,stationStance,baseStations,groundObstacles,walkRoute,routeLength,routePoint,skinTransform,crosses,rackGrips,rackGeometry,project,sip,bottleTip,mouths,blendPose,bodyPoint,pathBetween,jointPoint,jointPath,hitAreas,walkSpeed,walkCadence,walkProgress,restSeconds,createRig:rig,mount,replay:()=>active?.replay()||false,stop:()=>{active?.dispose();active=null}};
 });
 

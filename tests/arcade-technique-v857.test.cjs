@@ -26,7 +26,7 @@ test('bench contacts use the drawn front edge and tread; goblet uses one centere
  for(const who of W.HEROES){
   for(const action of ['dip','benchIncline']){
    for(const t of [0,.25,.5,.75,1]){
-    const expected=action==='dip'?[[175,133],[183,133]]:[[139,139],[152,139]];
+    const expected=action==='dip'?[[175,133],[183,133]]:[[168,133],[178,133]];
     assert.deepEqual(G.pose(action,t,who).arms.map(project),expected);
    }
   }
@@ -64,5 +64,37 @@ test('dips place the torso and both heels past the bench while only the torso lo
    assert.ok(pose.anchors.hips.every(hip=>project(G.bodyPoint(hip,pose))[0]>188));
   }
   assert.ok(project(G.bodyPoint(bottom.anchors.hips[0],bottom))[1]-project(G.bodyPoint(top.anchors.hips[0],top))[1]>8);
+ }
+});
+
+test('taps contact the opposite shoulder and keep the grounded hand still',()=>{
+ for(const who of W.HEROES)for(const [t,moving] of [[.25,0],[.75,1]]){
+  const p=G.pose('shoulderTap',t,who),base=G.pose('shoulderTap',0,who);
+  assert.deepEqual(p.arms[1-moving],base.arms[1-moving]);
+  assert.deepEqual(p.arms[moving],G.bodyPoint(p.anchors.shoulders[1-moving],p));
+  assert.deepEqual(p.feet,base.feet);
+ }
+});
+test('incline and alternating step-ups use the bench; front raises arc forward',()=>{
+ for(const who of W.HEROES){
+  const first=G.pose('stepUp',.25,who),second=G.pose('stepUp',1.25,who);
+  assert.ok(first.feet[0][1]<first.feet[1][1]);
+  assert.ok(second.feet[1][1]<second.feet[0][1]);
+  const low=G.pose('frontRaise',0,who),high=G.pose('frontRaise',.5,who);
+  assert.equal(high.profile,true);
+  for(let i=0;i<2;i++){
+   assert.ok(low.arms[i][0]-high.arms[i][0]>110);
+   assert.ok(low.arms[i][1]-high.arms[i][1]>110);
+  }
+  assert.deepEqual(G.pose('triceps',0,who).armJoints[1],G.pose('triceps',.5,who).armJoints[1]);
+ }
+});
+
+test('walking stance foot is stationary in scene coordinates while the body advances',()=>{
+ const distance=G.walkSpeed/G.walkCadence,pass=.23;
+ for(const direction of [[1,0],[-1,0],[.8,.6]]){
+  const p0=G.project(100,140,G.pose('walk',0,'sneaker',direction).feet[0]);
+  const p1=G.project(100+direction[0]*distance*pass,140+direction[1]*distance*pass,G.pose('walk',pass,'sneaker',direction).feet[0]);
+  assert.ok(Math.hypot(p0[0]-p1[0],p0[1]-p1[1])<1e-8);
  }
 });

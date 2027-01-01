@@ -400,7 +400,7 @@
      if(!root.querySelector('[data-scene-wait]'))root.innerHTML=tabs()+'<div class="card uf-skeleton" data-scene-wait role="status">Загружаю зал…</div>';
      if(!scenery)scenery=Promise.all([
        import('./arcade-skin-motion.js?v=895'),import(D.querySelector('meta[name=arcade-wardrobe]').getAttribute('content')),
-       import('./arcade-world.js?v=902'),import('./arcade-gym-life.js?v=902'),
+       import('./arcade-world.js?v=902'),import('./arcade-gym-life.js?v=903'),
        import('./arcade-boss-damage.js?v=895'),
        ...['arcade-gym-life','arcade-boss-damage','arcade-skin-motion'].map(loadStyle)
      ]).then(()=>{
