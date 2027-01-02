@@ -124,13 +124,13 @@ const base=process.env.UNVRSL_AUDIT_URL||'http://127.0.0.1:8805/';
   await page.locator('#sheet [data-program-editor-start]').click();
   await page.locator('#sheet .rq227-plan').click({timeout:10000});
   await page.waitForFunction(()=>st.current?.programDayId==='qa-arcade-second-day'&&st.current.trainingReadinessDone===true,null,{timeout:15000});
-  await complete();
-  assert.match(await page.locator('#start .arcade-metrics').innerText(),/1 \/ 1/);
-  await page.reload();
-  await page.waitForFunction(()=>window.__unvrslStartupComplete&&window.UNVRSLArcade&&window.cloud?.profile?.role==='trainer'&&st.programs.some(p=>p.id==='qa-arcade-second'),null,{timeout:30000});
   const campaign=()=>page.evaluate(()=>{
    const m=UNVRSLArcade.model();return {name:m.plan.name,completed:m.week.completed,total:m.week.total};
   });
+  await complete();
+  assert.deepEqual(await campaign(),{name:secondName,completed:1,total:1});
+  await page.reload();
+  await page.waitForFunction(()=>window.__unvrslStartupComplete&&window.UNVRSLArcade&&window.cloud?.profile?.role==='trainer'&&st.programs.some(p=>p.id==='qa-arcade-second'),null,{timeout:30000});
   assert.deepEqual(await campaign(),{name:secondName,completed:1,total:1});
   await page.evaluate(()=>{st.programs.find(p=>p.id==='qa-arcade-second').archived=true});
   assert.deepEqual(await campaign(),{name:'Тестовая программа',completed:1,total:2});
