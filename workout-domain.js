@@ -1084,11 +1084,14 @@
       highEvidence&&highQuality&&spread<=.07&&confirmedStable&&aged<=28*d?'высокая':'средняя';
     const confidenceReason=provisional?'Предварительная оценка по лёгким подходам':
       stale?'Давно не было сопоставимых тренировок':
-      qualitySessionCount<2?'Нужна ещё одна независимая рабочая тренировка':
+      qualitySessionCount===0?'Пока нет рабочих подходов с достаточной опорой для расчёта':
+      qualitySessionCount===1?'Нужна сопоставимая рабочая тренировка в другой день':
       confidence==='высокая'?'Стабильная сила подтверждена в нескольких тренировках':
-      !highEvidence?'Для высокой оценки нужны 4 тренировки и 6 рабочих подходов за 56 дней':
+      spread>.07?'Оценки силы пока различаются':
       !confirmedStable?'Последнее изменение силы ещё проверяется':
-      spread>.07?'Оценки силы пока различаются':'Требуется дополнительная проверка';
+      aged>28*d?'Нужна свежая сопоставимая тренировка':
+      !highEvidence?'Для высокой уверенности нужны 4 тренировки в разные дни и 6 рабочих подходов за 56 дней. Между первой и последней тренировкой должно пройти от 10 дней.':
+      'Часть подходов даёт менее надёжную оценку';
     const coefficient=confidence==='низкая'?.85:.9;
     return {estimate:current,trainingMax:current*coefficient,trainingMaxFactor:coefficient,
       provisional,minimumStrengthIntensity:70,fullStrengthIntensity:75,
@@ -1101,7 +1104,7 @@
         date:x.date,estimate:x.estimate,count:x.count
       }))};
   }
-  function strengthEstimate(e,rows,reg,weights=[],set={},basisMethod=method(e,set)) {
+  function strengthEstimate(e,rows,reg,weights=[],set={},basisMethod=method(e,set),nowMs) {
     // Callers may explicitly use ordinary sets as the reference for a
     // different method on the SAME exercise, equipment and technique.
     // Never fold fatigued supersets into an ordinary strength baseline.
@@ -1153,7 +1156,7 @@
         !x.set.techniqueFailed&&!x.set.techniqueDangerous&&!x.set.pain&&
         !x.set.painReported&&effortRpe(x.set)>=7&&effortRpe(x.set)<=10
           ?loadForEstimate(x.exercise,x.set,x.session,reg,weights):null
-    })));
+    })),{nowMs});
     const weightedMedian=rows=>{const sorted=[...rows].sort((a,b)=>a.value-b.value);const half=sorted.reduce((n,x)=>n+x.weight,0)/2;let acc=0;for(const x of sorted){acc+=x.weight;if(acc>=half)return x.value}return null};
     const center=weightedMedian(sessions);
     const deviations=sessions.map(x=>({value:Math.abs(x.value-center),weight:x.weight}));
@@ -1193,7 +1196,8 @@
       best:points.length?Math.max(...points.map(x=>x.value)):null,lastPerformed:points[0]?sessionDate(points[0].session):null,lastWorkingSets:latestGroup.map(x=>({weight:number(x.set.w),reps:performedReps(x.exercise,x.set),rpe:effortRpe(x.set),rir:effortRpe(x.set)==null?null:10-effortRpe(x.set)})),protocols,sessionCount:sessions.length,setCount:points.length,latest:latestGroup.length?Math.max(...latestGroup.map(x=>x.value)):null,points,source,
       confidenceLow:estimate==null?null:estimate-spread,confidenceHigh:estimate==null?null:estimate+spread,
       confirmed:actualSingles.length?Math.max(...actualSingles.map(x=>loadForEstimate(x.exercise,x.set,x.session,reg,weights)||0)):null,
-      confidence:rolling.confidence};
+      confidence:rolling.confidence,confidenceReason:rolling.confidenceReason,
+      qualitySessionCount:rolling.qualitySessionCount,qualitySetCount:rolling.qualitySetCount};
   }
   function policyContext(e,s,session={}) {
     return !session.ended&&method(e,s)==='STANDARD'&&setRole(e,s)==='standard'&&!warmup(s)&&
@@ -1968,9 +1972,10 @@
       standardRows=activeMethod!=='STANDARD'&&['UNVRSL','SLDR','DS','FST-7'].includes(activeMethod)
         ?workingHistory.filter(x=>loadComparable(e,x.exercise,reg,set,x.set)&&method(x.exercise,x.set)==='STANDARD'&&setRole(x.exercise,x.set)==='standard'&&!x.exercise.superGroup&&!warmup(x.set))
         :[],
-      standardStrength=standardRows.length?strengthEstimate(e,standardRows,reg,[],set,'STANDARD'):null,
+      referenceTime=sessionTime(session)>1e11?sessionTime(session):Date.now(),
+      standardStrength=standardRows.length?strengthEstimate(e,standardRows,reg,[],set,'STANDARD',referenceTime):null,
       baselineFromStandard=!!(standardStrength?.estimate>0),
-      strength=baselineFromStandard?standardStrength:strengthEstimate(e,strengthRows,reg,[],set),
+      strength=baselineFromStandard?standardStrength:strengthEstimate(e,strengthRows,reg,[],set,activeMethod,referenceTime),
       candidateHistory=workingHistory.filter(x=>isLightEvidence(session,e,set)||!isLightEvidence(x.session,x.exercise,x.set)).filter((x) => method(e,set)==='STANDARD'
         ? loadComparable(e,x.exercise,reg,set,x.set)&&method(x.exercise,x.set)==='STANDARD'
         : comparable(e, x.exercise, reg, set, x.set)),
@@ -2584,12 +2589,28 @@
         }
       }
     }
+    // An uncertain 1RM can guide the first set, but should not raise the
+    // starting load for an unchanged task before comparable work today.
+    const confidenceLimited=(set.weightMode==='auto'||(!set.weightMode&&e.programWeightMode==='adaptive'))&&
+      ordinary&&setRole(e,set)==='standard'&&!band&&!changedRepBand&&!hasActual&&!nextSetSuggestion&&
+      !deload&&!peakRebase&&!testWeekSuggestion&&!anomalous&&action!=='stop'&&
+      !wholeBodyAdded(e,reg)&&!reasonCodes.includes('INDIVIDUAL_SERIES_POLICY')&&
+      strength.estimate>0&&strength.confidence==='низкая'&&prior>0&&weight!=null&&
+      (inverseLoad?weight<prior-1e-6:weight>prior+1e-6);
+    if(confidenceLimited){
+      weight=raw=roundWeight(prior,p,inverseLoad?'up':'down');
+      repetitionGoal=null;action='hold';
+      reason='Стартовая прибавка отложена: низкая уверенность в 1ПМ. Запиши повторы и RPE или RIR первого подхода';
+      reasonCodes.push('LOW_STRENGTH_CONFIDENCE');
+    }
     // The broad ceiling detects gross mismatches, not ordinary progression.
     const finalValue=nextSetSuggestion?.policyVersion===541?nextSetSuggestion.weight:peakRebase||weeklyCalculated?weight:nextSetSuggestion?.weight??weight;
     const independentlyEstablished=strength.currentSessionCount>=2&&!strength.provisional;
     const maxEffective=independentlyEstablished&&stableOneRepMax>0?stableOneRepMax*1.2:null;
     const maxLoad=maxEffective!=null?fromEstimateLoad(maxEffective,e,session,reg):null;
-    const finalBounds={inverse:p.loadType==='bodyweight_assisted',ceiling:adaptiveStart?.applied?Math.min(maxLoad??Infinity,optimized.high):maxLoad};
+    const loadLimit=adaptiveStart?.applied?Math.min(maxLoad??Infinity,optimized.high):maxLoad;
+    const finalBounds={inverse:inverseLoad,ceiling:confidenceLimited?
+      (inverseLoad?Math.max(loadLimit??prior,prior):Math.min(loadLimit??prior,prior)):loadLimit};
     const finalCheck=validateFinalLoad(finalValue,p,finalBounds);
     if(!anomalous&&!backoffPending&&action!=='stop'&&!['bodyweight_only','time','distance','repetitions_only'].includes(p.loadType)){
       if(!finalCheck.valid){action='stop';reason+='; допустимый вес не найден, проверь оборудование';reasonCodes.push(finalCheck.code);}
@@ -2680,7 +2701,8 @@
         declineConfirmed:strength.declineConfirmed,trend:strength.trend,
         smoothingAlpha:strength.smoothingAlpha,maxChangePct:strength.maxChangePct,
         highQuality:strength.highQuality,setCount:strength.setCount||recent.length,estimate:strength.estimate==null?null:Number(strength.estimate.toFixed(1)),confirmed:strength.confirmed,
-        confidenceLow:strength.confidenceLow,confidenceHigh:strength.confidenceHigh,confidence:strength.confidence,sources:strength.points.slice(0,12).map(x=>({date:sessionDate(x.session),method:method(x.exercise,x.set),role:setRole(x.exercise,x.set),weight:number(x.set.w),reps:performedReps(x.exercise,x.set),rpe:effortRpe(x.set)}))},
+        confidenceLow:strength.confidenceLow,confidenceHigh:strength.confidenceHigh,confidence:strength.confidence,confidenceReason:strength.confidenceReason,
+        qualitySessionCount:strength.qualitySessionCount,qualitySetCount:strength.qualitySetCount,sources:strength.points.slice(0,12).map(x=>({date:sessionDate(x.session),method:method(x.exercise,x.set),role:setRole(x.exercise,x.set),weight:number(x.set.w),reps:performedReps(x.exercise,x.set),rpe:effortRpe(x.set)}))},
       methodStage:methodRec?.role??setRole(e,set),
       targetEffort:effortBand,
       conflict,

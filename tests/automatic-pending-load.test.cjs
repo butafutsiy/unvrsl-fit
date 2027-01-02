@@ -64,3 +64,32 @@ test('v584 refreshes older v582 auto weights exactly once without touching prote
  c.trainingLoadModel292.run();
  assert.equal(sets[0].w,110,'no repeated weight changes after upgrade');
 });
+
+test('auto holds a low-confidence start and progresses after another comparable day',()=>{
+ const c=fixture(),{current}=c.st,ex=current.ex[0];
+ delete current.programWeekIntensityMin;
+ delete current.programWeekIntensityMax;
+ const target={targetRepMin:6,targetRepMax:8,targetRpeMin:8,targetRpeMax:8.5};
+ for(const set of ex.set)Object.assign(set,target,{weightMode:'auto'});
+ const past=(id,date)=>({id,date,ended:1,ex:[{...ex,set:ex.set.map(()=>({...target,w:80,r:6,rpe:7.5,ok:true}))}]});
+ c.st.sessions=[past('recent','2026-10-06')];
+ c.trainingLoadModel292.run();
+ const [first,second]=ex.set;
+ assert.equal(first.w,80);
+ assert.equal(first.recommendation.strength.confidence,'низкая');
+ assert.equal(first.recommendation.strength.qualitySessionCount,1);
+ assert.ok(first.recommendation.reasonCodes.includes('LOW_STRENGTH_CONFIDENCE'));
+
+ const estimate=first.recommendation.currentOneRepMax;
+ Object.assign(first,{ok:true,r:8,actualReps:8,rpe:7,actualRpe:7});
+ c.trainingLoadModel292.run();
+ assert.equal(second.w,82.5);
+ assert.equal(second.recommendation.currentOneRepMax,estimate);
+ assert.ok(!second.recommendation.reasonCodes.includes('LOW_STRENGTH_CONFIDENCE'));
+
+ Object.assign(first,{ok:false,r:'',actualReps:null,rpe:'',actualRpe:null});
+ c.st.sessions.push(past('older','2026-10-03'));
+ c.trainingLoadModel292.run();
+ assert.equal(first.recommendation.strength.confidence,'средняя');
+ assert.equal(first.w,82.5);
+});
