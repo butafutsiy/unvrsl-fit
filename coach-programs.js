@@ -235,7 +235,7 @@ function programWorkoutRepTarget(b,q,x){
 function programCycleSetTargets(b,q,x){
  if(!b.cycleManaged)return {};
  const stage={};
- for(const k of ['setRole','testGenerated','attemptNumber','preparationNumber','backoffPercent','warmup','allowFailure','plannedReps','targetIntensityMin','targetIntensityMax'])if(x[k]!==undefined)stage[k]=x[k];
+ for(const k of ['setRole','testGenerated','attemptNumber','preparationNumber','backoffPercent','warmup','allowFailure','plannedReps','targetIntensityMin','targetIntensityMax','targetPercentage','methodPercent','percentBase'])if(x[k]!==undefined)stage[k]=x[k];
  const testStage=['test_preparation','test_attempt','backoff'].includes(x.setRole||x.role);
  return {role:x.role,...stage,...((testStage||q?.reps?.mode==='auto')?{targetRepMin:x.targetRepMin,targetRepMax:x.targetRepMax}:{}),
   ...((testStage||q?.effort?.mode==='auto')?{targetRpeMin:x.targetRpeMin,targetRpeMax:x.targetRpeMax}:{})};
