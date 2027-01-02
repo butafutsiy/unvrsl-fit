@@ -1086,9 +1086,11 @@
       stale?'Давно не было сопоставимых тренировок':
       qualitySessionCount<2?'Нужна ещё одна независимая рабочая тренировка':
       confidence==='высокая'?'Стабильная сила подтверждена в нескольких тренировках':
-      !highEvidence?'Для высокой оценки нужны 4 тренировки и 6 рабочих подходов за 56 дней':
+      spread>.07?'Оценки силы пока различаются':
       !confirmedStable?'Последнее изменение силы ещё проверяется':
-      spread>.07?'Оценки силы пока различаются':'Требуется дополнительная проверка';
+      aged>28*d?'Нужна свежая сопоставимая тренировка':
+      !highEvidence?'Для высокой уверенности нужны 4 тренировки в разные дни и 6 рабочих подходов за 56 дней. Между первой и последней тренировкой должно пройти от 10 дней.':
+      'Часть подходов даёт менее надёжную оценку';
     const coefficient=confidence==='низкая'?.85:.9;
     return {estimate:current,trainingMax:current*coefficient,trainingMaxFactor:coefficient,
       provisional,minimumStrengthIntensity:70,fullStrengthIntensity:75,
@@ -1193,7 +1195,8 @@
       best:points.length?Math.max(...points.map(x=>x.value)):null,lastPerformed:points[0]?sessionDate(points[0].session):null,lastWorkingSets:latestGroup.map(x=>({weight:number(x.set.w),reps:performedReps(x.exercise,x.set),rpe:effortRpe(x.set),rir:effortRpe(x.set)==null?null:10-effortRpe(x.set)})),protocols,sessionCount:sessions.length,setCount:points.length,latest:latestGroup.length?Math.max(...latestGroup.map(x=>x.value)):null,points,source,
       confidenceLow:estimate==null?null:estimate-spread,confidenceHigh:estimate==null?null:estimate+spread,
       confirmed:actualSingles.length?Math.max(...actualSingles.map(x=>loadForEstimate(x.exercise,x.set,x.session,reg,weights)||0)):null,
-      confidence:rolling.confidence};
+      confidence:rolling.confidence,confidenceReason:rolling.confidenceReason,
+      qualitySessionCount:rolling.qualitySessionCount,qualitySetCount:rolling.qualitySetCount};
   }
   function policyContext(e,s,session={}) {
     return !session.ended&&method(e,s)==='STANDARD'&&setRole(e,s)==='standard'&&!warmup(s)&&
@@ -2680,7 +2683,8 @@
         declineConfirmed:strength.declineConfirmed,trend:strength.trend,
         smoothingAlpha:strength.smoothingAlpha,maxChangePct:strength.maxChangePct,
         highQuality:strength.highQuality,setCount:strength.setCount||recent.length,estimate:strength.estimate==null?null:Number(strength.estimate.toFixed(1)),confirmed:strength.confirmed,
-        confidenceLow:strength.confidenceLow,confidenceHigh:strength.confidenceHigh,confidence:strength.confidence,sources:strength.points.slice(0,12).map(x=>({date:sessionDate(x.session),method:method(x.exercise,x.set),role:setRole(x.exercise,x.set),weight:number(x.set.w),reps:performedReps(x.exercise,x.set),rpe:effortRpe(x.set)}))},
+        confidenceLow:strength.confidenceLow,confidenceHigh:strength.confidenceHigh,confidence:strength.confidence,confidenceReason:strength.confidenceReason,
+        qualitySessionCount:strength.qualitySessionCount,qualitySetCount:strength.qualitySetCount,sources:strength.points.slice(0,12).map(x=>({date:sessionDate(x.session),method:method(x.exercise,x.set),role:setRole(x.exercise,x.set),weight:number(x.set.w),reps:performedReps(x.exercise,x.set),rpe:effortRpe(x.set)}))},
       methodStage:methodRec?.role??setRole(e,set),
       targetEffort:effortBand,
       conflict,
