@@ -74,8 +74,66 @@ const base=process.env.UNVRSL_AUDIT_URL||'http://127.0.0.1:8805/';
   assert.match(await page.locator('#start .arcade-hero').innerText(),/1 из 2/);
   const ledger=await page.evaluate(()=>{const v=JSON.parse(localStorage.getItem('unvrsl-arcade-ledger-v2:'+encodeURIComponent(window.cloud.user.id)));return {records:Object.values(v.tracks).flatMap(x=>x.records).map(r=>r.sessionId),receipt:v.receipt,noArcade:!Object.keys(window.qaSynced||{}).some(k=>/arcade/i.test(k)),id:window.qaSynced.id}});
   assert.deepEqual(ledger.records,[ledger.id]);assert.equal(ledger.receipt,null);assert.equal(ledger.noArcade,true);
-  await page.evaluate(()=>{st.sessions=[];startPage()});
-  assert.match(await page.locator('#start .arcade-hero').innerText(),/1 из 2/,'Arcade ledger remains even if synced history is refreshed');
-  console.log('PASS W1 independent of Classic W8, cancel/Classic cannot credit Arcade, true Arcade launch and durable completion count once, local ledger survives cloud history refresh, canonical 95kg intact, completion visibly marked in Classic');
+  const completedWithoutHistory=await page.evaluate(()=>{
+   const saved=st.sessions;
+   st.sessions=[];
+   try{return UNVRSLArcade.model().week.completed}finally{st.sessions=saved}
+  });
+  assert.equal(completedWithoutHistory,1,'Arcade ledger remains even if synced history is refreshed');
+
+  const secondName='Силовой цикл с длинным названием для проверки узкого экрана';
+  const firstTicket=await page.evaluate(name=>{
+   const first=st.programs[0],exercise=first.weeks[0].days[0].ex[0];
+   st.programs.push(ensureProgramShape({id:'qa-arcade-second',name,weeks:[{n:1,days:[{id:'qa-arcade-second-day',name:'Тренировка второй программы',ex:[exercise]}]},{n:2,days:[{id:'qa-arcade-second-next',name:'Вторая неделя',ex:[exercise]}]}]}));
+   startPage();
+   const m=UNVRSLArcade.model(),d=m.next;
+   return {owner:cloud.user.id,planKey:m.entry.key,planId:m.plan.id,kind:m.entry.kind,weekIndex:m.week.index,weekNumber:m.week.n,dayIndex:d.index,dayId:d.id,at:Date.now()};
+  },secondName);
+  const canLaunch=ticket=>page.evaluate(ticket=>!!UNVRSLArcade.resolveLaunch(ticket),ticket);
+  assert.equal(await canLaunch(firstTicket),true);
+  const trigger=page.locator('#start .arcade-program-trigger');
+  const option=name=>page.locator('#modal.show [data-arcade-program-picker] button').filter({hasText:name});
+  await trigger.click();
+  assert.equal(await option('Тестовая программа').getAttribute('aria-pressed'),'true');
+  assert.match(await option('Тестовая программа').innerText(),/1\/2 тренировок/);
+  await option(secondName).click();
+  assert.equal(await canLaunch(firstTicket),false,'A preview from the previous campaign cannot start');
+  assert.equal(await trigger.innerText(),secondName);
+  assert.match(await page.locator('#start .arcade-hero').innerText(),/Неделя 1 из 2[\s\S]*0 из 1[\s\S]*Тренировка второй программы/);
+  for(const width of [320,390]){
+   await page.setViewportSize({width,height:844});
+   assert.equal(await page.locator('#start').evaluate(x=>x.scrollWidth>x.clientWidth+2),false);
+   assert.ok((await trigger.boundingBox()).height>=44);
+  }
+  await page.locator('[data-arcade-action="map"]').click();
+  assert.equal(await page.locator('#start .arcade-map-row').count(),2);
+  await trigger.click();
+  await option('Тестовая программа').click();
+  assert.equal(await page.locator('#start .arcade-map-row').count(),8);
+  assert.match(await page.locator('#start .arcade-map-row.active').innerText(),/1\/2/);
+  assert.equal(await canLaunch(firstTicket),true);
+  await trigger.click();
+  await option(secondName).click();
+  await page.locator('[data-arcade-action="back"]').click();
+  await page.locator('[data-arcade-action="classic"]').click();
+  await page.locator('#start [data-classic-action="program"]').click();
+  assert.match(await page.locator('#modal.show .classic-program-option.on').innerText(),/Тестовая программа/);
+  await page.evaluate(()=>closeModal());
+  await page.locator('[data-arcade-action="arcade"]').click();
+  await page.locator('[data-arcade-action="next"]').click();
+  await page.locator('#sheet [data-program-editor-start]').click();
+  await page.locator('#sheet .rq227-plan').click({timeout:10000});
+  await page.waitForFunction(()=>st.current?.programDayId==='qa-arcade-second-day'&&st.current.trainingReadinessDone===true,null,{timeout:15000});
+  const campaign=()=>page.evaluate(()=>{
+   const m=UNVRSLArcade.model();return {name:m.plan.name,completed:m.week.completed,total:m.week.total};
+  });
+  await complete();
+  assert.deepEqual(await campaign(),{name:secondName,completed:1,total:1});
+  await page.reload();
+  await page.waitForFunction(()=>window.__unvrslStartupComplete&&window.UNVRSLArcade&&window.cloud?.profile?.role==='trainer'&&st.programs.some(p=>p.id==='qa-arcade-second'),null,{timeout:30000});
+  assert.deepEqual(await campaign(),{name:secondName,completed:1,total:1});
+  await page.evaluate(()=>{st.programs.find(p=>p.id==='qa-arcade-second').archived=true});
+  assert.deepEqual(await campaign(),{name:'Тестовая программа',completed:1,total:2});
+  console.log('PASS separate Arcade tracks, dashboard and map program selection, correct workout, stale preview rejected, Classic selection retained, reload and archived-program fallback');
  }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});

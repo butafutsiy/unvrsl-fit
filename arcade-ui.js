@@ -70,7 +70,11 @@
  const eligible=p=>p&&p.id&&!p.archived&&!p.isFreeWorkout&&!p.isClientFreeWorkout&&!W.unvrslIsDeletedProgram?.(p)&&p.intakeDraft?.status!=='review';
  const BUILTIN='__builtin_cycle__';
  const ui={owner:null,view:'week',viewWeek:null,summary:null,wardrobe:'poses',gearSlot:'head',challengeFilter:'Все',skinGroup:'Классика'};
- function refreshOwner(){if(ui.owner!==user()){ui.owner=user();ui.view='week';ui.viewWeek=null;ui.summary=null;ui.wardrobe='poses';ui.gearSlot='head';ui.challengeFilter='Все';ui.skinGroup='Классика'}}
+ function refreshOwner(){if(ui.owner!==user()){
+   const modal=D.getElementById('modal');
+   if(modal?.classList.contains('show')&&modal.querySelector('[data-arcade-program-picker]'))W.closeModal?.();
+   ui.owner=user();ui.view='week';ui.viewWeek=null;ui.summary=null;ui.wardrobe='poses';ui.gearSlot='head';ui.challengeFilter='Все';ui.skinGroup='Классика'
+ }}
  function programs(){
    if(!safeAccount()||!W.cloud?.user)return [];
    if(isClient()){
@@ -92,9 +96,9 @@
    }
    return ps.filter(x=>x.plan?.weeks.length);
  }
- function selected(){
-   const ps=programs(),selectedKey=isClient()?S().clientPrimaryProgramKey:S().primaryProgramId;
-   return ps.find(x=>x.key===String(selectedKey||''))||ps[0]||null
+ function selected(ps=programs()){
+   const arcadeKey=read().programKey,primaryKey=isClient()?S().clientPrimaryProgramKey:S().primaryProgramId;
+   return ps.find(x=>x.key===arcadeKey)||ps.find(x=>x.key===String(primaryKey||''))||ps[0]||null
  }
  function model(){
    refreshOwner();reconcileReceipt();reconcileChallengeReceipt();const p=selected();if(!p)return null;
@@ -341,6 +345,26 @@
    return '<section class="arcade-card arcade-boss-report"><small>КАМПАНИЯ · ЦИКЛ '+m.cycle+'</small><h2>Результаты цикла</h2><div class="arcade-boss-tally"><div><small>W'+b.first.n+' · старт</small><b>'+line(b.first)+'</b></div><div><small>W'+b.last.n+' · финал</small><b>'+line(b.last)+'</b></div></div><p>За цикл зачтено '+b.completed+' из '+b.total+' тренировок'+(b.missed?' · '+b.missed+' не зачтено':'')+'. Это выполнение плана, не оценка роста силы.</p>'+(attempts.length?'<div class="arcade-test-results"><b>Записанные попытки проходки</b>'+attempts.map(t=>'<div><span>'+es(t.name)+'</span><strong>'+es(t.label)+'</strong></div>').join('')+'</div>':'<p>Записанные тестовые попытки появятся здесь после сохранения проходки, если они предусмотрены программой.</p>')+(m.finished?'<div class="arcade-boss-reward">'+mascot(heroInfo(m,A.weekWinner(m.week)).who,'trophy','',heroInfo(m,A.weekWinner(m.week)).look)+'<span><b>Кубок кампании открыт'+(A.weekWinner(m.week)?' · '+heroNames[A.weekWinner(m.week)]:'')+'</b><small>Новый цикл сохраняет коллекцию героя.</small></span></div>':'')+'</section>';
  }
  const act=(action,label,cls='btn',attrs='')=>'<button type="button" class="'+cls+'" data-arcade-action="'+action+'" '+attrs+'>'+label+'</button>';
+ function programButton(m){
+   const name=es(m.plan.name);
+   const chevron='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+   return act('programs','<span>'+name+'</span>'+chevron,'arcade-program-trigger','aria-haspopup="dialog" aria-label="'+name+'. Сменить программу Аркады"');
+ }
+ function programSheet(){
+   const list=programs(),current=selected(list);if(!current||!W.modal)return;
+   const ledger=game(),date=today();
+   const ordered=[current,...list.filter(p=>p.key!==current.key)];
+   const options=ordered.map(p=>{
+     const active=p.key===current.key,track=trackFor(p,ledger),m=A.deriveLocal(p.plan,track,{today:date});
+     const detail=m.finished?'Кампания пройдена':'Неделя '+m.week.n+' из '+m.weeks.length+' · '+m.week.completed+'/'+m.week.total+' тренировок';
+     return act('choose-program','<span><b>'+es(p.plan.name)+'</b><small>'+es(detail)+'</small></span><i aria-hidden="true">'+(active?'✓':'›')+'</i>',
+       'classic-program-option'+(active?' on':''),'data-program-key="'+es(p.key)+'" aria-pressed="'+active+'"');
+   }).join('');
+   W.modal('<div class="sheet-grabber"></div><h2>Программы Аркады</h2>'+
+     (list.length>5?'<input type="search" class="classic-search" placeholder="Поиск программы" aria-label="Поиск программы">':'')+
+     '<div class="classic-program-list" data-arcade-program-picker="'+es(user())+'">'+options+'</div>');
+   D.querySelector('#sheet [data-arcade-program-picker] .on')?.focus({preventScroll:true});
+ }
  function tabs(){return '<div class="arcade-tabs" role="group" aria-label="Режим тренировок">'+act('classic','Классика','arcade-tab'+(mode()==='classic'?' current':''),'aria-pressed="'+(mode()==='classic')+'"')+act('arcade','Аркада','arcade-tab'+(mode()==='arcade'?' current':''),'aria-pressed="'+(mode()==='arcade')+'"')+'</div>'}
  function progress(n,total){return '<div class="arcade-progress" role="progressbar" aria-valuenow="'+n+'" aria-valuemax="'+Math.max(1,total)+'" aria-label="Выполнено"><i style="width:'+Math.min(100,total?n/total*100:0)+'%"></i></div>'}
  const countLabel=n=>n+' '+(n%100>=11&&n%100<=14?'упражнений':n%10===1?'упражнение':n%10>=2&&n%10<=4?'упражнения':'упражнений');
@@ -371,7 +395,7 @@
    const nextDay=m.archived||complete?null:m.next;
    const nextWorkout=nextDay?'<div class="arcade-next-workout"><b>'+es(nextDay.name)+'</b><small>'+countLabel(nextDay.count)+'</small></div>':'';
    const nextAction=m.archived?act('back','К текущей неделе','btn primary full'):complete||!w.total?act('summary','Посмотреть итоги '+icon('arrow'),'btn primary full'):act('next','Начать тренировку '+icon('arrow'),'btn primary full');
-   return '<div class="arcade-week-dashboard"><section class="arcade-hero'+(final?' arcade-boss':'')+'"><div class="arcade-hero-meta"><small>'+(final?'ФИНАЛЬНЫЙ БОСС':'КАМПАНИЯ')+(m.cycle>1?' · ЦИКЛ '+m.cycle:'')+'</small><h2>Неделя '+w.n+' из '+m.weeks.length+'</h2><p title="'+es(m.plan.name)+'">'+es(m.plan.name)+'</p><div class="arcade-hero-progress"><strong>'+w.completed+' из '+w.total+' тренировок</strong>'+progress(w.completed,w.total)+'</div></div><div class="arcade-picture">'+mascot(h.who,state,'',h.look)+'</div><div class="arcade-hero-action">'+nextWorkout+nextAction+'</div></section>'+
+   return '<div class="arcade-week-dashboard"><section class="arcade-hero'+(final?' arcade-boss':'')+'"><div class="arcade-hero-meta"><small>'+(final?'ФИНАЛЬНЫЙ БОСС':'КАМПАНИЯ')+(m.cycle>1?' · ЦИКЛ '+m.cycle:'')+'</small><h2>Неделя '+w.n+' из '+m.weeks.length+'</h2>'+programButton(m)+'<div class="arcade-hero-progress"><strong>'+w.completed+' из '+w.total+' тренировок</strong>'+progress(w.completed,w.total)+'</div></div><div class="arcade-picture">'+mascot(h.who,state,'',h.look)+'</div><div class="arcade-hero-action">'+nextWorkout+nextAction+'</div></section>'+
      route(m)+'<div class="arcade-week-hub" aria-label="Босс, зал и испытания">'+bossCard(m)+heroCard(m)+challengeCard(m)+'</div>'+'<div class="arcade-note">Зачёт только за тренировки из Аркады. История Классики не влияет.</div></div>';
  }
  function mapMarkup(m){
@@ -384,7 +408,7 @@
      const contents='<span class="arcade-map-card-head"><b>'+es(title)+'</b><span class="arcade-node">'+icon(w.complete?'check':unlocked?(final?'trophy':'play'):'lock')+'</span></span><span class="arcade-map-card-state"><small>'+es(status)+'</small><strong>'+w.completed+'/'+w.total+'</strong></span><span class="arcade-map-meter" aria-hidden="true"><i style="width:'+pct+'%"></i></span>';
      return '<li class="arcade-map-row'+state+'">'+act('view-week',contents,'arcade-map-btn','data-week-index="'+i+'" aria-label="'+es(title+', '+status+', '+w.completed+' из '+w.total+' тренировок')+'"'+(active?' aria-current="step"':'')+(!unlocked?' disabled':''))+'</li>'
    }).join('');
-   return '<div class="arcade-week-header">'+act('back',icon('back')+' Аркада','arcade-link')+'<b>Карта кампании</b></div><section class="arcade-card arcade-map-overview"><small>ТВОЙ МАРШРУТ · ЦИКЛ '+m.cycle+'</small><h2>'+es(m.plan.name)+'</h2><div class="arcade-map-overview-progress"><b>'+m.completedWeeks+' из '+m.weeks.length+' недель пройдено</b><span>'+Math.round(m.completedWeeks/m.weeks.length*100)+'%</span></div>'+progress(m.completedWeeks,m.weeks.length)+'</section><ol class="arcade-map" aria-label="Недели кампании">'+rows+'</ol><div class="arcade-note">Зачёты Аркады независимы от Классики. Следующий этап открывается по правилам кампании.</div>';
+   return '<div class="arcade-week-header">'+act('back',icon('back')+' Аркада','arcade-link')+'<b>Карта кампании</b></div><section class="arcade-card arcade-map-overview"><small>ТВОЙ МАРШРУТ · ЦИКЛ '+m.cycle+'</small><h2>'+programButton(m)+'</h2><div class="arcade-map-overview-progress"><b>'+m.completedWeeks+' из '+m.weeks.length+' недель пройдено</b><span>'+Math.round(m.completedWeeks/m.weeks.length*100)+'%</span></div>'+progress(m.completedWeeks,m.weeks.length)+'</section><ol class="arcade-map" aria-label="Недели кампании">'+rows+'</ol><div class="arcade-note">Зачёты Аркады независимы от Классики. Следующий этап открывается по правилам кампании.</div>';
  }
  function summaryMarkup(m){
    const w=m.week,full=w.complete,known=w.repKnown>0,final=finalWeek(m),h=heroInfo(m);
@@ -476,7 +500,7 @@
      if(!day||ticket.planId!==id||ticket.dayId!==String(day.id)||ticket.weekIndex!==0||ticket.dayIndex!==0||ticket.weekNumber!==1||!((day.ex||[]).length||(day.conditioning||[]).length))return null;
      return {fn:'beginProgramDay',args:[id,0,0]};
    }
-   const p=programs().find(x=>x.key===ticket.planKey&&x.plan.id===ticket.planId&&x.kind===ticket.kind);if(!p)return null;
+   const p=selected();if(!p||p.key!==ticket.planKey||p.plan.id!==ticket.planId||p.kind!==ticket.kind)return null;
    const m=A.deriveLocal(p.plan,trackFor(p),{today:today()});
    const week=m?.weeks[ticket.weekIndex],day=week?.days.find(x=>x.id===ticket.dayId&&x.index===ticket.dayIndex);
    if(!day||week.n!==ticket.weekNumber||week.index!==m.current||day.done)return null;
@@ -529,6 +553,15 @@
    if(action==='pick')return isClient()?W.unvrslClientStartV519?.():W.quick?.();
    if(action==='plan')return W.nav?.('plan');
    if(S().current)return W.nav?.('start');
+   if(action==='programs'){if(mode()==='arcade')programSheet();return}
+   if(action==='choose-program'){
+     if(mode()!=='arcade'||b.closest('#modal.show [data-arcade-program-picker]')?.dataset.arcadeProgramPicker!==user())return;
+     const p=programs().find(x=>x.key===b.dataset.programKey);
+     W.closeModal?.();
+     if(p){write({...read(),programKey:p.key});ui.viewWeek=null;ui.summary=null}
+     else W.toast?.('Программа больше недоступна');
+     rerender();D.querySelector('#start .arcade-program-trigger')?.focus({preventScroll:true});return;
+   }
    const m=model();if(!m&&!['hero','gym','world','visit-room','visit-map-room','visit-zone','choose-hero','choose-pose','wardrobe-tab','gear-slot','skin-group','equip-item','back','replay-skin'].includes(action)){rerender();return}
    if(action==='world'){ui.view='world';ui.viewWeek=null;rerender();scrollTop();return}
    if(action==='visit-room'||action==='visit-map-room'){const v=world(),g=A.gymProgress(game(),m),r=v?.rooms.find(x=>x.id===(b.dataset.worldRoom||b.dataset.mapRoom));if(!v?.unlock(r,g.credits))return;write({...read(),worldRoom:r.id});ui.view='hero';rerender();scrollTop();return}
