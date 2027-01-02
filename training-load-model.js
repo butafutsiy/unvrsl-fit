@@ -168,23 +168,25 @@
           const laterLive=!!rec.nextSetSuggestion&&!immediateNext&&A.method(ex,set)==='STANDARD'&&A.setRole(ex,set)==='standard'&&!rec.peakRebase;
           const useLive=immediateNext&&A.method(ex,set)==='STANDARD'&&A.setRole(ex,set)==='standard'&&
             !rec.peakRebase&&!!rec.nextSetSuggestion&&rec.canApply!==false;
+          const systemStage=rec.systemLoadPrescription?.stage===true;
+          const systemStageUpdate=systemStage&&set.weightSource==='auto'&&set.initialAutoKey!==rec.proposalKey;
           const liveAutoUpdate=useLive&&set.weightSource==='auto'&&set.liveAutoKey!==rec.proposalKey;
           const beforeWork=A.method(ex,set)==='STANDARD'&&A.setRole(ex,set)==='standard'&&!rec.peakRebase&&!rec.nextSetSuggestion&&
             !(cur.ex||[]).some(e=>(e.set||[]).some(s=>s.ok&&!s.skipped&&!A.warmup(s)&&A.loadComparable(ex,e,workoutRegistry,set,s)));
           const rebaseBeforeStart=beforeWork&&set.weightSource==='auto'&&set.initialAutoKey!==rec.proposalKey;
           if ((set.weightMode==='auto'||(!set.weightMode&&ex.programWeightMode === "adaptive")) &&
-              (suggested > 0 || suggested===0&&(rec.nextSetSuggestion?.safetyOverride||A.loadType(ex,workoutRegistry)==='bodyweight_added'&&rec.systemMassAdjusted)) && (rec.sessionIds.length > 0 || rec.nextSetSuggestion || rec.strength?.estimate > 0) &&
+              (suggested > 0 || suggested===0&&(rec.nextSetSuggestion?.safetyOverride||A.loadType(ex,workoutRegistry)==='bodyweight_added'&&rec.systemMassAdjusted)) && (rec.sessionIds.length > 0 || rec.nextSetSuggestion || rec.strength?.estimate > 0 || systemStage&&rec.systemStrength?.estimate>0) &&
               set.recommendationDecision?.status !== 'applied' &&
               !set.dismissedRecommendation && !rec.planPreserved && !(laterLive&&set.autoInitialApplied) &&
-              (!set.autoInitialApplied||livePeakUpgrade||liveBackoffUpdate||recoveryUpgrade||rollingUpgrade||liveAutoUpdate||rebaseBeforeStart)) {
+              (!set.autoInitialApplied||livePeakUpgrade||liveBackoffUpdate||recoveryUpgrade||rollingUpgrade||liveAutoUpdate||rebaseBeforeStart||systemStageUpdate)) {
             const before = set.w;
             const initialBase=rec.nextSetSuggestion?(ex.set||[]).filter(s=>s.ok&&!s.warmup).at(-1)?.w:null;
-            const initialRec=useLive?{...rec,weeklyCalculated:false,peakRebase:false}:rec.nextSetSuggestion&&(laterLive||rec.nextSetSuggestion.policyVersion!==541)&&A.setRole(ex,set)!=='backoff'?{...rec,weeklyCalculated:false,nextSetSuggestion:null,weight:initialBase}:rec;
-            if ((!rec.nextSetSuggestion||A.number(initialBase)>0||A.number(initialBase)===0&&A.loadType(ex,workoutRegistry)==='bodyweight_added')&&A.applyAuto(set, initialRec)) {
+            const initialRec=systemStage?rec:useLive?{...rec,weeklyCalculated:false,peakRebase:false}:rec.nextSetSuggestion&&(laterLive||rec.nextSetSuggestion.policyVersion!==541)&&A.setRole(ex,set)!=='backoff'?{...rec,weeklyCalculated:false,nextSetSuggestion:null,weight:initialBase}:rec;
+            if ((systemStage||!rec.nextSetSuggestion||A.number(initialBase)>0||A.number(initialBase)===0&&A.loadType(ex,workoutRegistry)==='bodyweight_added')&&A.applyAuto(set, initialRec)) {
               set.plannedW = set.w;
               set.selectedW=set.w;set.autoInitialWeight=set.w;set.autoInitialApplied=true;
               if(useLive)set.liveAutoKey=rec.proposalKey;
-              if(beforeWork)set.initialAutoKey=rec.proposalKey;
+              if(beforeWork||systemStage)set.initialAutoKey=rec.proposalKey;
               if(rec.peakRebase)set.peakAutoRevision=575;
               if(rec.currentOneRepMax>0)set.rollingAutoRevision=584;
               if(rec.recoveryEvidenceExcluded>0)set.recoveryAutoRevision=577;

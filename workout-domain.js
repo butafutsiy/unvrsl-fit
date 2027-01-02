@@ -914,21 +914,38 @@
   function bodyweightSystemStrength(e,s,session,rows,reg,weights=[]){
     const body=bodyWeightAt(session,weights);
     if(!wholeBodyAdded(e,reg)||!(body>0))return null;
-    const observations=[];
+    const working=[],stages=[],stageDays=new Map();
     for(const x of rows){
-      if(unsafeLoadEvidence(x.set)||isRecoveryForAutoweight(x.session)||!loadComparable(e,x.exercise,reg,s,x.set)||
-        method(x.exercise,x.set)!=='STANDARD'||setRole(x.exercise,x.set)!=='standard'||x.exercise.superGroup)continue;
+      if(unsafeLoadEvidence(x.set)||x.set.effortStopReason==='early'||!complete(x.exercise,x.set,reg)||
+        isRecoveryForAutoweight(x.session)||!loadComparable(e,x.exercise,reg,s,x.set)||x.exercise.superGroup)continue;
+      const m=method(x.exercise,x.set),role=setRole(x.exercise,x.set);
+      const normal=m==='STANDARD'&&['standard','test_attempt'].includes(role);
+      const anchor=m==='UNVRSL'&&role==='heavy'||['SLDR','DS','FST-7'].includes(m);
+      if(!normal&&!anchor)continue;
       const mass=bodyWeightAt(x.session,weights),w=number(x.set.w)??0;
       if(!(mass>0)||w<0||x.set.effortUncertain||x.set.effortCensored)continue;
-      const proof=strengthEvidence(mass+w,performedReps(x.exercise,x.set),number(x.set.actualRpe??x.set.rpe),number(x.set.actualRir??x.set.rir));
+      const reps=performedReps(x.exercise,x.set),rpe=effortRpe(x.set);
+      const proof=strengthEvidence(mass+w,reps,rpe,number(x.set.actualRir??x.set.rir));
       if(!(proof.confidenceWeight>0))continue;
       const light=isLightEvidence(x.session,x.exercise,x.set);
-      observations.push({date:sessionDate(x.session),sessionId:x.session.id,estimate:proof.estimate,
+      const observation={date:sessionDate(x.session),sessionId:x.session.id,estimate:proof.estimate,
         confidenceWeight:light?Math.min(.2,proof.confidenceWeight):proof.confidenceWeight,
-        tier:light?'auxiliary':proof.tier});
+        tier:light?'auxiliary':proof.tier,confirmedSingle:normal&&!light&&reps===1?mass+w:null};
+      if(normal)working.push(observation);
+      else{
+        let checked=stageDays.get(x.session);
+        if(!checked)stageDays.set(x.session,checked=new Set());
+        if(!checked.has(m)){checked.add(m);stages.push(observation);}
+      }
     }
-    const estimate=currentStrengthEstimate(observations,{nowMs:sessionTime(session)>1e11?sessionTime(session):Date.now()});
-    return {...estimate,bodyWeight:body,additionalEquivalent:estimate.estimate!=null?Math.max(0,estimate.estimate-body):null};
+    const nowMs=sessionTime(session)>1e11?sessionTime(session):Date.now();
+    const ordinary=currentStrengthEstimate(working,{nowMs});
+    const useStages=!ordinary.estimate||ordinary.provisional||ordinary.stale;
+    const stageEstimate=useStages?currentStrengthEstimate(stages,{nowMs}):null;
+    const fromStage=!!stageEstimate?.estimate&&!stageEstimate.stale&&(!ordinary.estimate||ordinary.stale||!stageEstimate.provisional);
+    const estimate=fromStage?stageEstimate:ordinary;
+    return {...estimate,bodyWeight:body,stageEvidence:fromStage,
+      additionalEquivalent:estimate.estimate!=null?Math.max(0,estimate.estimate-body):null};
   }
   function fromEstimateLoad(value,e,session,reg) {
     const type=loadType(e,reg);
@@ -1360,7 +1377,7 @@
   }
   function plannedWeight(s) {return [s.programW,s.launchW,s.baselineW,s.plannedW,s.w].map(number).find(x=>x>0)??0}
   // One method prescription drives every stage; no separate legacy autoweight owner.
-  function methodPrescription(e,set,session,allHistory,reg,p,strength,baselineFromStandard=false) {
+  function methodPrescription(e,set,session,allHistory,reg,p,strength,baselineFromStandard=false,system=null) {
     const m=method(e,set);if(m==='STANDARD'||['time','distance','bodyweight_only','repetitions_only'].includes(p.loadType))return null;
     const current=methodRows(e,session,reg),index=current.findIndex(x=>x.set===set);
     if(index<0)return null;
@@ -1369,9 +1386,12 @@
     const lastId=same[0]?.session.id,lastSession=same[0]?.session;
     const last=same.filter(x=>lastId!=null?x.session.id===lastId:x.session===lastSession);
     const first=current[0],firstRange=repRange(first.exercise,first.set);
-    const base=strength.estimate;
+    const base=system?.estimate??strength.estimate;
     const band=intensityBand(session,e,set);
-    const units=value=>fromEstimateLoad(value,e,session,reg);
+    const percentageBase=system&&session.percentageBasis==='trainingMax'&&!session.testWeek&&!session.weeklyLoadProfile?.test
+      ?system.trainingMax??base:base;
+    const units=system?system.toAdded:value=>fromEstimateLoad(value,e,session,reg);
+    const load=system?system.totalFor:(ex,s,cur)=>loadForEstimate(ex,s,cur,reg);
     const formula=(r,rpe)=>base>0?units(base/(1+(r+10-rpe)/30)):null;
     const average=(a,b)=>(a+b)/2;
     const harder=p.loadType==='bodyweight_assisted'?-1:1;
@@ -1379,12 +1399,12 @@
     const easier=(a,b)=>harder===1?Math.min(a,b):Math.max(a,b);
     const anchorFor=(reference,reps)=>{
       let candidate=formula(reps,Math.max(6,target.lo));
-      if(band&&base>0){const pct=units(base*average(band.lo,band.hi));if(pct!=null)candidate=candidate==null?pct:easier(candidate,pct)}
+      if(band&&base>0){const pct=units(percentageBase*average(band.lo,band.hi));if(pct!=null)candidate=candidate==null?pct:easier(candidate,pct)}
       if(reference==null)return candidate??plannedWeight(first.set);
       const oldBand=intensityBand(lastSession);
       if(!baselineFromStandard&&oldBand&&band&&base>0){
-        const previousEffective=loadForEstimate(last[0].exercise,last[0].set,lastSession,reg);
-        const scaled=units(previousEffective*average(band.lo,band.hi)/average(oldBand.lo,oldBand.hi));
+        const previousEffective=load(last[0].exercise,last[0].set,lastSession);
+        const scaled=previousEffective==null?null:units(previousEffective*average(band.lo,band.hi)/average(oldBand.lo,oldBand.hi));
         if(scaled!=null)candidate=scaled;
       }
       if(candidate==null)return reference;
@@ -1399,7 +1419,7 @@
       const hr=repRange(heavy.exercise,heavy.set),ht=effortTarget(heavy.exercise,heavy.set,session);
       let heavyWeight=formula(average(hr.lo,hr.hi),average(ht.lo,ht.hi));
       if(heavyWeight!=null&&band) {
-        const min=units(base*band.lo),max=units(base*band.hi);
+        const min=units(percentageBase*band.lo),max=units(percentageBase*band.hi);
         if(min!=null&&max!=null)heavyWeight=(harder===1?Math.min(heavyWeight,Math.max(min,max)):Math.max(heavyWeight,Math.min(min,max)));
       }
       const priorRole=last.filter(x=>setRole(x.exercise,x.set)===role);
@@ -1415,21 +1435,40 @@
         if(blockLimited)heavyWeight=easier(heavyWeight,priorHeavy);
       }
       const ratio=number(set.methodPercent)!=null&&set.percentBase==='anchor'?number(set.methodPercent)/100:
-        plannedWeight(heavy.set)>0&&plannedWeight(set)>0?loadForEstimate(e,{w:plannedWeight(set)},session,reg)/loadForEstimate(e,{w:plannedWeight(heavy.set)},session,reg):null;
+        plannedWeight(heavy.set)>0&&plannedWeight(set)>0?load(e,{w:plannedWeight(set)},session)/load(e,{w:plannedWeight(heavy.set)},session):null;
       const previousHeavy=current.slice(0,index).filter(x=>setRole(x.exercise,x.set)==='heavy'&&complete(x.exercise,x.set,reg)).at(-1);
       if(previousHeavy){heavyWeight=number(previousHeavy.set.w);live=true;
         if(effortRpe(previousHeavy.set)>ht.hi+.5||performedReps(previousHeavy.exercise,previousHeavy.set)<hr.lo)heavyWeight=reduce(heavyWeight);}
       raw=role==='heavy'?heavyWeight:formula(average(range.lo,range.hi),average(target.lo,target.hi));
       if(role!=='heavy'&&ratio!=null){
-        const anchorEffective=loadForEstimate(e,{w:heavyWeight},session,reg);
+        const anchorEffective=load(e,{w:heavyWeight},session);
         const linked=['bodyweight_added','bodyweight_assisted','per_side'].includes(p.loadType)
-          ? units(anchorEffective*ratio):heavyWeight*ratio;
+          ? anchorEffective==null?null:units(anchorEffective*ratio):heavyWeight*ratio;
         if(linked!=null)raw=raw==null?linked:easier(raw,linked);
       }
       // A method with no strength estimate still has its own stage history.
       if(raw==null)raw=reference??plannedWeight(set);
+      // A recent result from this exact stage is stronger evidence than a
+      // rep-range projection based on the heavy stage of the method.
+      const age=sessionTime(session)-sessionTime(lastSession);
+      const sameStage=system&&role!=='heavy'&&reference!=null&&age>=0&&age<=28*86400000&&
+        !isLightEvidence(session,e,set)&&
+        number(set.targetPercentage??e.targetPercentage)==null&&
+        (number(set.targetIntensityMin??set.targetIntensityMax)==null)&&
+        priorRole.every(x=>sameTarget(e,set,x,session)&&
+          performedReps(x.exercise,x.set)>=range.lo&&performedReps(x.exercise,x.set)<=range.hi&&
+          effortRpe(x.set)!=null&&effortRpe(x.set)>=target.lo&&effortRpe(x.set)<=target.hi);
+      if(sameStage)raw=reference;
       const previousRole=current.slice(0,index).filter(x=>setRole(x.exercise,x.set)===role&&complete(x.exercise,x.set,reg)).at(-1);
-      if(previousRole){const decision=setDecision(e,previousRole.set,session,p,set);raw=decision.weight;live=true;}
+      if(previousRole){
+        const decision=setDecision(e,previousRole.set,session,p,set);
+        if(system&&decision.action==='up'){
+          const effortLimit=formula(range.lo,target.hi);
+          raw=effortLimit==null?raw:easier(decision.weight,effortLimit);
+          if(isRecoveryForAutoweight(session))raw=easier(raw,number(previousRole.set.w));
+        }else raw=system&&raw!=null?easier(raw,decision.weight):decision.weight;
+        live=true;
+      }
       reason=`UNVRSL: ${role==='heavy'?'тяжёлая часть':role==='light'?'лёгкая часть':'средняя часть'}; общая оценка силы, цель этапа и соотношение весов из плана`;
     } else if(m==='SLDR') {
       const roundStart=Math.floor(index/3)*3;
@@ -1454,8 +1493,9 @@
       reference=number(last[index]?.set.w);
       let anchor=anchorFor(number(last[0]?.set.w),firstRange.hi);
       if(complete(first.exercise,first.set,reg)){anchor=number(first.set.w);live=true}
-      const ratio=plannedWeight(first.set)>0&&plannedWeight(set)>0?loadForEstimate(e,{w:plannedWeight(set)},session,reg)/loadForEstimate(e,{w:plannedWeight(first.set)},session,reg):Math.pow(.8,index);
-      raw=m==='DS'?units(loadForEstimate(e,{w:anchor},session,reg)*ratio):anchor;
+      const ratio=plannedWeight(first.set)>0&&plannedWeight(set)>0?load(e,{w:plannedWeight(set)},session)/load(e,{w:plannedWeight(first.set)},session):Math.pow(.8,index);
+      const effective=load(e,{w:anchor},session);
+      raw=m==='DS'&&effective!=null?units(effective*ratio):anchor;
       const prev=current.slice(0,index).filter(x=>complete(x.exercise,x.set,reg)).at(-1);
       if(prev){live=true;const hard=effortRpe(prev.set)>target.hi+.5||performedReps(prev.exercise,prev.set)<repRange(prev.exercise,prev.set).lo;
         if(m==='FST-7')raw=hard?reduce(number(prev.set.w)):number(prev.set.w);
@@ -1472,8 +1512,9 @@
     if(!live&&reference!=null&&priorBlock.length&&
       (last.length<priorBlock.length||last.length<current.length||last.some(x=>effortRpe(x.set)==null)))raw=easier(raw,reference);
     if(raw==null||!Number.isFinite(raw)||raw<0)return null;
-    if(!strength.source&&!last.length&&!live)return null;
-    return {weight:roundWeight(raw,p,p.loadType==='bodyweight_assisted'?'up':live?undefined:'down'),raw,reference,reason,live,role,
+    if(!system&&!strength.source&&!last.length&&!live)return null;
+    if(system&&band)raw=Math.min(raw,units(percentageBase*band.hi));
+    return {weight:roundWeight(raw,p,p.loadType==='bodyweight_assisted'?'up':live&&!system?undefined:'down'),raw,reference,reason,live,role,
       sessionIds:[...new Set([...last,...strength.points].map(x=>x.session.id).filter(x=>x!=null))]};
   }
   function sessionTime(s) {
@@ -2011,8 +2052,19 @@
     const valid=candidate!=null&&candidate>=min-1e-6&&candidate<=max+1e-6&&(!available.length||available.some(v=>Math.abs(v-candidate)<1e-6))&&(ceiling==null||(inverse?candidate>=ceiling-1e-6:candidate<=ceiling+1e-6));
     return {valid,weight:valid?candidate:w,code:valid?'FINAL_LOAD_LIMIT':'NO_VALID_LOAD'};
   }
-  function recommendExternal(e, set, session, sessions, reg, overrides = {}, preparedHistory) {
-    const p = profile(e, reg, overrides),
+  function recommendExternal(e, set, session, sessions, reg, overrides = {}, preparedHistory, system=null) {
+    const toAdded=system?system.toAdded:value=>fromEstimateLoad(value,e,session,reg);
+    const stageLoad=(x,s,cur)=>system?system.totalFor(x,s,cur):loadForEstimate(x,s,cur,reg);
+    const stageEstimate=(x,s,cur)=>{
+      if(!system)return e1rm(x,s,cur,reg);
+      if(unsafeLoadEvidence(s)||s.effortStopReason==='early')return null;
+      const weight=stageLoad(x,s,cur),reps=performedReps(x,s),effort=effortRpe(s);
+      if(!(weight>0)||!(reps>0)||effortConflict(s))return null;
+      return estimateMaxFromSet({...s,w:weight},x)??weight;
+    };
+    const p = profile(e, reg, overrides);
+    if(system&&p.min===0&&p.available?.length&&!p.available.includes(0))p.available=[0,...p.available];
+    const
       range = repRange(e, set),
       allHistory = preparedHistory ?? history(e, sessions, reg, {
         userId: session.userId,
@@ -2084,14 +2136,14 @@
     const currentBodyWeight=number(session.bodyWeight),latestBodyWeight=number(latest[0]?.session.bodyWeight);
     const eligible=method(e,set)==="STANDARD"&&
       ["external_total","machine_stack","per_dumbbell","per_side","bodyweight_added","bodyweight_assisted"].includes(p.loadType)&&
-      strength.points.some(x=>effortRpe(x.set)>=6&&effortRpe(x.set)<=10)&&
+      (system?.estimate>0||strength.points.some(x=>effortRpe(x.set)>=6&&effortRpe(x.set)<=10))&&
       targetReps>=1&&targetReps<=20&&targetMin>=4&&target<=10&&targetMin<=target&&
-      (bodyLoad?currentBodyWeight>0&&latestBodyWeight>0:prior>0);
+      (system?.estimate>0||(bodyLoad?currentBodyWeight>0&&latestBodyWeight>0:prior>0));
     const sessionMaxes=strength.points.map(x=>x.value);
-    const latestOneRepMax=strength.latest;
-    const stableOneRepMax=strength.estimate;
+    const latestOneRepMax=system?.estimate??strength.latest;
+    const stableOneRepMax=system?.estimate??strength.estimate;
     const estimatedOneRepMax=eligible?stableOneRepMax:null;
-    const analogous=eligible?groups.find(g=>{
+    const analogous=eligible&&!system?groups.find(g=>{
       const evidence=seriesEvidence(e,set,session,g[0]?.session,reg);
       return evidence?.full&&evidence.effortKnown&&evidence.sameTarget&&evidence.uniform&&evidence.failed===0&&
         !isRecoveryForAutoweight(g[0].session)&&!g[0].session.readinessAdjusted&&
@@ -2099,11 +2151,11 @@
     }):null;
     const analogousMax=analogous?median(analogous.map(x=>e1rm(x.exercise,x.set,x.session,reg)).filter(x=>x>0)):null;
     const prescriptionMax=estimatedOneRepMax==null?null:analogousMax>0?analogousMax*.7+estimatedOneRepMax*.3:estimatedOneRepMax;
-    const curve=eligible?personalRepCurve(e,set,session,workingHistory,reg,top):{factor:1,k:30,days:0,applied:false};
-    const forecastFactor=calibration.applied?calibration.factor:curve.factor;
+    const curve=eligible&&!system?personalRepCurve(e,set,session,workingHistory,reg,top):{factor:1,k:30,days:0,applied:false};
+    const forecastFactor=system?1:calibration.applied?calibration.factor:curve.factor;
     const projectedEffective=prescriptionMax==null?null:prescriptionMax*forecastFactor/(1+(targetReps+10-(targetMin+target)/2)/30);
-    const effectivePrior=top?loadForEstimate(top.exercise,top.set,top.session,reg):prior;
-    const projectedRaw=projectedEffective==null?null:fromEstimateLoad(projectedEffective,e,session,reg);
+    const effectivePrior=top?stageLoad(top.exercise,top.set,top.session):prior;
+    const projectedRaw=projectedEffective==null?null:toAdded(projectedEffective);
     let projected=projectedEffective!=null&&projectedEffective>=effectivePrior*.72&&projectedEffective<=effectivePrior*1.32?projectedRaw:null;
     // When reps and effort have not changed, increase at most two implement
     // increments. A genuine change from 12 reps to 6 can require a larger jump.
@@ -2136,10 +2188,10 @@
     // explicitly opted-in TM basis is allowed only on regular working weeks.
     // Peak/test attempts ALWAYS use actual current e1RM, never discounted TM.
     const percentageBasis=session.percentageBasis==='trainingMax'&&
-      !weekEight&&!session.testWeek&&!session.weeklyLoadProfile?.test?'trainingMax':'e1RM';
-    const loadOneRepMax=percentageBasis==='trainingMax'?(strength.trainingMax??stableOneRepMax):stableOneRepMax;
-    const weeklyRaw=loadOneRepMax!=null&&weekMid!=null?fromEstimateLoad(loadOneRepMax*weekMid,e,session,reg):null;
-    const weeklyCorridor=loadOneRepMax!=null&&band?{min:fromEstimateLoad(loadOneRepMax*band.lo,e,session,reg),max:fromEstimateLoad(loadOneRepMax*band.hi,e,session,reg)}:null;
+      !weekEight&&!session.testWeek&&!session.weeklyLoadProfile?.test&&!(system&&band?.lo>=.9)?'trainingMax':'e1RM';
+    const loadOneRepMax=percentageBasis==='trainingMax'?(system?.trainingMax??strength.trainingMax??stableOneRepMax):stableOneRepMax;
+    const weeklyRaw=loadOneRepMax!=null&&weekMid!=null?toAdded(loadOneRepMax*weekMid):null;
+    const weeklyCorridor=loadOneRepMax!=null&&band?{min:toAdded(loadOneRepMax*band.lo),max:toAdded(loadOneRepMax*band.hi)}:null;
     let weeklyApplied=false;
     if(compound&&weeklyRaw!=null&&projected==null&&band.hi<=.70&&targetMin<6){
       projected=weeklyRaw;weeklyApplied=true;
@@ -2149,7 +2201,7 @@
       projected=Math.max(weeklyCorridor.min,Math.min(weeklyCorridor.max,projected));weeklyApplied=true;
     }
     const prescription=validatePrescription({sets:1,pct:band?[band.lo*100,band.hi*100]:[0,100],reps:[range.lo,range.hi],rpe:[targetMin,target]});
-    const corridor=loadOneRepMax>0&&prescription.corridor?prescription.corridor.map(x=>fromEstimateLoad(loadOneRepMax*x/100,e,session,reg)):null;
+    const corridor=loadOneRepMax>0&&prescription.corridor?prescription.corridor.map(x=>toAdded(loadOneRepMax*x/100)):null;
     // A new 90%+ prescription is a fresh intensity target, not a 5% step
     // from the last high-rep working load. Stage loads use the robust mean e1RM.
     const highIntensityWeek=!!band&&band.lo>=.9;
@@ -2299,12 +2351,12 @@
       if (used != null) nextSetSuggestion=setDecision(e,lastToday.set,session,p,set);
     }
 
-    let testWeekSuggestion=false;
+    let testWeekSuggestion=false,stagePercentageBase=null;
     const backoff=setRole(e,set)==="backoff";
     let backoffPreview=false;
     let backoffPending=false;
     if(backoff){
-      const completedTest=currentRows.filter(x=>
+      const completedTest=currentRows.filter(x=>!unsafeLoadEvidence(x.set)&&!effortConflict(x.set)&&
         ['test_attempt','isolation_test'].includes(setRole(x.exercise,x.set))&&
         performedReps(x.exercise,x.set)>0&&!x.set.techniqueFailed);
       // The volume block is based on a RECORDED result, never a preview
@@ -2312,21 +2364,22 @@
       const achieved=completedTest.map(x=>{
         const reps=performedReps(x.exercise,x.set);
         return setRole(x.exercise,x.set)==='isolation_test'||reps===1
-          ?loadForEstimate(x.exercise,x.set,session,reg):
-          e1rm(x.exercise,x.set,session,reg);
+          ?stageLoad(x.exercise,x.set,session):
+          stageEstimate(x.exercise,x.set,session);
       }).filter(v=>v>0);
       const best=achieved.length?Math.max(...achieved):null;
       if(best>0){
         const fraction=number(set.backoffPercent)!=null?Math.max(.1,Math.min(1,number(set.backoffPercent)/100)):/70%/.test(String(e.n||''))?.70:.80;
-        const proposed=fromEstimateLoad(best*fraction,e,session,reg);
-        const repCap=stableOneRepMax>0?fromEstimateLoad(stableOneRepMax/(1+(targetReps+10-(targetMin+target)/2)/30),e,session,reg):null;
+        if(system)stagePercentageBase={load:best,label:'результата проходки',ceiling:best*fraction};
+        const proposed=toAdded(best*fraction);
+        const repCap=stableOneRepMax>0?toAdded(stableOneRepMax/(1+(targetReps+10-(targetMin+target)/2)/30)):null;
         const inverse=p.loadType==='bodyweight_assisted';
         const effective=repCap==null?proposed:inverse?Math.max(proposed,repCap):Math.min(proposed,repCap);
         const suggested=roundWeight(effective,p,inverse?'up':'down');
         if(suggested!=null&&suggested>=0){
           raw=suggested;projected=suggested;anomalous=false;nextSetSuggestion=null;testWeekSuggestion=true;
           action="backoff";
-          reason=`Объём после проходки: ${Math.round(fraction*100)}% от подтверждённого результата ${Number(best.toFixed(1))} кг. ${range.lo}–${range.hi} повторений, RPE ${targetMin}–${target}. Вес округлён по оборудованию`;
+          reason=`Объём после проходки: ${Math.round(fraction*100)}% от подтверждённого результата ${Number(best.toFixed(1))} кг${system?' полной нагрузки':''}. ${range.lo}–${range.hi} повторений, RPE ${targetMin}–${target}. Вес округлён по оборудованию`;
         }
       }else{
         raw=0;projected=null;anomalous=false;nextSetSuggestion=null;backoffPending=true;
@@ -2335,15 +2388,22 @@
     }
     if(backoff){
       const previousBackoff=currentRows.filter(x=>setRole(x.exercise,x.set)==='backoff').at(-1);
-      if(previousBackoff&&!backoffPending){nextSetSuggestion=setDecision(e,previousBackoff.set,session,p,set);raw=nextSetSuggestion.weight;anomalous=false;}
+      if(previousBackoff&&!backoffPending){
+        nextSetSuggestion=setDecision(e,previousBackoff.set,session,p,set);
+        if(system&&nextSetSuggestion.weight>raw)nextSetSuggestion={...nextSetSuggestion,weight:raw,action:'hold',
+          reason:'Сохранён предел нагрузки, рассчитанный от результата проходки'};
+        raw=nextSetSuggestion.weight;anomalous=false;
+      }
     }
     if(testPreparation){
       // Preparatory sets deliberately use different submaximal loads. They
       // never count as maximal evidence or force an increase past a failed set.
       const stages=(e.set||[]).filter(s=>setRole(e,s)==='test_preparation');
       const index=Math.max(0,stages.indexOf(set));
-      const fraction=stages.length<=1?.85:.825+(.90-.825)*index/(stages.length-1);
-      const suggested=stableOneRepMax>0?roundWeight(fromEstimateLoad(stableOneRepMax*fraction,e,session,reg),p,'down'):null;
+      const band=system?intensityBand({}, {},set):null;
+      const fraction=system&&band?(band.lo+band.hi)/2:stages.length<=1?.85:.825+(.90-.825)*index/(stages.length-1);
+      const suggested=stableOneRepMax>0?roundWeight(toAdded(stableOneRepMax*fraction),p,'down'):null;
+      if(system&&stableOneRepMax>0)stagePercentageBase={load:stableOneRepMax,label:'1ПМ'};
       if(suggested!=null){
         raw=suggested;projected=suggested;anomalous=false;nextSetSuggestion=null;testWeekSuggestion=true;
         action='test_preparation';
@@ -2354,26 +2414,35 @@
       const previousTest=currentRows.filter(x=>setRole(x.exercise,x.set)==="test_attempt").at(-1);
       const todayReps=previousTest?performedReps(previousTest.exercise,previousTest.set):null;
       const todayWeight=number(previousTest?.set?.w);
-      const todayMax=previousTest?e1rm(previousTest.exercise,previousTest.set,session,reg):null;
-      const referenceMax=todayMax??stableOneRepMax;
+      const todayMax=previousTest?stageEstimate(previousTest.exercise,previousTest.set,session):null;
+      const referenceMax=system?Math.max(todayMax??0,stableOneRepMax??0):todayMax??stableOneRepMax;
+      if(system&&referenceMax>0)stagePercentageBase={load:referenceMax,label:'1ПМ'};
       if(referenceMax>0&&["external_total","machine_stack","per_dumbbell","per_side","bodyweight_added","bodyweight_assisted"].includes(p.loadType)){
         const name=String(e.n||"");
         const attempt=number(set.attempt??set.attemptNumber)??Number(name.match(/попытка\s*(\d+)/i)?.[1]||0);
         const stageFraction=[.5,.75,1][Math.min(2,Math.max(0,attempt-1))];
-        const factor=range.lo>=5?.85:range.lo>=2?.925:attempt>0&&band?band.lo+(band.hi-band.lo)*stageFraction:attempt===1?.95:attempt===2?.975:attempt>=3?1:.975;
-        let suggested=roundWeight(fromEstimateLoad(referenceMax*factor,e,session,reg),p,"down");
+        const factor=system&&band?band.lo+(band.hi-band.lo)*stageFraction:
+          range.lo>=5?.85:range.lo>=2?.925:attempt>0&&band?band.lo+(band.hi-band.lo)*stageFraction:attempt===1?.95:attempt===2?.975:attempt>=3?1:.975;
+        let suggested=roundWeight(toAdded(referenceMax*factor),p,"down");
         if(previousTest){
           const used=number(previousTest.set.w),felt=effortRpe(previousTest.set);
-          if(used>0){
+          if(used>0||system&&used===0){
             if((felt!=null&&felt>=9.5)||todayReps===0)suggested=p.loadType==='bodyweight_assisted'?Math.max(suggested,used):Math.min(suggested,used);
             else {
               const futureStages=Math.max(0,attempt-(number(previousTest.set.attemptNumber)||1)-1);
               const increments=(felt==null?1:felt<=7?3:felt<=8?2:1)+futureStages;
-              suggested=used;for(let i=0;i<increments;i++)suggested=moveWeight(suggested,p.loadType==='bodyweight_assisted'?-1:1,p);
+              if(system){
+                // For a percentage-based attempt keep the calculated ceiling.
+                // If the last attempt was easy, allow at most one available step.
+                const step=moveWeight(used,1,p);
+                suggested=Math.min(suggested,felt==null?used:step);
+              }else{
+                suggested=used;for(let i=0;i<increments;i++)suggested=moveWeight(suggested,p.loadType==='bodyweight_assisted'?-1:1,p);
+              }
             }
           }
         }
-        if(suggested>0){
+        if(suggested>0||system&&suggested===0){
           raw=suggested;projected=suggested;anomalous=false;nextSetSuggestion=null;testWeekSuggestion=true;
           action=previousTest&&(effortRpe(previousTest.set)>=9.5||todayReps===0)?"stop":"test_attempt";
           reason=`Тест: оценка 1ПМ ≈ ${Number(referenceMax.toFixed(1))} кг; ${Math.round(factor*1000)/10}% с округлением по шагу ${p.step} кг${previousTest?". Учтена выполненная попытка":""}. Следующую попытку выполняй только после оценки предыдущей`;
@@ -2391,7 +2460,7 @@
     }
     if(testAttempt&&currentRows.some(x=>setRole(x.exercise,x.set)==='test_attempt'&&performedReps(x.exercise,x.set)===0))action='stop';
     if(action==='stop')reason='Тест завершён: предыдущая попытка достигла RPE 9,5–10. Перейди к back-off';
-    const methodRec=methodPrescription(e,set,session,allHistory.filter(x=>!suspectRows.has(x.set)&&!effortConflict(x.set)),reg,p,strength,baselineFromStandard);
+    const methodRec=methodPrescription(e,set,session,allHistory.filter(x=>!suspectRows.has(x.set)&&!effortConflict(x.set)),reg,p,strength,baselineFromStandard||!!system&&!system.stageEvidence,system);
     if(methodRec) {
       raw=methodRec.weight;projected=methodRec.raw;anomalous=false;
       reason=methodRec.reason+(baselineFromStandard?'; исходная сила рассчитана по обычным подходам этого упражнения':'');action='method';
@@ -2461,7 +2530,7 @@
     const robustRebase=ordinary&&eligible&&!strength.provisional&&strength.currentSessionCount>=2&&freshStrength&&knownTaskChange&&
       changedRepBand&&projected!=null&&!weeklyCalculated&&!peakRebase&&!anomalous;
     const lightPrescription=ordinary&&!!band&&band.hi<=.70&&!peakRebase;
-    const lightCap=lightPrescription&&loadOneRepMax>0?fromEstimateLoad(loadOneRepMax*band.hi,e,session,reg):null;
+    const lightCap=lightPrescription&&loadOneRepMax>0?toAdded(loadOneRepMax*band.hi):null;
     const inverseLoad=p.loadType==='bodyweight_assisted';
     if(robustRebase){
       raw=projected;action='range_adjust';repetitionGoal=null;
@@ -2508,8 +2577,8 @@
     const unadjustedWeight=raw;
     if(wellbeingApplied||returnApplied){
       const factor=Math.min(wellbeingApplied?wellbeingFactor:1,returnApplied?returnPlan.factor:1);
-      const effective=loadForEstimate(e,{w:raw},session,reg);
-      const adjusted=effective!=null?fromEstimateLoad(effective*factor,e,session,reg):null;
+      const effective=stageLoad(e,{w:raw},session);
+      const adjusted=effective!=null?toAdded(effective*factor):null;
       if(adjusted!=null){
         raw=roundWeight(adjusted,p,p.loadType==='bodyweight_assisted'?'up':'down');
         if(wellbeingApplied)reason+='; учтено самочувствие перед первым подходом';
@@ -2591,14 +2660,14 @@
             : latestOneRepMax!=null?"средняя":"низкая";
     // Some isolation machines intentionally do not expose an e1RM. Their
     // completed working sets and effort still provide valid load evidence.
-    const reliable=nextSetSuggestion?.safetyOverride===true||nextSetSuggestion?.reasonCode==='EFFORT_LOWER_BOUND'||effortKnown>0&&recent.length>0||!!lastToday&&effortRpe(lastToday.set)!=null||
+    const reliable=system?.estimate>0||nextSetSuggestion?.safetyOverride===true||nextSetSuggestion?.reasonCode==='EFFORT_LOWER_BOUND'||effortKnown>0&&recent.length>0||!!lastToday&&effortRpe(lastToday.set)!=null||
       testWeekSuggestion&&ids.length>0||
       (baselineFromStandard&&strength.points.some(x=>effortRpe(x.set)!=null));
-    const systemStrength=wholeBodyAdded(e,reg)?bodyweightSystemStrength(e,set,session,workingHistory,reg):null;
+    const systemStrength=system??(wholeBodyAdded(e,reg)?bodyweightSystemStrength(e,set,session,workingHistory,reg):null);
     let systemMassAdjusted=false;
     // Keep explicitly prescribed external-load percentages compatible with
     // saved cycles. Free/adaptive starting loads can account for body mass.
-    if(systemStrength?.estimate>0&&!systemStrength.provisional&&ordinary&&!band&&!lastToday&&!anomalous&&!deload&&top&&prior!=null){
+    if(!system&&systemStrength?.estimate>0&&!systemStrength.provisional&&ordinary&&!band&&!lastToday&&!anomalous&&!deload&&top&&prior!=null){
       const oldBody=bodyWeightAt(top.session),newBody=systemStrength.bodyWeight;
       if(oldBody>0&&Math.abs(oldBody-newBody)>=1&&oldRpe!=null&&!unsafeRecent.length&&(!returnPlan.active||newBody>=oldBody)){
         // Maintain the intended total load from the old working weight;
@@ -2681,9 +2750,9 @@
     }
     // The broad ceiling detects gross mismatches, not ordinary progression.
     const finalValue=nextSetSuggestion?.policyVersion===541?nextSetSuggestion.weight:peakRebase||weeklyCalculated?weight:nextSetSuggestion?.weight??weight;
-    const independentlyEstablished=strength.currentSessionCount>=2&&!strength.provisional;
+    const independentlyEstablished=system?system.sessionCount>=2&&!system.provisional:strength.currentSessionCount>=2&&!strength.provisional;
     const maxEffective=independentlyEstablished&&stableOneRepMax>0?stableOneRepMax*1.2:null;
-    const maxLoad=maxEffective!=null?fromEstimateLoad(maxEffective,e,session,reg):null;
+    const maxLoad=maxEffective!=null?toAdded(maxEffective):null;
     const loadLimit=adaptiveStart?.applied?Math.min(maxLoad??Infinity,optimized.high):maxLoad;
     const finalBounds={inverse:inverseLoad,ceiling:confidenceLimited?
       (inverseLoad?Math.max(loadLimit??prior,prior):Math.min(loadLimit??prior,prior)):loadLimit};
@@ -2760,7 +2829,7 @@
       canApply:action!=='stop'&&!(returnPlan.active&&!hasActual&&(testAttempt||isolationTest||peakRebase))&&nextSetSuggestion?.action!=='stop'&&!lightEquipmentConflict&&!backoffPending&&!(ordinary&&p.correctionPolicy?.blocked)&&!(nextSetSuggestion?.policyVersion===541&&['MANUAL_REVIEW','POLICY_REVIEW'].includes(nextSetSuggestion.reasonCode))&&(!set.weightMode||reliable)&&(!weeklyCalculated||weight!=null)&&(!requiresEffort||nextSetSuggestion?.reasonCode==='EFFORT_LOWER_BOUND')&&!['AMRAP','EMOM','AFAP','HIIT'].includes(method(e,set)),
       allowedWeightRange:adaptiveStart?.applied?{min:optimized.low,max:optimized.high}:corridor?{min:Math.min(...corridor),max:Math.max(...corridor)}:null,
       calculatedWeight:weeklyCalculated?weight:projected,
-      weeklyCalculated:!!weeklyCalculated,
+      weeklyCalculated:!!weeklyCalculated,stagePercentageBase,
       peakRebase:!!peakRebase,
       profileWarnings:prescription.warnings,
       scope:nextSetSuggestion?'next_set':'next_session',
@@ -2823,32 +2892,66 @@
   // Keep the journal, manually prescribed loads, and old external-only
   // statistics unchanged. A missing dated weigh-in is not a zero kg athlete.
   function recommend(e,set,session,sessions,reg,overrides={},preparedHistory,bodyweights=[]){
-    const rec=recommendExternal(e,set,session,sessions,reg,overrides,preparedHistory);
-    if(!wholeBodyAdded(e,reg))return rec;
+    if(!wholeBodyAdded(e,reg))return recommendExternal(e,set,session,sessions,reg,overrides,preparedHistory);
     const p=profile(e,reg,overrides),rows=preparedHistory??history(e,sessions,reg,{
       userId:session.userId,excludeId:session.id,before:sessionTime(session)>1e11?sessionTime(session):undefined});
     const suspect=suspectLoadRows(e,set,rows,reg);
-    const system=bodyweightSystemStrength(e,set,session,rows.filter(x=>!suspect.has(x.set)),reg,bodyweights);
-    const body=bodyWeightAt(session,bodyweights),range=rec.repRange,effort=rec.targetEffort;
+    const evidence=rows.filter(x=>!suspect.has(x.set));
+    const role=setRole(e,set),activeMethod=method(e,set),band=intensityBand(session,e,set);
+    const supportedMethod=['UNVRSL','SLDR','DS','FST-7'].includes(activeMethod);
+    const testStage=activeMethod==='STANDARD'&&['test_preparation','test_attempt','backoff'].includes(role);
+    const heavyWeek=activeMethod==='STANDARD'&&role==='standard'&&
+      (band?.lo>=.9||Number(session.programWeekNumber??session.w)===8&&
+        repRange(e,set).hi<=3&&effortTarget(e,set,session).lo>=8.5);
+    const staged=supportedMethod||testStage||heavyWeek;
+    let system=bodyweightSystemStrength(e,set,session,evidence,reg,bodyweights);
+    // A confirmed attempt today can supply the reference for its back-off sets.
+    if(role==='backoff'&&(!system?.estimate||system.stale)){
+      const today=(session.ex||[]).flatMap(ex=>(ex.set||[]).filter(s=>setRole(ex,s)==='test_attempt')
+        .map(s=>({exercise:ex,set:s,session})));
+      system=bodyweightSystemStrength(e,set,session,[...today,...evidence],reg,bodyweights);
+    }
+    const body=system?.bodyWeight??bodyWeightAt(session,bodyweights);
+    const fromTotal=v=>v==null?null:Math.max(0,v-body);
+    const basis=staged&&system?.estimate>0&&!system.stale?{...system,toAdded:fromTotal,totalFor(ex,s,cur){
+      const mass=cur===session?body:bodyWeightAt(cur,bodyweights),weight=number(s.w);
+      return mass>0&&weight!=null&&weight>=0?mass+weight:null;
+    }}:null;
+    const rec=recommendExternal(e,set,session,sessions,reg,overrides,rows,basis);
+    const range=rec.repRange,effort=rec.targetEffort;
     function blocked(message){
       return {...rec,systemStrength:system,systemMassAdjusted:false,systemLoadPrescription:{blocked:true,bodyWeight:body},
         reason:message,action:'stop',weight:null,raw:null,calculatedWeight:null,allowedWeightRange:null,
         nextSetSuggestion:null,weeklyCalculated:false,peakRebase:false,weeklyIntensity:null,canApply:false,prediction:null,
         proposalKey:proposalFingerprint([rec.proposalKey,'system-load-849-blocked',body,message])};
     }
-    // Never override a safety stop from the canonical engine.
-    if(rec.action==='stop'||rec.nextSetSuggestion?.action==='stop')return rec;
+    // Show the pending back-off stage until the attempt is actually recorded.
+    if(role==='backoff'&&rec.backoffPending&&body>0)return rec;
+    const stopped=rec.action==='stop'||rec.nextSetSuggestion?.action==='stop';
+    if(basis){
+      const denominator=rec.stagePercentageBase??{load:rec.percentageBasis==='trainingMax'?system.trainingMax:system.estimate,
+        label:rec.percentageBasis==='trainingMax'?'ТМ':'1ПМ',ceiling:band?(rec.percentageBasis==='trainingMax'?system.trainingMax:system.estimate)*band.hi:null};
+      const weight=applicationWeight(rec);
+      const effectivePercent=denominator.load>0&&weight!=null&&!stopped?100*(body+weight)/denominator.load:null;
+      if(p.correctionPolicy?.blocked&&!stopped)return blocked('Проверь настройки отягощения перед расчётом рабочих весов.');
+      return {...rec,systemStrength:system,systemMassAdjusted:weight!=null,
+        systemLoadPrescription:{stage:true,bodyWeight:body,totalOneRepMax:system.estimate,totalTrainingMax:system.trainingMax,
+          additionalEquivalent:system.additionalEquivalent,effectivePercent,percentLabel:denominator.label,belowBodyWeight:denominator.ceiling!=null&&denominator.ceiling<body-1e-6},
+        currentOneRepMax:system.estimate,trainingMax:system.trainingMax,confidence:system.confidence,
+        reasonCodes:[...rec.reasonCodes,'BODYWEIGHT_SYSTEM_LOAD'],
+        canApply:!stopped&&rec.canApply!==false,
+        proposalKey:proposalFingerprint([rec.proposalKey,'system-load-stage',body,system.estimate,effectivePercent,weight])};
+    }
+    if(stopped)return rec;
     if(!system?.estimate||!(body>0)||system.stale){
       // A real, recorded set today can still inform a relative next-set
       // adjustment without pretending that body-mass history is known.
-      if(rec.nextSetSuggestion&&!rec.weeklyCalculated&&!rec.peakRebase)return rec;
+      if(!staged&&rec.nextSetSuggestion&&!rec.weeklyCalculated&&!rec.peakRebase)return rec;
       return blocked('Для расчёта отягощения нужна актуальная масса тела и сопоставимая история с массой тела. Внеси замер в профиль и проверь первый подход вручную.');
     }
-    if(method(e,set)!=='STANDARD'||setRole(e,set)!=='standard'||rec.peakRebase||rec.testWeekSuggestion)
-      return blocked('Для специального метода или проходки на брусьях/подтягиваниях проверь отягощение вручную: проценты от дополнительного веса неприменимы.');
+    if(activeMethod!=='STANDARD'||role!=='standard')
+      return blocked('Для этого этапа проверь отягощение по плану тренера.');
     const total=rec.percentageBasis==='trainingMax'?(system.trainingMax??system.estimate):system.estimate;
-    const band=intensityBand(session,e,set);
-    const fromTotal=v=>Math.max(0,v-body);
     const repLow=fromTotal(system.estimate/(1+(range.hi+10-effort.lo)/30)),
       repHigh=fromTotal(system.estimate/(1+(range.lo+10-effort.hi)/30)),
       repMid=fromTotal(system.estimate/(1+((range.lo+range.hi)/2+10-(effort.lo+effort.hi)/2)/30));
