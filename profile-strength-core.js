@@ -120,8 +120,12 @@
   function strengthSummaryHtml(x){
     const rolling=x.currentStrength||{},historical=x.historicalWorkingMean;
     const number=v=>v!=null?F(v)+' кг':'—';
+    const basis=x.strengthBasis==='full'?'По полной нагрузке':x.strengthBasis==='single'?'На одну гантель':'Оценка текущей силы';
+    const same=x.atSameLoad;
+    const sameLoad=same?`${number(same.weight)} · RIR ${F(10-same.rpe)} · ${same.previous} → ${same.current} повт.`:'';
     const lastWorking=x.points.filter(p=>!p.deload&&p.entries.some(e=>e.strengthEvidence)).at(-1);
-    const lastValue=lastWorking?.e1;
+    const lastEstimates=(lastWorking?.entries||[]).map(e=>e.strengthEvidence?.estimate).filter(Number.isFinite);
+    const lastValue=lastEstimates.length?Math.max(...lastEstimates):null;
     const lastNote=lastWorking?.date?dateLabel(lastWorking.date)+'.'+lastWorking.date.slice(0,4):'Пока нет рабочих подходов';
     const verified=rolling.confirmedFloor!=null?`${F(rolling.confirmedFloor)} кг × 1 · ${rolling.confirmedFloorDate?E(dateLabel(rolling.confirmedFloorDate)+'.'+rolling.confirmedFloorDate.slice(0,4)):'подтверждено'}`:'Нет актуального';
     const trends={confirmed_growth:'устойчивый рост',confirmed_decline:'устойчивое снижение',single_decline:'проверяем разовое снижение',unconfirmed_growth:'рост проверяется',stable:'стабильно'};
@@ -131,11 +135,12 @@
     const month=x.monthChange==null?'Недостаточно данных за 30 дней':`${x.monthChange>0?'+':''}${F(x.monthChange)}% за 30 дней`;
     return `<section class='strength-live-summary' aria-label='Сводка силовых показателей' data-strength-summary>
       <div class='strength-live-grid'>
-        <div class='strength-live-main'><span>Актуальный 1ПМ</span><strong data-strength-current>${number(rolling.estimate)}</strong><small>Оценка текущей силы</small></div>
+        <div class='strength-live-main'><span>Актуальный 1ПМ</span><strong data-strength-current>${number(rolling.estimate)}</strong><small>${E(basis)}</small></div>
         <div><span>Тренировочный максимум (ТМ)</span><strong data-strength-tm>${number(rolling.trainingMax)}</strong><small>Для планирования нагрузки</small></div>
         <div class='strength-live-latest'><div><span>Последняя рабочая тренировка</span><small>${E(lastNote)}</small></div><strong>${number(lastValue)}</strong></div>
       </div>
       <div class='strength-live-trend'><span>${E(month)}</span><span>30-дневная динамика 1ПМ</span></div>
+      ${sameLoad?`<div class='strength-live-trend'><span>${E(sameLoad)}</span><span>При том же весе и RIR</span></div>`:''}
       <div class='strength-live-detail'>${E(details)}<small>${E(rolling.confidenceReason||'')}</small></div>
       <div class='strength-recovery-note' data-strength-recovery>Разгрузка / восстановление: <b>${x.recoverySessionCount||0}</b> · только на графике, не влияет на автовес</div>
       <details class='strength-live-more'><summary>Исторические показатели</summary><div>Средний рабочий 1ПМ: <b data-strength-historical>${number(historical)}</b></div><div>Подтверждённый сингл: <b data-strength-single>${verified}</b></div></details>
@@ -147,7 +152,7 @@
     const status=point.deload?'Разгрузка / восстановление · только график':'Оценка по этой тренировке';
     return `<div class="strength-point-compare" aria-label="Сравнение 1ПМ тренировки и программы" data-strength-compare>
       <div class="${point.deload?'is-recovery':''}"><span>1ПМ выбранной тренировки</span><strong data-strength-session-max>${graphMax}</strong><small data-strength-session-note>${status}</small></div>
-      <div><span>Актуальный 1ПМ для программы</span><strong data-strength-program-max>${programMax}</strong><small>Рабочие тренировки · без разгрузок</small></div>
+      <div><span>Актуальный 1ПМ для программы</span><strong data-strength-program-max>${programMax}</strong><small>${group.strengthBasis==='full'?'По полной нагрузке':group.strengthBasis==='single'?'На одну гантель':'Рабочие тренировки · без разгрузок'}</small></div>
     </div>`;
   }
   function chart(x,mode,index,normalized=false){

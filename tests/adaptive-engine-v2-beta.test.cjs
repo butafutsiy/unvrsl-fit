@@ -65,7 +65,8 @@ test('prolonged absence temporarily reduces starting load without changing the h
  assert.equal(r.currentOneRepMax,120);assert.ok(r.weight<100);
  const recentLight=past('recent-light','2027-01-05',75,6,9,{dayRole:'Light'});
  const back=rec(n,[heavy,recentLight]);
- assert.equal(back.returnPlan.active,false);assert.equal(back.currentOneRepMax,120);
+ assert.equal(back.returnPlan.active,true);assert.equal(back.returnPlan.exposureDays,10);
+ assert.ok(back.returnPlan.workingDays>60);assert.equal(back.weight,r.weight);assert.equal(back.currentOneRepMax,120);
 });
 test('readiness and return factors are not multiplied together',()=>{
  const n=now({date:'2027-01-15',trainingReadinessDone:true,readinessAdjusted:true,readiness:{factor:.90}});
@@ -74,7 +75,7 @@ test('readiness and return factors are not multiplied together',()=>{
 test('fatigue index is explainable and missing observations stay unknown',()=>{
  assert.equal(A.fatigueSignals([]).score,null);
  const f=A.fatigueSignals([{actualRpe:10,targetRpe:8,actualReps:5,minReps:8}]);
- assert.equal(f.score,40);assert.equal(f.suggestDeload,true);assert.equal(f.evidenceCount,1);
+ assert.equal(f.score,40);assert.equal(f.suggestDeload,false);assert.equal(f.evidenceCount,1);
 });
 test('accepted weight cannot be overwritten by direct auto application',()=>{
  const n=now(),s=n.ex[0].set[0],r=rec(n,[heavy]);

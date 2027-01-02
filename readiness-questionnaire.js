@@ -95,7 +95,7 @@
     const selected=key==='stress'&&state.values[key]!=null?6-state.values[key]:state.values[key];
     return `<div class="rq227-row"><div class="rq227-label">${label}</div><div class="rq227-scale-wrap"><div class="rq227-scale">${[1,2,3,4,5].map(n=>`<button type="button" class="rq227-score${selected===n?' on':''}" onclick="readinessUiSetV227('${key}',${n})">${n}</button>`).join('')}</div><div class="rq227-scale-ends"><span>${left}</span><span>${right}</span></div></div></div>`
   }
-  function manualButtons(){return[-10,-7.5,-5,-2.5,0,2.5,5,7.5,10].map(p=>`<button type="button" class="${state.manual===p?'on':''}" onclick="readinessUiManualV227(${p})">${fmt(p)}</button>`).join('')}
+  function manualButtons(){return[-10,-7.5,-5,-2.5,0].map(p=>`<button type="button" class="${state.manual===p?'on':''}" onclick="readinessUiManualV227(${p})">${fmt(p)}</button>`).join('')}
   function markup(){
     const r=scoreAndPercent(),chosen=state.manual==null?r.percent:state.manual,ready=r.ready;
     const resultTitle=!ready?'Оцени четыре показателя':chosen===0?'Коррекция по самочувствию':state.manual==null?'Коррекция по самочувствию':'Ручная коррекция';
@@ -104,23 +104,7 @@
   }
   function rerender(){const sh=D.getElementById('sheet');if(!sh||!sh.querySelector('[data-te200-flow="readiness"]'))return;const detail=sh.querySelector('.rq227-adjust');if(detail)state.manualOpen=!!detail.open;const top=sh.scrollTop;sh.innerHTML=markup();sh.scrollTop=top}
   W.readinessUiSetV227=(key,value)=>{if(!(key in state.values))return;const display=clamp(Number(value)||1,1,5);state.values[key]=key==='stress'?6-display:display;rerender()};
-  W.readinessUiManualV227=p=>{state.manual=Number(p);rerender()};
-
-  function stepFor(ex){try{return Number(W.loadStepFor?.(W.baseExerciseName?W.baseExerciseName(ex?.n):ex?.n,ex?.sourceId||null))||2.5}catch(_){return 2.5}}
-  function roundWeight(v,step){step=Number(step)||2.5;return Math.max(0,Math.round(v/step)*step)}
-  function manualData(percent){const v=state.values,r=scoreAndPercent();return{sleep:v.sleep,energy:v.energy,stress:v.stress,soreness:v.recovery==null?null:6-v.recovery,recovery:v.recovery,stressScore:v.stress,score:r.score,percent,factor:1+percent/100,skipped:false,manual:true,autoPercent:r.percent,at:new Date().toISOString()}}
-  function applyManualToCurrent(percent,cur){
-    if(!cur||W.st?.current!==cur||cur.ended||cur.pendingCompletion)return false;const d=manualData(percent);cur.readiness=d;cur.readinessUsed=true;cur.readinessAdjusted=Math.abs(percent)>.001;cur.trainingReadinessDone=true;cur.trainingReadinessPromptShown=true;
-    const domain=W.WorkoutDomain,registry=typeof workoutRegistry!=='undefined'?workoutRegistry:W.workoutRegistry;
-    if(percent!==0&&domain&&registry)(cur.ex||[]).forEach(ex=>(ex.set||[]).forEach(s=>{
-      if(s?.ok||s?.skipped||s?.manualOverride||s?.weightSource==='manual')return;
-      const rec=domain.recommend(ex,s,cur,W.trainingLoadModel292?.history?.()||W.st?.sessions||[],registry,W.st?.exerciseWeightProfiles||{},undefined,W.st?.bw||[]);
-      if(!rec.planPreserved)domain.applyAuto(s,rec);
-    }));
-    if(Array.isArray(W.st?.readinessLog)){const i=W.st.readinessLog.map(x=>String(x?.sessionId||'')).lastIndexOf(String(cur.id||'')),row={date:cur.date,sessionId:cur.id,...d};if(i>=0)W.st.readinessLog[i]=row;else W.st.readinessLog.push(row)}
-    try{W.save?.();W.startPage?.()}catch(_){ }setTimeout(()=>{try{W.trainingEngine200Tick?.()}catch(_){ }},50);return true
-  }
-  function applyManualWhenReady(percent,before){let tries=0;const timer=setInterval(()=>{tries++;const cur=W.st?.current,newSession=cur&&cur!==before&&cur?.id,existingSession=cur&&cur===before&&cur?.id,prepared=cur?.trainingReadinessDone&&(cur?.trainingEngineRevision||tries>18);if((newSession||existingSession)&&prepared){clearInterval(timer);setTimeout(()=>applyManualToCurrent(percent,cur),80)}else if(tries>50)clearInterval(timer)},80)}
+  W.readinessUiManualV227=p=>{state.manual=clamp(Number(p)||0,-10,0);rerender()};
 
   function revealWorkout(reason){
     D.documentElement.classList.remove('te200-preparing');
@@ -131,11 +115,11 @@
     }
     if(reason)console.warn('UNVRSL readiness start recovery',reason)
   }
-  function confirmSafely(adjust){
+  function confirmSafely(adjust,manualPercent=null){
     const original=W.trainingConfirmReadiness200;
     if(typeof original!=='function'){W.toast?.('Модуль тренировки ещё загружается');return}
     let out;
-    try{out=original(adjust)}catch(error){revealWorkout(error);W.toast?.('Тренировка открыта, расчёт продолжится автоматически');state.pendingProgram=null;return}
+    try{out=original(adjust,manualPercent)}catch(error){revealWorkout(error);W.toast?.('Тренировка открыта, расчёт продолжится автоматически');state.pendingProgram=null;return}
     Promise.resolve(out).catch(error=>{revealWorkout(error);W.toast?.('Тренировка открыта, расчёт продолжится автоматически')}).finally(()=>{state.pendingProgram=null});
     setTimeout(()=>{if(D.documentElement.classList.contains('te200-preparing'))revealWorkout('prepare watchdog')},4000)
   }
@@ -144,8 +128,7 @@
     const r=scoreAndPercent();
     if(!usePlan&&!r.ready){W.toast?.('Оцени все четыре показателя');return}
     if(usePlan){confirmSafely(false);return}
-    if(state.manual==null){confirmSafely(true);return}
-    const before=W.st?.current||null,percent=state.manual;applyManualWhenReady(percent,before);confirmSafely(false)
+    confirmSafely(true,state.manual)
   };
 
   const baseModal=W.modal;

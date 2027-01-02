@@ -316,11 +316,24 @@
   }
   function fatigueSignals(rows) {
     const recent=rows.filter(x=>!isRecoveryForAutoweight(x.session||x.workout||{})).slice(-2),signals=new Set();
-    for(const x of recent){if(x.actualRpe>x.targetRpe+.5)signals.add('effort');if(x.actualReps!=null&&x.actualReps<x.minReps)signals.add('reps');if(x.e1rm>0&&x.previousE1rm>0&&x.e1rm<x.previousE1rm*.95)signals.add('strength');if(x.techniqueFailed)signals.add('technique');if(x.fatigueHigh)signals.add('fatigue');if(x.wellbeing==='poor')signals.add('wellbeing');}
-    if(recent.length===2&&recent.every(x=>x.skippedSets>0))signals.add('skipped');
+    const affectedDays=new Set();
+    const repeatedSkips=recent.length===2&&recent.every(x=>x.skippedSets>0);
+    for(const [index,x] of recent.entries()){
+      const findings=[];
+      if(x.actualRpe>x.targetRpe+.5)findings.push('effort');
+      if(x.actualReps!=null&&x.actualReps<x.minReps)findings.push('reps');
+      if(x.e1rm>0&&x.previousE1rm>0&&x.e1rm<x.previousE1rm*.95)findings.push('strength');
+      if(x.techniqueFailed)findings.push('technique');
+      if(x.fatigueHigh)findings.push('fatigue');
+      if(x.wellbeing==='poor')findings.push('wellbeing');
+      if(repeatedSkips)findings.push('skipped');
+      if(findings.length)affectedDays.add(x.date||index);
+      findings.forEach(key=>signals.add(key));
+    }
     const weights={effort:20,reps:20,strength:25,technique:15,fatigue:10,wellbeing:5,skipped:5};
     const score=[...signals].reduce((sum,key)=>sum+(weights[key]||0),0);
-    return {suggestDeload:signals.size>=2,signals:[...signals],score:recent.length?score:null,
+    return {suggestDeload:affectedDays.size>=2&&signals.size>=2,signals:[...signals],
+      affectedDays:affectedDays.size,score:recent.length?score:null,
       evidenceCount:recent.length,level:!recent.length?'unknown':score>=70?'high':score>=40?'elevated':score>=20?'watch':'normal'};
   }
   Object.values(weekProfiles).forEach(p=>{Object.values(p).filter(Array.isArray).forEach(Object.freeze);Object.freeze(p)});Object.freeze(weekProfiles);
@@ -752,7 +765,7 @@
   function e1rm(e, s, session, reg, weights = []) {
     if (
       !complete(e, s, reg) ||
-      !strengthEligible(e,s) || s.effortUncertain === true || s.effortCensored === true || s.partial === true || s.fullROM === false || s.incomplete === true || s.techniqueFailed === true ||
+      !strengthEligible(e,s) || s.effortStopReason==='early' || s.effortUncertain === true || s.effortCensored === true || s.partial === true || s.fullROM === false || s.incomplete === true || s.techniqueFailed === true ||
       reg?.resolve(e)?.resultRule?.e1rm === false
     )
       return null;
@@ -1033,7 +1046,8 @@
     // merely a prediction. Do not report an implausibly lower current 1RM
     // unless two subsequent credible sessions indicate a sustained decline.
     // Once that single leaves the rolling window, its protection expires.
-    const singles=selected.filter(x=>x.confirmedSingle>0&&anchor-x.stamp<=56*d)
+    const checkedAt=n(options.nowMs)??Date.now();
+    const singles=selected.filter(x=>x.confirmedSingle>0&&anchor-x.stamp<=56*d&&checkedAt-x.stamp<=56*d)
       .sort((a,b)=>b.confirmedSingle-a.confirmedSingle);
     const witness=singles.find(x=>{
       const later=selected.filter(y=>y.stamp>x.stamp).sort((a,b)=>b.stamp-a.stamp);
@@ -1046,7 +1060,7 @@
     // loading. One exceptional e1RM never creates it. This does NOT modify
     // chart points, and it expires after three comparable poor sessions or
     // when those stronger sessions leave the rolling 56-day window.
-    const credible=selected.filter(x=>x.confidenceWeight>=.3)
+    const credible=selected.filter(x=>x.confidenceWeight>=.3&&checkedAt-x.stamp<=56*d)
       .sort((a,b)=>b.estimate-a.estimate);
     let stabilityFloor=null,declineConfirmed=false,stabilitySourceDates=[];
     for(const top of credible){
@@ -1067,7 +1081,7 @@
     // all five days. A low older workout may remain in the baseline window
     // but must not silently downgrade TM from 90% to 85% of the protected 1RM.
     const spread=Math.max(...recent.map(x=>Math.abs(x.estimate-current)/current));
-    const aged=(n(options.nowMs)??Date.now())-anchor;
+    const aged=Math.max(0,checkedAt-anchor);
     const stale=aged>60*d;
     // Confidence must reflect independently repeated evidence, not merely
     // three closely matching workouts. More sets on one day do not create
@@ -1098,11 +1112,16 @@
       confirmedFloor,confirmedFloorDate:witness?.date??null,floorApplied,
       stabilityFloor,stabilityFloorApplied,stabilitySourceDates,declineConfirmed,
       trend,smoothingAlpha,maxChangePct,highQuality,
-      confidence,confidenceReason,qualitySessionCount,qualitySetCount,coverageDays,
+      confidence,confidenceReason,qualitySessionCount,qualitySetCount,coverageDays,ageDays:Math.floor(aged/d),
       sessionCount:recent.length,lastPerformed:recent[0].date,stale,
       historicalSessionCount:history.length,sourceSessions:recent.map(x=>({
         date:x.date,estimate:x.estimate,count:x.count
       }))};
+  }
+  function oneRirSensitivity(weight,reps,rpe) {
+    if(!(weight>0)||!(reps>=1&&reps<=12)||!(rpe>=7&&rpe<=10))return null;
+    const estimate=effort=>Number((reps===1&&effort===10?weight:weight*(1+(reps+10-effort)/30)).toFixed(1));
+    return {low:estimate(Math.min(10,rpe+1)),high:estimate(rpe-1)};
   }
   function strengthEstimate(e,rows,reg,weights=[],set={},basisMethod=method(e,set),nowMs) {
     // Callers may explicitly use ordinary sets as the reference for a
@@ -1168,6 +1187,8 @@
     const spread=estimate==null?null:Math.max(estimate*.02,Math.sqrt(adjusted.reduce((n,x)=>n+x.weight*(x.value-estimate)**2,0)/sum));
     const actualSingles=points.filter(x=>x.confidenceWeight>0&&performedReps(x.exercise,x.set)===1);
     const source=points.find(x=>x.confidenceWeight>=.2)??points[0]??null;
+    const sensitivity=source?oneRirSensitivity(loadForEstimate(source.exercise,source.set,source.session,reg,weights),
+      performedReps(source.exercise,source.set),effortRpe(source.set)):null;
     const latestGroup=(sessions[0]?.group||[]).filter(x=>x.confidenceWeight>0);
     // Partition final evidence weights; each set contributes exactly once.
     const protocols={};
@@ -1186,7 +1207,7 @@
       provisional:rolling.provisional,
       currentSessionCount:rolling.sessionCount,
       trainingMaxFactor:rolling.trainingMaxFactor,
-      currentSourceSessions:rolling.sourceSessions,stale:rolling.stale,
+      currentSourceSessions:rolling.sourceSessions,stale:rolling.stale,ageDays:rolling.ageDays,
       confirmedFloor:rolling.confirmedFloor,confirmedFloorDate:rolling.confirmedFloorDate,
       confirmedFloorApplied:rolling.floorApplied,
       stabilityFloor:rolling.stabilityFloor,stabilityFloorApplied:rolling.stabilityFloorApplied,
@@ -1196,8 +1217,8 @@
       best:points.length?Math.max(...points.map(x=>x.value)):null,lastPerformed:points[0]?sessionDate(points[0].session):null,lastWorkingSets:latestGroup.map(x=>({weight:number(x.set.w),reps:performedReps(x.exercise,x.set),rpe:effortRpe(x.set),rir:effortRpe(x.set)==null?null:10-effortRpe(x.set)})),protocols,sessionCount:sessions.length,setCount:points.length,latest:latestGroup.length?Math.max(...latestGroup.map(x=>x.value)):null,points,source,
       confidenceLow:estimate==null?null:estimate-spread,confidenceHigh:estimate==null?null:estimate+spread,
       confirmed:actualSingles.length?Math.max(...actualSingles.map(x=>loadForEstimate(x.exercise,x.set,x.session,reg,weights)||0)):null,
-      confidence:rolling.confidence,confidenceReason:rolling.confidenceReason,
-      qualitySessionCount:rolling.qualitySessionCount,qualitySetCount:rolling.qualitySetCount};
+      confidence:rolling.confidence,confidenceReason:rolling.confidenceReason,sensitivity,
+      qualitySessionCount:rolling.qualitySessionCount,qualitySetCount:rolling.qualitySetCount,confirmedFloor:rolling.confirmedFloor};
   }
   function policyContext(e,s,session={}) {
     return !session.ended&&method(e,s)==='STANDARD'&&setRole(e,s)==='standard'&&!warmup(s)&&
@@ -1271,6 +1292,14 @@
     const actualCheck=performedReps(e,s),feltCheck=effortRpe(s);
     if(s.pain||s.painReported||s.techniqueDangerous)return {state:'STOP',weight:usedCheck,action:'stop',reason:'Боль или потеря контроля: прекрати упражнение, автоматическая коррекция отключена'};
     if(effortConflict(s))return {state:'UNKNOWN',weight:usedCheck,action:'hold',reasonCode:'EFFORT_CONFLICT',...(p.correctionPolicy?{policyVersion:541,reactionLevel:'HOLD',stepsApplied:0}:{}),reason:'RPE и RIR противоречат друг другу: уточни оценку усилия'};
+    if(s.effortCensored&&!s.effortUncertain&&!unsafeLoadEvidence(s)&&usedCheck!=null){
+      return {state:'UNKNOWN',weight:usedCheck,action:'hold',reasonCode:'EFFORT_LOWER_BOUND',
+        reason:actualCheck>=rangeCheck.lo?'Отмечен большой запас (6+ RIR). Сохрани вес до точной оценки усилия':'Запас 6+ при недоборе повторов. Уточни, почему остановился'};
+    }
+    if(s.effortStopReason==='early'&&actualCheck<rangeCheck.lo&&!unsafeLoadEvidence(s)){
+      return {state:'UNKNOWN',weight:usedCheck,action:'hold',reasonCode:'EARLY_STOP',
+        reason:'Подход завершён заранее. Сохрани вес и проверь рабочие повторы в следующем подходе'};
+    }
     if(actualCheck!=null&&actualCheck<rangeCheck.lo&&feltCheck!=null&&feltCheck<effortCheck.lo&&!unsafeLoadEvidence(s)&&!p.correctionPolicy)
       return {state:'UNKNOWN',weight:usedCheck,action:'hold',reasonCode:'REPS_EFFORT_CONFLICT',reason:'Повторов меньше цели, но запас большой: уточни причину остановки'};
     if(unsafeLoadEvidence(s)&&feltCheck==null)return {state:'STOP',weight:usedCheck,action:'stop',reasonCode:'TECHNIQUE_REVIEW',reason:'Неполный или неудачный подход без оценки усилия: проверь технику и нагрузку'};
@@ -1309,12 +1338,18 @@
   }
 
   function effortTarget(e,s,session) {
-    const rirLo=number(s.targetRirMin??e.targetRirMin),rirHi=number(s.targetRirMax??e.targetRirMax);
     const builtinBackoff=setRole(e,s)==='backoff'&&Number(session.w)===8&&!session.programId&&!session.planId&&!session.programName;
     if(builtinBackoff)return {lo:7,hi:8};
-    const explicit=number(s.targetRpe??e.targetRpe??e.rpeTarget)??(number(s.targetRIR??e.targetRIR)!=null?10-number(s.targetRIR??e.targetRIR):null);
-    const lo=number(s.targetRpeMin??e.targetRpeMin)??(rirHi!=null?10-rirHi:null)??explicit??number(session.programWeekRpeMin??session.target)??7;
-    const hi=number(s.targetRpeMax??e.targetRpeMax)??(rirLo!=null?10-rirLo:null)??explicit??number(session.programWeekRpeMax??session.target)??8;
+    const explicitTargets=(source)=>{
+      const rirLo=number(source.targetRirMin),rirHi=number(source.targetRirMax),rir=number(source.targetRIR);
+      const point=number(source.targetRpe??source.rpeTarget)??(rir!=null?10-rir:null);
+      return [number(source.targetRpeMin)??(rirHi!=null?10-rirHi:null)??point,
+        number(source.targetRpeMax)??(rirLo!=null?10-rirLo:null)??point];
+    };
+    const [setLo,setHi]=explicitTargets(s),[exerciseLo,exerciseHi]=explicitTargets(e);
+    const inherited=[exerciseLo??exerciseHi??number(session.programWeekRpeMin??session.target)??7,
+      exerciseHi??exerciseLo??number(session.programWeekRpeMax??session.target)??8];
+    const lo=setLo??setHi??inherited[0],hi=setHi??setLo??inherited[1];
     return {lo:Math.max(1,Math.min(lo,hi,10)),hi:Math.max(1,Math.min(10,Math.max(lo,hi)))};
   }
   function methodRows(e,session,reg) {
@@ -1653,7 +1688,7 @@
       failed:bad.length,allInRange:full&&effortKnown&&bad.length===0&&done.every(x=>performedReps(x.exercise,x.set)<=range.hi),
       easier:full&&effortKnown&&bad.length===0&&done.every(x=>performedReps(x.exercise,x.set)>=range.lo&&effortRpe(x.set)<effort.lo),
       mastered:full&&effortKnown&&bad.length===0&&done.every(x=>performedReps(x.exercise,x.set)>=range.hi),
-      reps:done.map(x=>performedReps(x.exercise,x.set))};
+      reps:done.map(x=>performedReps(x.exercise,x.set)),efforts:done.map(x=>effortRpe(x.set))};
   }
   // Replay one-step forecasts using only earlier sessions. The bounded
   // correction is specific to this equipment, role and target, not a global
@@ -1661,13 +1696,23 @@
   function returnToTraining(e,s,current,rows,reg) {
     const now=sessionTime(current);
     if(!(now>1e11))return {days:null,factor:1,active:false};
-    const last=Math.max(0,...rows.filter(x=>!x.session.isLoadCalibration&&loadComparable(e,x.exercise,reg,s,x.set))
-      .map(x=>sessionTime(x.session)).filter(t=>t>1e11&&t<=now));
-    if(!last)return {days:null,factor:1,active:false};
-    const days=Math.floor((now-last)/86400000);
-    // Conservative only after prolonged absence; never change historical strength.
+    const compatible=rows.filter(x=>!x.session.isLoadCalibration&&loadComparable(e,x.exercise,reg,s,x.set)&&
+      method(e,s)===method(x.exercise,x.set)&&!unsafeLoadEvidence(x.set));
+    let lastExposure=0,lastWorking=0;
+    for(const x of compatible){
+      const at=sessionTime(x.session);
+      if(at<=1e11||at>now)continue;
+      lastExposure=Math.max(lastExposure,at);
+      if(!isLightEvidence(x.session,x.exercise,x.set)&&!effortConflict(x.set)&&effortRpe(x.set)!=null)
+        lastWorking=Math.max(lastWorking,at);
+    }
+    const latest=lastWorking||lastExposure;
+    if(!latest)return {days:null,exposureDays:null,workingDays:null,factor:1,active:false};
+    const wholeDays=at=>Math.floor((now-at)/86400000);
+    const days=wholeDays(latest);
     const factor=days>=90?.85:days>=60?.90:days>=36?.95:1;
-    return {days,factor,active:factor<1,checkSuggested:days>=22};
+    return {days,exposureDays:wholeDays(lastExposure),workingDays:lastWorking?wholeDays(lastWorking):null,
+      factor,active:factor<1,checkSuggested:days>=22};
   }
   function forecastCalibration(e,s,current,rows,reg) {
     const result={factor:1,samples:0,applied:false};
@@ -1873,31 +1918,46 @@
       personal:!!model.applied,retention:model.retention,source:actual!=null?'first_set':sessionForecast?'session_capacity':'historical_strength'};
   }
   function predictionAccuracy(e,s,current,rows,reg){
-    const out={count:0,days:0,repMAE:null,rpeMAE:null,repBias:null,rpeBias:null,repsHit:null,effortHit:null,jointHit:null,tooHeavy:0,tooLight:0,modelVersion:753};
-    const context=predictionContext(e,s,current,reg),seen=new Set(),results=[];
+    const out={count:0,days:0,eligibleCount:0,firstSetCount:0,firstSetHit:null,completeSeriesCount:0,
+      completeSeriesHit:null,shadowAlternatives:0,repMAE:null,rpeMAE:null,repBias:null,rpeBias:null,
+      repsHit:null,effortHit:null,jointHit:null,tooHeavy:0,tooLight:0,modelVersion:753};
+    const context=predictionContext(e,s,current,reg),seen=new Set(),results=[],series=new Map();
     for(const x of rows){
+      if(out.eligibleCount>=100)break;
       const f=x.set.predictionSnapshot,session=x.session,old=x.exercise;
-      if(!f||f.version!==753||!Number.isFinite(f.weight)||!Number.isFinite(f.recordedAt)||!['auto','recommendation'].includes(x.set.weightSource)||x.set.manualOverride||
-         f.context!==context||predictionContext(old,x.set,session,reg)!==context||session.isLoadCalibration||
+      if(predictionContext(old,x.set,session,reg)!==context||session.isLoadCalibration||
          isLightEvidence(session,old,x.set)||unsafeLoadEvidence(x.set)||effortConflict(x.set)||
-         !complete(old,x.set,reg)||Math.abs((number(x.set.w)??-1)-f.weight)>1e-6)continue;
+         !complete(old,x.set,reg))continue;
       const felt=effortRpe(x.set),reps=performedReps(old,x.set);
-      if(!(felt>=6&&felt<=10&&reps>=1&&reps<=20)||![f.predictedReps,f.predictedRpe,f.targetReps,f.targetRpe,f.repMin,f.repMax,f.rpeMin,f.rpeMax].every(Number.isFinite))continue;
+      if(!(felt>=6&&felt<=10&&reps>=1&&reps<=20))continue;
       const ownerIndex=(session.ex||[]).findIndex(ex=>(ex.set||[]).includes(x.set));
       if(ownerIndex<0)continue;
-      const key=String(session.id??sessionDate(session))+':'+ownerIndex+':'+(old.set||[]).indexOf(x.set);
+      const groupKey=String(session.id??sessionDate(session))+':'+ownerIndex;
+      const work=(old.set||[]).filter(y=>!warmup(y)&&method(old,y)==='STANDARD'&&setRole(old,y)==='standard');
+      const position=work.indexOf(x.set),key=groupKey+':'+position;
       if(seen.has(key))continue;seen.add(key);
+      out.eligibleCount++;
+      if(!f||f.version!==753||!Number.isFinite(f.weight)||!Number.isFinite(f.recordedAt)||
+         !['auto','recommendation'].includes(x.set.weightSource)||x.set.manualOverride||f.context!==context||
+         Math.abs((number(x.set.w)??-1)-f.weight)>1e-6||
+         ![f.predictedReps,f.predictedRpe,f.targetReps,f.targetRpe,f.repMin,f.repMax,f.rpeMin,f.rpeMax].every(Number.isFinite))continue;
       // Both errors are conditional on the other actual outcome; do not
       // conflate a target with an independently predicted RPE.
       const repError=reps+f.targetRpe-felt-f.predictedReps;
       const rpeError=felt+f.targetReps-reps-f.predictedRpe;
       const repHit=reps>=f.repMin&&reps<=f.repMax,effortHit=felt>=f.rpeMin&&felt<=f.rpeMax;
-      results.push({date:sessionDate(session),repError,rpeError,repHit,effortHit,heavy:reps<f.repMin&&felt>=f.rpeMin||felt>f.rpeMax&&reps<=f.repMax,light:reps>=f.repMax&&felt<f.rpeMin});
-      if(results.length>=100)break;
+      const hit=repHit&&effortHit;
+      results.push({date:sessionDate(session),position,hit,repError,rpeError,repHit,effortHit,heavy:reps<f.repMin&&felt>=f.rpeMin||felt>f.rpeMax&&reps<=f.repMax,light:reps>=f.repMax&&felt<f.rpeMin});
+      const whole=series.get(groupKey)||{expected:work.length,checked:0,hit:true};
+      whole.checked++;whole.hit&&=hit;series.set(groupKey,whole);
+      if(f.shadowAlternative?.weight>0)out.shadowAlternatives++;
     }
     if(!results.length)return out;
+    const first=results.filter(x=>x.position===0),full=[...series.values()].filter(x=>x.expected>1&&x.checked===x.expected);
+    const percentage=group=>group.length?Math.round(100*group.filter(x=>x.hit).length/group.length):null;
     const mean=key=>results.reduce((a,x)=>a+x[key],0)/results.length,round=x=>Number(x.toFixed(2));
-    return {...out,count:results.length,days:new Set(results.map(x=>x.date)).size,
+    return {...out,count:results.length,days:new Set(results.map(x=>x.date)).size,firstSetCount:first.length,
+      firstSetHit:percentage(first),completeSeriesCount:full.length,completeSeriesHit:percentage(full),
       repMAE:round(results.reduce((a,x)=>a+Math.abs(x.repError),0)/results.length),
       rpeMAE:round(results.reduce((a,x)=>a+Math.abs(x.rpeError),0)/results.length),
       repBias:round(mean('repError')),rpeBias:round(mean('rpeError')),repsHit:round(mean('repHit')*100),effortHit:round(mean('effortHit')*100),
@@ -2442,9 +2502,10 @@
     const wellbeingFactor=number(session.wellbeing?.factor)!=null?Math.max(.9,Math.min(1,number(session.wellbeing.factor))):session.trainingReadinessDone&&session.readinessAdjusted
       ?Math.min(1,Math.max(.9,number(session.readiness?.factor)??1)):1;
     const hasActual=(session.ex||[]).some(ex=>(ex.set||[]).some(s=>complete(ex,s,reg)&&loadComparable(e,ex,reg,set,s)));
-    const returnPlan=returnToTraining(e,set,session,allHistory,reg);
+    const returnPlan=returnToTraining(e,set,session,allHistory.filter(x=>!suspectRows.has(x.set)),reg);
     const returnApplied=returnPlan.active&&!hasActual&&!anomalous&&!backoffPreview&&raw>0&&ordinary&&!deload&&!peakRebase;
     const wellbeingApplied=wellbeingFactor!==1&&!hasActual&&!anomalous&&!backoffPreview&&raw>0;
+    const unadjustedWeight=raw;
     if(wellbeingApplied||returnApplied){
       const factor=Math.min(wellbeingApplied?wellbeingFactor:1,returnApplied?returnPlan.factor:1);
       const effective=loadForEstimate(e,{w:raw},session,reg);
@@ -2503,9 +2564,24 @@
       conflict=lightEquipmentConflict?'Нет доступного веса в пределах лёгкой нагрузки: выбери оборудование или вес вручную':null;
       if(lightEquipmentConflict)reason+='; '+conflict;
     }
+    if(deload&&ordinary&&setRole(e,set)==='standard'&&nextSetSuggestion?.action==='up'){
+      const used=number(lastToday?.set.w);
+      if(used!=null){
+        const planned=nextSetSuggestion.weight;
+        const held=inverseLoad?Math.max(used,planned):Math.min(used,planned);
+        nextSetSuggestion={...nextSetSuggestion,weight:held,action:'hold',reason:'Разгрузка: следующий подход с прежней или более лёгкой нагрузкой'};
+        if(weeklyCalculated)weight=inverseLoad?Math.max(weight,held):Math.min(weight,held);
+        reasonCodes.push('DELOAD_HOLD');
+      }
+    }
     if(ordinary&&!lightPrescription&&!weeklyCalculated&&!peakRebase&&corridor&&weight!=null&&(weight<Math.min(...corridor)-p.step/2||weight>Math.max(...corridor)+p.step/2)){conflict='Лимит коррекции или сохранённый рабочий вес выходит за расчётный коридор: проверь цель по повторам и усилию';if(!reason.includes(conflict))reason+='. '+conflict;}
     const requiresEffort=ordinary&&!peakRebase&&ids.length>0&&effortKnown===0&&(!lastToday||effortRpe(lastToday.set)==null)&&!nextSetSuggestion?.safetyOverride;
-    if(requiresEffort){weight=seed;action='hold';reasonCodes.push('EFFORT_REQUIRED');reason='Укажи RPE или RIR: история сохранена, вес по усилию пока не рассчитывается';}
+    if(requiresEffort){
+      const boundedEffort=nextSetSuggestion?.reasonCode==='EFFORT_LOWER_BOUND';
+      weight=boundedEffort?nextSetSuggestion.weight:seed;action='hold';
+      reasonCodes.push(boundedEffort?'EFFORT_LOWER_BOUND':'EFFORT_REQUIRED');
+      reason=boundedEffort?nextSetSuggestion.reason:'Укажи RPE или RIR: история сохранена, вес по усилию пока не рассчитывается';
+    }
     if(ordinary&&ids.length>=3&&action==='hold'&&!strong&&!weak&&new Set(ids.slice(0,3).map(id=>JSON.stringify(recent.filter(x=>x.session.id===id).map(x=>[x.set.w,x.set.actualReps??x.set.r,effortRpe(x.set)])))).size===1){trend='plateau';reason+='; три сопоставимые тренировки без прироста';}
     const confidence = baselineFromStandard?strength.confidence:
         anomalous||effortKnown===0?"низкая":ids.length >= 3 && effortKnown === recent.length
@@ -2515,7 +2591,7 @@
             : latestOneRepMax!=null?"средняя":"низкая";
     // Some isolation machines intentionally do not expose an e1RM. Their
     // completed working sets and effort still provide valid load evidence.
-    const reliable=nextSetSuggestion?.safetyOverride===true||effortKnown>0&&recent.length>0||!!lastToday&&effortRpe(lastToday.set)!=null||
+    const reliable=nextSetSuggestion?.safetyOverride===true||nextSetSuggestion?.reasonCode==='EFFORT_LOWER_BOUND'||effortKnown>0&&recent.length>0||!!lastToday&&effortRpe(lastToday.set)!=null||
       testWeekSuggestion&&ids.length>0||
       (baselineFromStandard&&strength.points.some(x=>effortRpe(x.set)!=null));
     const systemStrength=wholeBodyAdded(e,reg)?bodyweightSystemStrength(e,set,session,workingHistory,reg):null;
@@ -2620,9 +2696,40 @@
         reasonCodes.push(finalCheck.code);reason+='; вес ограничен финальной проверкой';
       }
     }
+    const forecastLoad=nextSetSuggestion?.weight??weight;
+    const ordinarySeries=(set.weightMode==='auto'||!set.weightMode&&e.programWeightMode==='adaptive')&&
+      ordinary&&setRole(e,set)==='standard'&&!e.superGroup&&!band&&!deload&&!peakRebase&&
+      !testWeekSuggestion&&!anomalous&&!unsafeToday&&!requiresEffort&&!wellbeingApplied&&!returnApplied&&
+      !wholeBodyAdded(e,reg)&&!set.manualOverride&&set.weightSource!=='manual'&&series?.sameTarget&&series.uniform&&
+      series.full&&series.effortKnown&&series.failed===0&&prior>0&&Math.abs(forecastLoad-prior)<1e-6&&
+      action==='hold'&&(!nextSetSuggestion||nextSetSuggestion.state==='TARGET');
+    let setRepGoal=null;
+    if(ordinarySeries){
+      const candidates=(e.set||[]).filter(x=>method(e,x)==='STANDARD'&&setRole(e,x)==='standard'&&!warmup(x));
+      const index=candidates.indexOf(set);
+      const completed=candidates.some((x,i)=>x.ok&&(Math.abs((number(x.w)??0)-prior)>1e-6||
+        performedReps(e,x)<range.lo||performedReps(e,x)>series.reps[i]||
+        effortRpe(x)==null||effortRpe(x)>effortBand.hi));
+      const targetIndex=completed?-1:candidates.findIndex((x,i)=>!x.ok&&!x.skipped&&
+        series.reps[i]>=range.lo&&series.reps[i]<range.hi&&series.efforts[i]+1<=effortBand.hi+1e-6&&
+        sameTarget(e,set,{exercise:e,set:x,session},session));
+      if(index>=0&&index===targetIndex&&series.reps[index]>=range.lo)setRepGoal={reps:series.reps[index]+1,position:index+1,weight:prior,rirMin:10-effortBand.hi,rirMax:10-effortBand.lo};
+    }
+    let shortSetInterval=null;
+    if(ordinary&&setRole(e,set)==='standard'&&!deload&&!peakRebase&&!e.superGroup&&currentRows.length>=2&&
+      nextSetSuggestion?.state==='TOO_HARD'){
+      const preceding=currentRows.at(-2),first=number(preceding.set.resultRecordedAt),last=number(lastToday.set.resultRecordedAt);
+      const planned=number(preceding.set.restSeconds??preceding.set.rest??preceding.exercise.rest);
+      const elapsed=first!=null&&last!=null?Math.floor((last-first)/1000):null;
+      if(planned>0&&elapsed>0&&elapsed+10<planned)shortSetInterval={elapsed,planned};
+    }
     const enduranceModel=setEnduranceModel(e,set,session,workingHistory,reg);
     const forecastWeight=nextSetSuggestion?.policyVersion===541?nextSetSuggestion.weight:peakRebase||weeklyCalculated?weight:nextSetSuggestion?.weight??weight;
     const prediction=action==='stop'||anomalous?null:performancePrediction(e,set,session,reg,forecastWeight,strength,enduranceModel,currentRows,adaptiveStart?.applied?todayCapacity:null);
+    if(prediction&&adaptiveStart?.mode==='shadow'&&optimized?.overload&&optimized.selected&&
+      Math.abs(optimized.selected.weight-prediction.weight)>1e-6)
+      prediction.shadowAlternative={weight:optimized.selected.weight,predictedReps:optimized.selected.estimatedReps,
+        predictedRpe:optimized.selected.estimatedRpe};
     const predictionStats=predictionAccuracy(e,set,session,workingHistory,reg);
     return {
       weight,prediction,enduranceModel,predictionStats,adaptiveStart,
@@ -2642,7 +2749,7 @@
       strengthMaxChangePct:strength.maxChangePct??null,
       strengthSourceSessions:strength.currentSourceSessions??[],
       percentageBasis,
-      series,calibration,personalCurve:curve,systemStrength,systemMassAdjusted,reasonCodes,repetitionGoal,finalValidation:finalCheck,finalLoadConstraints:{profile:{min:p.min,max:p.max,step:p.step,available:p.available,rounding:p.rounding},...finalBounds},suspectHistoryExcluded:suspectRows.size,
+      series,calibration,personalCurve:curve,systemStrength,systemMassAdjusted,reasonCodes,repetitionGoal,setRepGoal,shortSetInterval,finalValidation:finalCheck,finalLoadConstraints:{profile:{min:p.min,max:p.max,step:p.step,available:p.available,rounding:p.rounding},...finalBounds},suspectHistoryExcluded:suspectRows.size,
       unsafeHistoryExcluded:safetyHistory.filter(x=>unsafeLoadEvidence(x.set)).length,
       recoveryEvidenceExcluded:skippedRecovery.length,
       recoveryEvidenceLastDate:allHistory.find(x=>isRecoveryForAutoweight(x.session))?.session?sessionDate(allHistory.find(x=>isRecoveryForAutoweight(x.session)).session):null,
@@ -2650,14 +2757,14 @@
       calculationVersion:p.correctionPolicy?541:469,
       correctionPolicy:p.correctionPolicy,
       reliable,
-      canApply:action!=='stop'&&!(returnPlan.active&&!hasActual&&(testAttempt||isolationTest||peakRebase))&&nextSetSuggestion?.action!=='stop'&&!lightEquipmentConflict&&!backoffPending&&!(ordinary&&p.correctionPolicy?.blocked)&&!(nextSetSuggestion?.policyVersion===541&&['MANUAL_REVIEW','POLICY_REVIEW'].includes(nextSetSuggestion.reasonCode))&&(!set.weightMode||reliable)&&(!weeklyCalculated||weight!=null)&&!requiresEffort&&!['AMRAP','EMOM','AFAP','HIIT'].includes(method(e,set)),
+      canApply:action!=='stop'&&!(returnPlan.active&&!hasActual&&(testAttempt||isolationTest||peakRebase))&&nextSetSuggestion?.action!=='stop'&&!lightEquipmentConflict&&!backoffPending&&!(ordinary&&p.correctionPolicy?.blocked)&&!(nextSetSuggestion?.policyVersion===541&&['MANUAL_REVIEW','POLICY_REVIEW'].includes(nextSetSuggestion.reasonCode))&&(!set.weightMode||reliable)&&(!weeklyCalculated||weight!=null)&&(!requiresEffort||nextSetSuggestion?.reasonCode==='EFFORT_LOWER_BOUND')&&!['AMRAP','EMOM','AFAP','HIIT'].includes(method(e,set)),
       allowedWeightRange:adaptiveStart?.applied?{min:optimized.low,max:optimized.high}:corridor?{min:Math.min(...corridor),max:Math.max(...corridor)}:null,
       calculatedWeight:weeklyCalculated?weight:projected,
       weeklyCalculated:!!weeklyCalculated,
       peakRebase:!!peakRebase,
       profileWarnings:prescription.warnings,
       scope:nextSetSuggestion?'next_set':'next_session',
-      proposalKey:proposalFingerprint([p.correctionPolicy?541:469,session.id,setRole(e,set),range,effortBand,band,set.programW,p,session.wellbeing,session.readiness,session.readinessAdjusted,returnPlan,series,calibration,curve,systemStrength?.bodyWeight,systemStrength?.estimate,finalCheck,action,prediction,adaptiveStart,suspectRows.size,unsafeRecent.map(x=>[x.session.id,x.set.w,unsafeLoadEvidence(x.set)]),currentRows.map(x=>[x.set.w,x.set.actualReps??x.set.r,effortRpe(x.set),unsafeLoadEvidence(x.set)]),strength.points.map(x=>[x.session.id,x.value]),set.attemptNumber]),
+      proposalKey:proposalFingerprint([p.correctionPolicy?541:469,session.id,setRole(e,set),range,effortBand,band,set.programW,p,session.wellbeing,session.readiness,session.readinessAdjusted,returnPlan,series,calibration,curve,systemStrength?.bodyWeight,systemStrength?.estimate,finalCheck,action,nextSetSuggestion,setRepGoal,prediction,adaptiveStart,suspectRows.size,unsafeRecent.map(x=>[x.session.id,x.set.w,unsafeLoadEvidence(x.set)]),currentRows.map(x=>[x.set.w,x.set.actualReps??x.set.r,effortRpe(x.set),unsafeLoadEvidence(x.set)]),strength.points.map(x=>[x.session.id,x.value]),set.attemptNumber]),
       raw,
       previous: prior,
       basis:ids.length?{date:sessionDate(latest[0]?.session??strength.source?.session),weight:prior??number(strength.source?.set.w),planned:seed||null,estimatedOneRepMax:baselineFromStandard?Number(strength.estimate.toFixed(1)):latestOneRepMax!=null?Number(latestOneRepMax.toFixed(1)):safeTaskRebase?Number(taskOnlyMax.toFixed(1)):null,descriptiveOnly:safeTaskRebase,sets:latest.map(x=>({weight:number(x.set.w),reps:performedReps(x.exercise,x.set),rpe:effort(x)}))}:null,
@@ -2668,7 +2775,7 @@
       testWeekSuggestion,
       backoffPreview,
       backoffPending,
-      wellbeingApplied,
+      wellbeingApplied,readinessLoad:wellbeingApplied&&Math.abs(raw-unadjustedWeight)>1e-6?{before:unadjustedWeight}:null,
       returnPlan:{...returnPlan,applied:returnApplied},
       wellbeingResolved:true,
       nextSetSuggestion,
@@ -2702,7 +2809,7 @@
         smoothingAlpha:strength.smoothingAlpha,maxChangePct:strength.maxChangePct,
         highQuality:strength.highQuality,setCount:strength.setCount||recent.length,estimate:strength.estimate==null?null:Number(strength.estimate.toFixed(1)),confirmed:strength.confirmed,
         confidenceLow:strength.confidenceLow,confidenceHigh:strength.confidenceHigh,confidence:strength.confidence,confidenceReason:strength.confidenceReason,
-        qualitySessionCount:strength.qualitySessionCount,qualitySetCount:strength.qualitySetCount,sources:strength.points.slice(0,12).map(x=>({date:sessionDate(x.session),method:method(x.exercise,x.set),role:setRole(x.exercise,x.set),weight:number(x.set.w),reps:performedReps(x.exercise,x.set),rpe:effortRpe(x.set)}))},
+        qualitySessionCount:strength.qualitySessionCount,qualitySetCount:strength.qualitySetCount,ageDays:strength.ageDays,sensitivity:strength.sensitivity,sources:strength.points.slice(0,12).map(x=>({date:sessionDate(x.session),method:method(x.exercise,x.set),role:setRole(x.exercise,x.set),weight:number(x.set.w),reps:performedReps(x.exercise,x.set),rpe:effortRpe(x.set)}))},
       methodStage:methodRec?.role??setRole(e,set),
       targetEffort:effortBand,
       conflict,
@@ -2755,6 +2862,7 @@
       const live=number(rec.nextSetSuggestion.weight);
       if(live!=null)raw=Math.min(raw,live);
     }
+    const unadjustedAdditional=raw;
     if(rec.wellbeingApplied||rec.returnPlan?.applied){
       const factor=Math.min(rec.wellbeingApplied?Math.max(.9,Math.min(1,number(session.wellbeing?.factor??session.readiness?.factor)??1)):1,
         rec.returnPlan?.applied?(number(rec.returnPlan.factor)??1):1);
@@ -2772,6 +2880,7 @@
     const conflict=band&&raw<pctLow-1e-6?'Целевые повторения и RIR требуют меньшей нагрузки, чем процент недели. Приоритет — повторы и запас.':null;
     const next=rec.nextSetSuggestion?{...rec.nextSetSuggestion,weight,reason:rec.nextSetSuggestion.reason+'; ограничено расчётом полной нагрузки'}:null;
     return {...rec,weight,raw,calculatedWeight:weight,weeklyCalculated:!!band,peakRebase:false,
+      readinessLoad:rec.wellbeingApplied&&Math.abs(raw-unadjustedAdditional)>1e-6?{before:unadjustedAdditional}:null,
       systemStrength:system,systemMassAdjusted:true,
       systemLoadPrescription:{bodyWeight:body,totalOneRepMax:system.estimate,totalTrainingMax:system.trainingMax,additionalEquivalent:system.additionalEquivalent,repLow,repHigh,pctLow,pctHigh},
       allowedWeightRange:{min:repLow,max:repHigh},weeklyIntensity:band?{min:band.lo*100,max:band.hi*100,estimatedMin:pctLow,estimatedMax:pctHigh,applied:!conflict}:null,
@@ -3265,6 +3374,7 @@
     recommendationSessions,calibrationSession,
     repRange,
     effortRpe,
+    loadForEstimate,suspectLoadRows,
     estimateMaxFromSet,
     strengthEvidence,
     intensityBand,

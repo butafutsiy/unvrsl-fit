@@ -98,3 +98,44 @@ test('manual values and declined proposals remain protected',()=>{
   assert.equal(A.applyAuto(s.ex[0].set[0],r),false);
   assert.equal(s.ex[0].set[0].w,80);
 });
+
+test('auto suggests an extra rep on the specific pending set without changing the programmed range',()=>{
+ const now=current(),history=past(20,[12,10,8],[7,7,8]);
+ for(const day of [now,history]){
+  day.ex[0].programWeightMode='adaptive';
+  for(const s of day.ex[0].set)Object.assign(s,{weightMode:'auto',targetRepMin:8,targetRepMax:12});
+ }
+ const before=rec(now,[history],1);
+ assert.equal(before.weight,80);
+ assert.deepEqual(before.setRepGoal,{reps:11,position:2,weight:80,rirMin:2,rirMax:3});
+ assert.deepEqual(before.repRange,{lo:8,hi:12});
+ Object.assign(now.ex[0].set[0],{ok:true,r:12,rpe:7});
+ assert.equal(rec(now,[history],1).setRepGoal.reps,11);
+ Object.assign(now.ex[0].set[1],{ok:true,r:11,rpe:7});
+ assert.equal(rec(now,[history],2).setRepGoal,null);
+ for(const method of ['UNVRSL','SLDR','DS','FST-7']){
+  const stage=structuredClone(now);stage.ex[0].method=method;
+  assert.equal(rec(stage,[history],2).setRepGoal,null);
+ }
+});
+
+test('RIR-only set goals override inherited RPE, and 6+ RIR authorises only holding the load',()=>{
+ const now=current();
+ const ex=now.ex[0];
+ const target={targetRirMin:1,targetRirMax:1};
+ assert.deepEqual(A.effortTarget({...ex,targetRpeMin:7,targetRpeMax:8},target,now),{lo:9,hi:9});
+ Object.assign(ex.set[0],{ok:true,r:10,rpe:4,rir:6,effortCensored:true});
+ Object.assign(ex.set[1],{weightMode:'auto'});
+ const held=rec(now,[],1);
+ assert.equal(held.nextSetSuggestion.reasonCode,'EFFORT_LOWER_BOUND');
+ assert.equal(held.nextSetSuggestion.weight,80);assert.equal(held.canApply,true);
+});
+
+test('ordinary deload sets decline a live increase after easy repetitions',()=>{
+ const now=current(3,80,{deload:true});
+ Object.assign(now.ex[0].set[0],{ok:true,r:10,rpe:5});
+ const r=rec(now,[past(20)],1);
+ assert.equal(r.nextSetSuggestion.action,'hold');
+ assert.ok(A.recommendationWeight(r)<=80);
+ assert.equal(r.setRepGoal,null);
+});

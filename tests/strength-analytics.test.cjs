@@ -91,3 +91,17 @@ test('set-level equipment names do not inherit a different exercise-level machin
  const [row]=build([session('a','2026-09-01',[set(100,1,{equipmentProfileId:'matrix'})],{},{equipmentProfileId:'foreman',equipmentProfile:{id:'foreman',name:'Foreman'}})],{equipmentProfiles:{matrix:{name:'Matrix'}}});
  assert.equal(row.equipment,'matrix');assert.equal(row.equipmentName,'Matrix');
 });
+
+test('rolling 1RM uses the program load basis while the chart preserves stored kilograms',()=>{
+ const ex={n:'Жим лёжа',loadType:'per_side',loadedSides:2,implementWeight:20};
+ const h=session('w','2026-10-01',[set(40,6,{rpe:8})],{},ex);
+ const [stats]=build([h]);
+ const exercise={...ex,set:[{w:40,targetRepMin:6,targetRepMax:8,weightMode:'auto'}]};
+ const now={id:'now',date:'2026-10-04',ex:[exercise]};
+ const rec=D.recommend(exercise,exercise.set[0],now,[h],reg);
+ assert.equal(stats.currentStrength.estimate,126.7);
+ assert.equal(stats.currentStrength.estimate,rec.currentOneRepMax);
+ assert.equal(stats.strengthBasis,'full');
+ assert.equal(stats.last.maxWeight,40);
+ assert.equal(stats.last.e1,50.7);
+});

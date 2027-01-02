@@ -322,7 +322,7 @@
     save();show('focus');
   }
   function inputDraft(row){const s=session(),f=s.focusState,key=F.token(row),e=s.ex[row.ei],set=e.set[row.si];
-    if(f.inputs?.key!==key)f.inputs={key,weight:set.w==null||F.needsCalibration(e,set,A,reg)?'':String(set.w),weightTouched:false,reps:set.repEntered||set.actualReps!=null?A.repsText(e,set.actualReps??set.r,false,set):'',rir:set.actualRir==null?'':String(set.actualRir),technique:true,pain:false};
+    if(f.inputs?.key!==key)f.inputs={key,weight:set.w==null||F.needsCalibration(e,set,A,reg)?'':String(set.w),weightTouched:false,reps:set.repEntered||set.actualReps!=null?A.repsText(e,set.actualReps??set.r,false,set):'',rir:set.effortUncertain?'unknown':set.effortCensored?'6':set.actualRir==null?'':String(set.actualRir),technique:true,pain:false};
     return F.syncDraftWeight(f.inputs,set,F.needsCalibration(e,set,A,reg));
   }
   function label(e,set,weight){const type=A.loadType(e,reg);if(type==='bodyweight_only')return 'Свой вес';if(type==='repetitions_only')return 'По повторениям';
@@ -337,7 +337,13 @@
     const title=metric?'Задание по программе':body?'Нагрузка':entered!=null?'Введённый вес':unknown?'Первый рабочий вес ещё не подобран':e.programWeightMode==='prescribed'?'Вес по назначению':'Рекомендованный вес';
     const detail=metric?`${e.repLabel?`${esc(e.repLabel)} · `:''}Запиши фактическ${type==='time'?'ое время в секундах':'ую дистанцию в километрах'}. Автовес здесь не используется.`:unknown?'Без истории нельзя рассчитать рабочий вес. После разминки выполни 1–3 пробы с посильной нагрузкой: укажи повторы и запас, затем скорректируй вес на шаг оборудования.':body?'Запиши выполненные повторы и запас после подхода.':band?`План недели · ${fmt(band.lo*100)}–${fmt(band.hi*100)}% e1RM`:'Под сегодняшние повторы и запас';
     const numeric=value.match(/^(.*?) кг(.*)$/);
-    return `<div class="wf-card wf-load"><div class="wf-sub">${title}</div><div class="wf-number ${unknown||metric||body?'wf-unset':''}">${numeric?`${esc(numeric[1])}<small> кг${esc(numeric[2])}</small>`:esc(value)}</div><div class="wf-sub">${detail}${e.equipmentProfile?.name&&!metric?` · ${esc(e.equipmentProfile.name)}`:''}</div>${set.recommendation?.conflict?`<div class="wf-banner wf-warning">${esc(set.recommendation.conflict)}</div>`:''}${unknown?'<button class="wf-secondary" data-wf-action="calibrate">Подобрать первый вес</button><div class="wf-sub">Если запас пока непонятен, выбери «Пока не могу оценить». По такой пробе вес автоматически не повышается.</div>':''}</div>`;
+    const rec=set.recommendation,goal=rec?.setRepGoal;
+    const sameWeight=goal&&Math.abs((entered??N(set.w)??-1)-goal.weight)<1e-6;
+    const guidance=sameWeight?`Цель · ${goal.reps} повт. при RIR ${10-rec.targetEffort.hi}–${10-rec.targetEffort.lo}`:
+      rec?.shortSetInterval?`Между отметками ${rec.shortSetInterval.elapsed} сек. Отдых по плану ${rec.shortSetInterval.planned} сек.`:
+      rec?.reasonCodes?.includes('LOW_STRENGTH_CONFIDENCE')?'Прибавка отложена. Запиши повторы и RIR первого подхода.':
+      rec?.nextSetSuggestion&&!draft?.weightTouched?rec.nextSetSuggestion.reason:null;
+    return `<div class="wf-card wf-load"><div class="wf-sub">${title}</div><div class="wf-number ${unknown||metric||body?'wf-unset':''}">${numeric?`${esc(numeric[1])}<small> кг${esc(numeric[2])}</small>`:esc(value)}</div><div class="wf-sub">${detail}${e.equipmentProfile?.name&&!metric?` · ${esc(e.equipmentProfile.name)}`:''}</div>${guidance?`<div class="wf-sub" ${sameWeight?'data-wf-goal':''}>${esc(guidance)}</div>`:''}${set.recommendation?.conflict?`<div class="wf-banner wf-warning">${esc(set.recommendation.conflict)}</div>`:''}${unknown?'<button class="wf-secondary" data-wf-action="calibrate">Подобрать первый вес</button><div class="wf-sub">Если запас пока непонятен, выбери «Пока не могу оценить». По такой пробе вес автоматически не повышается.</div>':''}</div>`;
   }
   function warmupContext(row=activeRow()){
     const s=session();if(!s||!row)return null;
@@ -449,10 +455,10 @@
     if(row.group){const members=s.ex.map((x,i)=>({x,i})).filter(a=>a.x.superGroup===s.ex[row.ei].superGroup);const strip=D.createElement('div');strip.className='bt-group-strip';strip.setAttribute('aria-label','Порядок упражнений в круге');strip.innerHTML=members.map(({x,i},pos)=>{const set=x.set?.[row.si];return '<div class="bt-group-step '+(i===row.ei?'active':set?.ok?'done':'')+'"><b>'+String.fromCharCode(65+pos)+'</b><span>'+esc(W.displayExerciseName?.(x.n)||x.n)+'</span></div>'}).join('');stage.appendChild(strip)}
     const following=F.next(s,row),upcomingRest=F.restAfter(s,row,following),sequence=D.createElement('div');sequence.className='wf-up-next';sequence.innerHTML=`<small>${following?(upcomingRest.seconds>0?'После '+upcomingRest.seconds+' с':'Далее без отдыха'):'Финальный подход'}</small><b>${following?esc(s.ex[following.ei].n)+' · '+(following.si+1)+'/'+s.ex[following.ei].set.length:'Завершение тренировки'}</b>`;stage.appendChild(sequence);
     const load=shell.querySelector('.wf-load'),loadMain=D.createElement('div');loadMain.className='wf-load-main';
-    const title=load.querySelector('.wf-sub'),number=load.querySelector('.wf-number'),calibrate=load.querySelector('[data-wf-action="calibrate"]');
-    for(const el of [...load.children])if(el!==title&&el!==number&&el!==calibrate)help.appendChild(el);
+    const title=load.querySelector('.wf-sub'),number=load.querySelector('.wf-number'),calibrate=load.querySelector('[data-wf-action="calibrate"]'),goal=load.querySelector('[data-wf-goal]');
+    for(const el of [...load.children])if(el!==title&&el!==number&&el!==calibrate&&el!==goal)help.appendChild(el);
     if(calibrate){const description=D.createElement('p');description.textContent=title.textContent;help.prepend(description);title.textContent='Первый рабочий вес';calibrate.textContent='Начать';}
-    loadMain.append(title,number);load.prepend(loadMain);
+    loadMain.append(title,number);if(goal)loadMain.appendChild(goal);load.prepend(loadMain);
     if(!calibrate){const info=D.createElement('button');info.type='button';info.className='wf-load-info';info.dataset.wfOpenPanel='help';info.setAttribute('aria-label','Подробности нагрузки');info.textContent='?';load.appendChild(info);}
     stage.appendChild(load);
     const warmupDetails=shell.querySelector('[data-wf-warmup]');if(warmupDetails)warmup.appendChild(warmupDetails);
@@ -496,7 +502,7 @@
     if(view==='focus'&&root.dataset.cardio!=='true')compactLayout();else root.dataset.compact='false';
     root.scrollTop=0;tickTimer();
   }
-  function readForm(form){if(form.dataset.wfForm==='cardio')return U.read(form,session(),activeRow());return {weight:form.elements.weight?.value??'',reps:form.elements.reps.value,rir:form.querySelector('[data-wf-rir]')?(view==='calibration'?cur().loadCalibrationDraft.form:cur().focusState.inputs).rir:'unknown',technique:form.elements.technique.checked,pain:form.elements.pain.checked}}
+  function readForm(form){if(form.dataset.wfForm==='cardio')return U.read(form,session(),activeRow());return {weight:form.elements.weight?.value??'',reps:form.elements.reps.value,rir:form.querySelector('[data-wf-rir]')?(view==='calibration'?cur().loadCalibrationDraft.form:cur().focusState.inputs).rir:'unknown',technique:form.elements.technique.checked,pain:form.elements.pain.checked,stopReason:form.elements.stopReason?.value||null}}
   function record(form,{calibrationAttempt=null}={}){const s=session(),row=activeRow();if(!s||!row||writing||form.dataset.token!==F.token(row))return;
     const e=s.ex[row.ei],set=e.set[row.si];if(set.ok||set.skipped)return;
     if(row.group){const unknown=F.groupCalibration(s,row,A,reg);if(unknown)return beginCalibration(unknown.ei);}
@@ -512,7 +518,18 @@
     if(measured(type)&&!(reps>0))return message(type==='time'?'Укажи фактическое время больше нуля в секундах.':'Укажи фактическую дистанцию больше нуля в километрах.');
     if(!reps||weighted&&weight==null||d.rir!=='unknown'&&(rir==null||rir<0||rir>6))return message('Запиши фактический результат, вес и выбери RIR.');
     if(F.needsCalibration(e,set,A,reg)&&weight===0)return message('Рабочий вес пока неизвестен. Подбери его или введи фактическую нагрузку.');
-    const actual={...set,w:weight,selectedW:weight,actualWeight:weight,techniqueFailed:!d.technique,pain:false,effortUncertain:d.rir==='unknown',effortCensored:d.rir==='6',rpe:rir==null?'':10-rir,rir:rir??'',actualRpe:rir==null?null:10-rir,actualRir:rir};
+    const target=A.repRange(e,set),effort=A.effortTarget(e,set,s);
+    const ambiguousShortSet=!measured(type)&&A.method(e,set)==='STANDARD'&&A.setRole(e,set)==='standard'&&
+      !A.isRecoveryForAutoweight(s)&&d.technique&&rir!=null&&10-rir<effort.lo&&
+      A.performedReps(e,{r:reps.total,actualReps:reps.total,repsLeft:reps.left,repsRight:reps.right,repCounting:A.legReps(e)?'total':undefined})<target.lo;
+    if(ambiguousShortSet&&!form.elements.stopReason){
+      const field=D.createElement('label');field.className='wf-field';
+      field.innerHTML='<span>Почему остановился раньше цели?</span><select name="stopReason"><option value="">Причину не указывать</option><option value="early">Закончил заранее</option><option value="technique">Не удержал технику</option><option value="other">Другая причина</option></select>';
+      form.querySelector('.wf-save')?.before(field);
+      field.querySelector('select').focus();
+      return message('Повторов меньше цели, но запас большой. Можно уточнить причину и записать подход.');
+    }
+    const actual={...set,w:weight,selectedW:weight,actualWeight:weight,techniqueFailed:!d.technique||(ambiguousShortSet&&d.stopReason==='technique'),pain:false,effortStopReason:ambiguousShortSet?d.stopReason:null,effortUncertain:d.rir==='unknown',effortCensored:d.rir==='6',rpe:rir==null?'':10-rir,rir:rir??'',actualRpe:rir==null?null:10-rir,actualRir:rir};
     if(type==='time'){actual.seconds=reps;if(d.cardio)actual.workSeconds=reps;}else if(type==='distance')actual.distance=reps;
     if(d.cardio){actual.reportedKcal=d.cardio.reportedKcal>0?d.cardio.reportedKcal:null;actual.cardioActual={durationMin:reps/60,...d.cardio};if(d.cardio.rpe>=1&&d.cardio.rpe<=10){actual.rpe=d.cardio.rpe;actual.actualRpe=d.cardio.rpe;actual.rir=10-d.cardio.rpe;actual.actualRir=actual.rir;actual.effortUncertain=false;}}else Object.assign(actual,{r:reps.total,actualReps:reps.total,repEntered:true,manualFields:{...set.manualFields,r:true},...(A.legReps(e)?{repsLeft:reps.left,repsRight:reps.right,repCounting:'total'}:{})});
     if(!A.validSet(e,actual,reg))return message('Проверь фактически выполненные повторения, время или дистанцию.');
