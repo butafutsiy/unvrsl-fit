@@ -125,13 +125,16 @@
               if(!done.length)return [];
               const target=A.effortTarget(match,done[0],old),range=A.repRange(match,done[0]||{});
               const estimate=A.strengthEstimate(ex,A.history(ex,[old],workoutRegistry),workoutRegistry,[],set).estimate;
-              return [{e1rm:estimate,actualRpe:done.some(x=>A.effortRpe(x)!=null)?Math.max(...done.map(x=>A.effortRpe(x)||0)):null,targetRpe:target.hi,actualReps:Math.min(...done.map(x=>A.performedReps(match,x))),minReps:range.lo,techniqueFailed:(match.set||[]).some(x=>x.techniqueFailed),skippedSets:(match.set||[]).filter(x=>x.skipped).length,wellbeing:old.wellbeing?.status||old.wellbeing,fatigueHigh:old.wellbeing?.fatigueHigh===true}];
+              return [{date:old.date,e1rm:estimate,actualRpe:done.some(x=>A.effortRpe(x)!=null)?Math.max(...done.map(x=>A.effortRpe(x)||0)):null,targetRpe:target.hi,actualReps:Math.min(...done.map(x=>A.performedReps(match,x))),minReps:range.lo,techniqueFailed:(match.set||[]).some(x=>x.techniqueFailed),skippedSets:(match.set||[]).filter(x=>x.skipped).length,wellbeing:old.wellbeing?.status||old.wellbeing,fatigueHigh:old.wellbeing?.fatigueHigh===true}];
             });
             observations.forEach((x,i)=>{x.previousE1rm=observations[i-1]?.e1rm;});
             fatigueCache.set(fatigueKey,A.fatigueSignals(observations));
           }
           rec.fatigue={...fatigueCache.get(fatigueKey)};
-          if(rec.fatigue.suggestDeload)rec.reason+='; несколько признаков усталости: предложена ранняя разгрузка';
+          if(!A.isRecoveryForAutoweight(cur)&&A.method(ex,set)==='STANDARD'&&A.setRole(ex,set)==='standard'){
+            if(rec.fatigue.suggestDeload)rec.reason+='; признаки усталости повторились в двух тренировках: можно запланировать разгрузку';
+            else if(rec.fatigue.affectedDays===1&&rec.fatigue.score>=40)rec.reason+='; в одном тренировочном дне нагрузка оказалась выше цели: оцени первый подход сегодня';
+          }
           // An old, untouched auto-generated added load is not safe to keep
           // when the new system calculation explicitly requires review.
           if(rec.systemLoadPrescription?.blocked&&set.weightMode==='auto'&&set.weightSource==='auto'&&

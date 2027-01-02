@@ -49,9 +49,10 @@
           if(['time','distance','repetitions_only'].includes(type)||!D.complete(recorded,s,reg))continue;
           const equipment=D.equipmentIdentity(e,s);
           const configuration=type==='per_side'?[recorded.loadedSides??recorded.equipmentProfile?.loadedSides??2,recorded.implementWeight??recorded.equipmentProfile?.implementWeight??0]:type==='per_dumbbell'?(recorded.implementCount??2):'';
+          const technique=s.techniqueId??recorded.techniqueId??recorded.techniqueVariant??'';
           const familyKey=JSON.stringify([reg.identity(e),type,configuration]);
-          const key=JSON.stringify([reg.identity(e),type,equipment,configuration]);
-          const row=rows.get(key)||{key,familyKey,base:resolved.n||e.n,group:g,type,equipment,equipmentName:s.equipmentSnapshot?.name||(e.equipmentProfile?.id===equipment?e.equipmentProfile.name:'')||equipmentProfiles[equipment]?.name||(equipment?'Оборудование '+equipment:'Оборудование не указано'),points:[],sets:0};
+          const key=JSON.stringify([reg.identity(e),type,equipment,configuration,technique]);
+          const row=rows.get(key)||{key,familyKey,base:resolved.n||e.n,group:g,type,equipment,equipmentName:s.equipmentSnapshot?.name||(e.equipmentProfile?.id===equipment?e.equipmentProfile.name:'')||equipmentProfiles[equipment]?.name||(equipment?'Оборудование '+equipment:'Оборудование не указано'),technique,points:[],sets:0,workingRows:[]};
           let p=row.points.at(-1);if(p?.id!==sid){p={id:sid,date,started:session.started,e1:null,maxWeight:0,maxReps:0,sets:0,entries:[],estimateSet:null,deload:!!D.isRecoveryForAutoweight?.(session)||session.deload===true||session.isDeload===true||((!session.programId||session.programId==='__builtin_cycle__')&&['A1','A2','B','C','D'].includes(session.c)&&[4,6].includes(Number(session.w)))};row.points.push(p)}
           const w=D.number(s.w)??0,r=D.number(s.actualReps??s.r),method=D.method(e,s),role=D.setRole(e,s);
           const effort=D.effortRpe(s),rir=D.number(s.actualRir??s.rir),reps=D.performedReps(recorded,s);
@@ -61,12 +62,15 @@
           // Shared strength evidence is for the summary only. Chart values
           // remain independent and retain all completed recovery sets.
           const unsafe=!!(s.techniqueFailed||s.techniqueDangerous||s.pain||s.painReported||s.incomplete||s.partial||s.failedAttempt);
-          const eligible=!invalid&&!unsafe&&!p.deload&&!D.warmup(s)&&!['bodyweight_only','bodyweight_assisted'].includes(type)&&w>0&&
-            typeof D.strengthEvidence==='function'?D.strengthEvidence(w,reps,effort,rir):null;
+          const fullBody=D.wholeBodyAdded(e,reg);
+          const load=fullBody?D.effectiveLoad(recorded,s,session,reg,weights):D.loadForEstimate(recorded,s,session,reg,weights);
+          const eligible=!invalid&&!unsafe&&s.effortStopReason!=='early'&&!p.deload&&!['bodyweight_only','bodyweight_assisted'].includes(type)&&load>0?
+            D.strengthEvidence(load,reps,effort,rir):null;
+          if(!p.deload&&type!=='bodyweight_assisted')row.workingRows.push({exercise:e,set:s,session});
           if(eligible?.confidenceWeight>0&&D.isLightEvidence?.(session,e,s)){
             eligible.tier='auxiliary';eligible.confidenceWeight=Math.min(.2,eligible.confidenceWeight);
           }
-          const entry={w,r,method,role,rpe:effort,rir,e1,
+          const entry={w,r,method,role,rpe:effort,rir,e1,strengthLoad:load,
             strengthEvidence:eligible?.confidenceWeight>0?eligible:null};p.entries.push(entry);p.sets++;row.sets++;
           if(w>p.maxWeight||(w===p.maxWeight&&r>p.maxReps)){p.maxWeight=w;p.maxReps=r}
           if(e1!=null&&(p.e1==null||e1>p.e1)){p.e1=e1;p.estimateSet=entry}
@@ -82,9 +86,39 @@
       const evidence=row.points.flatMap(p=>p.entries.filter(e=>e.strengthEvidence).map(e=>({
         sessionId:p.id,date:p.date,estimate:e.strengthEvidence.estimate,
         confidenceWeight:e.strengthEvidence.confidenceWeight,tier:e.strengthEvidence.tier,
-        confirmedSingle:e.r===1&&e.rpe>=7?e.w:null
+        confirmedSingle:e.r===1&&e.rpe>=7?e.strengthLoad:null
       })));
-      const rolling=D.currentStrengthEstimate?.(evidence,{nowMs:new Date(now).getTime()})??null;
+      const {workingRows,...visible}=row;
+      const nowMs=new Date(now).getTime(),asOf={date:new Date(now).toISOString().slice(0,10),started:nowMs};
+      const lastStandard=workingRows.findLast(x=>D.method(x.exercise,x.set)==='STANDARD'&&D.setRole(x.exercise,x.set)==='standard'&&!x.exercise.superGroup);
+      const reference=lastStandard??workingRows.at(-1);
+      const fullBody=!!reference&&D.wholeBodyAdded(reference.exercise,reg);
+      function baseline(rows,context){
+        if(!reference||!rows.length)return null;
+        const {exercise,set}=reference;
+        const suspect=D.suspectLoadRows(exercise,set,rows,reg);
+        const available=rows.filter(x=>!suspect.has(x.set));
+        if(fullBody){
+          const historicMass=available.findLast(x=>D.bodyWeightAt(x.session,weights)>0)?.session;
+          const bodyWeight=D.bodyWeightAt(context,weights)??(historicMass&&D.bodyWeightAt(historicMass,weights));
+          return D.bodyweightSystemStrength(exercise,set,{...context,bodyWeight},available,reg,weights);
+        }
+        const result=D.strengthEstimate(exercise,available,reg,weights,set,D.method(exercise,set),context.started);
+        return {...result,sessionCount:result.currentSessionCount};
+      }
+      const rolling=baseline(workingRows,asOf);
+      // Keep observed graph points in their entered units; program estimates
+      // use the same total/per-implement basis as the live recommendation.
+      const strengthBasis=fullBody||row.type==='per_side'?'full':row.type==='per_dumbbell'?'single':'stored';
+      const comparableRows=workingRows.filter(x=>!D.isLightEvidence(x.session,x.exercise,x.set)&&
+        D.method(x.exercise,x.set)==='STANDARD'&&D.setRole(x.exercise,x.set)==='standard'&&!x.exercise.superGroup&&
+        !D.unsafeLoadEvidence(x.set)&&x.set.effortStopReason!=='early'&&D.effortRpe(x.set)!=null);
+      const lastComparable=comparableRows.at(-1);
+      const previousComparable=lastComparable&&comparableRows.findLast(x=>x.session.date<lastComparable.session.date&&
+        x.set.w===lastComparable.set.w&&D.effortRpe(x.set)===D.effortRpe(lastComparable.set));
+      const atSameLoad=previousComparable?{weight:D.number(lastComparable.set.w),rpe:D.effortRpe(lastComparable.set),
+        previous:D.performedReps(previousComparable.exercise,previousComparable.set),
+        current:D.performedReps(lastComparable.exercise,lastComparable.set)}:null;
       // A 30-day strength comparison uses a baseline known at the time,
       // never the lifetime mean or the most recent graph-only recovery set.
       const cutoff=new Date(now);cutoff.setHours(12,0,0,0);cutoff.setDate(cutoff.getDate()-30);
@@ -94,13 +128,13 @@
       const pastLast=earlier.reduce((last,p)=>p.date>last?p.date:last,'');
       const cutoffAge=pastLast?(cutoff.getTime()-new Date(pastLast+'T12:00:00').getTime())/86400000:Infinity;
       const pastEstimate=pastDays>=2&&cutoffAge<=30?
-        D.currentStrengthEstimate?.(earlier,{nowMs:cutoff.getTime()})?.estimate:null;
+        baseline(workingRows.filter(x=>String(x.session.date).slice(0,10)<=cutoffDate),{date:cutoffDate,started:cutoff.getTime()})?.estimate:null;
       const monthChange=rolling?.estimate>0&&pastEstimate>0&&evidence.some(p=>p.date>cutoffDate)?
         Math.round((rolling.estimate/pastEstimate-1)*1000)/10:null;
       const qualified=evidence.some(e=>e.tier!=='auxiliary')?
         evidence.filter(e=>e.tier!=='auxiliary'):evidence;
       const usableMean=average(qualified.map(e=>e.estimate));
-      return {...row,meanE1:average(values),estimateCount:values.length,
+      return {...visible,strengthBasis,atSameLoad,meanE1:average(values),estimateCount:values.length,
         currentStrength:rolling,historicalWorkingMean:usableMean,monthChange,
         strengthEvidenceCount:qualified.length,recoverySessionCount:row.points.filter(p=>p.deload).length,
         first:row.points[0],last:row.points.at(-1),workouts:row.points.length,bestWeight:Math.max(...row.points.map(p=>p.maxWeight)),best:Math.max(0,...row.points.map(p=>p.e1||0)),growth,comparable:estimates.length,estimateDate:last?.date};

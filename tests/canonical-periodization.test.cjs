@@ -56,9 +56,11 @@ test('methods keep their recipes regardless of low-percentage phase',()=>{
  assert.deepEqual(p.weeks[0].days[0].ex[0].sets.map(s=>s.w),[100,80,60]);assert.equal(p.weeks[2].days[0].ex[0].method,'DS');
  for(const method of ['AMRAP','EMOM','AFAP','HIIT'])assert.equal(A.e1rm({...ex(),method},work(100,8,8),{},reg),null);
 });
-test('two independent fatigue signs suggest early deload, one does not',()=>{
- assert.equal(A.fatigueSignals([{actualRpe:10,targetRpe:8}]).suggestDeload,false);
- assert.equal(A.fatigueSignals([{actualRpe:10,targetRpe:8,actualReps:4,minReps:8}]).suggestDeload,true);
+test('early deload requires different training days with overlapping load problems',()=>{
+ const hard={actualRpe:10,targetRpe:8,actualReps:4,minReps:8,date:'2026-10-01'};
+ assert.equal(A.fatigueSignals([hard]).suggestDeload,false);
+ assert.equal(A.fatigueSignals([hard,hard]).suggestDeload,false);
+ assert.equal(A.fatigueSignals([hard,{...hard,date:'2026-10-05'}]).suggestDeload,true);
 });
 test('dates are validated and target remains in the final week',()=>{
  assert.throws(()=>A.generateCycle({weeks:4,daysPerWeek:3,startDate:'2026-02-30'}));
@@ -254,7 +256,7 @@ test('fatigue detection ignores low-load recovery rows without hiding real hard 
  const failure={session:{phase:'heavy'},actualRpe:10,targetRpe:8,actualReps:2,minReps:6};
  const recovery={session:{phase:'recovery'},actualRpe:10,targetRpe:7,actualReps:4,minReps:10,techniqueFailed:true};
  assert.equal(A.fatigueSignals([recovery]).suggestDeload,false);
- assert.equal(A.fatigueSignals([failure,recovery]).suggestDeload,true);
+ assert.equal(A.fatigueSignals([failure,recovery]).suggestDeload,false);
  assert.deepEqual(A.fatigueSignals([failure,recovery]).signals.sort(),['effort','reps']);
 });
 

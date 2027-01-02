@@ -475,12 +475,24 @@ window.cycleUndo=function(pid){const p=programById(pid);if(!p?.previousCycle)ret
 window.cycleExercisePreview=function(p,d,e){
  if(!p.cycleOptions||e.method==='SUPERSET'||e.kind==='cardio'||e.targetIntensityMax===0)return '';
  const w=p.weeks[programUi.week],spec=w?.weeklyLoadProfile?.[WorkoutDomain.exerciseKind(e,workoutRegistry)];if(!spec?.sets)return '';
- const target={...(e.sets?.[0]||{}),targetRepMin:spec.reps[0],targetRepMax:spec.reps[1],targetRpeMin:spec.rpe[0],targetRpeMax:spec.rpe[1],targetIntensityMin:spec.pct[0],targetIntensityMax:spec.pct[1],ok:false};
- const current={id:'cycle-preview',date:iso(),userId:p.assignedUserId||p.clientId||p.userId||window.cloud?.user?.id,dayRole:d.role,weeklyLoadProfile:w.weeklyLoadProfile,deload:w.deload,testWeek:w.testWeek,programId:p.id,w:w.n,programWeekIntensityMin:w.intensityMin,programWeekIntensityMax:w.intensityMax,ex:[{...e,set:[target]}]};
- const history=(window.trainingLoadModel292?.history?.()||st.sessions||[]).filter(x=>!current.userId||!x.userId||x.userId===current.userId);
- const selectedEquipment=window.equipmentProfileResolve405?.(current.ex[0]);if(selectedEquipment)current.ex[0].equipmentProfile=selectedEquipment;
- const rec=WorkoutDomain.recommend(current.ex[0],target,current,history,workoutRegistry,st.exerciseWeightProfiles||{}),fmt=(x,digits=1)=>x==null?'нет данных':Number(x).toLocaleString('ru-RU',{maximumFractionDigits:digits});
- return `<details class="small muted" style="margin-top:8px"><summary>${esc(d.role||'Middle')} · e1RM ${fmt(rec.strength?.estimate)}${rec.strength?.estimate!=null?' кг':''}</summary><p>Расчёт: ${fmt(rec.calculatedWeight,6)} · рекомендация: ${rec.sessionIds.length?fmt(rec.weight,6)+' кг':'после первой тренировки'}${rec.allowedWeightRange?` · коридор ${fmt(rec.allowedWeightRange.min)}–${fmt(rec.allowedWeightRange.max)} кг`:''}</p><p>${spec.reps.join('–')} повторений · RPE ${spec.rpe.join('–')} · RIR ${spec.rir.join('–')}</p><p>${esc(rec.evidence[0]||'Нет сопоставимой истории')}</p><p>${esc(rec.reason)}</p></details>`;
+ const weekIndex=programUi.week,owner=window.cloud?.user?.id||st.accountOwnerId;
+ const userId=p.assignedUserId||p.clientId||p.userId||owner;
+ const personal=!userId||userId===owner;
+ const {ex,firstEffort}=programWorkoutEntriesV799(p.id,weekIndex,[e]);
+ const movement=ex[0],target=movement?.set[0];
+ if(!target)return '';
+ const current={id:'cycle-preview',date:iso(),started:Date.now(),userId,...firstEffort,dayRole:d.role||'Middle',
+   weeklyLoadProfile:w.weeklyLoadProfile,deload:w.deload,testWeek:w.testWeek,programId:p.id,programDayId:d.id,
+   programName:p.name,w:weekIndex+1,programWeekIntensityMin:w.intensityMin,programWeekIntensityMax:w.intensityMax,
+   programWeekUseIntensity:w.useIntensity,percentageBasis:w.percentageBasis??p.percentageBasis,ex};
+ window.equipmentAttachDefaults405?.(current);
+ window.trainingInitializeSetWeights?.(current);
+ const history=(window.trainingLoadModel292?.history?.()||st.sessions||[]).filter(x=>x.userId?(!userId||x.userId===userId):personal);
+ const rec=WorkoutDomain.recommend(movement,target,current,history,workoutRegistry,st.exerciseWeightProfiles||{},undefined,personal?(st.bw||[]):[]);
+ const fmt=(x,digits=1)=>x==null?'нет данных':Number(x).toLocaleString('ru-RU',{maximumFractionDigits:digits});
+ const oneRepMax=rec.systemLoadPrescription?.totalOneRepMax??rec.currentOneRepMax;
+ const weight=rec.canApply!==false?WorkoutDomain.applicationWeight(rec):null;
+ return `<details class="small muted" style="margin-top:8px"><summary>${esc(d.role||'Middle')} · ${rec.systemLoadPrescription?.totalOneRepMax>0?'1ПМ полной нагрузки':'1ПМ'} ${fmt(oneRepMax)}${oneRepMax!=null?' кг':''}</summary><p>Расчёт: ${fmt(rec.calculatedWeight,6)} · рекомендация: ${weight!=null&&rec.sessionIds.length?fmt(weight,6)+' кг':rec.systemLoadPrescription?.blocked?'нужен замер массы тела и сопоставимая история':'после первой тренировки'}${rec.allowedWeightRange?` · коридор ${fmt(rec.allowedWeightRange.min)}–${fmt(rec.allowedWeightRange.max)} кг`:''}</p><p>${spec.reps.join('–')} повторений · RPE ${spec.rpe.join('–')} · RIR ${spec.rir.join('–')}</p><p>${esc(rec.evidence[0]||'Нет сопоставимой истории')}</p><p>${esc(rec.reason)}</p></details>`;
 };
 
 // A week edit becomes part of the saved manual schedule, including independent
